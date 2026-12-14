@@ -16,7 +16,7 @@ import net.minecraft.world.phys.*;
 public final class PlasmaBolt extends ThrowableProjectile {
     private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(PlasmaBolt.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> POWER = SynchedEntityData.defineId(PlasmaBolt.class, EntityDataSerializers.FLOAT);
-    public static final int AMBER = 0xFF792A, ICE = 0x43E7FF, SCARLET = 0xFF3048;
+    public static final int RED = 0xFF101C, GREEN = 0x18FF54, SCARLET = 0xFF3048;
 
     public PlasmaBolt(EntityType<? extends PlasmaBolt> type, Level level) {
         super(type, level);
@@ -29,7 +29,7 @@ public final class PlasmaBolt extends ThrowableProjectile {
         boolean npc = !(owner instanceof Player);
         bolt.setOwner(owner);
         bolt.entityData.set(POWER, power);
-        bolt.entityData.set(COLOR, npc ? SCARLET : power > 0 ? ICE : AMBER);
+        bolt.entityData.set(COLOR, npc ? SCARLET : power > 0 ? GREEN : RED);
         Vec3 start = owner.getEyePosition().add(0, -.14, 0);
         bolt.setPos(start);
         bolt.shoot(aim.x, aim.y, aim.z, npc ? 1.24f : 2.25f + power * .9f, npc ? .65f : .08f);
@@ -45,7 +45,7 @@ public final class PlasmaBolt extends ThrowableProjectile {
     public float power() { return entityData.get(POWER); }
 
     @Override protected void defineSynchedData() {
-        entityData.define(COLOR, AMBER);
+        entityData.define(COLOR, RED);
         entityData.define(POWER, 0f);
     }
 

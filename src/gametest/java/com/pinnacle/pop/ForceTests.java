@@ -30,7 +30,9 @@ import java.util.UUID;
 public class ForceTests {
     private static ServerPlayer caster(GameTestHelper h) {
         var level = h.getLevel();
-        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "ForceTest"));
+        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "ForceTest")) {
+            @Override public boolean hasDisconnected() { return false; }
+        };
         player.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player) {
             @Override public void send(Packet<?> packet) {}
         };
@@ -52,10 +54,10 @@ public class ForceTests {
         var player = caster(h);
         try {
             h.assertTrue(Powers.get(12).id.equals("event_horizon"), "Keep saved power indices");
-            PowerData.setSkillPoints(player, 22);
+            PowerData.setSkillPoints(player, 42);
             if (SkillTree.enabled()) {
                 h.assertTrue(SkillTree.tryUnlock(player, Powers.FORCE_PULL) == SkillTree.Result.PREREQUISITES, "Push required");
-                for (var skill : new Power[]{Powers.FORCE_PUSH, Powers.FORCE_PULL, Powers.FORCE_CRUSH, Powers.FORCE_AEGIS})
+                for (var skill : new Power[]{Powers.FORCE_PUSH, Powers.FORCE_PULL, Powers.FORCE_CRUSH, Powers.FORCE_AEGIS, Powers.FORCE_CHOKE})
                     h.assertTrue(SkillTree.tryUnlock(player, skill) == SkillTree.Result.OK, "Unlock " + skill.id);
                 h.assertTrue(PowerData.skillPoints(player) == 0, "Correct branch cost");
             }
@@ -63,6 +65,7 @@ public class ForceTests {
             for (int y = 3; y < 7; y++) h.setBlock(new BlockPos(5,y,5), Blocks.STONE);
             h.assertFalse(Powers.FORCE_PULL.cast(player, h.getLevel()), "Cannot pull through cover");
             h.assertFalse(Powers.FORCE_CRUSH.cast(player, h.getLevel()), "Cannot crush through cover");
+            h.assertFalse(Powers.FORCE_CHOKE.cast(player, h.getLevel()), "Cannot choke through cover");
             var companion = h.spawnWithNoFreeWill(EntityType.WOLF, 5, 3, 3);
             companion.tame(player);
             h.assertFalse(Powers.FORCE_PULL.cast(player, h.getLevel()), "Owned pet is protected");
@@ -81,6 +84,36 @@ public class ForceTests {
             h.assertTrue(bolts.size() == 4 && bolts.stream().allMatch(b -> b.getOwner() == player), "Return ownership");
             h.succeed();
         } finally { remove(player); }
+    }
+
+    @GameTest(template = "arena")
+    public static void forceChoke(GameTestHelper h) {
+        var player = caster(h);
+        SkillTree.grant(player, Powers.FORCE_CHOKE);
+        PowerData.setSelected(player, Powers.indexOf(Powers.FORCE_CHOKE));
+        PowerData.setMana(player, 100);
+        var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 7);
+        h.setBlock(new BlockPos(5,2,7), Blocks.STONE);
+        PowerManager.channel(player, true);
+        h.assertTrue(Powers.FORCE_CHOKE.isHolding(player), "Grip should lock");
+        // This test player has no connection ticking it. Drive its normal END-tick hook.
+        for (int tick = 1; tick <= 22; tick++)
+            h.runAfterDelay(tick, () -> Powers.FORCE_CHOKE.tick(player));
+        h.runAfterDelay(23, () -> {
+            h.assertTrue(enemy.getY() > player.getY() + 1 && enemy.getHealth() <= 91, "Lift and damage pulses " + enemy.position() + " hp " + enemy.getHealth() + " active " + Powers.FORCE_CHOKE.isHolding(player));
+            PowerManager.channel(player, false);
+            h.assertFalse(Powers.FORCE_CHOKE.isHolding(player), "Key release breaks grip");
+        });
+        h.runAfterDelay(37, () -> {
+            h.assertTrue(enemy.getY() < player.getY() + .4 && enemy.getHealth() == 91, "No damage after release");
+            var red = PlasmaBolt.fire(player, player.getLookAngle(), 0);
+            var green = PlasmaBolt.fire(player, player.getLookAngle(), 1);
+            h.assertTrue(red.color() == PlasmaBolt.RED && green.color() == PlasmaBolt.GREEN, "Laser colors");
+            red.discard();
+            green.discard();
+            remove(player);
+            h.succeed();
+        });
     }
 
     @GameTest(template = "arena")

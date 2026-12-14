@@ -1,7 +1,12 @@
 package com.pinnacle.pop.client.fx;
 
+import com.pinnacle.pop.compat.ChannelPose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.pinnacle.pop.client.ClientState;
+import com.pinnacle.pop.client.FirstPersonCompat;
+import com.pinnacle.pop.compat.Compat;
+import com.pinnacle.pop.item.SaberItem;
+import net.minecraft.world.InteractionHand;
 import com.pinnacle.pop.registry.ForceSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -43,6 +48,7 @@ final class ForceLightningFx {
 
     private static final class Stream {
         final int casterId;
+        Vec3 emitter, blade;
         final List<Vec3> targets = new ArrayList<>();
         float intensity;
         int age, timeout = 16;
@@ -100,6 +106,7 @@ final class ForceLightningFx {
         boolean active = d[1] > 0;
         if (!active) {
             Stream removed = STREAMS.remove(casterId);
+            if (Compat.epicFight()) ChannelPose.update(level.getEntity(casterId), false, false);
             if (removed != null && removed.sound != null) removed.sound.finish();
             return;
         }
@@ -157,10 +164,12 @@ final class ForceLightningFx {
             Stream s = it.next().getValue();
             Entity caster = level.getEntity(s.casterId);
             if (--s.timeout <= 0 || caster == null || !caster.isAlive() || caster.isSpectator()) {
+                if (Compat.epicFight()) ChannelPose.update(caster, false, false);
                 if (s.sound != null) s.sound.finish();
                 it.remove();
                 continue;
             }
+            if (Compat.epicFight()) ChannelPose.update(caster, false, true);
             s.age++;
             s.seed += 17L;
             if (caster == mc.player) {
@@ -211,10 +220,17 @@ final class ForceLightningFx {
                     .setLight(LightTexture.FULL_BRIGHT);
             for (Stream s : STREAMS.values()) {
                 Entity caster = level.getEntity(s.casterId);
-                if (caster == null || caster.isInvisible()) continue;
+                if (caster == null) continue;
                 boolean selfFp = caster == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
-                Vec3 handRel = handOrigin(caster, partial, selfFp).subtract(camera);
-                float r = (selfFp ? 0.28f : 0.44f) + 0.34f * s.intensity;
+                s.blade = null;
+                s.emitter = handOrigin(caster, partial, selfFp);
+                if (Compat.epicFight() && caster instanceof Player player) {
+                    Vec3 origin = selfFp ? FirstPersonCompat.modelOrigin(ps) : player.getPosition(partial);
+                    if (origin != null) sample(s, player, origin, partial);
+                }
+                Vec3 handRel = s.emitter.subtract(camera);
+                if (caster.isInvisible() || handRel.lengthSqr() < .035) continue;
+                float r = (selfFp ? .105f : .21f) * (1 + .45f * s.intensity);
                 ps.pushPose();
                 ps.translate(handRel.x, handRel.y, handRel.z);
                 ps.mulPose(mc.gameRenderer.getMainCamera().rotation());
@@ -245,10 +261,17 @@ final class ForceLightningFx {
         for (Stream s : STREAMS.values()) {
             Entity caster = level.getEntity(s.casterId);
             if (caster == null || s.targets.isEmpty()) continue;
-            boolean selfFp = caster == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
-            Vec3 hand = handOrigin(caster, partial, selfFp).subtract(camera);
+            if (s.emitter == null) continue;
+            Vec3 hand = s.emitter.subtract(camera);
+            if (s.blade != null) {
+                Vec3 tip = s.blade.subtract(camera);
+                for (int i = 0; i < 2; i++)
+                    drawRibbon(vfx, pose, Bolts.displace(hand, tip, 4, .108, RandomSource.create(s.seed + i)), .024f, .93f);
+                hand = tip;
+            }
             int tendrils = s.intensity > 0.6f ? 4 : 3;
-            float baseW = 0.052f + 0.036f * s.intensity;
+            float baseW = .043f + .027f * s.intensity;
+            if (caster == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) baseW *= .57f;
 
             for (int ti = 0; ti < s.targets.size(); ti++) {
                 Vec3 tgt = s.targets.get(ti).subtract(camera);
@@ -259,7 +282,10 @@ final class ForceLightningFx {
                 for (int k = 0; k < tendrils; k++) {
                     RandomSource rand = RandomSource.create(s.seed * 131L + ti * 997L + k * 53L);
                     Vec3 end = tgt.add((rand.nextDouble() - 0.5) * 0.35, (rand.nextDouble() - 0.5) * 0.45, (rand.nextDouble() - 0.5) * 0.35);
-                    List<Vec3> pts = Bolts.displace(hand, end, depth, len * 0.11, rand);
+                    // Launch from a tight cone at the palm before the lightning forks outward.
+                    Vec3 neck = hand.lerp(end, Math.min(.18, .33 / len));
+                    List<Vec3> pts = Bolts.displace(neck, end, depth, len * .072, rand);
+                    drawRibbon(vfx, pose, Bolts.displace(hand, neck, 2, .022, rand), baseW * .32f, .87f);
                     float w = baseW * (k == 0 ? 1.15f : 0.78f);
                     drawRibbon(vfx, pose, pts, w, 1.0f);
 
@@ -299,8 +325,8 @@ final class ForceLightningFx {
 
     private static void drawRibbon(VFXBuilders.WorldVFXBuilder vfx, Matrix4f pose, List<Vec3> pts, float w, float alpha) {
         if (pts.size() < 2 || alpha <= 0.01f) return;
-        pass(vfx, pose, pts, w * 4.8f, 0.48f, 0.16f, 1.0f, alpha * 0.14f);
-        pass(vfx, pose, pts, w * 2.2f, 0.66f, 0.50f, 1.0f, alpha * 0.38f);
+        pass(vfx, pose, pts, w * 3.8f, 0.48f, 0.16f, 1.0f, alpha * 0.14f);
+        pass(vfx, pose, pts, w * 1.96f, 0.66f, 0.50f, 1.0f, alpha * 0.38f);
         pass(vfx, pose, pts, w, 0.97f, 0.94f, 1.0f, alpha);
     }
 
@@ -308,8 +334,20 @@ final class ForceLightningFx {
                              float width, float r, float g, float b, float a) {
         vfx.setColorRaw(r, g, b).setAlpha(a);
         for (int i = 0; i < pts.size() - 1; i++) {
-            vfx.renderBeam(pose, pts.get(i), pts.get(i + 1), width);
+            // Vertices are already camera-relative. Face the ribbon toward that same origin.
+            vfx.renderBeam(pose, pts.get(i), pts.get(i + 1), width, Vec3.ZERO);
         }
+    }
+
+    private static void sample(Stream s, Player player, Vec3 origin, float partial) {
+        var hand = !player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()
+                ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        var wrist = SaberSockets.wrist(player, hand, partial);
+        if (wrist == null) return;
+        s.emitter = origin.add(yesman.epicfight.api.utils.math.OpenMatrix4f.transform(wrist, Vec3.ZERO))
+                .add(player.getViewVector(partial).scale(.105)).add(0, .09, 0);
+        if (player.getItemInHand(hand).getItem() instanceof SaberItem saber)
+            s.blade = SaberSockets.tips(origin, wrist, saber.design, SaberFx.extension(player.getItemInHand(hand), partial)).front();
     }
 
     private static Vec3 handOrigin(Entity caster, float partial, boolean firstPerson) {
@@ -318,6 +356,7 @@ final class ForceLightningFx {
         right = right.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : right.normalize();
         Vec3 up = right.cross(look).normalize();
         double side = (caster instanceof Player pl && pl.getMainArm() == HumanoidArm.LEFT) ? -1.0 : 1.0;
+        if (caster instanceof Player p && !p.getMainHandItem().isEmpty() && p.getOffhandItem().isEmpty()) side *= -1;
         if (firstPerson) {
             return caster.getEyePosition(partial).add(look.scale(0.62)).add(right.scale(0.32 * side)).add(up.scale(-0.22));
         }

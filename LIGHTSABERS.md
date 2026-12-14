@@ -21,7 +21,7 @@ The server checks the combat animations, facing, range and line of sight. The cl
 
 ## Force branch
 
-Open **O** and follow the second row from Gravity Slam. Unlocking a power selects it. Use **V** or **C** to cycle and **B** to cast with Epic Fight installed. All four work without a saber.
+Open **O** and follow the second row from Gravity Slam. Unlocking a power selects it. Use **V** or **C** to cycle and **B** to cast with Epic Fight installed. All five work without a saber.
 
 | Power | Skill points | Mana | Base cooldown | Effect |
 | --- | ---: | ---: | ---: | --- |
@@ -29,6 +29,11 @@ Open **O** and follow the second row from Gravity Slam. Unlocking a power select
 | Force Pull | 3 | 18 | 4s | Reel a target from up to 24 blocks into saber range and restore 18% stamina. |
 | Force Crush | 6 | 35 | 8s | Lift a target within 18 blocks, then slam it down and knock nearby foes away. |
 | Force Aegis | 12 | 45 | 16s | Four orbiting shields reflect hostile arrows and plasma bolts as energy shots for six seconds. |
+| Force Choke | 20 | 18 + 13/s | 10s | Hold a target within 18 blocks aloft for up to four seconds. Release to drop it. |
+
+Choke unlocks after Aegis. Each half-second pulse deals one more damage than the last, from 4 to 11 before modifiers. Losing sight, switching powers or running out of mana ends the grip. The cooldown starts when you acquire a target.
+
+With Epic Fight battle mode active, hold **B** for Force Lightning. With a saber in your main hand, your free arm channels the arcs. With both hands occupied by sabers, the lead blade conducts the current from hilt to tip. Empty hands use the main palm. Release after one second for a discharge.
 
 Pull and Crush require a clear target and spend no mana on a miss. Breaking line of sight releases the target. A timed blade return takes priority over Aegis and saves the shield charge. The existing Force Lightning unlock path still starts at Chain Lightning.
 
@@ -48,7 +53,7 @@ The workshop preserves durability, enchantments and appearance when you change f
 
 ## Wall jumps and Vault Strike
 
-Release Jump after takeoff. Tap it again in midair within a third of a block of a wall. Look along the wall to carry more speed down it. Chain up to three kicks by alternating walls. Landing resets the chain. The kick clears the fall distance already accumulated. The descent after the kick still counts.
+A wall jump triggers a 12-tick backflip in third person. First person keeps the camera level. Release Jump after takeoff. Tap it again in midair within a third of a block of a wall. Look along the wall to carry more speed down it. Chain up to three kicks by alternating walls. Landing resets the chain. The kick clears the fall distance already accumulated. The descent after the kick still counts.
 
 With Epic Fight installed, the first saber hit within **1.6 seconds** of a kick becomes a Vault Strike. It hits 65% harder, restores 22% stamina and adds 24 bonus Resonance. A shrinking white line shows the window.
 
@@ -100,10 +105,10 @@ Crystal, finish and blade effects also show up on the item in third person. Thes
 
 ## Blasters
 
-Find both in the Combat tab or craft them below. They use a rechargeable heat system. Let the amber or blue meter cool between shots. A full heat meter forces a 2.2-second vent.
+Find both in the Combat tab or craft them below. They use a rechargeable heat system. Let the red or green meter cool between shots. A full heat meter forces a 2.2-second vent.
 
-- **Kestrel Repeater** fires an amber pulse on Use. Hold to repeat every half second.
-- **Aurora Lance** charges while you hold Use. Release after at least four ticks to fire. The reticle closes as it charges. The white bar signals maximum power at 1.1 seconds, for 29 damage and extra knockback.
+- **Kestrel Repeater** fires a red bolt on Use. Hold to repeat every half second.
+- **Aurora Lance** charges a green bolt while you hold Use. Release after at least four ticks to fire. The reticle closes as it charges. The white bar signals maximum power at 1.1 seconds, for 29 damage and extra knockback.
 
 ## Crafting
 
@@ -134,4 +139,4 @@ For these two patterns, **R** is redstone dust, **P** is prismarine crystals, **
 
 Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, blade clashes, Force branch, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Use the same Pinnacle of Power version on the client and server.
 
-The generated assets are included. To regenerate the nineteen mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the nine blade contact and Force branch sounds.
+The generated assets are included. To regenerate the nineteen mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the ten blade contact and Force branch sounds.

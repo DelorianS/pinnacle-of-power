@@ -33,6 +33,10 @@ final class SaberStance extends StaticAnimation {
         animationClip = base.get().getAnimationClip();
     }
 
+    @Override public float getPlaySpeed(LivingEntityPatch<?> patch, DynamicAnimation animation) {
+        return kick(form) ? getTotalTime() / .60f : super.getPlaySpeed(patch, animation);
+    }
+
     @Override
     public void modifyPose(DynamicAnimation animation, Pose pose, LivingEntityPatch<?> patch, float time, float partial) {
         super.modifyPose(animation, pose, patch, time, partial);
@@ -43,15 +47,15 @@ final class SaberStance extends StaticAnimation {
                 String near = right ? "_R" : "_L", far = right ? "_L" : "_R";
                 float t = Mth.clamp(time / getTotalTime(), 0, 1);
                 float push = Mth.sin(Mth.PI * t), side = right ? push : -push;
-                float tuck = (1 - t) * (1 - t);
+                float tuck = push * push;
                 rotate(pose, "Torso", .14f * push, .44f * side, -.32f * side);
                 rotate(pose, "Head", -.11f * push, -.32f * side, .24f * side);
-                rotate(pose, "Thigh" + near, .83f * tuck - .38f * push, 0, -.42f * side);
-                rotate(pose, "Leg" + near, -1.12f * tuck, 0, 0);
-                rotate(pose, "Thigh" + far, .68f * push, 0, .19f * side);
-                rotate(pose, "Leg" + far, -.92f * push, 0, 0);
-                rotate(pose, "Arm" + near, -.35f * push, 0, -.63f * side);
-                rotate(pose, "Arm" + far, .58f * push, 0, .35f * side);
+                rotate(pose, "Thigh" + near, 1.82f * tuck - .22f * push, 0, -.42f * side);
+                rotate(pose, "Leg" + near, -1.87f * tuck, 0, 0);
+                rotate(pose, "Thigh" + far, 1.46f * tuck, 0, .19f * side);
+                rotate(pose, "Leg" + far, -1.68f * tuck, 0, 0);
+                rotate(pose, "Arm" + near, 1.17f * push, 0, -.63f * side);
+                rotate(pose, "Arm" + far, 1.34f * push, 0, .35f * side);
             }
             case DOMINION, TWIN_FANG -> {
                 rotate(pose, "Chest", -.19f + .035f * breath, .57f, .24f);

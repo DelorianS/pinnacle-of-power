@@ -47,7 +47,7 @@ public final class CombatHud {
             boolean charging = gun.charged && p.getUseItem() == held;
             float progress = charging ? BlasterItem.charge(p.getTicksUsingItem()) : 0;
             int spread = 10 - (int) (progress * 5) + (int) (recoil * 6);
-            int tint = heat > 78 ? 0xFFFF5349 : gun.charged ? 0xFF59EAFF : 0xFFFFB34A;
+            int tint = heat > 78 ? 0xFFFF5349 : gun.charged ? 0xFF48FF78 : 0xFFFF3842;
             for (int i : new int[]{-1, 1}) {
                 int edge = x + spread * i;
                 g.fill(edge, h/2 - 3, edge + 1, h/2 + 4, tint);

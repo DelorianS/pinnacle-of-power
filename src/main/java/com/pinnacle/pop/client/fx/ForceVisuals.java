@@ -1,5 +1,8 @@
 package com.pinnacle.pop.client.fx;
 
+import com.pinnacle.pop.compat.Compat;
+import com.pinnacle.pop.compat.ChannelPose;
+import com.pinnacle.pop.power.impl.ForceChoke;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.power.impl.ForceArt;
@@ -26,8 +29,8 @@ final class ForceVisuals {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final int CLASH = 6;
     private static final List<Arc> arcs = new ArrayList<>();
-    private static final int[] LIFE = {14, 16, 33, 120, 12, 9, 8};
-    private static final int[] TINT = {0x41D6FF, 0x38FFD1, 0xFF376B, 0xFFBE4C, 0xFF4774, 0xFFF2AF};
+    private static final int[] LIFE = {14, 16, 33, 120, 12, 9, 8, 13};
+    private static final int[] TINT = {0x41D6FF, 0x38FFD1, 0xFF376B, 0xFFBE4C, 0xFF4774, 0xFFF2AF, 0, 0xDC307E};
 
     private static final class Arc {
         final int type, owner, target, color;
@@ -46,12 +49,24 @@ final class ForceVisuals {
     }
 
     static void tick() {
+        if (Compat.epicFight()) {
+            for (var a : arcs) if (a.type == ForceChoke.EFFECT)
+                ChannelPose.update(Minecraft.getInstance().level.getEntity(a.owner), true, a.age + 1 < LIFE[a.type]);
+        }
         arcs.removeIf(a -> ++a.age >= LIFE[a.type] || a.type == 3 && a.facets == 0);
     }
 
     static void clear() { arcs.clear(); }
 
     static void art(ClientLevel level, int type, int caster, int target, Vec3 origin, Vec3 axis, int facets) {
+        if (type == ForceChoke.EFFECT) {
+            arcs.removeIf(a -> a.type == type && a.owner == caster);
+            if (facets == 0) {
+                if (Compat.epicFight())
+                    ChannelPose.update(level.getEntity(caster), true, false);
+                return;
+            }
+        }
         if (type == ForceArt.LAND) {
             arcs.removeIf(a -> a.type == 2 && a.owner == caster);
             Debris.ripple(level, origin, 4.6, .36f);
@@ -187,6 +202,18 @@ final class ForceVisuals {
                             }
                         }
                         pen.ring(center, axis, .83 - .36*t, age*.21, 5.9, .053f);
+                    }
+                }
+                case ForceChoke.EFFECT -> {
+                    if (target == null || !target.isAlive()) continue;
+                    Vec3 neck = target.getPosition(partial).add(0, target.getEyeHeight() * .85, 0);
+                    double radius = target.getBbWidth() * .62 + .27 * Math.exp(-age * .43);
+                    for (int i = 0; i < 3; i++) {
+                        double phase = (age + a.facets * 10) * .23 + i * 2.094;
+                        pen.ring(neck, new Vec3(.14 * Math.cos(phase), 1, .14 * Math.sin(phase)).normalize(),
+                                radius, phase, 1.82, .039f);
+                        Vec3 streak = neck.add(radius * Math.cos(phase), 0, radius * Math.sin(phase));
+                        pen.line(streak, streak.add(0, -.46 * (1-t), 0), .018f);
                     }
                 }
                 case 3 -> {

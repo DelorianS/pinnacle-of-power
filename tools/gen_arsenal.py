@@ -42,7 +42,7 @@ def model(name, long, palette):
     block(7, 8.4, 12.9, 13.1, 2.1, .56)
     for sign in (-1, 1):
         block(0, 8.22, 3.4, 10.6, .2, 1.5, sign*2.1)
-        block(7, 8.67, 3.6, 10.4, .26, .54, sign*2.1)
+        block(7, 8.67, 8.6, 10.3, .26, .35, sign*2.1)
         for z in [4.6, 5.9, 7.2]:
             block(5, 8.12, z, z+.44, .49, 1.74, sign*2)
     if long:
@@ -55,7 +55,10 @@ def model(name, long, palette):
             block(4, 11.65, z, z+1.54, 2.7, 2.65)
         block(7, 12.22, 12, 12.56, 1.56, 1.56)
         block(0, 8, -11, 2, 1.72, 1.85)
-        block(7, 8.23, -11.4, -.2, 2.1, 1.37)
+        block(1, 8.23, -11.4, -.2, 2.1, 1.37)
+        block(7, 8.34, -11.51, -11.38, 1.42, 1.1)
+        for z in (-10.3, -9, -7.7, -6.4, -5.1):
+            block(0, 7.74, z, z+.56, 2.68, 2.5)
         for y in (6.8, 10):
             block(3, y, -10, 1.4, 2.94, 1.1)
             block(5, y+.09, -11, -9.3, 3.28, .99)
@@ -67,9 +70,15 @@ def model(name, long, palette):
         block(1, 7.7, -5, 0, 2.6, 2.55)
         for z in (-5, -3.75, -2.5):
             block(4, 7.5, z, z+.57, 3, 2.95)
-        block(7, 8.32, -5.09, -4.9, 1.54, 1.24)
+        block(7, 8.32, -7.59, -7.48, 1.54, 1.24)
         block(4, 11, -1, .1, .58, 1.14)
         block(0, 11, 9, 11, 2, 1)
+        block(1, 11.68, 3.5, 11.3, 1.4, 1.5)
+        for z in (3, 10):
+            block(0, 11.45, z, z+1.6, 1.92, 1.95)
+        block(7, 12, 11.59, 11.68, .92, .8)
+        block(2, 8, -6.8, -5, 1.92, 2)
+        block(0, 7.71, -7.5, -6.7, 2.43, 2.52)
         block(7, 11.32, 10.9, 11.2, 1.04, .38)
         for sign in (-1,1):
             block(4, 6.4, 1, 6, .57, 1.34, sign*1.55)
@@ -87,8 +96,8 @@ def model(name, long, palette):
 
 
 (assets / "textures/item").mkdir(parents=True, exist_ok=True)
-model("kestrel", False, "161523 302D40 585267 9EABBA C06B34 F5B655 000000 FFA931")
-model("aurora", True, "0E1828 20304B 315878 D7EAF2 497FA2 FFB843 000000 48FAFF")
+model("kestrel", False, "090B0D 18191B 34373A 212426 101112 686B70 000000 FF0B18")
+model("aurora", True, "070809 141517 292B2E 1B1D1F 383A3D 575A5C 000000 15FF47")
 
 
 def synth():

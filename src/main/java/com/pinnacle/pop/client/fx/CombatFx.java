@@ -36,6 +36,8 @@ final class CombatFx {
     }
 
     static void kick(ClientLevel level, Vec3 pos, Vec3 launch, int id, int rgb) {
+        if (level.getEntity(id) instanceof net.minecraft.world.entity.player.Player p)
+            com.pinnacle.pop.client.WallFlip.start(p);
         Color color = new Color(rgb);
         Vec3 side = launch.cross(new Vec3(0,1,0)).normalize();
         for (int i = 0; i < 24; i++) {

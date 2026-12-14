@@ -22,6 +22,15 @@ public final class FirstPersonCompat {
     private static MethodHandle enabled, rendering;
     private static boolean unavailable;
     private static boolean restore;
+    private static org.joml.Vector3f bodyOrigin;
+
+    // The model mod offsets the local player. Recover the rendered feet in camera space
+    // from this frame's actual transform rather than assuming a configured offset.
+    public static net.minecraft.world.phys.Vec3 modelOrigin(com.mojang.blaze3d.vertex.PoseStack view) {
+        if (bodyOrigin == null) return null;
+        var v = new org.joml.Matrix4f(view.last().pose()).invert().transformPosition(new org.joml.Vector3f(bodyOrigin));
+        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().add(v.x, v.y, v.z);
+    }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void frame(TickEvent.RenderTickEvent event) {
@@ -33,6 +42,7 @@ public final class FirstPersonCompat {
                 ClientConfig.enableAnimatedFirstPersonModel = true;
                 restore = false;
             }
+            bodyOrigin = null;
             if (event.phase != TickEvent.Phase.START) return;
             var mc = Minecraft.getInstance();
             if (mc.screen != null || mc.player == null || mc.getCameraEntity() != mc.player || mc.player.isSpectator()
@@ -102,6 +112,7 @@ public final class FirstPersonCompat {
                 double offset = .28 * net.minecraft.util.Mth.clamp((55 - pitch) / 30, 0, 1);
                 event.getPoseStack().translate(ahead.x * offset, 0, ahead.z * offset);
             }
+            bodyOrigin = event.getPoseStack().last().pose().getTranslation(new org.joml.Vector3f());
             drawing = event;
             ClientConfig.enableAnimatedFirstPersonModel = true;
         }

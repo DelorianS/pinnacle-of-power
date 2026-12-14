@@ -148,6 +148,7 @@ public class ClientEvents {
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void onRenderPlayer(RenderPlayerEvent.Pre e) {
             if (VoxelSwarms.isPlayerHidden(e.getEntity().getId())) e.setCanceled(true);
+            else WallFlip.render(e);
         }
 
         @SubscribeEvent(priority = EventPriority.HIGHEST)

@@ -201,6 +201,10 @@
       "pinnacleofpower:force/force_pull"
     ]
   },
+  "force_choke": {
+    "subtitle": "subtitles.pinnacleofpower.force_choke",
+    "sounds": ["pinnacleofpower:force/force_choke"]
+  },
   "force_crush": {
     "subtitle": "subtitles.pinnacleofpower.force_crush",
     "sounds": [

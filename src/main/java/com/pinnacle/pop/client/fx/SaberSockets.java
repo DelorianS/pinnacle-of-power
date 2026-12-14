@@ -14,20 +14,28 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 /** Follow Epic Fight's actual wrist rotation, including aerial and dual-wield animations. */
 final class SaberSockets {
     static SaberTrails.Tips sample(LivingEntity player, InteractionHand hand, Design design, float extension, float partial) {
+        var transform = wrist(player, hand, partial);
+        if (transform == null) return null;
+        return tips(player.getPosition(partial), transform, design, extension);
+    }
+
+    static OpenMatrix4f wrist(LivingEntity player, InteractionHand hand, float partial) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
         if (patch == null || (patch instanceof PlayerPatch<?> pp && !pp.isEpicFightMode()) || !(patch.getArmature() instanceof ToolHolderArmature rig))
             return null;
         var joint = hand == InteractionHand.MAIN_HAND ? rig.rightToolJoint() : rig.leftToolJoint();
         if (joint == null) return null;
         var pose = patch.getClientAnimator().getPose(partial);
-        var transform = new OpenMatrix4f().rotateDeg(180, Vec3f.Y_AXIS).mulBack(patch.getModelMatrix(partial))
+        return new OpenMatrix4f().rotateDeg(180, Vec3f.Y_AXIS).mulBack(patch.getModelMatrix(partial))
                 .mulBack(patch.getArmature().getBoundTransformFor(pose, joint));
+    }
+
+    static SaberTrails.Tips tips(Vec3 origin, OpenMatrix4f transform, Design design, float extension) {
         double length = switch (design) {
             case SOLSTICE -> .375 + 1.30 * extension;
             case CINDERWAKE -> .455 + 1.52 * extension;
             case VESPER -> .575 + 1.13 * extension;
         };
-        Vec3 origin = player.getPosition(partial);
         Vec3 front = origin.add(OpenMatrix4f.transform(transform, new Vec3(0, 0, -length)));
         Vec3 rear = design == Design.VESPER
                 ? origin.add(OpenMatrix4f.transform(transform, new Vec3(0, 0, length - .26))) : null;

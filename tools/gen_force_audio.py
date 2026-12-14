@@ -62,3 +62,7 @@ write("force_aegis", sum(wait(tone(f*.7,f,.031,.59,.45),i*.082)
       for i,f in enumerate([220,330,440,659,990]))+.28*rush*bell(.18,.13), 2.21)
 write("force_mirror", .48*hiss*np.exp(-t*26)+tone(1055,523,.014,.24,1.75)
       +.53*tone(675,1570,.074,.21,.2), .95)
+
+# A tight double pulse with a rising overtone under the second beat.
+grip = tone(145, 42, .054, .29, .38) + .33*rumble*bell(.08,.08)
+write("force_choke", grip + .6*wait(grip,.135) + .25*tone(220, 660, .47, .3)*bell(.23,.14), .55)
