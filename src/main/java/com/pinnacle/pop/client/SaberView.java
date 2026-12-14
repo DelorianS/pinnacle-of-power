@@ -17,14 +17,14 @@ import org.joml.Matrix4f;
 
 /** First-person choreography lives in camera space. Never moves the player or changes the hit window. */
 public final class SaberView {
-    private static int spin, flash, block;
+    private static int spin, flash, block, rebound;
     private static float strength, guard, oldGuard, run, oldRun;
 
     private enum Stroke { CUT, BACKHAND, RISE, THRUST, CLEAVE, WHEEL, BREAKER, RIPOSTE, HOOK, COVER, CROSS }
     private record Cut(float progress, Stroke stroke) {}
 
     public static void clear() {
-        spin = flash = block = 0;
+        spin = flash = block = rebound = 0;
         strength = guard = oldGuard = run = oldRun = 0;
     }
 
@@ -34,6 +34,12 @@ public final class SaberView {
         if (!(stack.getItem() instanceof SaberItem saber)) return;
         spin = 18;
         player.playSound(saber.design.swing.get(), .72f, .84f);
+    }
+
+    public static void clash(int id, int intensity) {
+        feedback(id, true, intensity > 0);
+        var p = Minecraft.getInstance().player;
+        if (p != null && p.getId() == id && intensity == 2) rebound = 10;
     }
 
     public static void feedback(int id, boolean guarding, boolean powerful) {
@@ -57,6 +63,7 @@ public final class SaberView {
         run += ((player.isSprinting() ? 1 : 0) - run) * .32f;
         if (flash > 0) flash--;
         if (block > 0) block--;
+        if (rebound > 0) rebound--;
         if (spin > 0) {
             if (--spin == 10 && player.getMainHandItem().getItem() instanceof SaberItem saber)
                 player.playSound(saber.design.swing.get(), .62f, 1.32f);
@@ -168,6 +175,16 @@ public final class SaberView {
         }
         float depth = staff ? -1.32f : -1.02f;
         depth += charge(partial) * .075f;
+        if (rebound > 0) {
+            float t = (10 - rebound + partial) / 10;
+            float press = (1 - t) * (1 - t);
+            float recoil = Mth.sin(t * Mth.PI * 1.72f) * (1 - t);
+            depth += .23f * recoil;
+            x -= .18f * press;
+            y += .14f * recoil;
+            pitch += 23 * recoil;
+            tilt += (main ? 17 : -12) * press + 4 * Mth.sin(43*t) * press;
+        }
         Matrix4f base = new Matrix4f(ps.last().pose());
         // Build the ribbon from earlier points on this exact swing. No frame-rate dependent history.
         if (progress > 0 && extension > .8f) {

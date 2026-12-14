@@ -32,9 +32,9 @@ public class SkillTreeScreen extends Screen {
 
     @Override
     protected void init() {
-        left = 16;
-        colW = (width - 32) / Tier.values().length;
-        nodeW = Math.min(colW - 14, 124);
+        left = width < 520 ? 4 : 16;
+        colW = (width - 2 * left) / Tier.values().length;
+        nodeW = Math.min(colW - (width < 520 ? 7 : 14), 124);
         top = 58;
         rowH = Math.max(NODE_H + 6, (height - 36 - top - NODE_H) / (ROWS - 1));
     }
@@ -56,6 +56,7 @@ public class SkillTreeScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
         renderBackground(g);
+        g.fillGradient(0, 0, width, height, 0xA30A1422, 0xC1050813);
         float time = (Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0) + partial;
 
         g.drawCenteredString(font, title.copy().withStyle(ChatFormatting.BOLD), width / 2, 10, 0xFFFFFFFF);
@@ -101,6 +102,10 @@ public class SkillTreeScreen extends Screen {
             if (hover) bg = (bg & 0x00FFFFFF) | 0xE0000000 | (on ? 0x202020 : 0x181818);
             g.fill(x, y, x + nodeW, y + NODE_H, bg);
             g.renderOutline(x, y, nodeW, NODE_H, border);
+            if (p instanceof com.pinnacle.pop.power.impl.ForceArt) {
+                int w = (int)((nodeW - 4) * (.65f + .32f * Mth.sin(time * .08f - p.tier.ordinal())));
+                g.fill(x+2, y+1, x+2+w, y+2, (p.color & 0xFFFFFF) | (on || hover ? 0xFF000000 : 0x77000000));
+            }
             if (p.tier.ordinal() >= Tier.COSMIC.ordinal() && on) {
                 // Cosmic and God nodes shimmer once unlocked.
                 int a = (int) (60 + 60 * Mth.sin(time * 0.15f + p.row));
@@ -108,11 +113,16 @@ public class SkillTreeScreen extends Screen {
             }
             if (Powers.indexOf(p) == selected && on) g.fill(x + 2, y + 2, x + 4, y + NODE_H - 2, p.tier.color);
 
-            String name = font.plainSubstrByWidth(p.displayName().getString(), nodeW - 10);
-            g.drawString(font, name, x + 6, y + 4, text);
+            String name = p.displayName().getString();
+            float scale = Math.min(1f, (nodeW - 9f) / Math.max(1, font.width(name)));
+            g.pose().pushPose();
+            g.pose().translate(x + 6, y + 4, 0);
+            g.pose().scale(scale, scale, 1);
+            g.drawString(font, name, 0, 0, text);
+            g.pose().popPose();
             String status = on ? Component.translatable("screen." + ID + ".unlocked").getString()
                     : p.starter ? "" : Component.translatable("screen." + ID + ".cost", p.skillCost()).getString();
-            g.drawString(font, status, x + 6, y + 14, on ? (p.tier.color & 0x00FFFFFF) | 0xC0000000 : avail && afford ? 0xFFFFD27A : 0xFF666666);
+            g.drawString(font, status, x + 6, y + 14, on ? p.tier.color : avail && afford ? 0xFFFFD27A : 0xFF9298AC);
         }
 
         g.drawCenteredString(font, Component.translatable("screen." + ID + ".hint"), width / 2, height - 18, 0xFF777777);
@@ -121,8 +131,23 @@ public class SkillTreeScreen extends Screen {
         super.render(g, mx, my, partial);
     }
 
-    private static void link(GuiGraphics g, int x1, int y1, int x2, int y2, int col) {
+    private void link(GuiGraphics g, int x1, int y1, int x2, int y2, int col) {
+        if (x2 < x1) {
+            int mid = (x1 + x2) / 2;
+            g.fill(mid, Math.min(y1, y2)+NODE_H/2, mid+1, Math.max(y1, y2)-NODE_H/2, col);
+            return;
+        }
         int mid = (x1 + x2) / 2;
+        // Route cross-tier prerequisites between columns and through the spare fourth row.
+        if (x2 - x1 > colW && y1 != y2) {
+            int lane = top + 3 * rowH + NODE_H / 2;
+            g.fill(x1, y1, x1+4, y1+1, col);
+            g.fill(x1+3, Math.min(y1,lane), x1+4, Math.max(y1,lane)+1, col);
+            g.fill(x1+3, lane, x2-2, lane+1, col);
+            g.fill(x2-3, Math.min(y2,lane), x2-2, Math.max(y2,lane)+1, col);
+            g.fill(x2-3, y2, x2, y2+1, col);
+            return;
+        }
         g.fill(x1, y1, mid + 1, y1 + 1, col);
         g.fill(mid, Math.min(y1, y2), mid + 1, Math.max(y1, y2) + 1, col);
         g.fill(mid, y2, x2, y2 + 1, col);

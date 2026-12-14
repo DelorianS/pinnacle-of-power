@@ -161,8 +161,9 @@ public class ClientEvents {
         public static void onRenderHand(RenderHandEvent e) {
             var p = Minecraft.getInstance().player;
             if (p == null) return;
-            if (VoxelSwarms.isPlayerHidden(p.getId())) e.setCanceled(true);
-            else if (p.getItemInHand(e.getHand()).getItem() instanceof com.pinnacle.pop.item.BlasterItem gun)
+            if (VoxelSwarms.isPlayerHidden(p.getId())) { e.setCanceled(true); return; }
+            if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) ForceHand.draw(e, p);
+            if (p.getItemInHand(e.getHand()).getItem() instanceof com.pinnacle.pop.item.BlasterItem gun)
                 BlasterView.render(e, p, p.getItemInHand(e.getHand()), gun);
         }
 

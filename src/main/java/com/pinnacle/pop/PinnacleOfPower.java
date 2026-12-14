@@ -45,6 +45,7 @@ public class PinnacleOfPower {
         MinecraftForge.EVENT_BUS.register(new PowerCommands());
         MinecraftForge.EVENT_BUS.register(Powers.SILVER_INSTINCT);
         MinecraftForge.EVENT_BUS.register(Powers.FORCE_LIGHTNING);
+        MinecraftForge.EVENT_BUS.register(Powers.FORCE_AEGIS);
         MinecraftForge.EVENT_BUS.register(new Scheduler());
     }
 }

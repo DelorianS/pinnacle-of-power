@@ -43,5 +43,8 @@ public final class FxKind {
     public static final int RIFT = 37; // position, aim, color, tilt, width
     public static final int PLASMA = 38; // position, direction, color, intensity, shooter (-1 for impact)
 
+    public static final int BLADE_CLASH = 39; // fighter ids, blade colors, intensity, contact xyz, axis xyz
+    public static final int FORCE_ART = 40; // technique, caster, target, origin xyz, direction xyz, charges
+
     private FxKind() {}
 }

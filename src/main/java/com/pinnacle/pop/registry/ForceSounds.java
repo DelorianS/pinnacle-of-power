@@ -15,6 +15,11 @@ public final class ForceSounds {
     public static final RegistryObject<SoundEvent> LOOP = register("force_loop");
     public static final RegistryObject<SoundEvent> RELEASE = register("force_release");
 
+    public static final RegistryObject<SoundEvent> PUSH = register("force_push"), PULL = register("force_pull"),
+            CRUSH = register("force_crush"), BREAK = register("force_break"), AEGIS = register("force_aegis"),
+            MIRROR = register("force_mirror"), CONTACT = register("saber_contact"),
+            BIND = register("saber_bind"), REPEL = register("saber_repel");
+
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(
                 ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, name)));

@@ -170,5 +170,59 @@
     "sounds": [
       "pinnacleofpower:combat/rift_cut"
     ]
+  },
+  "saber_contact": {
+    "subtitle": "subtitles.pinnacleofpower.saber_contact",
+    "sounds": [
+      "pinnacleofpower:force/saber_contact"
+    ]
+  },
+  "saber_bind": {
+    "subtitle": "subtitles.pinnacleofpower.saber_bind",
+    "sounds": [
+      "pinnacleofpower:force/saber_bind"
+    ]
+  },
+  "saber_repel": {
+    "subtitle": "subtitles.pinnacleofpower.saber_repel",
+    "sounds": [
+      "pinnacleofpower:force/saber_repel"
+    ]
+  },
+  "force_push": {
+    "subtitle": "subtitles.pinnacleofpower.force_push",
+    "sounds": [
+      "pinnacleofpower:force/force_push"
+    ]
+  },
+  "force_pull": {
+    "subtitle": "subtitles.pinnacleofpower.force_pull",
+    "sounds": [
+      "pinnacleofpower:force/force_pull"
+    ]
+  },
+  "force_crush": {
+    "subtitle": "subtitles.pinnacleofpower.force_crush",
+    "sounds": [
+      "pinnacleofpower:force/force_crush"
+    ]
+  },
+  "force_break": {
+    "subtitle": "subtitles.pinnacleofpower.force_break",
+    "sounds": [
+      "pinnacleofpower:force/force_break"
+    ]
+  },
+  "force_aegis": {
+    "subtitle": "subtitles.pinnacleofpower.force_aegis",
+    "sounds": [
+      "pinnacleofpower:force/force_aegis"
+    ]
+  },
+  "force_mirror": {
+    "subtitle": "subtitles.pinnacleofpower.force_mirror",
+    "sounds": [
+      "pinnacleofpower:force/force_mirror"
+    ]
   }
 }

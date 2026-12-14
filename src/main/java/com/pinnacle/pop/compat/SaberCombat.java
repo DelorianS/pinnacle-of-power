@@ -58,6 +58,8 @@ public final class SaberCombat {
         bus.addListener(DuelistPatch::register);
         bus.addListener(DuelistPatch::attributes);
         bus.addListener(SaberCombat::animations);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, SaberClash::crossing);
+        MinecraftForge.EVENT_BUS.addListener(SaberClash::swing);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, SaberDeflection::impact);
         bus.addListener(SaberCombat::presets);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, SaberCombat::hit);
@@ -66,6 +68,12 @@ public final class SaberCombat {
 
     private static void animations(AnimationManager.AnimationRegistryEvent event) {
         event.newBuilder(PinnacleOfPower.MODID, builder -> {
+            ClashRebound.single = builder.nextAccessor("saber/rebound", a -> new ClashRebound(a, false));
+            ClashRebound.paired = builder.nextAccessor("saber/rebound_paired", a -> new ClashRebound(a, true));
+            ForcePose.push = builder.nextAccessor("force/push", a -> new ForcePose(a, com.pinnacle.pop.power.impl.ForceArt.Move.PUSH));
+            ForcePose.pull = builder.nextAccessor("force/pull", a -> new ForcePose(a, com.pinnacle.pop.power.impl.ForceArt.Move.PULL));
+            ForcePose.crush = builder.nextAccessor("force/crush", a -> new ForcePose(a, com.pinnacle.pop.power.impl.ForceArt.Move.CRUSH));
+            ForcePose.aegis = builder.nextAccessor("force/aegis", a -> new ForcePose(a, com.pinnacle.pop.power.impl.ForceArt.Move.AEGIS));
             kickLeft = builder.nextAccessor("saber/kick_left", a -> new SaberStance(a, SaberStance.Form.KICK_LEFT));
             kickRight = builder.nextAccessor("saber/kick_right", a -> new SaberStance(a, SaberStance.Form.KICK_RIGHT));
             duelist = builder.nextAccessor("saber/duelist", a -> new SaberStance(a, SaberStance.Form.DUELIST));
@@ -181,6 +189,10 @@ public final class SaberCombat {
         patch.getEventListener().addEventListener(EventType.TAKE_DAMAGE_EVENT_ATTACK, GUARD_FEEDBACK, attack -> {
             if (attack.getResult() != AttackResult.ResultType.BLOCKED
                     || !(player.getMainHandItem().getItem() instanceof SaberItem saber)) return;
+            if (SaberClash.guarded(player, attack.getDamageSource(), attack.isParried())) {
+                if (attack.isParried()) parry(player, saber);
+                return;
+            }
             var forward = player.getLookAngle();
             var contact = player.getEyePosition().add(forward.scale(.82)).add(0, -.34, 0);
             Fx.send(player.serverLevel(), contact, 48, FxKind.SABER_GUARD, saber.design.ordinal(),

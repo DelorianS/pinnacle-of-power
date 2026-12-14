@@ -15,6 +15,10 @@ final class SaberGauntlet {
     private final int plate, trim, light;
 
     SaberGauntlet(VertexConsumer out, Matrix4f grip, SaberStyle style, Design design, boolean right, float charge) {
+        this(out, grip, style, design, right, charge, 0);
+    }
+
+    SaberGauntlet(VertexConsumer out, Matrix4f grip, SaberStyle style, Design design, boolean right, float charge, float open) {
         this.out = out;
         light = style.color(design);
         plate = switch (style.finish()) {
@@ -35,6 +39,18 @@ final class SaberGauntlet {
         // Four overlapping knuckle plates, with a thumb closing over the index finger.
         for (int i = 0; i < 4; i++) {
             float y = .05f - i * .054f;
+            if (open > 0) {
+                Matrix4f palm = new Matrix4f(m);
+                m.translate(-.081f, y, .046f).rotateZ((i-1.5f)*.15f*open).rotateY((1-open)*1.25f);
+                box(-.041f,0,0,.046f,.023f,.026f, LEATHER);
+                box(-.043f,0,.024f,.036f,.023f,.009f, plate);
+                m.translate(-.084f,0,0).rotateY(.22f + (1-open)*1.13f);
+                box(-.043f,0,0,.042f,.021f,.024f, JOINT);
+                box(-.043f,0,.02f,.032f,.021f,.009f, plate);
+                box(-.075f,0,.022f,.008f,.019f,.01f, light);
+                m.set(palm);
+                continue;
+            }
             box(-.036f,y,.067f, .093f,.025f,.04f, LEATHER);
             box(-.075f,y,.098f, .049f,.021f,.021f, plate);
             box(-.102f,y,.12f, .012f,.016f,.003f, trim);

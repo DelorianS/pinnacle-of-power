@@ -13,6 +13,25 @@ Use Epic Fight's normal attack, sprint attack, aerial attack and innate skill co
 
 Equip a compatible guard skill to block. A timed parry with a parry skill produces a brighter ring of sparks, a higher clash tone and a 15% stamina refund. The sabers use Epic Fight's own guard checks.
 
+## Blade clashes
+
+In Epic Fight battle mode, face another saber wielder and time a cut so that both attacks reach their contact windows together. Crossed attacks cancel the exchange, throw sparks in both crystal colors and push both fighters apart. Each player gains **21 Resonance**. The sound changes from a short crackle on a guard to a rising ring on a timed parry or a sustained tearing sound on a clash.
+
+The server checks the combat animations, facing, range and line of sight. The client samples the two animated main-hand blades to place the flash in third person. In first person the impact sits between the fighters. A clash works without the Parrying skill. Timed parries still need that skill.
+
+## Force branch
+
+Open **O** and follow the second row from Gravity Slam. Unlocking a power selects it. Use **V** or **C** to cycle and **B** to cast with Epic Fight installed. All four work without a saber. Leave your offhand empty to see the casting gauntlet in first person.
+
+| Power | Skill points | Mana | Base cooldown | Effect |
+| --- | ---: | ---: | ---: | --- |
+| Force Push | 1 | 14 | 3s | Launch visible targets in a cone up to 11 blocks away. |
+| Force Pull | 3 | 18 | 4s | Reel a target from up to 24 blocks into saber range and restore 18% stamina. |
+| Force Crush | 6 | 35 | 8s | Lift a target within 18 blocks, then slam it down and knock nearby foes away. |
+| Force Aegis | 12 | 45 | 16s | Four orbiting shields reflect hostile arrows and plasma bolts as energy shots for six seconds. |
+
+Pull and Crush require a clear target and spend no mana on a miss. Breaking line of sight releases the target. A timed blade return takes priority over Aegis and saves the shield charge. The existing Force Lightning unlock path still starts at Chain Lightning.
+
 ## Combat forms
 
 Hold a saber and choose **J → Forms → Dominion or Stillwater → Apply**. Each hilt remembers its own selection. With **two Solstice sabers**, the main hand controls the paired stance, combo and bonuses. Try setting Dominion on one and Stillwater on the other, then swap hands to switch fighting styles mid-duel. The bonuses apply once.
@@ -109,6 +128,6 @@ For these two patterns, **R** is redstone dust, **P** is prismarine crystals, **
 
 ## Development
 
-Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Use the same Pinnacle of Power version on the client and server.
+Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, blade clashes, Force branch, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Use the same Pinnacle of Power version on the client and server.
 
-The generated assets are included. To regenerate the nineteen mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight new combat sounds.
+The generated assets are included. To regenerate the nineteen mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the nine blade contact and Force branch sounds.

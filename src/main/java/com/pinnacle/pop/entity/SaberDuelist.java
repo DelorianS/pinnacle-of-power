@@ -74,7 +74,10 @@ public final class SaberDuelist extends Monster {
                 && (!Compat.epicFight() || !DuelistPatch.busy(this))) {
             guardUntil = 0;
             counter = true;
-            if (Compat.epicFight()) DuelistPatch.guard(this);
+            if (Compat.epicFight()) {
+                DuelistPatch.guard(this);
+                if (com.pinnacle.pop.compat.SaberClash.guarded(this, source, true)) return false;
+            }
             Vec3 facing = getLookAngle();
             Vec3 contact = getEyePosition().add(facing.scale(.75)).add(0, -.36, 0);
             Fx.soundVar(level, contact, Sabers.CLASH.get(), .85f, 1.35f);

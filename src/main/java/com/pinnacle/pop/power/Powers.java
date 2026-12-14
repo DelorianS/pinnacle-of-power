@@ -11,6 +11,11 @@ public class Powers {
     public static final SilverInstinct SILVER_INSTINCT = new SilverInstinct();
     public static final ForceLightning FORCE_LIGHTNING = new ForceLightning();
 
+    public static final ForceArt FORCE_PUSH = new ForceArt(ForceArt.Move.PUSH, 14, 60, 0xFF47DBFF);
+    public static final ForceArt FORCE_PULL = new ForceArt(ForceArt.Move.PULL, 18, 80, 0xFF61FFD4);
+    public static final ForceArt FORCE_CRUSH = new ForceArt(ForceArt.Move.CRUSH, 35, 160, 0xFFFF487A);
+    public static final ForceArt FORCE_AEGIS = new ForceArt(ForceArt.Move.AEGIS, 45, 320, 0xFFFFC565);
+
     static {
         // Selection is saved by index. Append new powers to preserve existing saves.
         // Skill tree: tier column, row, prerequisites. Starters are unlocked for everyone.
@@ -27,6 +32,10 @@ public class Powers {
         add(FORCE_LIGHTNING, Tier.COSMIC, 4, "chain_lightning");
         add(new StarfallLance(), Tier.COSMIC, 0, "meteor_call");                         // orbital stellar beam
         add(new EventHorizon(), Tier.GOD, 2, "starfall_lance", "voxel_legion", "silver_instinct"); // black hole
+        add(FORCE_PUSH, Tier.MORTAL, 1, "gravity_slam");
+        add(FORCE_PULL, Tier.ADEPT, 1, "force_push");
+        add(FORCE_CRUSH, Tier.ASCENDANT, 1, "force_pull");
+        add(FORCE_AEGIS, Tier.COSMIC, 1, "force_crush");
     }
 
     private static Power add(Power p, Tier tier, int row, String... requires) {

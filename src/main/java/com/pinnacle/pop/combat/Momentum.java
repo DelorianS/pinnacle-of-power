@@ -105,6 +105,10 @@ public final class Momentum {
         return stack.getItem() instanceof SaberItem saber ? SaberStyle.read(stack).color(saber.design) : 0x82F8FF;
     }
 
+    public static void clash(ServerPlayer p) {
+        states.computeIfAbsent(p, k -> new State()).gain(p, 21);
+    }
+
     public static void parry(ServerPlayer p) {
         states.computeIfAbsent(p, k -> new State()).gain(p, 32);
     }

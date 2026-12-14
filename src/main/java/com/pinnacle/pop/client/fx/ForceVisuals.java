@@ -1,0 +1,230 @@
+package com.pinnacle.pop.client.fx;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.pinnacle.pop.client.ForceHand;
+import com.pinnacle.pop.client.SaberView;
+import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.power.impl.ForceArt;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import team.lodestar.lodestone.registry.client.LodestoneRenderTypeRegistry;
+import team.lodestar.lodestone.systems.rendering.VFXBuilders;
+import team.lodestar.lodestone.systems.rendering.rendeertype.RenderTypeToken;
+
+import java.awt.Color;
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.pinnacle.pop.client.fx.Lode.*;
+
+final class ForceVisuals {
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+    private static final int CLASH = 6;
+    private static final List<Arc> arcs = new ArrayList<>();
+    private static final int[] LIFE = {14, 16, 33, 120, 12, 9, 8};
+    private static final int[] TINT = {0x41D6FF, 0x38FFD1, 0xFF376B, 0xFFBE4C, 0xFF4774, 0xFFF2AF};
+
+    private static final class Arc {
+        final int type, owner, target, color;
+        final Vec3 origin, axis;
+        int age, facets;
+
+        Arc(int type, int owner, int target, Vec3 origin, Vec3 axis, int color, int facets) {
+            this.type = type;
+            this.owner = owner;
+            this.target = target;
+            this.origin = origin;
+            this.axis = axis;
+            this.color = color;
+            this.facets = facets;
+        }
+    }
+
+    static void tick() {
+        arcs.removeIf(a -> ++a.age >= LIFE[a.type] || a.type == 3 && a.facets == 0);
+        ForceHand.tick();
+    }
+
+    static void clear() { arcs.clear(); ForceHand.clear(); }
+
+    static void art(ClientLevel level, int type, int caster, int target, Vec3 origin, Vec3 axis, int facets) {
+        if (type == ForceArt.LAND) {
+            arcs.removeIf(a -> a.type == 2 && a.owner == caster);
+            Debris.ripple(level, origin, 4.6, .36f);
+            for (int i = 0; i < 45; i++) {
+                Vec3 out = randomHorizontal();
+                spark(level, origin.add(out.scale(.36)), out.scale(range(.17f, .74f)).add(0, range(.1f,.42f), 0),
+                        Color.WHITE, new Color(TINT[type]), .63f, .034f, 11, 1.45f);
+            }
+        } else if (type == ForceArt.MIRROR) {
+            for (var a : arcs) if (a.type == 3 && a.owner == caster) a.facets = facets;
+            for (int i = 0; i < 18; i++) spark(level, origin, randomUnit().scale(.2).add(axis.scale(.26)),
+                    Color.WHITE, new Color(TINT[type]), .38f, .021f, 6, 0);
+        } else {
+            var mc = Minecraft.getInstance();
+            if (mc.player != null && caster == mc.player.getId()) ForceHand.start(type);
+            if (type == 3) arcs.removeIf(a -> a.type == 3 && a.owner == caster);
+        }
+        arcs.add(new Arc(type, caster, target, origin, axis, TINT[type], facets));
+    }
+
+    // Find the closest point on the two rendered blade spans. Fall back to the
+    // server contact for first person, late packets or a missing animated rig.
+    private static Vec3 blades(ClientLevel level, int a, int b, Vec3 fallback) {
+        if (!(level.getEntity(a) instanceof LivingEntity one) || !(level.getEntity(b) instanceof LivingEntity two)
+                || !(one.getMainHandItem().getItem() instanceof SaberItem first)
+                || !(two.getMainHandItem().getItem() instanceof SaberItem second)) return fallback;
+        var mc = Minecraft.getInstance();
+        if ((mc.player == one || mc.player == two) && mc.options.getCameraType().isFirstPerson()) return fallback;
+        var a0 = SaberSockets.sample(one, InteractionHand.MAIN_HAND, first.design, 0, 1);
+        var b0 = SaberSockets.sample(two, InteractionHand.MAIN_HAND, second.design, 0, 1);
+        if (a0 == null || b0 == null) return fallback;
+        var a1 = SaberSockets.sample(one, InteractionHand.MAIN_HAND, first.design, 1, 1);
+        var b1 = SaberSockets.sample(two, InteractionHand.MAIN_HAND, second.design, 1, 1);
+        if (a1 == null || b1 == null) return fallback;
+        Vec3 edge = b1.front().subtract(b0.front());
+        Vec3 best = fallback;
+        double closest = .49;
+        for (int i = 0; i <= 12; i++) {
+            Vec3 x = a0.front().lerp(a1.front(), i / 12d);
+            Vec3 y = b0.front().add(edge.scale(Mth.clamp(x.subtract(b0.front()).dot(edge)/Math.max(.01,edge.lengthSqr()), 0, 1)));
+            if (x.distanceToSqr(y) < closest) {
+                closest = x.distanceToSqr(y);
+                best = x.lerp(y, .5);
+            }
+        }
+        return best;
+    }
+
+    static void clash(ClientLevel level, double[] d, Vec3 pos, Vec3 axis) {
+        int a = (int)d[0], b = (int)d[1], kind = (int)d[4];
+        Vec3 at = blades(level, a, b, pos);
+        SaberView.clash(a, kind);
+        SaberView.clash(b, kind);
+        boolean close = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(at) < 2.25;
+        PowerFx.shake(at, kind == 2 ? .21f : .105f, 5, .018f);
+        glow(level, at, Vec3.ZERO, Color.WHITE, new Color(0xFFEAB9), close ? .17f : .53f, 4, .88f);
+        Vec3 side = axis.cross(UP).normalize();
+        for (int i = 0; i < 2; i++) {
+            int tint = (int)d[2+i];
+            Color color = new Color(tint);
+            Vec3 fan = side.scale(i == 0 ? 1 : -1).add(0, .38, 0);
+            arcs.add(new Arc(CLASH, a, b, at, axis.add(fan.scale(.48)).normalize(), tint, i));
+            for (int j = 0; j < 11 + kind * 6; j++) {
+                Vec3 vel = fan.add(randomUnit().scale(.88)).scale(range(.09f, .43f));
+                spark(level, at, vel, Color.WHITE, color, .52f, close ? .016f : .034f, 6 + R.nextInt(8), 1.15f);
+            }
+            if (kind == 2) ClientTasks.after(level, 3, () -> {
+                for (int k = 0; k < 8; k++) spark(level, at, randomUnit().scale(.19), color, Color.WHITE, .25f, .018f, 8, .42f);
+            });
+        }
+    }
+
+    private record Pen(VFXBuilders.WorldVFXBuilder beam, Matrix4f pose, int rgb, float alpha) {
+        void line(Vec3 a, Vec3 b, float w) {
+            if (a.distanceToSqr(b) < .00001) return;
+            beam.setColorRaw((rgb >> 16 & 255)/255f, (rgb >> 8 & 255)/255f, (rgb & 255)/255f);
+            beam.setAlpha(.17f * alpha).renderBeam(pose, a, b, w * 3.8f);
+            beam.setAlpha(.93f * alpha).renderBeam(pose, a, b, w);
+            beam.setColorRaw(1,1,1).setAlpha(.69f * alpha).renderBeam(pose, a, b, w * .34f);
+        }
+
+        void ring(Vec3 center, Vec3 normal, double radius, double start, double span, float width) {
+            Vec3 u = normal.cross(Math.abs(normal.y) > .97 ? new Vec3(1,0,0) : UP).normalize();
+            Vec3 v = normal.cross(u);
+            Vec3 last = null;
+            int steps = 6 + (int)(span * 5);
+            for (int i = 0; i <= steps; i++) {
+                double theta = start + span * i / steps;
+                Vec3 pt = center.add(u.scale(radius * Math.cos(theta))).add(v.scale(radius * Math.sin(theta)));
+                if (last != null) line(last, pt, width * (.24f + .76f * Mth.sin(Mth.PI * (i-.5f)/steps)));
+                last = pt;
+            }
+        }
+    }
+
+    static void render(PoseStack ps, MultiBufferSource.BufferSource buffers, float partial, Vec3 camera) {
+        if (arcs.isEmpty()) return;
+        var mc = Minecraft.getInstance();
+        var type = LodestoneRenderTypeRegistry.ADDITIVE_TEXTURE.applyAndCache(RenderTypeToken.createCachedToken(InstinctLight.WHITE));
+        var beam = VFXBuilders.createWorld().replaceBufferSource(buffers).setRenderType(type).setLight(LightTexture.FULL_BRIGHT);
+        for (var a : arcs) {
+            float age = a.age + partial, t = age / LIFE[a.type];
+            float fade = Mth.clamp((1 - t) * 4, 0, 1);
+            Pen pen = new Pen(beam, ps.last().pose(), a.color, fade);
+            Vec3 at = a.origin, axis = a.axis;
+            var caster = mc.level.getEntity(a.owner);
+            var target = mc.level.getEntity(a.target);
+            switch (a.type) {
+                case 0 -> {
+                    float drive = Mth.clamp((age - 3) / 10, 0, 1);
+                    for (int i = 0; i < 3; i++) {
+                        double r = .44 + drive * (3.64 - .44 * i);
+                        Vec3 center = at.add(axis.scale(1.15 + drive * (10 - i * 1.15)));
+                        pen.ring(center, axis, r, t*5 + i*2.1, 5.3, .044f + .056f * drive);
+                    }
+                }
+                case 1, 2 -> {
+                    if (target == null || caster == null) continue;
+                    Vec3 center = target.getPosition(partial).add(0, target.getBbHeight() * .55, 0);
+                    if (a.type == 2) {
+                        for (int i = 0; i < 3; i++) {
+                            Vec3 n = new Vec3(Math.cos(age*.2 + i*2.1), .32 + i*.16, Math.sin(age*.2 + i*2.1)).normalize();
+                            pen.ring(center, n, .34 + target.getBbHeight() * (.62 - .4 * t),
+                                    age*.31 + i, 5.45, .054f);
+                        }
+                    } else {
+                        Vec3 right = axis.cross(UP).normalize();
+                        Vec3 start = caster.getEyePosition(partial).add(axis.scale(.92)).subtract(right.scale(.31)).add(0,-.29,0);
+                        for (int i = 0; i < 2; i++) {
+                            Vec3 last = start;
+                            for (int j = 1; j <= 24; j++) {
+                                double u = j/24d, theta = age*.64 + u*9 + i*Math.PI;
+                                double r = Math.sin(u*Math.PI)*.32;
+                                Vec3 end = start.lerp(center, u).add(right.scale(r*Math.cos(theta))).add(0,r*Math.sin(theta),0);
+                                pen.line(last, end, .035f);
+                                last = end;
+                            }
+                        }
+                        pen.ring(center, axis, .83 - .36*t, age*.21, 5.9, .053f);
+                    }
+                }
+                case 3 -> {
+                    if (caster == null || !caster.isAlive() || caster.isInvisible()) continue;
+                    if (mc.options.hideGui && caster == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) continue;
+                    Vec3 center = caster.getPosition(partial).add(0, .99, 0);
+                    boolean local = mc.options.getCameraType().isFirstPerson() && mc.player == caster;
+                    for (int i = 0; i < a.facets; i++) {
+                        double phase = age*.095 + i*Math.PI*.5;
+                        Vec3 radial = new Vec3(Math.cos(phase), 0, Math.sin(phase));
+                        Vec3 c = center.add(radial.scale(1.26)).add(0, Math.sin(phase*2)*.19 - (local ? .62 : 0),0);
+                        Vec3 cross = radial.cross(UP).scale(.21);
+                        Vec3 top = c.add(0,.43,0), base = c.add(0,-.37,0);
+                        pen.line(top, c.add(cross), .042f);
+                        pen.line(c.add(cross), base, .036f);
+                        pen.line(base, c.subtract(cross), .036f);
+                        pen.line(c.subtract(cross), top, .042f);
+                        pen.line(c.add(0,-.15,0), c.add(0,.19,0), .055f);
+                        pen.ring(center.add(0,local ? -.68 : -.07,0), UP, 1.27, phase-.82, .77, .022f);
+                    }
+                }
+                case ForceArt.LAND -> {
+                    for (int i = 0; i < 2; i++) pen.ring(at.add(0,.16,0), UP,
+                            .12 + (4.9 - i*.72) * (1-(1-t)*(1-t)), i*3.14, 6.23, .097f * fade);
+                }
+                case ForceArt.MIRROR, CLASH -> {
+                    double r = .07 + 1.27 * (1 - (1-t)*(1-t));
+                    pen.ring(at, axis, r, age*.27 + a.facets*Math.PI, 4.65, .042f * fade);
+                }
+            }
+        }
+        buffers.endBatch(type);
+    }
+}
