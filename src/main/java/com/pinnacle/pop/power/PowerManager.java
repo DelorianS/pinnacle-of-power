@@ -1,40 +1,47 @@
 package com.pinnacle.pop.power;
 
 import com.pinnacle.pop.Config;
+import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.net.SyncPacket;
+import com.pinnacle.pop.power.impl.VoxelLegion;
 import com.pinnacle.pop.power.impl.VoxelSwarm;
 import com.pinnacle.pop.util.Fx;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.network.PacketDistributor;
-
-import java.util.Arrays;
 
 public class PowerManager {
 
     public static void cast(ServerPlayer p) {
         if (p.isSpectator() || !p.isAlive()) return;
         Power power = Powers.get(PowerData.selected(p));
-        float max = Config.MAX_ENERGY.get().floatValue();
-        float energy = PowerData.energy(p, max);
+        float mana = PowerData.mana(p);
 
         if (PowerData.cooldownLeft(p, power) > 0) { deny(p, "On cooldown"); return; }
-        if (energy < power.cost) { deny(p, "Not enough Resolve"); return; }
+        if (mana < power.cost) { deny(p, "Not enough Mana"); return; }
 
         if (power.cast(p, (ServerLevel) p.level())) {
-            PowerData.setEnergy(p, energy - power.cost);
-            PowerData.setCooldown(p, power, Math.max(1, (int) (power.cooldownTicks * Config.COOLDOWN_MULT.get())));
+            PowerData.setMana(p, mana - power.cost);
+            double mult = Config.COOLDOWN_MULT.get() * PowerData.cooldownMult(p);
+            int cd = mult <= 0.0 ? 0 : Math.max(1, (int) Math.round(power.cooldownTicks * mult));
+            if (cd > 0) PowerData.setCooldown(p, power, cd);
+            else PowerData.clearCooldown(p, power);
             sync(p);
         }
     }
@@ -46,38 +53,76 @@ public class PowerManager {
     }
 
     private static void deny(ServerPlayer p, String msg) {
-        p.displayClientMessage(Component.literal(msg).withStyle(net.minecraft.ChatFormatting.RED), true);
+        p.displayClientMessage(Component.literal(msg).withStyle(ChatFormatting.RED), true);
     }
 
     public static void sync(ServerPlayer p) {
-        float max = Config.MAX_ENERGY.get().floatValue();
+        float max = PowerData.maxMana(p);
         int[] cds = new int[Powers.count()];
         for (int i = 0; i < cds.length; i++) cds[i] = PowerData.cooldownLeft(p, Powers.get(i));
         Network.CH.send(PacketDistributor.PLAYER.with(() -> p),
-                new SyncPacket(PowerData.selected(p), PowerData.energy(p, max), max, cds));
+                new SyncPacket(PowerData.selected(p), PowerData.mana(p), max, cds));
+    }
+
+    public static float grantMana(ServerPlayer p, float amount, int surgeTicks, boolean playFx) {
+        float gained = PowerData.addMana(p, amount);
+        if (surgeTicks > 0) {
+            long until = p.level().getGameTime() + surgeTicks;
+            if (until > PowerData.manaSurgeUntil(p)) PowerData.setManaSurgeUntil(p, until);
+        }
+        sync(p);
+        if (playFx && p.level() instanceof ServerLevel l) {
+            Fx.send(l, p.position(), 48, FxKind.MANA_GAIN, p.getX(), p.getY(), p.getZ(), Math.max(gained, amount), 0);
+            Fx.soundVar(l, p.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 0.75f, 1.35f);
+        }
+        return gained;
+    }
+
+    public static boolean upgradeMaxMana(ServerPlayer p, float bonus, float softCap) {
+        float curMax = PowerData.maxMana(p);
+        if (curMax < softCap) {
+            float nextMax = Math.min(softCap, curMax + bonus);
+            PowerData.setMaxMana(p, nextMax);
+            PowerData.setMana(p, nextMax);
+            sync(p);
+            if (p.level() instanceof ServerLevel l) {
+                Fx.send(l, p.position(), 64, FxKind.MANA_GAIN, p.getX(), p.getY(), p.getZ(), bonus, 1);
+                Fx.soundVar(l, p.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 1.25f);
+                Fx.soundVar(l, p.position(), SoundEvents.PLAYER_LEVELUP, 0.65f, 1.45f);
+            }
+            p.displayClientMessage(Component.literal("Max Mana increased to " + Math.round(nextMax) + "!")
+                    .withStyle(ChatFormatting.AQUA), true);
+            return true;
+        }
+        return grantMana(p, curMax, 0, true) > 0f;
     }
 
     @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
-        float max = Config.MAX_ENERGY.get().floatValue();
-        float energy = PowerData.energy(p, max);
-        if (energy < max) PowerData.setEnergy(p, Math.min(max, energy + Config.ENERGY_REGEN_PER_TICK.get().floatValue()));
+        float max = PowerData.maxMana(p);
+        float mana = PowerData.mana(p);
+        float regen = PowerData.manaRegen(p) + (p.level().getGameTime() < PowerData.manaSurgeUntil(p) ? 0.25f : 0f);
+        if (mana < max && regen > 0f) PowerData.setMana(p, Math.min(max, mana + regen));
         if (p.tickCount % 5 == 0) sync(p);
     }
 
     @SubscribeEvent
     public void onClone(PlayerEvent.Clone e) {
-        // Keep selection and unlocks across death; reset cooldowns/energy so respawn isn't punished.
+        // Keep selection and per-player tuning overrides across death; reset cooldowns/energy so respawn isn't punished.
         var old = PowerData.root(e.getOriginal());
         var fresh = PowerData.root(e.getEntity());
         fresh.putInt("selected", old.getInt("selected"));
+        if (old.contains("max_mana")) fresh.putFloat("max_mana", old.getFloat("max_mana"));
+        if (old.contains("mana_regen")) fresh.putFloat("mana_regen", old.getFloat("mana_regen"));
+        if (old.contains("cd_mult")) fresh.putFloat("cd_mult", old.getFloat("cd_mult"));
     }
 
     @SubscribeEvent
     public void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
             VoxelSwarm.clearPlayer(p.getUUID());
+            VoxelLegion.clearPlayer(p.getUUID());
             p.setNoGravity(false);
             sync(p);
         }
@@ -87,8 +132,42 @@ public class PowerManager {
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
             VoxelSwarm.clearPlayer(p.getUUID());
+            VoxelLegion.clearPlayer(p.getUUID());
             p.setNoGravity(false);
         }
+    }
+
+    @SubscribeEvent
+    public void onItemUseFinish(LivingEntityUseItemEvent.Finish e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        ItemStack stack = e.getItem();
+        if (stack.is(Items.ENCHANTED_GOLDEN_APPLE)) {
+            grantMana(p, PowerData.maxMana(p), 600, true);
+        } else if (stack.is(Items.GOLDEN_APPLE)) {
+            grantMana(p, 35f, 0, true);
+        } else if (stack.is(Items.CHORUS_FRUIT)) {
+            grantMana(p, 20f, 0, true);
+        } else if (stack.is(Items.HONEY_BOTTLE)) {
+            grantMana(p, 15f, 0, true);
+        } else if (stack.is(Items.GLOW_BERRIES)) {
+            grantMana(p, 10f, 0, true);
+        }
+    }
+
+    @SubscribeEvent
+    public void onRightClickItem(PlayerInteractEvent.RightClickItem e) {
+        if (e.getSide().isClient() || !(e.getEntity() instanceof ServerPlayer p)) return;
+        if (!p.isShiftKeyDown()) return;
+        ItemStack stack = e.getItemStack();
+        float grant = stack.is(Items.AMETHYST_SHARD) ? 15f : stack.is(Items.LAPIS_LAZULI) ? 12f : 0f;
+        if (grant <= 0f) return;
+        if (p.getCooldowns().isOnCooldown(stack.getItem()) || PowerData.mana(p) >= PowerData.maxMana(p)) return;
+
+        grantMana(p, grant, 0, true);
+        p.getCooldowns().addCooldown(stack.getItem(), 10);
+        if (!p.getAbilities().instabuild) stack.shrink(1);
+        e.setCancellationResult(InteractionResult.SUCCESS);
+        e.setCanceled(true);
     }
 
     /** Voxel Swarm: phase through incoming hits while dispersed as voxel cubes. */

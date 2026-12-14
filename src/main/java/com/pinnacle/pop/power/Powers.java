@@ -21,10 +21,18 @@ public class Powers {
         add(new StasisField());      // prototype
         add(new VampiricSurge());    // prototype
         add(SILVER_INSTINCT);
+        add(new VoxelLegion());      // voxel duplicate army
     }
 
     private static void add(Power p) { ALL.add(p); }
     public static List<Power> all() { return Collections.unmodifiableList(ALL); }
     public static int count() { return ALL.size(); }
     public static Power get(int i) { return ALL.get(Math.floorMod(i, ALL.size())); }
+
+    public static Power byId(String id) {
+        for (Power p : ALL) {
+            if (p.id.equalsIgnoreCase(id)) return p;
+        }
+        return null;
+    }
 }

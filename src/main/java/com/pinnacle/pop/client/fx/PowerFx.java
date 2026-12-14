@@ -58,6 +58,11 @@ public final class PowerFx {
             case FxKind.VOXEL_SWARM_SHRED -> VoxelSwarms.startShred(level, (int) d[0], (int) d[1], (int) d[2]);
             case FxKind.VOXEL_SWARM_ASSAULT -> voxelAssault(level, (int) d[0], (int) d[1], (int) d[2]);
             case FxKind.VOXEL_SWARM_REFORM -> voxelReform(level, v(d, 0), (int) d[3]);
+            case FxKind.VOXEL_LEGION_START -> voxelLegionStart(level, (int) d[0]);
+            case FxKind.VOXEL_LEGION_SYNC -> VoxelSwarms.syncLegion(level, d);
+            case FxKind.VOXEL_LEGION_STRIKE -> voxelLegionStrike(level, (int) d[0], (int) d[1], v(d, 2), (int) d[5]);
+            case FxKind.VOXEL_LEGION_END -> voxelLegionEnd(level, (int) d[0]);
+            case FxKind.MANA_GAIN -> manaGain(level, v(d, 0), d[4] > 0);
             default -> {}
         }
     }
@@ -457,6 +462,67 @@ public final class PowerFx {
         }
         if (!nearCamera(c, 2.5)) {
             glow(l, c.add(0, 0.5, 0), Vec3.ZERO, VOXEL_LIGHT, VOXEL, 1.9f, 6, 0.75f);
+        }
+    }
+
+    // ------------------------------------------------------------------ voxel legion & mana
+
+    static void voxelLegionStart(Level l, int casterId) {
+        VoxelSwarms.startLegion(l, casterId, 6, 160);
+        Entity caster = l.getEntity(casterId);
+        if (caster == null) return;
+        Vec3 c = caster.position();
+        shake(c, 0.25f, 8, 0.06f);
+        Decals.add(Decals.RING, c, 12, 0, (d, t, a) -> {
+            d.radius = 0.5f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * 3.4f;
+            d.alpha = 0.9f * (1f - t);
+            d.color(0.18f, 0.91f, 0.85f);
+        });
+        for (int i = 0; i < 20; i++) {
+            Vec3 h = randomHorizontal();
+            spark(l, c.add(0, 0.9, 0), new Vec3(h.x * range(0.25f, 0.55f), range(0.05f, 0.25f), h.z * range(0.25f, 0.55f)),
+                    VOXEL_LIGHT, VOXEL, 0.7f, 0.06f, 8 + R.nextInt(4), 0.1f);
+        }
+    }
+
+    static void voxelLegionStrike(Level l, int casterId, int cloneId, Vec3 from, int targetId) {
+        VoxelSwarms.strikeLegion(l, casterId, cloneId, from, targetId);
+        Entity target = l.getEntity(targetId);
+        if (target == null) return;
+        Vec3 c = target.position().add(0, target.getBbHeight() * 0.5, 0);
+        for (int i = 0; i < 10; i++) {
+            spark(l, c, randomUnit().scale(range(0.28f, 0.6f)), VOXEL_LIGHT, VOXEL_DEEP, 0.6f, 0.05f, 6 + R.nextInt(4), 0.2f);
+        }
+        if (!nearCamera(c, 2.2)) {
+            glow(l, c, Vec3.ZERO, VOXEL_LIGHT, VOXEL, 0.95f, 5, 0.7f);
+        }
+    }
+
+    static void voxelLegionEnd(Level l, int casterId) {
+        VoxelSwarms.endLegion(l, casterId);
+        Entity caster = l.getEntity(casterId);
+        if (caster != null && !nearCamera(caster.position(), 2.2)) {
+            glow(l, caster.position().add(0, 1.0, 0), Vec3.ZERO, VOXEL_LIGHT, VOXEL, 1.5f, 7, 0.65f);
+        }
+    }
+
+    static void manaGain(Level l, Vec3 c, boolean upgraded) {
+        int count = upgraded ? 22 : 12;
+        for (int i = 0; i < count; i++) {
+            Vec3 h = randomHorizontal();
+            double r = range(0.35f, 0.95f);
+            Vec3 p = c.add(h.x * r, range(0.2f, 1.4f), h.z * r);
+            if (!nearCamera(p, 0.8)) {
+                glow(l, p, new Vec3(0, range(0.05f, 0.14f), 0), VOLT_WHITE, VOXEL, upgraded ? 0.3f : 0.22f, 12, 0.85f);
+            }
+        }
+        if (upgraded) {
+            Decals.add(Decals.RING, c, 12, 0, (d, t, a) -> {
+                d.radius = 0.4f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * 2.6f;
+                d.alpha = 0.9f * (1f - t);
+                d.color(0.35f, 0.9f, 1f);
+            });
+            shake(c, 0.2f, 7, 0.04f);
         }
     }
 

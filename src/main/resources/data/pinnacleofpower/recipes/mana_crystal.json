@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ASA",
+    "SDS",
+    "ASA"
+  ],
+  "key": {
+    "A": { "item": "minecraft:amethyst_shard" },
+    "S": { "item": "pinnacleofpower:mana_shard" },
+    "D": { "item": "minecraft:diamond" }
+  },
+  "result": {
+    "item": "pinnacleofpower:mana_crystal",
+    "count": 1
+  }
+}

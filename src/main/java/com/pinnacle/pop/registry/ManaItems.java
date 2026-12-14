@@ -1,0 +1,41 @@
+package com.pinnacle.pop.registry;
+
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.item.ManaItem;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ManaItems {
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, PinnacleOfPower.MODID);
+
+    public static final RegistryObject<ManaItem> MANA_SHARD = ITEMS.register("mana_shard",
+            () -> new ManaItem(ManaItem.Kind.SHARD, new Item.Properties().stacksTo(64).rarity(Rarity.UNCOMMON)));
+
+    public static final RegistryObject<ManaItem> MANA_ELIXIR = ITEMS.register("mana_elixir",
+            () -> new ManaItem(ManaItem.Kind.ELIXIR, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
+    public static final RegistryObject<ManaItem> MANA_CRYSTAL = ITEMS.register("mana_crystal",
+            () -> new ManaItem(ManaItem.Kind.CRYSTAL, new Item.Properties().stacksTo(16).rarity(Rarity.EPIC)));
+
+    public static void register(IEventBus bus) {
+        ITEMS.register(bus);
+        bus.addListener(ManaItems::creativeTab);
+    }
+
+    private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
+        var tab = event.getTabKey();
+        if (tab == CreativeModeTabs.INGREDIENTS || tab == CreativeModeTabs.COMBAT) {
+            event.accept(MANA_SHARD.get());
+            event.accept(MANA_ELIXIR.get());
+            event.accept(MANA_CRYSTAL.get());
+        }
+    }
+
+    private ManaItems() {}
+}

@@ -266,8 +266,7 @@ public class VoxelSwarm extends Power {
     private void triggerKillReset(ServerPlayer p, ServerLevel level, boolean[] resetTriggered) {
         if (resetTriggered[0] || !p.isAlive() || p.level() != level) return;
         resetTriggered[0] = true;
-        float max = Config.MAX_ENERGY.get().floatValue();
-        PowerData.setEnergy(p, Math.min(max, PowerData.energy(p, max) + 12f));
+        PowerData.addMana(p, 12f);
         int cdLeft = PowerData.cooldownLeft(p, this);
         if (cdLeft > 0) {
             PowerData.setCooldown(p, this, Math.min(cdLeft, Math.max(12, (int) (cdLeft * 0.35))));

@@ -100,13 +100,16 @@ public class ClientEvents {
 
         int bw = 120, x = w / 2 - bw / 2, y = h - 59 - 22;
         if (InstinctFx.hud(g, w, h, power, partial)) return;
-        // Resolve bar
+        // Mana bar
+        float maxMana = Math.max(1f, ClientState.maxEnergy);
         g.fill(x - 1, y - 1, x + bw + 1, y + 7, 0xAA000000);
-        int fill = (int) (bw * Mth.clamp(ClientState.energy / ClientState.maxEnergy, 0, 1));
+        int fill = (int) (bw * Mth.clamp(ClientState.energy / maxMana, 0, 1));
         g.fill(x, y, x + fill, y + 6, power.color);
         // Cost marker
-        int costX = x + (int) (bw * power.cost / ClientState.maxEnergy);
+        int costX = x + Mth.clamp((int) (bw * power.cost / maxMana), 0, bw);
         g.fill(costX, y - 2, costX + 1, y + 8, 0xFFFFFFFF);
+        String manaLabel = Math.round(ClientState.energy) + "/" + Math.round(maxMana);
+        g.drawString(mc.font, manaLabel, x + bw + 5, y - 1, 0xCC99F0FF);
 
         boolean ready = cd <= 0 && ClientState.energy >= power.cost;
         String label = power.displayName().getString() + (cd > 0 ? String.format("  %.1fs", cd / 20f) : "");

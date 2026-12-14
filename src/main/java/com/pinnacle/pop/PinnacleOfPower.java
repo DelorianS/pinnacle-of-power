@@ -1,8 +1,10 @@
 package com.pinnacle.pop;
 
+import com.pinnacle.pop.command.PowerCommands;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.power.PowerManager;
 import com.pinnacle.pop.power.Powers;
+import com.pinnacle.pop.registry.ManaItems;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.registry.InstinctSounds;
 import com.pinnacle.pop.registry.Sabers;
@@ -25,10 +27,12 @@ public class PinnacleOfPower {
         ModEntities.ENTITIES.register(modBus);
         InstinctSounds.SOUNDS.register(modBus);
         Sabers.register(modBus);
+        ManaItems.register(modBus);
         if (Compat.epicFight()) SaberCombat.register(modBus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(Network::register));
         MinecraftForge.EVENT_BUS.register(new PowerManager());
+        MinecraftForge.EVENT_BUS.register(new PowerCommands());
         MinecraftForge.EVENT_BUS.register(Powers.SILVER_INSTINCT);
         MinecraftForge.EVENT_BUS.register(new Scheduler());
     }
