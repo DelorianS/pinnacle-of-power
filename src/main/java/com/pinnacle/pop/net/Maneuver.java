@@ -7,7 +7,7 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 public enum Maneuver {
-    KICK, RIFT;
+    KICK, RIFT, LOCK;
 
     static void encode(Maneuver action, FriendlyByteBuf buf) { buf.writeEnum(action); }
     static Maneuver decode(FriendlyByteBuf buf) { return buf.readEnum(Maneuver.class); }
@@ -18,7 +18,8 @@ public enum Maneuver {
             var player = ctx.getSender();
             if (player != null && player.isAlive() && !player.isSpectator() && !player.isPassenger()) {
                 if (action == KICK) Momentum.kick(player);
-                else Momentum.release(player);
+                else if (action == RIFT) Momentum.release(player);
+                else if (com.pinnacle.pop.compat.Compat.epicFight()) com.pinnacle.pop.compat.SaberClash.press(player);
             }
         });
         ctx.setPacketHandled(true);

@@ -53,6 +53,7 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
     @Override public void updateMotion(boolean considerInaction) { commonAggressiveMobUpdateMotion(considerInaction); }
 
     public static boolean busy(SaberDuelist mob) {
+        if (SaberClash.locked(mob)) return true;
         var patch = EpicFightCapabilities.getEntityPatch(mob, DuelistPatch.class);
         return patch != null && (patch.getEntityState().inaction() || patch.getEntityState().hurt());
     }

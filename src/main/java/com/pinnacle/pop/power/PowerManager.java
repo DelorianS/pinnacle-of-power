@@ -88,7 +88,7 @@ public class PowerManager {
         for (int i = 0; i < cds.length; i++) cds[i] = PowerData.cooldownLeft(p, Powers.get(i));
         Network.CH.send(PacketDistributor.PLAYER.with(() -> p),
                 new SyncPacket(PowerData.selected(p), PowerData.mana(p), max, cds,
-                        SkillTree.unlockedMask(p), PowerData.skillPoints(p)));
+                        SkillTree.unlockedMask(p), PowerData.skillPoints(p), SkillTree.ranks(p)));
     }
 
     public static float grantMana(ServerPlayer p, float amount, int surgeTicks, boolean playFx) {
@@ -151,6 +151,7 @@ public class PowerManager {
         if (old.contains("mana_regen")) fresh.putFloat("mana_regen", old.getFloat("mana_regen"));
         if (old.contains("cd_mult")) fresh.putFloat("cd_mult", old.getFloat("cd_mult"));
         // Skill tree progress is permanent.
+        if (old.contains("force_ranks")) fresh.put("force_ranks", old.getCompound("force_ranks").copy());
         if (old.contains("unlocked")) fresh.put("unlocked", old.getCompound("unlocked").copy());
         fresh.putInt("skill_points", old.getInt("skill_points"));
         fresh.putInt("peak_level", old.getInt("peak_level"));

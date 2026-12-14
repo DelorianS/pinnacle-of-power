@@ -15,7 +15,13 @@ Equip a compatible guard skill to block. A timed parry with a parry skill produc
 
 ## Blade clashes
 
-In Epic Fight battle mode, face another saber wielder and time a cut so that both attacks reach their contact windows together. Crossed attacks cancel the exchange, throw sparks in both crystal colors and push both fighters apart. Each player gains **21 Resonance**. The sound changes from a short crackle on a guard to a rising ring on a timed parry or a sustained tearing sound on a clash.
+In Epic Fight battle mode, face another saber wielder and time a cut so that both attacks reach their contact windows together. Crossed attacks cancel the exchange and throw sparks in both crystal colors. At reach, each player gains **21 Resonance** as the blades rebound. Paired sabers cut sideways into a second crack of contact. A descending attack drives a heavier shockwave into the ground.
+
+### Blade locks
+
+When both fighters are grounded, facing each other squarely and within 2.6 blocks at the start and contact of a swing, the blades lock for **1.4 seconds**. Press **H** once as the marker crosses the gold band and the pitch peaks. Use the key bound to Rift Cut if you remapped it. No sneak key is needed. The server scores the first press from each fighter. A press inside the gold band beats an NPC. Against a player, the closer press wins.
+
+The winner recovers **25% stamina** and gains **32 Resonance** while the opponent is knocked down. A draw sends both fighters back with **21 Resonance** each. Damage from a third party, separation, losing sight or putting the saber away breaks the hold. The sound changes from a short crackle on a guard to a rising ring on a timed parry or a sustained tearing sound on a clash.
 
 The server checks the combat animations, facing, range and line of sight. The client samples the two animated main-hand blades to place the flash in third person. In first person the impact sits between the fighters. A clash works without the Parrying skill. Timed parries still need that skill.
 
@@ -30,6 +36,23 @@ Open **O** and follow the second row from Gravity Slam. Unlocking a power select
 | Force Crush | 6 | 35 | 8s | Lift a target within 18 blocks, then slam it down and knock nearby foes away. |
 | Force Aegis | 12 | 45 | 16s | Four orbiting shields reflect hostile arrows and plasma bolts as energy shots for six seconds. |
 | Force Choke | 20 | 18 + 13/s | 10s | Hold a target within 18 blocks aloft for up to four seconds. Release to drop it. |
+
+### Force ranks
+
+Right-click an unlocked Force power in **O** to buy the next rank. The gold pip shows an affordable upgrade. Ranks 2 to 5 cost 1, 2, 3 and 4 additional skill points respectively. Each power keeps its own rank through death. Existing unlocks start at rank 1.
+
+| Power | Added per rank | Rank 5 |
+| --- | --- | --- |
+| Push | Faster launch, 2 damage, 1 more wall layer | 20 base damage, up to 5 layers |
+| Pull | 1 block of reach and 5 percentage points of stamina | 28 blocks, 38% recovery |
+| Crush | 6 direct and 2 shockwave damage | 58 direct, 21 splash |
+| Aegis | 1 extra reflection | 8 shots |
+| Choke | 1 damage per pulse | 8 to 15 damage per pulse |
+| Lightning | 0.2 seconds faster buildup | Full power in 1.2 seconds |
+
+Aim through a foe toward a wall. The launch has six ticks to carry the enemy through before damage and knockdown. Push can break planks, stone bricks, cobblestone, stone, bricks, glass, dirt, sandstone and tuff in the path of a flying enemy. The hole persists. One cast can break at most 36 blocks across all targets. Containers, fluids and blocks vetoed by Forge break events stay intact. Disable **forcePushTerrain** to keep walls intact. Disabling **cataclysmTerrain** also disables breaches.
+
+### Channeling and targeting
 
 Choke unlocks after Aegis. Each half-second pulse deals one more damage than the last, from 4 to 11 before modifiers. Losing sight, switching powers or running out of mana ends the grip. The cooldown starts when you acquire a target.
 
@@ -139,4 +162,4 @@ For these two patterns, **R** is redstone dust, **P** is prismarine crystals, **
 
 Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, blade clashes, Force branch, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Use the same Pinnacle of Power version on the client and server.
 
-The generated assets are included. To regenerate the nineteen mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the ten blade contact and Force branch sounds.
+The generated assets are included. To regenerate the nineteen mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the twelve blade contact and Force branch sounds.

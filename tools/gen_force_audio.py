@@ -66,3 +66,14 @@ write("force_mirror", .48*hiss*np.exp(-t*26)+tone(1055,523,.014,.24,1.75)
 # A tight double pulse with a rising overtone under the second beat.
 grip = tone(145, 42, .054, .29, .38) + .33*rumble*bell(.08,.08)
 write("force_choke", grip + .6*wait(grip,.135) + .25*tone(220, 660, .47, .3)*bell(.23,.14), .55)
+
+# Beating oscillators under a climbing arc. The sharp peak cues the lock input at 0.9s.
+strain = np.sin(2*np.pi*(101*t+29*t*t)+1.7*np.sin(2*np.pi*306*t))
+strain += .73*np.sin(2*np.pi*(106*t+32*t*t)+.76*np.sin(2*np.pi*212*t))
+sizzle = (rush+.28*hiss)*(.53+.31*np.sin(370*t)+.16*np.sin(589*t))
+cue = wait(tone(1795,876,.029,.17,1.8)+.71*tone(1433,1377,.008,.21),.857)
+write("saber_lock", tone(735,134,.031,.163,3.3)+1.2*rush*np.exp(-t*19)
+      +(.38*strain+.52*sizzle)*(.48+.53*bell(.88,.34))+.51*cue, 1.42)
+snap = tone(1767,152,.071,.31,3.6)+.88*hiss*np.exp(-t*28)+rush*np.exp(-t*9)
+write("saber_sunder", snap+wait(.58*snap,.066)+1.33*tone(265,43,.042,.37)
+      +.72*rumble*bell(.13,.14)+.34*tone(378,1137,.095,.53), 1.56)

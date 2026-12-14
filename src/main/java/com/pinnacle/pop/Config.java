@@ -5,7 +5,7 @@ import net.minecraftforge.common.ForgeConfigSpec;
 public class Config {
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.DoubleValue MAX_ENERGY, ENERGY_REGEN_PER_TICK, DAMAGE_MULT, COOLDOWN_MULT;
-    public static final ForgeConfigSpec.BooleanValue SKILL_TREE, CATACLYSM_TERRAIN;
+    public static final ForgeConfigSpec.BooleanValue SKILL_TREE, CATACLYSM_TERRAIN, FORCE_PUSH_TERRAIN;
     public static final ForgeConfigSpec.IntValue SKILL_POINTS_PER_LEVEL;
 
     static {
@@ -22,6 +22,8 @@ public class Config {
         CATACLYSM_TERRAIN = b.comment("Cosmic and God tier spells (Starfall Lance, Event Horizon) destroy terrain.",
                         "Blocks with block entities (chests, furnaces...) and unbreakable blocks are always spared.")
                 .define("cataclysmTerrain", true);
+        FORCE_PUSH_TERRAIN = b.comment("Allow enemies launched by Force Push to break common wall blocks.")
+                .define("forcePushTerrain", true);
         SPEC = b.build();
     }
 }

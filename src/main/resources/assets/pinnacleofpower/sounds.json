@@ -177,6 +177,14 @@
       "pinnacleofpower:force/saber_contact"
     ]
   },
+  "saber_lock": {
+    "subtitle": "subtitles.pinnacleofpower.saber_lock",
+    "sounds": ["pinnacleofpower:force/saber_lock"]
+  },
+  "saber_sunder": {
+    "subtitle": "subtitles.pinnacleofpower.saber_sunder",
+    "sounds": ["pinnacleofpower:force/saber_sunder"]
+  },
   "saber_bind": {
     "subtitle": "subtitles.pinnacleofpower.saber_bind",
     "sounds": [

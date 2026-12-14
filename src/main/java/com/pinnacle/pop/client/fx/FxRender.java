@@ -35,6 +35,8 @@ public final class FxRender {
     @SubscribeEvent
     public static void render(RenderLevelStageEvent e) {
         var stage = e.getStage();
+        if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS)
+            ForceVisuals.captureView(e.getPoseStack().last().pose());
         boolean solid = stage == RenderLevelStageEvent.Stage.AFTER_ENTITIES;
         boolean glow = stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES;
         if (!solid && !glow) return;

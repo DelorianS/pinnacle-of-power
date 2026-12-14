@@ -9,11 +9,36 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
+import static com.pinnacle.pop.combat.BladeLock.*;
+
 public final class CombatHud {
     private static LocalPlayer last;
     private static boolean jumping;
     private static int charge, air;
     private static float recoil;
+
+    private static long lockStart;
+    private static int pressed = -1;
+    private static boolean locking;
+
+    public static void lock(boolean active, long start) {
+        locking = active;
+        lockStart = start;
+        pressed = -1;
+    }
+
+    private static int lockAge(LocalPlayer p) {
+        return (int)(p.level().getGameTime() - lockStart);
+    }
+
+    static boolean press(LocalPlayer p) {
+        if (!locking) return false;
+        if (pressed < 0) {
+            pressed = Math.max(0, lockAge(p));
+            Network.CH.sendToServer(Maneuver.LOCK);
+        }
+        return true;
+    }
 
     public static void shot(float power) { recoil = .57f + power * .65f; }
 
@@ -22,12 +47,13 @@ public final class CombatHud {
     static void tick(Minecraft mc) {
         if (last != mc.player) {
             last = mc.player;
-            jumping = false;
+            jumping = locking = false;
             charge = air = 0;
             recoil = 0;
         }
         var p = mc.player;
         if (p == null || mc.isPaused()) return;
+        if (locking && lockAge(p) >= DURATION) locking = false;
         if (air > 0) air--;
         recoil *= .59f;
         boolean pressed = mc.options.keyJump.isDown();
@@ -42,6 +68,20 @@ public final class CombatHud {
         if (p.isSpectator() || mc.screen != null) return;
         var held = p.getMainHandItem();
         int x = w / 2, y = h / 2 + 21;
+        if (locking && held.getItem() instanceof SaberItem) {
+            y = h / 2 - 43;
+            float age = pressed < 0 ? lockAge(p) + mc.getFrameTime() : pressed;
+            int marker = x + Math.round(3 * (Mth.clamp(age, 0, DURATION) - BEAT));
+            int color = Math.abs(age - BEAT) <= WINDOW ? 0xFFFFE28C : 0xFFEDF7FF;
+            g.fill(x - 57, y - 4, x + 57, y + 21, 0xC3080B17);
+            g.fill(x - 57, y - 4, x + 57, y - 3, 0xFF97C4CA);
+            g.fill(x - 54, y + 1, x + 55, y + 3, 0xFF657283);
+            g.fill(x - 3 * WINDOW, y, x + 3 * WINDOW + 1, y + 4, 0xFFFFA82C);
+            g.fill(marker - 1, y - 2, marker + 2, y + 6, color);
+            g.drawCenteredString(mc.font, Component.translatable("hud.pinnacleofpower.lock",
+                    ClientEvents.RIFT.getTranslatedKeyMessage()), x, y + 10, color);
+            return;
+        }
         if (held.getItem() instanceof BlasterItem gun) {
             int heat = BlasterItem.heat(held, p.level());
             boolean charging = gun.charged && p.getUseItem() == held;

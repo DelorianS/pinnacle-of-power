@@ -18,6 +18,7 @@ public final class ForceSounds {
     public static final RegistryObject<SoundEvent> PUSH = register("force_push"), PULL = register("force_pull"),
             CHOKE = register("force_choke"), CRUSH = register("force_crush"), BREAK = register("force_break"), AEGIS = register("force_aegis"),
             MIRROR = register("force_mirror"), CONTACT = register("saber_contact"),
+            LOCK = register("saber_lock"), SUNDER = register("saber_sunder"),
             BIND = register("saber_bind"), REPEL = register("saber_repel");
 
     private static RegistryObject<SoundEvent> register(String name) {

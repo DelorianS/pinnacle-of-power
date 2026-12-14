@@ -72,6 +72,18 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             ps.mulPose(Axis.YP.rotationDegrees(84));
         }
 
+        if (view == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || view == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
+            float reach = com.pinnacle.pop.client.fx.ForceVisuals.alignBlade(ps, stack, partial);
+            if (reach > 0) {
+                // Keep the grip fixed while the energized blade flares past the crossing.
+                float flare = switch (design) {
+                    case SOLSTICE -> (reach - .245f) / 1.30f;
+                    case CINDERWAKE -> (reach - .325f) / 1.52f;
+                    case VESPER -> (reach - .445f) / 1.13f;
+                };
+                extension *= Mth.clamp(flare, 1, 1.56f);
+            }
+        }
         float thickness = gui ? (staff ? 2.35f : 1.85f) : 1;
         renderSaber(ps, buffers, design, style, time, thickness, extension, 0);
         ps.popPose();
@@ -226,7 +238,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                         ps.pushPose();
                         ps.translate(0, .216, 0);
                         ps.mulPose(Axis.ZP.rotationDegrees(78 * sign));
-                        blade(.23f, .32f, .032f, style.crystal() == 0 ? 0xFF8531 : hot, rim, time, Math.max(0, extension * 2 - 1), glow);
+                        blade(.23f, .32f, .032f, style.crystal() == 0 ? 0xFF8531 : hot, rim, time, Mth.clamp(extension * 2 - 1, 0, 1), glow);
                         ps.popPose();
                     }
                 }
@@ -269,7 +281,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                                      : local.transformPosition(0, 0, 0, new Vector3f());
             ps.mulPose(Axis.YP.rotation((float) Math.atan2(eye.x, eye.z)));
             float pulse = 1 + .045f * Mth.sin(time * 1.61f) + .29f * charge;
-            float flare = (1 - extension) * 1.6f + 1 + charge * 2;
+            float flare = Math.max(0, 1 - extension) * 1.6f + 1 + charge * 2;
             float shell = r * pulse;
             for (int sign : new int[]{-1, 1}) {
                 float s = shell * sign;

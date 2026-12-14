@@ -30,6 +30,11 @@ final class FormStrike extends BasicAttackAnimation {
         this.finisher = finisher;
     }
 
+    @Override public void begin(LivingEntityPatch<?> patch) {
+        super.begin(patch);
+        SaberClash.windup(patch.getOriginal());
+    }
+
     @Override public void loadAnimation() {
         animationClip = base.get().getAnimationClip();
     }

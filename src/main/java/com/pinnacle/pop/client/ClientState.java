@@ -11,6 +11,10 @@ public class ClientState {
     public static int[] cooldowns = new int[0];
     public static long unlocked = ~0L;
     public static int skillPoints;
+    private static byte[] ranks = {};
+    public static int rank(int index) {
+        return index >= 0 && index < ranks.length ? Math.max(1, ranks[index]) : 1;
+    }
 
     public static boolean isUnlocked(int index) { return index >= 0 && index < 64 && (unlocked >> index & 1L) != 0; }
 
@@ -21,6 +25,6 @@ public class ClientState {
 
     public static void applySync(SyncPacket m) {
         selected = m.selected; energy = m.energy; maxEnergy = m.maxEnergy; cooldowns = m.cooldowns;
-        unlocked = m.unlocked; skillPoints = m.skillPoints;
+        unlocked = m.unlocked; skillPoints = m.skillPoints; ranks = m.ranks;
     }
 }

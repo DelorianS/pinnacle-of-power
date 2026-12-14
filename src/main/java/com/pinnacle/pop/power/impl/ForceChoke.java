@@ -78,7 +78,7 @@ public final class ForceChoke extends Power {
         victim.fallDistance = 0;
         if (age % 10 == 0) {
             int beat = (int)age / 10;
-            hurtMagic(p, victim, 3 + beat);
+            hurtMagic(p, victim, 3 + beat + SkillTree.rank(p, Powers.FORCE_CHOKE) - 1);
             if (age == 80 || !victim.isAlive()) release(p);
             else pulse(p, victim, beat + 1);
         }

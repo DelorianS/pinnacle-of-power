@@ -68,6 +68,7 @@ public final class SaberCombat {
 
     private static void animations(AnimationManager.AnimationRegistryEvent event) {
         event.newBuilder(PinnacleOfPower.MODID, builder -> {
+            LockPose.pose = builder.nextAccessor("saber/lock", LockPose::new);
             ClashRebound.single = builder.nextAccessor("saber/rebound", a -> new ClashRebound(a, false));
             ClashRebound.paired = builder.nextAccessor("saber/rebound_paired", a -> new ClashRebound(a, true));
             ChannelPose.lightning = builder.nextAccessor("force/lightning", a -> new ChannelPose(a, false));
@@ -206,6 +207,7 @@ public final class SaberCombat {
     }
 
     public static boolean mobile(ServerPlayer player) {
+        if (SaberClash.locked(player)) return false;
         var patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
         return patch != null && !patch.getEntityState().inaction() && !patch.getEntityState().hurt();
     }

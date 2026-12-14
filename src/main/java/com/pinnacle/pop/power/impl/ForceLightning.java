@@ -100,13 +100,18 @@ public class ForceLightning extends Power {
         updateTargetsAndSync(state, 0f, true);
     }
 
+    private float intensity(ServerPlayer p, int ticks) {
+        int ramp = RAMP_TICKS - 4 * (SkillTree.rank(p, this) - 1);
+        return Mth.clamp(ticks / (float) ramp, 0f, 1f);
+    }
+
     public void stopChannel(ServerPlayer p, boolean allowFinisher) {
         ChannelState state = active.remove(p.getUUID());
         removeStride(p);
         if (state == null) return;
 
         ServerLevel level = state.level;
-        float intensity = Mth.clamp(state.ticks / (float) RAMP_TICKS, 0f, 1f);
+        float intensity = intensity(p, state.ticks);
 
         if (allowFinisher && state.ticks >= RELEASE_MIN_TICKS && p.isAlive() && p.level() == level) {
             List<LivingEntity> blastTargets = new ArrayList<>();
@@ -170,7 +175,7 @@ public class ForceLightning extends Power {
                 continue;
             }
 
-            float intensity = Mth.clamp(state.ticks / (float) RAMP_TICKS, 0f, 1f);
+            float intensity = intensity(p, state.ticks);
             boolean dealDamage = state.ticks % 4 == 1;
             boolean syncFx = state.ticks % 2 == 0;
             updateTargetsAndSync(state, intensity, syncFx || dealDamage);

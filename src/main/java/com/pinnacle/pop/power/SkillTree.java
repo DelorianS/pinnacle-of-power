@@ -38,6 +38,40 @@ public final class SkillTree {
         return mask;
     }
 
+    public static final int MAX_RANK = 5;
+
+    public static boolean canRank(Power power) { return power.id.startsWith("force_"); }
+
+    public static int rank(Player p, Power power) {
+        int saved = PowerData.root(p).getCompound("force_ranks").getInt(power.id);
+        return Math.max(1, Math.min(MAX_RANK, saved));
+    }
+
+    static byte[] ranks(Player p) {
+        byte[] ranks = new byte[Powers.count()];
+        for (Power power : Powers.all()) {
+            if (canRank(power)) ranks[Powers.indexOf(power)] = (byte) rank(p, power);
+        }
+        return ranks;
+    }
+
+    // Price is the current rank. A repeated request for the same purchase cannot buy another rank.
+    public static boolean upgrade(ServerPlayer p, int index, int expectedRank) {
+        if (index < 0 || index >= Powers.count()) return false;
+        Power power = Powers.get(index);
+        if (!canRank(power) || !isUnlocked(p, power)) return false;
+        int current = rank(p, power);
+        if (current != expectedRank || current >= MAX_RANK || PowerData.skillPoints(p) < current) return false;
+        var root = PowerData.root(p);
+        var ranks = root.getCompound("force_ranks");
+        ranks.putInt(power.id, current + 1);
+        root.put("force_ranks", ranks);
+        PowerData.setSkillPoints(p, PowerData.skillPoints(p) - current);
+        celebrate(p, power);
+        PowerManager.sync(p);
+        return true;
+    }
+
     public enum Result { OK, ALREADY, PREREQUISITES, POINTS }
 
     /** Spends skill points to unlock {@code power}. */

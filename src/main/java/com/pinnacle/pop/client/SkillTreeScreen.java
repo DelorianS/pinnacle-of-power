@@ -6,6 +6,7 @@ import com.pinnacle.pop.net.UnlockPacket;
 import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.power.Powers;
 import com.pinnacle.pop.power.Tier;
+import com.pinnacle.pop.power.SkillTree;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -102,7 +103,7 @@ public class SkillTreeScreen extends Screen {
             if (hover) bg = (bg & 0x00FFFFFF) | 0xE0000000 | (on ? 0x202020 : 0x181818);
             g.fill(x, y, x + nodeW, y + NODE_H, bg);
             g.renderOutline(x, y, nodeW, NODE_H, border);
-            if (p instanceof com.pinnacle.pop.power.impl.ForceArt) {
+            if (SkillTree.canRank(p)) {
                 int w = (int)((nodeW - 4) * (.65f + .32f * Mth.sin(time * .08f - p.tier.ordinal())));
                 g.fill(x+2, y+1, x+2+w, y+2, (p.color & 0xFFFFFF) | (on || hover ? 0xFF000000 : 0x77000000));
             }
@@ -120,6 +121,16 @@ public class SkillTreeScreen extends Screen {
             g.pose().scale(scale, scale, 1);
             g.drawString(font, name, 0, 0, text);
             g.pose().popPose();
+            if (on && SkillTree.canRank(p)) {
+                int rank = ClientState.rank(Powers.indexOf(p));
+                int span = (nodeW - 8) / SkillTree.MAX_RANK;
+                for (int i = 0; i < SkillTree.MAX_RANK; i++) {
+                    int start = x + 6 + span * i;
+                    int color = i < rank ? p.color : i == rank && ClientState.skillPoints >= rank ? 0xFFFFD27A : 0xFF444858;
+                    g.fill(start, y + 16, start + span - 2, y + (i < rank ? 20 : 18), color);
+                }
+                continue;
+            }
             String status = on ? Component.translatable("screen." + ID + ".unlocked").getString()
                     : p.starter ? "" : Component.translatable("screen." + ID + ".cost", p.skillCost()).getString();
             g.drawString(font, status, x + 6, y + 14, on ? p.tier.color : avail && afford ? 0xFFFFD27A : 0xFF9298AC);
@@ -168,7 +179,13 @@ public class SkillTreeScreen extends Screen {
             }
             lines.add(req);
         }
-        if (unlocked(p)) lines.add(Component.translatable("screen." + ID + ".unlocked").withStyle(ChatFormatting.GREEN));
+        if (unlocked(p) && SkillTree.canRank(p)) {
+            int rank = ClientState.rank(Powers.indexOf(p));
+            lines.add(Component.translatable("screen." + ID + ".rank", rank, SkillTree.MAX_RANK).withStyle(ChatFormatting.AQUA));
+            lines.add(Component.translatable("power." + ID + "." + p.id + ".rank").withStyle(ChatFormatting.GRAY));
+            if (rank < SkillTree.MAX_RANK) lines.add(Component.translatable("screen." + ID + ".upgrade", rank)
+                    .withStyle(ClientState.skillPoints >= rank ? ChatFormatting.GOLD : ChatFormatting.RED));
+        } else if (unlocked(p)) lines.add(Component.translatable("screen." + ID + ".unlocked").withStyle(ChatFormatting.GREEN));
         else if (available(p)) lines.add(Component.translatable(ClientState.skillPoints >= p.skillCost()
                 ? "screen." + ID + ".click" : "screen." + ID + ".need", p.skillCost()).withStyle(ChatFormatting.GOLD));
         else lines.add(Component.translatable("screen." + ID + ".locked").withStyle(ChatFormatting.DARK_GRAY));
@@ -177,11 +194,15 @@ public class SkillTreeScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0) {
+        if (button == 0 || button == 1) {
             for (Power p : Powers.all()) {
                 int x = nodeX(p), y = nodeY(p);
                 if (mx >= x && mx < x + nodeW && my >= y && my < y + NODE_H) {
-                    if (available(p) && ClientState.skillPoints >= p.skillCost()) {
+                    int rank = ClientState.rank(Powers.indexOf(p));
+                    if (button == 1 && unlocked(p) && SkillTree.canRank(p) && rank < SkillTree.MAX_RANK
+                            && ClientState.skillPoints >= rank) {
+                        Network.CH.sendToServer(new UnlockPacket(Powers.indexOf(p), rank));
+                    } else if (button == 0 && available(p) && ClientState.skillPoints >= p.skillCost()) {
                         Network.CH.sendToServer(new UnlockPacket(Powers.indexOf(p)));
                         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
                     }

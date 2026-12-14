@@ -2,6 +2,7 @@ package com.pinnacle.pop;
 
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.compat.DuelistPatch;
+import com.pinnacle.pop.compat.SaberClash;
 import com.pinnacle.pop.entity.PlasmaBolt;
 import com.pinnacle.pop.power.*;
 import com.pinnacle.pop.registry.ModEntities;
@@ -117,6 +118,118 @@ public class ForceTests {
     }
 
     @GameTest(template = "arena")
+    public static void forceRanks(GameTestHelper h) {
+        var p = caster(h);
+        try {
+            int push = Powers.indexOf(Powers.FORCE_PUSH);
+            PowerData.setSkillPoints(p, 1);
+            if (SkillTree.enabled()) h.assertFalse(SkillTree.upgrade(p, push, 1), "Unlock required");
+            SkillTree.grant(p, Powers.FORCE_PUSH);
+            PowerData.setSkillPoints(p, 0);
+            h.assertFalse(SkillTree.upgrade(p, push, 1), "No points");
+            PowerData.setSkillPoints(p, 60);
+            h.assertFalse(SkillTree.upgrade(p, 0, 1), "Non-Force skill");
+            for (Power power : Powers.all()) {
+                if (!SkillTree.canRank(power)) continue;
+                SkillTree.grant(p, power);
+                int index = Powers.indexOf(power);
+                for (int rank = 1; rank < 5; rank++) {
+                    h.assertTrue(SkillTree.upgrade(p, index, rank), "Purchase " + power.id + " at " + rank);
+                    h.assertFalse(SkillTree.upgrade(p, index, rank), "Duplicate purchase");
+                }
+                h.assertTrue(SkillTree.rank(p, power) == 5 && !SkillTree.upgrade(p, index, 5), "Rank cap");
+            }
+            h.assertTrue(PowerData.skillPoints(p) == 0, "Six powers cost 60 SP in total");
+            var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 7);
+            Powers.FORCE_AEGIS.cast(p, h.getLevel());
+            for (int shot = 1; shot <= 9; shot++) {
+                var arrow = new Arrow(h.getLevel(), enemy);
+                arrow.setPos(p.getEyePosition().add(0,0,.6));
+                arrow.setDeltaMovement(0,0,-2);
+                boolean blocked = ForgeEventFactory.onProjectileImpact(arrow, new EntityHitResult(p));
+                h.assertTrue(blocked == (shot <= 8), "Max rank Aegis on shot " + shot);
+            }
+            h.succeed();
+        } finally { remove(p); }
+    }
+
+    @GameTest(template = "arena")
+    public static void forceBreach(GameTestHelper h) {
+        var p = caster(h);
+        var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 4);
+        for (int z = 0; z < 11; z++) h.setBlock(new BlockPos(5,2,z), Blocks.STONE);
+        for (int x = 3; x <= 7; x++) for (int y = 3; y <= 8; y++) {
+            h.setBlock(new BlockPos(x,y,6), Blocks.BRICKS);
+            h.setBlock(new BlockPos(x,y,9), Blocks.OBSIDIAN);
+        }
+        Powers.FORCE_PUSH.cast(p, h.getLevel());
+        h.runAfterDelay(15, () -> {
+            double z = enemy.getZ() - p.getZ();
+            remove(p);
+            h.assertTrue(z > 5.5 && z < 7.5, "Victim passes through bricks and stops at obsidian, delta " + z);
+            h.assertBlockPresent(Blocks.BRICKS, new BlockPos(3,4,6));
+            h.assertBlockPresent(Blocks.OBSIDIAN, new BlockPos(5,4,9));
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "arena")
+    public static void rankedBreach(GameTestHelper h) {
+        var p = caster(h);
+        SkillTree.grant(p, Powers.FORCE_PUSH);
+        PowerData.setSkillPoints(p, 10);
+        for (int rank = 1; rank <= 4; rank++) SkillTree.upgrade(p, Powers.indexOf(Powers.FORCE_PUSH), rank);
+        var enemy = h.spawnWithNoFreeWill(EntityType.HUSK, 5, 3, 3);
+        for (int z = 0; z < 11; z++) h.setBlock(new BlockPos(5,2,z), Blocks.STONE);
+        for (int z = 4; z < 9; z++) for (int y = 3; y <= 8; y++)
+            h.setBlock(new BlockPos(5,y,z), Blocks.STONE);
+        Powers.FORCE_PUSH.cast(p, h.getLevel());
+        h.runAfterDelay(12, () -> {
+            double z = enemy.getZ() - p.getZ();
+            remove(p);
+            h.assertTrue(z > 7.5, "Lethal push carries the victim through five layers, delta " + z);
+            h.assertTrue(enemy.getHealth() < 1, "Rank 5 deals 20 base damage");
+            h.succeed();
+        });
+    }
+
+    public static class Claim {
+        private final ServerPlayer player;
+        private final BlockPos pos;
+        boolean vetoed;
+
+        Claim(ServerPlayer player, BlockPos pos) { this.player = player; this.pos = pos; }
+
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public void protect(net.minecraftforge.event.level.BlockEvent.BreakEvent event) {
+            if (event.getPlayer() == player && event.getPos().equals(pos)) {
+                event.setCanceled(true);
+                vetoed = true;
+            }
+        }
+    }
+
+    @GameTest(template = "arena")
+    public static void protectedBreach(GameTestHelper h) {
+        var p = caster(h);
+        var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 4);
+        for (int z = 0; z < 11; z++) h.setBlock(new BlockPos(5,2,z), Blocks.STONE);
+        for (int y = 3; y <= 8; y++) h.setBlock(new BlockPos(5,y,6), Blocks.BRICKS);
+        var claim = new Claim(p, h.absolutePos(new BlockPos(5,4,6)));
+        var bus = net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+        bus.register(claim);
+        Powers.FORCE_PUSH.cast(p, h.getLevel());
+        h.runAfterDelay(12, () -> {
+            bus.unregister(claim);
+            double z = enemy.getZ() - p.getZ();
+            remove(p);
+            h.assertTrue(claim.vetoed && z < 4.5, "Break event stops the launch at protected brick");
+            for (int y = 3; y <= 8; y++) h.assertBlockPresent(Blocks.BRICKS, new BlockPos(5,y,6));
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "arena")
     public static void forceMotion(GameTestHelper h) {
         var player = caster(h);
         var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 9);
@@ -134,6 +247,55 @@ public class ForceTests {
         h.runAfterDelay(58, () -> {
             remove(player);
             h.assertTrue(enemy.distanceTo(player) > 4, "Launched away");
+            h.succeed();
+        });
+    }
+
+    private record Duel(com.pinnacle.pop.entity.SaberDuelist first, com.pinnacle.pop.entity.SaberDuelist second) {}
+
+    private static Duel closeDuel(GameTestHelper h) {
+        var a = h.spawnWithNoFreeWill(ModEntities.ASH.get(), 5, 3, 3);
+        var b = h.spawnWithNoFreeWill(ModEntities.ASH.get(), 5, 3, 5);
+        for (int z = 0; z < 11; z++) h.setBlock(new BlockPos(5,2,z), Blocks.STONE);
+        a.setYRot(0); a.setYHeadRot(0); a.setYBodyRot(0);
+        b.setYRot(180); b.setYHeadRot(180); b.setYBodyRot(180);
+        h.runAfterDelay(4, () -> {
+            DuelistPatch.strike(a, 0);
+            DuelistPatch.strike(b, 0);
+        });
+        return new Duel(a, b);
+    }
+
+    @GameTest(template = "arena")
+    public static void bladeLock(GameTestHelper h) {
+        var duel = closeDuel(h);
+        var a = duel.first();
+        var b = duel.second();
+        h.runAfterDelay(22, () -> {
+            h.assertTrue(SaberClash.locked(a) && SaberClash.locked(b), "Close strikes lock");
+            var patch = yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(a, DuelistPatch.class);
+            h.assertTrue(patch.getAnimator().getPlayerFor(null).getAnimation().get()
+                    instanceof yesman.epicfight.api.animation.types.GuardAnimation, "Sustained guard pose");
+        });
+        h.runAfterDelay(46, () -> {
+            h.assertFalse(SaberClash.locked(a) || SaberClash.locked(b), "Lock releases both fighters");
+            h.assertTrue(a.getHealth() == a.getMaxHealth() && b.getHealth() == b.getMaxHealth(), "Lock cancels damage");
+            h.assertTrue(a.distanceTo(b) > 3.2, "Draw knocks both fighters back");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "arena")
+    public static void interruptedLock(GameTestHelper h) {
+        var duel = closeDuel(h);
+        var a = duel.first();
+        var b = duel.second();
+        h.runAfterDelay(13, () -> {
+            h.assertTrue(SaberClash.locked(a), "Enter lock before disarm");
+            b.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        });
+        h.runAfterDelay(16, () -> {
+            h.assertFalse(SaberClash.locked(a) || SaberClash.locked(b), "Disarming releases both fighters");
             h.succeed();
         });
     }

@@ -1,6 +1,8 @@
 package com.pinnacle.pop.client.fx;
 
 import com.pinnacle.pop.compat.Compat;
+import com.pinnacle.pop.client.CombatHud;
+import com.pinnacle.pop.combat.BladeLock;
 import com.pinnacle.pop.compat.ChannelPose;
 import com.pinnacle.pop.power.impl.ForceChoke;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -25,33 +27,90 @@ import java.util.List;
 
 import static com.pinnacle.pop.client.fx.Lode.*;
 
-final class ForceVisuals {
+public final class ForceVisuals {
     private static final Vec3 UP = new Vec3(0, 1, 0);
-    private static final int CLASH = 6;
+    private static final int CLASH = 6, STRAIN = 9, SUNDER = 10;
     private static final List<Arc> arcs = new ArrayList<>();
-    private static final int[] LIFE = {14, 16, 33, 120, 12, 9, 8, 13};
-    private static final int[] TINT = {0x41D6FF, 0x38FFD1, 0xFF376B, 0xFFBE4C, 0xFF4774, 0xFFF2AF, 0, 0xDC307E};
+    private static final int[] LIFE = {14, 16, 33, 120, 12, 9, 8, 13, 11, BladeLock.DURATION, 12};
+    private static final int[] TINT = {0x41D6FF, 0x38FFD1, 0xFF376B, 0xFFBE4C, 0xFF4774, 0xFFF2AF, 0, 0xDC307E, 0x8AF6FF};
 
     private static final class Arc {
         final int type, owner, target, color;
         final Vec3 origin, axis;
+        Vec3 contact;
         int age, facets;
 
         Arc(int type, int owner, int target, Vec3 origin, Vec3 axis, int color, int facets) {
             this.type = type;
             this.owner = owner;
             this.target = target;
-            this.origin = origin;
+            this.origin = this.contact = origin;
             this.axis = axis;
             this.color = color;
             this.facets = facets;
         }
     }
 
+    private static final Matrix4f view = new Matrix4f();
+
+    static void captureView(Matrix4f worldView) { view.set(worldView); }
+
+    /** Aim the rendered weapon after Epic Fight, the item transform and camera mods have posed the hand. */
+    public static float alignBlade(PoseStack pose, net.minecraft.world.item.ItemStack stack, float partial) {
+        if (arcs.isEmpty()) return 0;
+        var mc = Minecraft.getInstance();
+        if (mc.level == null) return 0;
+        for (var arc : arcs) {
+            if (arc.type != STRAIN || arc.facets != 0) continue;
+            for (int id : new int[]{arc.owner, arc.target}) {
+                if (!(mc.level.getEntity(id) instanceof LivingEntity fighter) || fighter.getMainHandItem() != stack) continue;
+                var contact = lockContact(fighter, partial);
+                if (contact == null) return 0;
+                var local = contact.subtract(mc.gameRenderer.getMainCamera().getPosition());
+                var dir = new Matrix4f(pose.last().pose()).invert().mul(view)
+                        .transformPosition((float)local.x, (float)local.y, (float)local.z, new org.joml.Vector3f());
+                if (dir.lengthSquared() < .0025f || dir.lengthSquared() > 9) return 0;
+                float reach = dir.length() + .31f;
+                dir.normalize();
+                var aim = new org.joml.Quaternionf().rotationTo(0, 1, 0, dir.x, dir.y, dir.z);
+                float weight = Mth.clamp(Math.min(arc.age / 3f, (BladeLock.DURATION - arc.age) / 3f), 0, 1);
+                pose.mulPose(new org.joml.Quaternionf().slerp(aim, weight));
+                return reach * weight;
+            }
+        }
+        return 0;
+    }
+
+    /** The same moving point drives both blades and the contact flare. */
+    private static Vec3 lockContact(LivingEntity fighter, float partial) {
+        for (var arc : arcs) {
+            if (arc.type != STRAIN || arc.facets != 0) continue;
+            int id = fighter.getId();
+            if (arc.owner != id && arc.target != id) continue;
+            var other = fighter.level().getEntity(id == arc.owner ? arc.target : arc.owner);
+            if (other == null) continue;
+            double heave = .046 * Math.sin((arc.age + partial) * .59);
+            return fighter.getPosition(partial).lerp(other.getPosition(partial), .5)
+                    .add(0, (fighter.getEyeHeight() + other.getEyeHeight()) * .5 + heave - .13, 0);
+        }
+        return null;
+    }
+
     static void tick() {
         if (Compat.epicFight()) {
             for (var a : arcs) if (a.type == ForceChoke.EFFECT)
                 ChannelPose.update(Minecraft.getInstance().level.getEntity(a.owner), true, a.age + 1 < LIFE[a.type]);
+        }
+        var level = Minecraft.getInstance().level;
+        for (var a : arcs) if (a.type == STRAIN && level != null) {
+            Vec3 core = level.getEntity(a.owner) instanceof LivingEntity fighter ? lockContact(fighter, 1) : null;
+            Vec3 at = a.contact = core != null ? core : a.origin;
+            Color tint = new Color(a.color);
+            boolean crest = Math.abs(a.age - BladeLock.BEAT) <= BladeLock.WINDOW;
+            Vec3 fan = a.axis.cross(UP).scale(a.facets == 0 ? .16 : -.16);
+            glow(level, at, Vec3.ZERO, Color.WHITE, tint, crest ? .215f : .12f, 3, .68f);
+            for (int j = 0; j < (crest ? 5 : 2); j++)
+                spark(level, at, fan.add(randomUnit().scale(.19)), Color.WHITE, tint, .29f, .022f, 8, 1.48f);
         }
         arcs.removeIf(a -> ++a.age >= LIFE[a.type] || a.type == 3 && a.facets == 0);
     }
@@ -67,7 +126,15 @@ final class ForceVisuals {
                 return;
             }
         }
-        if (type == ForceArt.LAND) {
+        if (type == ForceArt.BREACH) {
+            Vec3 dir = facets == 0 ? axis.reverse() : axis;
+            for (int i = 0; i < 32; i++) {
+                Vec3 vel = dir.scale(range(.15f, .59f)).add(randomUnit().scale(.32));
+                spark(level, origin.add(randomUnit().scale(.45)), vel, Color.WHITE, new Color(TINT[type]),
+                        .49f, .033f, 8 + R.nextInt(6), 1.25f);
+            }
+            glow(level, origin, Vec3.ZERO, Color.WHITE, new Color(TINT[type]), .84f, 5, .79f);
+        } else if (type == ForceArt.LAND) {
             arcs.removeIf(a -> a.type == 2 && a.owner == caster);
             Debris.ripple(level, origin, 4.6, .36f);
             for (int i = 0; i < 45; i++) {
@@ -115,21 +182,33 @@ final class ForceVisuals {
 
     static void clash(ClientLevel level, double[] d, Vec3 pos, Vec3 axis) {
         int a = (int)d[0], b = (int)d[1], kind = (int)d[4];
+        if (kind == BladeLock.LOCK || kind == BladeLock.BREAK || kind == BladeLock.CANCEL) {
+            arcs.removeIf(arc -> arc.type == STRAIN && arc.owner == a && arc.target == b);
+            var local = Minecraft.getInstance().player;
+            if (local != null && (local.getId() == a || local.getId() == b))
+                CombatHud.lock(kind == BladeLock.LOCK, kind == BladeLock.LOCK ? (long)d[11] : 0);
+            if (kind == BladeLock.CANCEL) return;
+        }
         Vec3 at = blades(level, a, b, pos);
         boolean close = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(at) < 2.25;
-        PowerFx.shake(at, kind == 2 ? .21f : .105f, 5, .018f);
+        boolean heavy = kind == BladeLock.BREAK || kind == BladeLock.PLUNGE;
+        PowerFx.shake(at, heavy ? .32f : kind >= BladeLock.REBOUND ? .21f : .105f, heavy ? 8 : 5, .018f);
+        if (kind == BladeLock.PLUNGE) Debris.ripple(level, pos.add(0, -1.2, 0), 2.75, .28f);
         glow(level, at, Vec3.ZERO, Color.WHITE, new Color(0xFFEAB9), close ? .17f : .53f, 4, .88f);
         Vec3 side = axis.cross(UP).normalize();
         for (int i = 0; i < 2; i++) {
             int tint = (int)d[2+i];
             Color color = new Color(tint);
             Vec3 fan = side.scale(i == 0 ? 1 : -1).add(0, .38, 0);
+            if (kind == BladeLock.LOCK) arcs.add(new Arc(STRAIN, a, b, pos, axis, tint, i));
+            if (heavy || kind == BladeLock.SCISSOR)
+                arcs.add(new Arc(SUNDER, a, b, at, kind == BladeLock.PLUNGE ? UP : axis, tint, i));
             arcs.add(new Arc(CLASH, a, b, at, axis.add(fan.scale(.48)).normalize(), tint, i));
-            for (int j = 0; j < 11 + kind * 6; j++) {
+            for (int j = 0; j < 11 + Math.min(4, kind) * 6; j++) {
                 Vec3 vel = fan.add(randomUnit().scale(.88)).scale(range(.09f, .43f));
                 spark(level, at, vel, Color.WHITE, color, .52f, close ? .016f : .034f, 6 + R.nextInt(8), 1.15f);
             }
-            if (kind == 2) ClientTasks.after(level, 3, () -> {
+            if (kind == BladeLock.REBOUND || kind == BladeLock.SCISSOR) ClientTasks.after(level, 3, () -> {
                 for (int k = 0; k < 8; k++) spark(level, at, randomUnit().scale(.19), color, Color.WHITE, .25f, .018f, 8, .42f);
             });
         }
@@ -222,7 +301,7 @@ final class ForceVisuals {
                     Vec3 center = caster.getPosition(partial).add(0, .99, 0);
                     boolean local = mc.options.getCameraType().isFirstPerson() && mc.player == caster;
                     for (int i = 0; i < a.facets; i++) {
-                        double phase = age*.095 + i*Math.PI*.5;
+                        double phase = age*.095 + i*2*Math.PI/a.facets;
                         Vec3 radial = new Vec3(Math.cos(phase), 0, Math.sin(phase));
                         Vec3 c = center.add(radial.scale(1.26)).add(0, Math.sin(phase*2)*.19 - (local ? .62 : 0),0);
                         Vec3 cross = radial.cross(UP).scale(.21);
@@ -233,6 +312,24 @@ final class ForceVisuals {
                         pen.line(c.subtract(cross), top, .042f);
                         pen.line(c.add(0,-.15,0), c.add(0,.19,0), .055f);
                         pen.ring(center.add(0,local ? -.68 : -.07,0), UP, 1.27, phase-.82, .77, .022f);
+                    }
+                }
+                case STRAIN -> {
+                    Vec3 core = a.contact;
+                    double phase = a.facets * Math.PI + age * .36;
+                    double radius = .13 + .29 * Math.min(1, Math.abs(age - BladeLock.BEAT) / 12);
+                    pen.ring(core, axis, radius, phase, 2.75, .027f * fade);
+                    pen.ring(core, axis, radius * 1.23, -phase, 1.45, .014f * fade);
+                }
+                case SUNDER -> {
+                    Vec3 normal = axis.add(0, a.facets == 0 ? .68 : -.68, 0).normalize();
+                    pen.ring(at, normal, .16 + 3.7 * (1 - (1-t)*(1-t)),
+                            a.facets * Math.PI - t, 4.3, .078f * (1-t));
+                }
+                case ForceArt.BREACH -> {
+                    for (int i = 0; i < 3; i++) {
+                        Vec3 center = at.add(axis.scale((a.facets > 0 ? 1 : -1) * (t * 2 - i * .42)));
+                        pen.ring(center, axis, .24 + t * (2.6 - i * .46), age*.1 + i*2, 5.8, .095f * fade);
                     }
                 }
                 case ForceArt.LAND -> {

@@ -5,6 +5,7 @@ import com.pinnacle.pop.compat.ForcePose;
 import com.pinnacle.pop.entity.PlasmaBolt;
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.power.Power;
+import com.pinnacle.pop.power.SkillTree;
 import com.pinnacle.pop.registry.ForceSounds;
 import com.pinnacle.pop.util.Fx;
 import com.pinnacle.pop.util.Scheduler;
@@ -25,7 +26,8 @@ import java.util.WeakHashMap;
 
 public final class ForceArt extends Power {
     public enum Move { PUSH, PULL, CRUSH, AEGIS }
-    public static final int LAND = 4, MIRROR = 5;
+    static final int FLIGHT_TICKS = 6;
+    public static final int LAND = 4, MIRROR = 5, BREACH = 8;
     private record Ward(long until, int remaining) {}
     private final WeakHashMap<ServerPlayer, Ward> wards = new WeakHashMap<>();
     public final Move move;
@@ -36,11 +38,12 @@ public final class ForceArt extends Power {
     }
 
     @Override public boolean cast(ServerPlayer p, ServerLevel level) {
+        int bonus = SkillTree.rank(p, this) - 1;
         Vec3 aim = p.getLookAngle();
         Vec3 origin = p.getEyePosition().add(0, -.29, 0);
         LivingEntity target = null;
         if (move == Move.PULL || move == Move.CRUSH) {
-            Vec3 end = origin.add(aim.scale(move == Move.PULL ? 24 : 18));
+            Vec3 end = origin.add(aim.scale(move == Move.PULL ? 24 + bonus : 18));
             target = level.getEntitiesOfClass(LivingEntity.class, new AABB(origin, end).inflate(1.5),
                     e -> isValidTarget(p, e) && p.hasLineOfSight(e) && !e.isPassenger()
                             && e.getBoundingBox().inflate(.48).clip(origin, end).isPresent())
@@ -51,13 +54,13 @@ public final class ForceArt extends Power {
             }
         }
         if (Compat.epicFight()) ForcePose.cast(p, move);
-        show(p, move.ordinal(), target, origin, aim, 4);
+        show(p, move.ordinal(), target, origin, aim, 4 + bonus);
         switch (move) {
-            case PUSH -> push(p, level, origin, aim);
-            case PULL -> pull(p, level, target);
-            case CRUSH -> crush(p, level, target);
+            case PUSH -> push(p, level, origin, aim, bonus);
+            case PULL -> pull(p, level, target, bonus);
+            case CRUSH -> crush(p, level, target, bonus);
             case AEGIS -> {
-                wards.put(p, new Ward(level.getGameTime() + 120, 4));
+                wards.put(p, new Ward(level.getGameTime() + 120, 4 + bonus));
                 Fx.sound(level, p.position(), ForceSounds.AEGIS.get(), .9f, 1);
             }
         }
@@ -73,18 +76,24 @@ public final class ForceArt extends Power {
         return p.isAlive() && !p.isRemoved() && !p.isSpectator() && p.level() == level;
     }
 
-    private static void push(ServerPlayer p, ServerLevel level, Vec3 origin, Vec3 aim) {
+    private static void push(ServerPlayer p, ServerLevel level, Vec3 origin, Vec3 aim, int bonus) {
         Fx.soundVar(level, origin, ForceSounds.PUSH.get(), 1, 1);
         Scheduler.later(4, () -> {
             if (!active(p, level)) return;
             Fx.impact(level, origin, 24, .19f, 6, .045f);
+            WallBreach breach = new WallBreach(p, level, bonus + 1);
             for (LivingEntity e : targetsAround(p, level, origin, 11, 11)) {
                 Vec3 delta = e.getBoundingBox().getCenter().subtract(origin);
                 if (delta.length() > 11 || delta.normalize().dot(aim) < .68 || !p.hasLineOfSight(e)) continue;
-                hurtMagic(p, e, 12);
-                Compat.stun(e, Compat.Stun.LONG, .55f);
-                e.setDeltaMovement(delta.normalize().scale(.58).add(aim.scale(1.1)).add(0, .62, 0));
+                // Epic Fight's hit reactions take control of horizontal motion. Let the launch travel first.
+                Scheduler.later(FLIGHT_TICKS, () -> {
+                    if (!active(p, level) || e.level() != level || !isValidTarget(p, e)) return;
+                    hurtMagic(p, e, 12 + bonus * 2);
+                    if (e.isAlive()) Compat.stun(e, Compat.Stun.KNOCKDOWN, .75f);
+                });
+                e.setDeltaMovement(delta.normalize().scale(.58).add(aim.scale(1.1 + bonus * .19)).add(0, .62, 0));
                 e.hurtMarked = true;
+                breach.launch(e);
             }
         });
     }
@@ -94,7 +103,7 @@ public final class ForceArt extends Power {
                 && !target.isPassenger() && p.distanceToSqr(target) < 900 && p.hasLineOfSight(target);
     }
 
-    private static void pull(ServerPlayer p, ServerLevel level, LivingEntity target) {
+    private static void pull(ServerPlayer p, ServerLevel level, LivingEntity target, int bonus) {
         Fx.soundVar(level, p.position(), ForceSounds.PULL.get(), .94f, 1);
         Compat.stun(target, Compat.Stun.LONG, .7f);
         // Follow the player's hand with damped motion, keeping the target at saber reach.
@@ -110,14 +119,14 @@ public final class ForceArt extends Power {
             target.hurtMarked = true;
             if (done) {
                 Compat.stun(target, Compat.Stun.SHORT, .48f);
-                Compat.restoreStamina(p, .18f);
+                Compat.restoreStamina(p, .18f + .05f * bonus);
                 Fx.soundVar(level, target.position(), ForceSounds.MIRROR.get(), .46f, .71f);
             }
             return done;
         });
     }
 
-    private static void crush(ServerPlayer p, ServerLevel level, LivingEntity target) {
+    private static void crush(ServerPlayer p, ServerLevel level, LivingEntity target, int bonus) {
         Vec3 anchor = target.position().add(0, 3.4, 0);
         Fx.soundVar(level, target.position(), ForceSounds.CRUSH.get(), .98f, 1);
         Compat.stun(target, Compat.Stun.LONG, 1.15f);
@@ -135,11 +144,11 @@ public final class ForceArt extends Power {
                 show(p, LAND, target, at, new Vec3(0, 1, 0), 0);
                 Fx.impact(level, at, 32, .37f, 10, .05f);
                 Fx.soundVar(level, at, ForceSounds.BREAK.get(), 1.12f, 1);
-                hurtMagic(p, target, 34);
+                hurtMagic(p, target, 34 + 6 * bonus);
                 Compat.stun(target, Compat.Stun.KNOCKDOWN, .85f);
                 for (var other : targetsAround(p, level, at, 4.8, 3)) {
                     if (other == target || !target.hasLineOfSight(other)) continue;
-                    hurtMagic(p, other, 13);
+                    hurtMagic(p, other, 13 + 2 * bonus);
                     knockFrom(at, other, .87, .45);
                 }
                 return true;
