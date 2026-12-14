@@ -1,6 +1,5 @@
 package com.pinnacle.pop.client.fx;
 
-import com.pinnacle.pop.client.BlasterView;
 import com.pinnacle.pop.client.CombatHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -13,7 +12,7 @@ final class CombatFx {
         var mc = Minecraft.getInstance();
         boolean impact = shooter == -1;
         boolean local = !impact && mc.player != null && mc.player.getId() == shooter;
-        if (local) BlasterView.shot(power);
+        if (local) CombatHud.shot(power);
         if (!impact) {
             pos = pos.add(dir.scale(.92));
             if (local && mc.options.getCameraType().isFirstPerson()) {
@@ -37,8 +36,6 @@ final class CombatFx {
     }
 
     static void kick(ClientLevel level, Vec3 pos, Vec3 launch, int id, int rgb) {
-        var p = Minecraft.getInstance().player;
-        if (p != null && p.getId() == id) CombatHud.kick(launch);
         Color color = new Color(rgb);
         Vec3 side = launch.cross(new Vec3(0,1,0)).normalize();
         for (int i = 0; i < 24; i++) {

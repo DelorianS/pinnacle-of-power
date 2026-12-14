@@ -21,7 +21,7 @@ The server checks the combat animations, facing, range and line of sight. The cl
 
 ## Force branch
 
-Open **O** and follow the second row from Gravity Slam. Unlocking a power selects it. Use **V** or **C** to cycle and **B** to cast with Epic Fight installed. All four work without a saber. Leave your offhand empty to see the casting gauntlet in first person.
+Open **O** and follow the second row from Gravity Slam. Unlocking a power selects it. Use **V** or **C** to cycle and **B** to cast with Epic Fight installed. All four work without a saber.
 
 | Power | Skill points | Mana | Base cooldown | Effect |
 | --- | ---: | ---: | ---: | --- |
@@ -56,7 +56,7 @@ With Epic Fight installed, the first saber hit within **1.6 seconds** of a kick 
 
 A saber hit builds 14 Resonance, a combo finisher builds 28 and a timed parry or projectile return builds 32. The five segments under the crosshair fill at 100. Charge starts fading after six seconds out of combat.
 
-At full charge, aim and press **Sneak + H** between attacks. Keep the saber out through the windup. The wave takes its color from the lead blade, hits each target once and stops at solid cover. The normal **H** flourish is still available.
+At full charge, aim and press **Sneak + H** between attacks. Keep the saber out through the windup. The wave takes its color from the lead blade, hits each target once and stops at solid cover.
 
 | Main-hand form | Rift Cut |
 | --- | --- |
@@ -86,13 +86,17 @@ Equip Epic Fight’s **Parrying** skill and raise guard just before a shot hits 
 
 Ownerless shots, allied shooters and tridents are excluded. Silver Instinct’s automatic arrow dodge takes priority while active.
 
-## First-person controls
+## First-person compatibility
 
-**J** opens the saber workshop while holding a saber. Pick a crystal, hilt finish, blade effect and grip. When wielding two sabers, click the hand selector to switch between them. **Apply** saves both designs on their items. **Reset** restores the current hand's defaults. **Cancel** or Escape discards the preview. The world keeps running while you customize.
+With First-person Model 2.8.0 enabled and Epic Fight 20.15.2 installed, look down in battle mode to see the player model holding your weapons. Use First-person Model's **Vanilla Hands** setting **OFF** to keep weapons attached to the animated arms. Some stances hold the blades below eye level.
 
-**H** tosses and spins the blades in first person. The gauntlets catch them as the light rings collapse. Attacking or blocking takes priority over the flourish. Choose **Floating** under First-person grip to hide the gauntlets. Rebind either key under Controls → Pinnacle of Power.
+Pinnacle temporarily suspends Epic Fight's separate first-person renderer during each first-person frame. It leaves both mods' config files alone. Toggle First-person Model off to return to Epic Fight's configured view. The former flourish key still activates Rift Cut while sneaking.
 
-The grip affects the first-person pose. Crystal, finish and blade effects also show up on the item in third person. These settings are cosmetic. Epic Fight still controls damage, reach and hit timing. Without Epic Fight, the sabers use normal sword attacks.
+## Saber workshop
+
+**J** opens the saber workshop while holding a saber. Pick a crystal, hilt finish and blade effect. When wielding two sabers, click the hand selector to switch between them. **Apply** saves both designs on their items. **Reset** restores the current hand's defaults. **Cancel** or Escape discards the preview. The world keeps running while you customize.
+
+Crystal, finish and blade effects also show up on the item in third person. These settings are cosmetic. Epic Fight still controls damage, reach and hit timing. Without Epic Fight, the sabers use normal sword attacks.
 
 ## Blasters
 

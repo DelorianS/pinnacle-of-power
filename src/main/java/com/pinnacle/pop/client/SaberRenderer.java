@@ -65,17 +65,15 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             ps.scale(size, size, size);
             ps.translate(0, staff ? -.02 : -.63, 0);
         } else if (view.firstPerson()) {
-            var hand = SaberView.pose(ps, buffers.getBuffer(Layers.GLOW), design, style, view, partial, extension);
-            if (style.grip() != 3 && mc.player != null && !mc.player.isInvisible()) {
-                new SaberGauntlet(buffers.getBuffer(Layers.SOLID), hand, style, design,
-                        view == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, SaberView.charge(partial));
-            }
+            // Static item transform for vanilla hands. Body renderers use third-person item transforms.
+            ps.mulPose(Axis.XP.rotationDegrees(-30));
+            ps.scale(.7f, .7f, .7f);
         } else if (design == Design.CINDERWAKE) {
             ps.mulPose(Axis.YP.rotationDegrees(84));
         }
 
         float thickness = gui ? (staff ? 2.35f : 1.85f) : 1;
-        renderSaber(ps, buffers, design, style, time, thickness, extension, view.firstPerson() ? SaberView.charge(partial) : 0);
+        renderSaber(ps, buffers, design, style, time, thickness, extension, 0);
         ps.popPose();
     }
 

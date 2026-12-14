@@ -8,39 +8,28 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
 
 public final class CombatHud {
     private static LocalPlayer last;
     private static boolean jumping;
-    private static int charge, air, kick;
-    private static float bank;
+    private static int charge, air;
+    private static float recoil;
+
+    public static void shot(float power) { recoil = .57f + power * .65f; }
 
     public static void sync(int value, int window) { charge = value; air = window; }
-
-    public static void kick(Vec3 dir) {
-        var p = Minecraft.getInstance().player;
-        if (p == null) return;
-        kick = 11;
-        bank = (float) (p.getLookAngle().cross(dir).y * 6);
-        ClientState.fovPunch = Math.max(.055f, ClientState.fovPunch);
-    }
-
-    static float roll(float partial) {
-        return kick > 0 ? bank * Mth.sin((kick - partial) * Mth.PI / 11) : 0;
-    }
 
     static void tick(Minecraft mc) {
         if (last != mc.player) {
             last = mc.player;
             jumping = false;
-            charge = air = kick = 0;
+            charge = air = 0;
+            recoil = 0;
         }
         var p = mc.player;
         if (p == null || mc.isPaused()) return;
         if (air > 0) air--;
-        if (kick > 0) kick--;
-        BlasterView.tick();
+        recoil *= .59f;
         boolean pressed = mc.options.keyJump.isDown();
         if (pressed && !jumping && mc.screen == null && !p.onGround() && !p.isSpectator()
                 && !p.getAbilities().flying && !p.isInWaterOrBubble() && !p.isPassenger())
@@ -57,7 +46,7 @@ public final class CombatHud {
             int heat = BlasterItem.heat(held, p.level());
             boolean charging = gun.charged && p.getUseItem() == held;
             float progress = charging ? BlasterItem.charge(p.getTicksUsingItem()) : 0;
-            int spread = 10 - (int) (progress * 5) + (int) (BlasterView.recoil * 6);
+            int spread = 10 - (int) (progress * 5) + (int) (recoil * 6);
             int tint = heat > 78 ? 0xFFFF5349 : gun.charged ? 0xFF59EAFF : 0xFFFFB34A;
             for (int i : new int[]{-1, 1}) {
                 int edge = x + spread * i;
@@ -76,7 +65,7 @@ public final class CombatHud {
         if (air > 0) g.fill(x - air, y + 4, x + air, y + 5, 0xEEFFFFFF);
         if (charge == 100 || air > 0) {
             var hint = charge == 100 ? Component.translatable("hud.pinnacleofpower.rift",
-                    mc.options.keyShift.getTranslatedKeyMessage(), ClientEvents.FLOURISH.getTranslatedKeyMessage())
+                    mc.options.keyShift.getTranslatedKeyMessage(), ClientEvents.RIFT.getTranslatedKeyMessage())
                     : Component.translatable("hud.pinnacleofpower.vault");
             g.drawCenteredString(mc.font, hint, x, y + 8, 0xFFFFFFFF);
         }

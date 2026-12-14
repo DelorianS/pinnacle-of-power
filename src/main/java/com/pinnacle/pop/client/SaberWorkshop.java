@@ -91,12 +91,10 @@ public final class SaberWorkshop extends Screen {
             addRenderableWidget(new Choice(144 + i * 17, 51, 15, 16, "crystal." + i,
                     () -> choose(crystal, current().finish(), current().energy(), current().grip()), crystal));
         }
-        row(78, "finish", () -> current().finish(), FINISHES,
+        row(89, "finish", () -> current().finish(), FINISHES,
                 v -> choose(current().crystal(), v, current().energy(), current().grip()));
-        row(111, "energy", () -> current().energy(), ENERGIES,
+        row(133, "energy", () -> current().energy(), ENERGIES,
                 v -> choose(current().crystal(), current().finish(), v, current().grip()));
-        row(144, "grip", () -> current().grip(), GRIPS,
-                v -> choose(current().crystal(), current().finish(), current().energy(), v));
     }
 
     private void row(int y, String name, IntSupplier index, int count, java.util.function.IntConsumer set) {
@@ -170,9 +168,8 @@ public final class SaberWorkshop extends Screen {
         g.drawString(font, label("crystal"), x + 144, y + 37, 0xFFAABBD1);
         Component name = label("crystal." + current().crystal());
         g.drawString(font, name, x + 296 - font.width(name), y + 37, accent());
-        g.drawString(font, label("finish"), x + 144, y + 71, 0xFFAABBD1);
-        g.drawString(font, label("energy"), x + 144, y + 104, 0xFFAABBD1);
-        g.drawString(font, label("grip"), x + 144, y + 137, 0xFFAABBD1);
+        g.drawString(font, label("finish"), x + 144, y + 82, 0xFFAABBD1);
+        g.drawString(font, label("energy"), x + 144, y + 126, 0xFFAABBD1);
         g.flush();
         var pose = g.pose();
         float time = minecraft.player.tickCount + partial;
@@ -180,7 +177,7 @@ public final class SaberWorkshop extends Screen {
         pose.pushPose();
         pose.translate(x + 72, y + 95 + Mth.sin(time * .08f) * 2, 80);
         pose.scale(size, -size, size);
-        pose.mulPose(Axis.ZP.rotationDegrees(-40 + (current().grip() == 1 ? 12 : current().grip() == 2 ? -12 : 0)));
+        pose.mulPose(Axis.ZP.rotationDegrees(-40));
         pose.mulPose(Axis.YP.rotationDegrees(24 * Mth.sin(time * .06f)));
         pose.translate(0, design() == Design.VESPER ? 0 : -.65, 0);
         SaberRenderer.renderSaber(pose, g.bufferSource(), design(), current(), time, 1.38f, 1, 0);

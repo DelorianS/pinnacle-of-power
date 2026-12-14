@@ -30,7 +30,7 @@ import org.lwjgl.glfw.GLFW;
 
 public class ClientEvents {
     public static final KeyMapping WORKSHOP = new KeyMapping("key.pinnacleofpower.workshop", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.pinnacleofpower");
-    public static final KeyMapping FLOURISH = new KeyMapping("key.pinnacleofpower.flourish", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.pinnacleofpower");
+    public static final KeyMapping RIFT = new KeyMapping("key.pinnacleofpower.flourish", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.pinnacleofpower");
     public static final KeyMapping CAST = new KeyMapping("key.pinnacleofpower.cast", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.pinnacleofpower");
     public static final KeyMapping ALTERNATE = new KeyMapping("key.pinnacleofpower.alternate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.pinnacleofpower");
     public static final KeyMapping NEXT = new KeyMapping("key.pinnacleofpower.next", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.pinnacleofpower");
@@ -43,7 +43,7 @@ public class ClientEvents {
         public static void keys(RegisterKeyMappingsEvent e) {
             e.register(CAST);
             e.register(WORKSHOP);
-            e.register(FLOURISH);
+            e.register(RIFT);
             e.register(NEXT);
             e.register(PREV);
             e.register(SKILLS);
@@ -92,10 +92,9 @@ public class ClientEvents {
             }
             if (WORKSHOP.consumeClick() && SaberWorkshop.open(mc)) return;
             if (SKILLS.consumeClick()) { mc.setScreen(new SkillTreeScreen()); return; }
-            if (FLOURISH.consumeClick()) {
+            if (RIFT.consumeClick()) {
                 if (mc.player.isShiftKeyDown() && mc.player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem)
                     Network.CH.sendToServer(com.pinnacle.pop.net.Maneuver.RIFT);
-                else SaberView.flourish(mc.player);
             }
 
             Power sel = Powers.count() > 0 ? Powers.get(ClientState.selected) : null;
@@ -137,12 +136,6 @@ public class ClientEvents {
         }
 
         @SubscribeEvent
-        public static void bank(ViewportEvent.ComputeCameraAngles e) {
-            if (Minecraft.getInstance().options.getCameraType().isFirstPerson())
-                e.setRoll(e.getRoll() + CombatHud.roll((float)e.getPartialTick()));
-        }
-
-        @SubscribeEvent
         public static void fov(ComputeFovModifierEvent e) {
             e.setNewFovModifier(e.getNewFovModifier() * (1f + ClientState.fovPunch + ClientState.channelFov));
         }
@@ -162,9 +155,6 @@ public class ClientEvents {
             var p = Minecraft.getInstance().player;
             if (p == null) return;
             if (VoxelSwarms.isPlayerHidden(p.getId())) { e.setCanceled(true); return; }
-            if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) ForceHand.draw(e, p);
-            if (p.getItemInHand(e.getHand()).getItem() instanceof com.pinnacle.pop.item.BlasterItem gun)
-                BlasterView.render(e, p, p.getItemInHand(e.getHand()), gun);
         }
 
         @SubscribeEvent

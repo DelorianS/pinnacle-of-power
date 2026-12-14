@@ -1,8 +1,6 @@
 package com.pinnacle.pop.client.fx;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.pinnacle.pop.client.ForceHand;
-import com.pinnacle.pop.client.SaberView;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.power.impl.ForceArt;
 import net.minecraft.client.Minecraft;
@@ -49,10 +47,9 @@ final class ForceVisuals {
 
     static void tick() {
         arcs.removeIf(a -> ++a.age >= LIFE[a.type] || a.type == 3 && a.facets == 0);
-        ForceHand.tick();
     }
 
-    static void clear() { arcs.clear(); ForceHand.clear(); }
+    static void clear() { arcs.clear(); }
 
     static void art(ClientLevel level, int type, int caster, int target, Vec3 origin, Vec3 axis, int facets) {
         if (type == ForceArt.LAND) {
@@ -68,8 +65,6 @@ final class ForceVisuals {
             for (int i = 0; i < 18; i++) spark(level, origin, randomUnit().scale(.2).add(axis.scale(.26)),
                     Color.WHITE, new Color(TINT[type]), .38f, .021f, 6, 0);
         } else {
-            var mc = Minecraft.getInstance();
-            if (mc.player != null && caster == mc.player.getId()) ForceHand.start(type);
             if (type == 3) arcs.removeIf(a -> a.type == 3 && a.owner == caster);
         }
         arcs.add(new Arc(type, caster, target, origin, axis, TINT[type], facets));
@@ -106,8 +101,6 @@ final class ForceVisuals {
     static void clash(ClientLevel level, double[] d, Vec3 pos, Vec3 axis) {
         int a = (int)d[0], b = (int)d[1], kind = (int)d[4];
         Vec3 at = blades(level, a, b, pos);
-        SaberView.clash(a, kind);
-        SaberView.clash(b, kind);
         boolean close = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(at) < 2.25;
         PowerFx.shake(at, kind == 2 ? .21f : .105f, 5, .018f);
         glow(level, at, Vec3.ZERO, Color.WHITE, new Color(0xFFEAB9), close ? .17f : .53f, 4, .88f);

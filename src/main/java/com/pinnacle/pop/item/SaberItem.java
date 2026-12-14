@@ -95,12 +95,11 @@ public final class SaberItem extends SwordItem {
         lines.add(Component.translatable(getDescriptionId() + ".style").withStyle(s -> s.withColor(SaberStyle.read(stack).color(design))));
         lines.add(form.title().copy().withStyle(s -> s.withColor(form.tint & 0xFFFFFF)));
         if (level != null && level.isClientSide)
-            lines.add(Component.translatable("tooltip.pinnacleofpower.workshop", ClientEvents.WORKSHOP.getTranslatedKeyMessage(),
-                    ClientEvents.FLOURISH.getTranslatedKeyMessage()).withStyle(ChatFormatting.AQUA));
+            lines.add(Component.translatable("tooltip.pinnacleofpower.workshop", ClientEvents.WORKSHOP.getTranslatedKeyMessage()).withStyle(ChatFormatting.AQUA));
         if (Compat.epicFight()) {
             lines.add(Component.translatable(getDescriptionId() + ".skill").withStyle(ChatFormatting.GRAY));
             if (level != null && level.isClientSide)
-                lines.add(Component.translatable("tooltip.pinnacleofpower.rift", ClientEvents.FLOURISH.getTranslatedKeyMessage()).withStyle(ChatFormatting.AQUA));
+                lines.add(Component.translatable("tooltip.pinnacleofpower.rift", ClientEvents.RIFT.getTranslatedKeyMessage()).withStyle(ChatFormatting.AQUA));
             lines.add(Component.translatable("tooltip.pinnacleofpower.saber_combo").withStyle(ChatFormatting.DARK_AQUA));
         }
     }

@@ -2,7 +2,6 @@ package com.pinnacle.pop.client.fx;
 
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.entity.SaberDuelist;
-import com.pinnacle.pop.client.SaberView;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.registry.Sabers;
@@ -41,7 +40,6 @@ public final class SaberFx {
         SaberTrails.tick();
         held.clear();
         if (mc.player == null) return;
-        SaberView.tick(mc.player);
         active.entrySet().removeIf(entry -> {
             Hand hand = entry.getKey();
             LivingEntity player = hand.player;
@@ -71,7 +69,6 @@ public final class SaberFx {
     }
 
     static void clear() {
-        SaberView.clear();
         SaberTrails.clear();
         active.values().forEach(draw -> draw.hum.finish());
         active.clear();
@@ -115,9 +112,8 @@ public final class SaberFx {
 
             float turn = Mth.clamp((float) Math.hypot(dyaw, dpitch) / 26f, 0f, 1f);
             float animSwing = player.swingingArm == hand.slot ? player.getAttackAnim(1) : 0f;
-            float flourish = player == mc.player && SaberView.isFlourishing() ? 0.85f : 0f;
             float sprint = player.isSprinting() ? 0.25f : 0f;
-            float targetSpeed = Mth.clamp(Math.max(turn * 0.72f, Math.max(animSwing, Math.max(flourish, sprint))), 0f, 1f);
+            float targetSpeed = Mth.clamp(Math.max(turn * 0.72f, Math.max(animSwing, sprint)), 0f, 1f);
 
             if (!Compat.epicFight() && player == mc.player && player.swinging && player.swingTime == 0
                     && player.swingingArm == hand.slot) {
@@ -194,7 +190,6 @@ public final class SaberFx {
 
     static void guard(ClientLevel level, int index, Vec3 contact, Vec3 facing, int result, int style, int owner) {
         boolean parried = result > 0;
-        SaberView.feedback(owner, true, parried);
         Color color = new Color(SaberStyle.decode(style).color(Design.values()[index]));
         Vec3 right = facing.cross(new Vec3(0, 1, 0)).normalize();
         if (right.lengthSqr() < .01) right = new Vec3(1, 0, 0);
@@ -228,7 +223,6 @@ public final class SaberFx {
     }
 
     static void impact(ClientLevel level, int index, Vec3 at, Vec3 direction, boolean finisher, int packed, int owner) {
-        SaberView.feedback(owner, false, finisher);
         var style = SaberStyle.decode(packed);
         Design design = Design.values()[index];
         Color hot = new Color(style.color(design)), edge = new Color(style.edge(design));
