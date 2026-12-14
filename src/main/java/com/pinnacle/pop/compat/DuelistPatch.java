@@ -20,14 +20,14 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
     public DuelistPatch() { super(Factions.ILLAGER); }
 
     static void register(EntityPatchRegistryEvent event) {
-        for (var type : List.of(ModEntities.ASH.get(), ModEntities.TIDE.get())) {
+        for (var type : List.of(ModEntities.ASH.get(), ModEntities.TIDE.get(), ModEntities.SCOUT.get())) {
             Armatures.registerEntityTypeArmature(type, Armatures.BIPED);
             event.getTypeEntry().put(type, entity -> DuelistPatch::new);
         }
     }
 
     static void attributes(EntityAttributeModificationEvent event) {
-        for (var type : List.of(ModEntities.ASH.get(), ModEntities.TIDE.get())) {
+        for (var type : List.of(ModEntities.ASH.get(), ModEntities.TIDE.get(), ModEntities.SCOUT.get())) {
             for (var stat : List.of(WEIGHT, ARMOR_NEGATION, IMPACT, MAX_STRIKES, STUN_ARMOR,
                     OFFHAND_ATTACK_SPEED, OFFHAND_MAX_STRIKES, OFFHAND_ARMOR_NEGATION, OFFHAND_IMPACT)) {
                 if (!event.has(type, stat.get())) event.add(type, stat.get());
@@ -41,6 +41,11 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
     @Override public void initAnimator(Animator animator) {
         super.initAnimator(animator);
         commonAggresiveMobAnimatorInit(animator);
+        if (original.scout()) {
+            animator.addLivingAnimation(LivingMotions.IDLE, Animations.BIPED_HOLD_CROSSBOW);
+            animator.addLivingAnimation(LivingMotions.CHASE, Animations.BIPED_HOLD_CROSSBOW);
+            return;
+        }
         animator.addLivingAnimation(LivingMotions.IDLE, original.heavy() ? SaberCombat.dominion : SaberCombat.halo);
         animator.addLivingAnimation(LivingMotions.CHASE, original.heavy() ? Animations.BIPED_RUN_GREATSWORD : Animations.BIPED_RUN_DUAL);
     }

@@ -122,5 +122,53 @@
     "sounds": [
       "pinnacleofpower:force/force_release"
     ]
+  },
+  "pulse": {
+    "subtitle": "subtitles.pinnacleofpower.pulse",
+    "sounds": [
+      "pinnacleofpower:combat/pulse"
+    ]
+  },
+  "lance": {
+    "subtitle": "subtitles.pinnacleofpower.lance",
+    "sounds": [
+      "pinnacleofpower:combat/lance"
+    ]
+  },
+  "charge": {
+    "subtitle": "subtitles.pinnacleofpower.charge",
+    "sounds": [
+      "pinnacleofpower:combat/charge"
+    ]
+  },
+  "vent": {
+    "subtitle": "subtitles.pinnacleofpower.vent",
+    "sounds": [
+      "pinnacleofpower:combat/vent"
+    ]
+  },
+  "plasma_hit": {
+    "subtitle": "subtitles.pinnacleofpower.plasma_hit",
+    "sounds": [
+      "pinnacleofpower:combat/plasma_hit"
+    ]
+  },
+  "wall_kick": {
+    "subtitle": "subtitles.pinnacleofpower.wall_kick",
+    "sounds": [
+      "pinnacleofpower:combat/wall_kick"
+    ]
+  },
+  "resonance": {
+    "subtitle": "subtitles.pinnacleofpower.resonance",
+    "sounds": [
+      "pinnacleofpower:combat/resonance"
+    ]
+  },
+  "rift_cut": {
+    "subtitle": "subtitles.pinnacleofpower.rift_cut",
+    "sounds": [
+      "pinnacleofpower:combat/rift_cut"
+    ]
   }
 }

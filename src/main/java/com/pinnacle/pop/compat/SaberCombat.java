@@ -1,6 +1,7 @@
 package com.pinnacle.pop.compat;
 
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.combat.Momentum;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberStyle;
@@ -47,7 +48,7 @@ import static yesman.epicfight.world.capabilities.item.CapabilityItem.Styles.TWO
 public final class SaberCombat {
     private static final String COUNTER = "pinnacleofpower_stillwater_parry";
     private static final UUID GUARD_FEEDBACK = UUID.fromString("9f420007-d1ad-4349-ad80-f67851479969");
-    private static AnimationAccessor<StaticAnimation> duelist, paired, highGuard, orbit;
+    private static AnimationAccessor<StaticAnimation> duelist, paired, highGuard, orbit, kickLeft, kickRight;
 
     static AnimationAccessor<StaticAnimation> dominion, water, fang, halo;
     static AnimationAccessor<FormStrike> hammer, scythe, rupture, draw, spiral, point,
@@ -65,6 +66,8 @@ public final class SaberCombat {
 
     private static void animations(AnimationManager.AnimationRegistryEvent event) {
         event.newBuilder(PinnacleOfPower.MODID, builder -> {
+            kickLeft = builder.nextAccessor("saber/kick_left", a -> new SaberStance(a, SaberStance.Form.KICK_LEFT));
+            kickRight = builder.nextAccessor("saber/kick_right", a -> new SaberStance(a, SaberStance.Form.KICK_RIGHT));
             duelist = builder.nextAccessor("saber/duelist", a -> new SaberStance(a, SaberStance.Form.DUELIST));
             paired = builder.nextAccessor("saber/paired", a -> new SaberStance(a, SaberStance.Form.PAIRED));
             highGuard = builder.nextAccessor("saber/high_guard", a -> new SaberStance(a, SaberStance.Form.HIGH_GUARD));
@@ -188,7 +191,27 @@ public final class SaberCombat {
         }, -1);
     }
 
+    public static boolean mobile(ServerPlayer player) {
+        var patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        return patch != null && !patch.getEntityState().inaction() && !patch.getEntityState().hurt();
+    }
+
+    public static void kick(ServerPlayer player, boolean right) {
+        var patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        if (patch != null && patch.isEpicFightMode()) patch.playAnimationSynchronized(right ? kickRight : kickLeft, 0);
+    }
+
+    public static void rift(ServerPlayer player, SaberForm form) {
+        var patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        patch.playAnimationSynchronized(switch (form) {
+            case DOMINION -> rupture;
+            case STILLWATER -> spiral;
+            case NATIVE -> scythe;
+        }, 0);
+    }
+
     static void parry(ServerPlayer player, SaberItem saber) {
+        Momentum.parry(player);
         Compat.restoreStamina(player, .15f);
         if (saber.form == SaberForm.STILLWATER)
             player.getPersistentData().putLong(COUNTER, player.level().getGameTime());
@@ -214,9 +237,16 @@ public final class SaberCombat {
             case CINDERWAKE -> animation == Animations.LONGSWORD_AUTO3;
             case VESPER -> animation == Animations.LONGSWORD_LIECHTENAUER_AUTO3;
         };
+        boolean vault = Momentum.strike(player, end);
+        if (vault) {
+            event.setAmount(event.getAmount() * 1.65f);
+            Compat.restoreStamina(player, .22f);
+            Fx.impact(player.serverLevel(), event.getEntity().position(), 20, .17f, 5, .04f);
+            Fx.soundVar(player.serverLevel(), player.position(), Sabers.SURGE.get(), .95f, 1.38f);
+        }
         if (end && lead == SaberForm.DOMINION)
             Compat.stun(event.getEntity(), Compat.Stun.KNOCKDOWN, .7f);
-        Sabers.impact(player.serverLevel(), saber.design, SaberStyle.read(source.getUsedItem()), player, event.getEntity(), end || counter);
+        Sabers.impact(player.serverLevel(), saber.design, SaberStyle.read(source.getUsedItem()), player, event.getEntity(), end || counter || vault);
         if (counter) Fx.soundVar(player.serverLevel(), event.getEntity().position(), Sabers.RICOCHET.get(), .76f, 1.25f);
         if (end) {
             Fx.soundVar(player.serverLevel(), event.getEntity().position(), Sabers.SURGE.get(), .85f, saber.design.pitch);

@@ -13,6 +13,12 @@
       "weight": 2,
       "minCount": 1,
       "maxCount": 1
+    },
+    {
+      "type": "pinnacleofpower:rift_scout",
+      "weight": 3,
+      "minCount": 1,
+      "maxCount": 1
     }
   ]
 }

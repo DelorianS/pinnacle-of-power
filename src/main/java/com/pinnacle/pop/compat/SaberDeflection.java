@@ -44,7 +44,7 @@ final class SaberDeflection {
         Projectile shot = event.getProjectile();
         if (!(shot instanceof Arrow || shot instanceof SpectralArrow || shot instanceof Fireball
                 || shot instanceof WitherSkull || shot instanceof ThrownPotion || shot instanceof Snowball
-                || shot instanceof LlamaSpit)) return;
+                || shot instanceof LlamaSpit || shot instanceof com.pinnacle.pop.entity.PlasmaBolt)) return;
         if (!(shot.getOwner() instanceof LivingEntity shooter) || !shooter.isAlive() || shooter == player
                 || player.isAlliedTo(shooter) || shooter instanceof Player other && !player.canHarmPlayer(other)) return;
 

@@ -38,5 +38,10 @@ public final class FxKind {
     public static final int HORIZON_RIP = 33;         // holeId, count, [x, y, z, blockStateId]...
     public static final int HORIZON_COLLAPSE = 34;    // holeId, x, y, z, implodeTicks, novaRadius, groundY
 
+    public static final int RESONANCE = 35; // charge, airborne window in ticks
+    public static final int WALL_KICK = 36; // position, launch, player id, color
+    public static final int RIFT = 37; // position, aim, color, tilt, width
+    public static final int PLASMA = 38; // position, direction, color, intensity, shooter (-1 for impact)
+
     private FxKind() {}
 }

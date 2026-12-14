@@ -27,23 +27,43 @@ Poise adds knockback resistance. Speed increases attack speed, Strength raises a
 
 The workshop preserves durability, enchantments and appearance when you change forms. **Reset** on the Forms page restores Signature. The Blade page resets cosmetics separately.
 
+## Wall jumps and Vault Strike
+
+Release Jump after takeoff. Tap it again in midair within a third of a block of a wall. Look along the wall to carry more speed down it. Chain up to three kicks by alternating walls. Landing resets the chain. The kick clears the fall distance already accumulated. The descent after the kick still counts.
+
+With Epic Fight installed, the first saber hit within **1.6 seconds** of a kick becomes a Vault Strike. It hits 65% harder, restores 22% stamina and adds 24 bonus Resonance. A shrinking white line shows the window.
+
+## Resonance and Rift Cut
+
+A saber hit builds 14 Resonance, a combo finisher builds 28 and a timed parry or projectile return builds 32. The five segments under the crosshair fill at 100. Charge starts fading after six seconds out of combat.
+
+At full charge, aim and press **Sneak + H** between attacks. Keep the saber out through the windup. The wave takes its color from the lead blade, hits each target once and stops at solid cover. The normal **H** flourish is still available.
+
+| Main-hand form | Rift Cut |
+| --- | --- |
+| Signature | Broad sweep, 26 damage over roughly 15 blocks |
+| Dominion | Steep, narrow cut, 32 damage and knockdown |
+| Stillwater | Longer diagonal cut, 21 damage over roughly 20 blocks and 18% stamina restored per hit |
+
 ## Enemy duelists
 
-Look for rare solo spawns in dark areas of the Overworld. Both have spawn eggs and a chance to drop their main saber.
+Look for rare solo spawns in dark areas of the Overworld. All three have spawn eggs and a chance to drop their main weapon.
 
 - **Ash Knight** wields a red Cinderwake. The contracting red ring warns of a heavy swing. Break the windup with an Epic Fight stun or step out of range.
 - **Tide Duelist** circles with two Solstice blades. After a three-hit sequence, a blue ring signals a brief guard that can catch one frontal melee attack and trigger a counter. Flank or wait out the ring.
+- **Rift Scout** strafes and fires two red bolts. The red ring contracts as the Scout takes aim. Dodge late or use Epic Fight’s Parrying skill to return each shot. A reflected bolt deals 15 damage.
 
-To practice in a test world, use either command with cheats enabled.
+To practice in a test world, use any of these commands with cheats enabled.
 
 ```text
 /summon pinnacleofpower:ash_knight ~ ~ ~5
 /summon pinnacleofpower:tide_duelist ~ ~ ~5
+/summon pinnacleofpower:rift_scout ~ ~ ~14
 ```
 
 ## Projectile returns
 
-Equip Epic Fight’s **Parrying** skill and raise guard just before a shot hits from the front. All four loadouts can send arrows (including tipped and spectral), fireballs, wither skulls, thrown potions, snowballs and llama spit back toward a living shooter. A white flash, twin streams in your crystal colors and a descending ricochet mark a return. Time a fresh parry for the next shot. Holding guard does not keep reflecting shots.
+Equip Epic Fight’s **Parrying** skill and raise guard just before a shot hits from the front. All four loadouts can send blaster bolts, arrows (including tipped and spectral), fireballs, wither skulls, thrown potions, snowballs and llama spit back toward a living shooter. A white flash, twin streams in your crystal colors and a descending ricochet mark a return. Time a fresh parry for the next shot. Holding guard does not keep reflecting shots.
 
 Ownerless shots, allied shooters and tridents are excluded. Silver Instinct’s automatic arrow dodge takes priority while active.
 
@@ -54,6 +74,13 @@ Ownerless shots, allied shooters and tridents are excluded. Silver Instinct’s 
 **H** tosses and spins the blades in first person. The gauntlets catch them as the light rings collapse. Attacking or blocking takes priority over the flourish. Choose **Floating** under First-person grip to hide the gauntlets. Rebind either key under Controls → Pinnacle of Power.
 
 The grip affects the first-person pose. Crystal, finish and blade effects also show up on the item in third person. These settings are cosmetic. Epic Fight still controls damage, reach and hit timing. Without Epic Fight, the sabers use normal sword attacks.
+
+## Blasters
+
+Find both in the Combat tab or craft them below. They use a rechargeable heat system. Let the amber or blue meter cool between shots. A full heat meter forces a 2.2-second vent.
+
+- **Kestrel Repeater** fires an amber pulse on Use. Hold to repeat every half second.
+- **Aurora Lance** charges while you hold Use. Release after at least four ticks to fire. The reticle closes as it charges. The white bar signals maximum power at 1.1 seconds, for 29 damage and extra knockback.
 
 ## Crafting
 
@@ -71,8 +98,17 @@ N I .        I N I          . N P
 - **B** blaze rod, **C** copper ingot
 - **P** ender pearl, **E** echo shard
 
+```text
+Kestrel      Aurora
+C I I        D P E
+. A R        I K A
+. G .        . C .
+```
+
+For these two patterns, **R** is redstone dust, **P** is prismarine crystals, **E** is an ender pearl and **K** is the Kestrel Repeater.
+
 ## Development
 
-Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the four weapon loadouts and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Use the same Pinnacle of Power version on the client and server.
+Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Use the same Pinnacle of Power version on the client and server.
 
-The generated assets are included. To regenerate the nineteen mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the two enemy skins.
+The generated assets are included. To regenerate the nineteen mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight new combat sounds.

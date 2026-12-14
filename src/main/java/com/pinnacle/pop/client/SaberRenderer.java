@@ -385,7 +385,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                 | (int)((rgb >> 8 & 255) * brightness) << 8 | (int)((rgb & 255) * brightness);
     }
 
-    private static final class Layers extends RenderType {
+    static final class Layers extends RenderType {
         private Layers() {
             super("saber", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256,
                     false, false, () -> {}, () -> {});

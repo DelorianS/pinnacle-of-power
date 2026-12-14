@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.registry.ModEntities;
+import com.pinnacle.pop.registry.Arsenal;
 import com.pinnacle.pop.registry.Sabers;
 import com.pinnacle.pop.util.Fx;
 import net.minecraft.server.level.ServerLevel;
@@ -37,11 +38,17 @@ public final class SaberDuelist extends Monster {
     public SaberDuelist(EntityType<? extends SaberDuelist> type, Level level) {
         super(type, level);
         xpReward = 20;
-        if (!level.isClientSide) {
+        if (level.isClientSide) return;
+        if (scout()) {
+            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Arsenal.KESTREL.get()));
+            setDropChance(EquipmentSlot.MAINHAND, .09f);
+        } else {
             equip(EquipmentSlot.MAINHAND, heavy() ? Sabers.Design.CINDERWAKE : Sabers.Design.SOLSTICE, heavy() ? 5 : 2);
             if (!heavy()) equip(EquipmentSlot.OFFHAND, Sabers.Design.SOLSTICE, 1);
         }
     }
+
+    public boolean scout() { return getType() == ModEntities.SCOUT.get(); }
 
     public boolean heavy() { return getType() == ModEntities.ASH.get(); }
 
@@ -86,18 +93,61 @@ public final class SaberDuelist extends Monster {
         for (int i = 0; i < 10; i++) {
             double angle = tickCount * .32 + i * Math.PI / 5;
             Vec3 pos = center.add(side.scale(Math.cos(angle) * radius)).add(0, Math.sin(angle) * radius, 0);
-            ((ServerLevel) level()).sendParticles(heavy() ? EMBERS : SPRAY, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
+            ((ServerLevel) level()).sendParticles(heavy() || scout() ? EMBERS : SPRAY, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
         }
     }
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new Duel());
+        goalSelector.addGoal(1, scout() ? new Volley() : new Duel());
         goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, .85));
         goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 10));
         goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, SaberDuelist.class));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    private final class Volley extends Goal {
+        private int timer;
+        private Vec3 aim;
+
+        Volley() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+        @Override public boolean canUse() { return getTarget() != null && canAttack(getTarget()); }
+        @Override public void start() { setAggressive(true); timer = 24; first = true; }
+        @Override public void stop() { setAggressive(false); navigation.stop(); }
+
+        @Override public void tick() {
+            var target = getTarget();
+            if (target == null) return;
+            if (Compat.epicFight() && DuelistPatch.busy(SaberDuelist.this)) {
+                timer = 24;
+                navigation.stop();
+                return;
+            }
+            double distance = distanceToSqr(target);
+            lookAt(target, 36, 30);
+            getLookControl().setLookAt(target, 36, 30);
+            setYBodyRot(getYRot());
+            if (!hasLineOfSight(target) || distance > 400) {
+                timer = 24;
+                if (tickCount % 8 == 0) navigation.moveTo(target, 1);
+                return;
+            }
+            navigation.stop();
+            if (timer > 20)
+                getMoveControl().strafe(distance < 64 ? -.55f : .06f, (tickCount / 48) % 2 == 0 ? .55f : -.55f);
+            if (--timer == 16) Fx.sound((ServerLevel) level(), position(), Arsenal.CHARGE.get(), .6f, 1.36f);
+            if (timer <= 16 && timer > 0 && timer % 2 == 0) signal(.09 + timer * .025);
+            // Commit to the line before firing. Sidesteps can evade either bolt.
+            if (timer == 5) aim = target.getBoundingBox().getCenter().subtract(getEyePosition().add(0, -.14, 0)).normalize();
+            if (timer <= 0) {
+                PlasmaBolt.fire(SaberDuelist.this, aim, 0);
+                timer = first ? 12 : 56;
+                first = !first;
+            }
+        }
+        private boolean first = true;
     }
 
     private final class Duel extends Goal {

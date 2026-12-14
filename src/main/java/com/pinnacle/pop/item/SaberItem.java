@@ -99,6 +99,8 @@ public final class SaberItem extends SwordItem {
                     ClientEvents.FLOURISH.getTranslatedKeyMessage()).withStyle(ChatFormatting.AQUA));
         if (Compat.epicFight()) {
             lines.add(Component.translatable(getDescriptionId() + ".skill").withStyle(ChatFormatting.GRAY));
+            if (level != null && level.isClientSide)
+                lines.add(Component.translatable("tooltip.pinnacleofpower.rift", ClientEvents.FLOURISH.getTranslatedKeyMessage()).withStyle(ChatFormatting.AQUA));
             lines.add(Component.translatable("tooltip.pinnacleofpower.saber_combo").withStyle(ChatFormatting.DARK_AQUA));
         }
     }

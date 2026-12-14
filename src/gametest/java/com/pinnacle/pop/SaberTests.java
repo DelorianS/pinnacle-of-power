@@ -2,8 +2,14 @@ package com.pinnacle.pop;
 
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.compat.Compat;
+import com.pinnacle.pop.combat.Momentum;
+import com.pinnacle.pop.entity.PlasmaBolt;
+import com.pinnacle.pop.registry.Arsenal;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
 import com.pinnacle.pop.compat.DuelistPatch;
 import com.pinnacle.pop.registry.ModEntities;
+import com.pinnacle.pop.item.BlasterItem;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.item.SaberForm;
 import net.minecraft.network.Connection;
@@ -122,7 +128,18 @@ public class SaberTests {
             var balls = level.getEntitiesOfClass(SmallFireball.class, area);
             h.assertTrue(balls.size() == 1 && balls.get(0).zPower > 0, "Fireball accelerates toward shooter");
             balls.get(0).discard();
+            var scout = h.spawnWithNoFreeWill(ModEntities.SCOUT.get(), 2, 3, 7);
+            scout.setNoGravity(true);
+            var bolt = PlasmaBolt.fire(scout, new Vec3(0,0,-1), 0);
+            bolt.setPos(contact);
+            player.tickCount += 50;
+            skill.startHolding(guard);
+            h.assertTrue(ForgeEventFactory.onProjectileImpact(bolt, hit) && bolt.isRemoved(), "Plasma parry");
+            var reflected = level.getEntitiesOfClass(PlasmaBolt.class, area);
+            h.assertTrue(reflected.size() == 1 && reflected.get(0).getOwner() == player
+                    && reflected.get(0).color() == PlasmaBolt.SCARLET, "Bolt owner and color");
             h.runAfterDelay(5, () -> {
+                h.assertTrue(scout.getHealth() < scout.getMaxHealth(), "Returned bolt hits scout");
                 h.assertTrue(enemy.getHealth() < enemy.getMaxHealth(), "Returned arrow hits shooter");
                 h.succeed();
             });
@@ -177,7 +194,7 @@ public class SaberTests {
         var spawns = h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
                 .getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS).getMobSettings()
                 .getMobs(net.minecraft.world.entity.MobCategory.MONSTER).unwrap();
-        for (var type : java.util.List.of(ModEntities.ASH.get(), ModEntities.TIDE.get()))
+        for (var type : java.util.List.of(ModEntities.ASH.get(), ModEntities.TIDE.get(), ModEntities.SCOUT.get()))
             h.assertTrue(spawns.stream().anyMatch(entry -> entry.type == type), "Overworld spawn entry " + type);
         // Interrupt the first twelve-tick windup. The knight must recover and start again.
         h.runAfterDelay(14, () -> Compat.stun(ash, Compat.Stun.LONG, 1));
@@ -188,6 +205,95 @@ public class SaberTests {
         h.succeedWhen(() -> {
             h.assertTrue(a.getHealth() < a.getMaxHealth(), "Ash Knight lands a blow");
             h.assertTrue(b.getHealth() < b.getMaxHealth(), "Tide Duelist lands a blow");
+        });
+    }
+
+    @GameTest(template = "arena")
+    public static void blasterHeat(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "HeatTest"));
+        player.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player) {
+            @Override public void send(Packet<?> packet) {}
+        };
+        player.setPos(h.absoluteVec(new Vec3(5.5, 3, 2.5)));
+        var stack = new ItemStack(Arsenal.KESTREL.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        stack.getOrCreateTag().putLong("PopCoolAt", level.getGameTime() + 85);
+        stack.use(level, player, InteractionHand.MAIN_HAND);
+        h.assertTrue(BlasterItem.heat(stack, level) == 100 && !player.isUsingItem(), "Overheat vents and stops firing");
+        h.assertTrue(player.getCooldowns().isOnCooldown(stack.getItem()), "Cannot fire while venting");
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(BlasterItem.heat(stack, level) <= 91, "Blaster passively cools");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "arena")
+    public static void wallKick(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "WallTest"));
+        player.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player) {
+            @Override public void send(Packet<?> packet) {}
+        };
+        level.addNewPlayer(player);
+        try {
+            player.setPos(h.absoluteVec(new Vec3(5.5, 3, 4.5)));
+            player.setOnGround(false);
+            player.setDeltaMovement(Vec3.ZERO);
+            Momentum.kick(player);
+            h.assertTrue(player.getDeltaMovement().lengthSqr() == 0, "No free airborne jump");
+            h.setBlock(new BlockPos(5, 4, 5), Blocks.STONE);
+            Momentum.kick(player);
+            var velocity = player.getDeltaMovement();
+            h.assertTrue(velocity.z < -.4 && velocity.y > .5, "Lift away from wall");
+            h.assertTrue(Momentum.strike(player, false) && !Momentum.strike(player, false), "One vault hit");
+            player.setDeltaMovement(Vec3.ZERO);
+            Momentum.kick(player);
+            h.assertTrue(player.getDeltaMovement().lengthSqr() == 0, "Cannot spam against wall");
+            h.succeed();
+        } finally {
+            level.removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        }
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void scoutVolley(GameTestHelper h) {
+        var scout = h.spawn(ModEntities.SCOUT.get(), 4, 3, 1);
+        var target = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 4, 3, 9);
+        for (int x = 1; x < 10; x++) for (int z = 0; z <= 10; z++)
+            h.setBlock(new BlockPos(x, 2, z), Blocks.STONE);
+        scout.setTarget(target);
+        h.assertTrue(scout.getMainHandItem().is(Arsenal.KESTREL.get()), "Scout holds repeater");
+        for (var gun : java.util.List.of(Arsenal.KESTREL, Arsenal.AURORA))
+            h.assertTrue(h.getLevel().getRecipeManager().byKey(gun.getId()).isPresent(), "Recipe " + gun.getId());
+        h.succeedWhen(() -> h.assertTrue(target.getHealth() < target.getMaxHealth(), "Scout volley hits"));
+    }
+
+    @GameTest(template = "arena")
+    public static void riftCut(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "RiftTest"));
+        player.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player) {
+            @Override public void send(Packet<?> packet) {}
+        };
+        level.addNewPlayer(player);
+        player.setPos(h.absoluteVec(new Vec3(5.5, 3, 1.5)));
+        player.setNoGravity(true);
+        player.setYRot(0);
+        player.setXRot(0);
+        var open = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 5);
+        var hidden = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 9);
+        open.setNoGravity(true);
+        hidden.setNoGravity(true);
+        for (int y = 2; y < 7; y++) h.setBlock(new BlockPos(5,y,7), Blocks.STONE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Design.SOLSTICE.item.get()));
+        for (int i = 0; i < 4; i++) Momentum.parry(player);
+        Momentum.release(player);
+        h.runAfterDelay(19, () -> {
+            level.removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            h.assertTrue(open.getHealth() < open.getMaxHealth(), "Rift reaches exposed enemy");
+            h.assertTrue(hidden.getHealth() == hidden.getMaxHealth(), "Wall stops Rift " + hidden.getHealth());
+            h.succeed();
         });
     }
 

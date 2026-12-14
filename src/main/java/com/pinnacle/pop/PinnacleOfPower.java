@@ -31,6 +31,8 @@ public class PinnacleOfPower {
         InstinctSounds.SOUNDS.register(modBus);
         ForceSounds.SOUNDS.register(modBus);
         Sabers.register(modBus);
+        com.pinnacle.pop.registry.Arsenal.register(modBus);
+        MinecraftForge.EVENT_BUS.register(new com.pinnacle.pop.combat.Momentum());
         ManaItems.register(modBus);
         if (Compat.epicFight()) {
             SaberCombat.register(modBus);

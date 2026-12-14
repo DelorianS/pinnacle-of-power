@@ -54,6 +54,8 @@ public class ClientEvents {
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(ModEntities.METEOR.get(), MeteorRenderer::new);
+            e.registerEntityRenderer(ModEntities.BOLT.get(), BoltRenderer::new);
+            e.registerEntityRenderer(ModEntities.SCOUT.get(), DuelistRenderer::new);
             e.registerEntityRenderer(ModEntities.ASH.get(), DuelistRenderer::new);
             e.registerEntityRenderer(ModEntities.TIDE.get(), DuelistRenderer::new);
         }
@@ -68,7 +70,10 @@ public class ClientEvents {
     public static class ForgeBus {
         @SubscribeEvent
         public static void tick(TickEvent.ClientTickEvent e) {
-            if (e.phase != TickEvent.Phase.END) return;
+            if (e.phase == TickEvent.Phase.START) {
+                CombatHud.tick(Minecraft.getInstance());
+                return;
+            }
             ClientState.fovPunch *= 0.8f;
             for (int i = 0; i < ClientState.cooldowns.length; i++) if (ClientState.cooldowns[i] > 0) ClientState.cooldowns[i]--;
 
@@ -87,7 +92,11 @@ public class ClientEvents {
             }
             if (WORKSHOP.consumeClick() && SaberWorkshop.open(mc)) return;
             if (SKILLS.consumeClick()) { mc.setScreen(new SkillTreeScreen()); return; }
-            if (FLOURISH.consumeClick()) SaberView.flourish(mc.player);
+            if (FLOURISH.consumeClick()) {
+                if (mc.player.isShiftKeyDown() && mc.player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem)
+                    Network.CH.sendToServer(com.pinnacle.pop.net.Maneuver.RIFT);
+                else SaberView.flourish(mc.player);
+            }
 
             Power sel = Powers.count() > 0 ? Powers.get(ClientState.selected) : null;
             if (sel != null && sel.isChanneled()) {
@@ -128,6 +137,12 @@ public class ClientEvents {
         }
 
         @SubscribeEvent
+        public static void bank(ViewportEvent.ComputeCameraAngles e) {
+            if (Minecraft.getInstance().options.getCameraType().isFirstPerson())
+                e.setRoll(e.getRoll() + CombatHud.roll((float)e.getPartialTick()));
+        }
+
+        @SubscribeEvent
         public static void fov(ComputeFovModifierEvent e) {
             e.setNewFovModifier(e.getNewFovModifier() * (1f + ClientState.fovPunch + ClientState.channelFov));
         }
@@ -145,7 +160,10 @@ public class ClientEvents {
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void onRenderHand(RenderHandEvent e) {
             var p = Minecraft.getInstance().player;
-            if (p != null && VoxelSwarms.isPlayerHidden(p.getId())) e.setCanceled(true);
+            if (p == null) return;
+            if (VoxelSwarms.isPlayerHidden(p.getId())) e.setCanceled(true);
+            else if (p.getItemInHand(e.getHand()).getItem() instanceof com.pinnacle.pop.item.BlasterItem gun)
+                BlasterView.render(e, p, p.getItemInHand(e.getHand()), gun);
         }
 
         @SubscribeEvent
@@ -159,6 +177,7 @@ public class ClientEvents {
     private static void renderHud(ForgeGui gui, GuiGraphics g, float partial, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || Powers.count() == 0) return;
+        CombatHud.draw(mc, g, w, h);
         int sel = Math.floorMod(ClientState.selected, Powers.count());
         Power power = Powers.get(sel);
         int cd = sel < ClientState.cooldowns.length ? ClientState.cooldowns[sel] : 0;

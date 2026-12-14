@@ -17,6 +17,10 @@ import net.minecraftforge.registries.RegistryObject;
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, PinnacleOfPower.MODID);
 
+    public static final RegistryObject<EntityType<com.pinnacle.pop.entity.PlasmaBolt>> BOLT = ENTITIES.register("plasma_bolt", () ->
+            EntityType.Builder.<com.pinnacle.pop.entity.PlasmaBolt>of(com.pinnacle.pop.entity.PlasmaBolt::new, MobCategory.MISC)
+                    .sized(.18f, .18f).clientTrackingRange(8).updateInterval(1).build("plasma_bolt"));
+    public static final RegistryObject<EntityType<SaberDuelist>> SCOUT = duelist("rift_scout");
     public static final RegistryObject<EntityType<SaberDuelist>> ASH = duelist("ash_knight");
     public static final RegistryObject<EntityType<SaberDuelist>> TIDE = duelist("tide_duelist");
 
@@ -26,12 +30,13 @@ public class ModEntities {
     }
 
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(SCOUT.get(), SaberDuelist.attributes(false).add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 28).build());
         event.put(ASH.get(), SaberDuelist.attributes(true).build());
         event.put(TIDE.get(), SaberDuelist.attributes(false).build());
     }
 
     public static void placements(SpawnPlacementRegisterEvent event) {
-        for (var type : java.util.List.of(ASH.get(), TIDE.get())) {
+        for (var type : java.util.List.of(ASH.get(), TIDE.get(), SCOUT.get())) {
             event.register(type, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     Monster::checkMonsterSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
         }

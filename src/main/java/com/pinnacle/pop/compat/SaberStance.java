@@ -11,13 +11,15 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /** Rest poses layered on the installed Epic Fight rig. Attack and guard clips take over normally. */
 final class SaberStance extends StaticAnimation {
-    enum Form { DUELIST, PAIRED, HIGH_GUARD, ORBIT, DOMINION, STILLWATER, TWIN_FANG, TWIN_HALO }
+    enum Form { DUELIST, PAIRED, HIGH_GUARD, ORBIT, DOMINION, STILLWATER, TWIN_FANG, TWIN_HALO, KICK_LEFT, KICK_RIGHT }
     private final Form form;
 
     SaberStance(AnimationAccessor<StaticAnimation> id, Form form) {
-        super(.22f, true, id, Armatures.BIPED);
+        super(kick(form) ? .055f : .22f, !kick(form), id, Armatures.BIPED);
         this.form = form;
     }
+
+    private static boolean kick(Form form) { return form == Form.KICK_RIGHT || form == Form.KICK_LEFT; }
 
     @Override
     public void loadAnimation() {
@@ -26,6 +28,7 @@ final class SaberStance extends StaticAnimation {
             case HIGH_GUARD, DOMINION -> Animations.BIPED_HOLD_LIECHTENAUER;
             case STILLWATER -> Animations.LONGSWORD_GUARD;
             case ORBIT -> Animations.SPEAR_GUARD;
+            case KICK_LEFT, KICK_RIGHT -> Animations.BIPED_JUMP;
         };
         animationClip = base.get().getAnimationClip();
     }
@@ -35,6 +38,21 @@ final class SaberStance extends StaticAnimation {
         super.modifyPose(animation, pose, patch, time, partial);
         float breath = Mth.sin((patch.getOriginal().tickCount + partial) * .087f);
         switch (form) {
+            case KICK_LEFT, KICK_RIGHT -> {
+                boolean right = form == Form.KICK_RIGHT;
+                String near = right ? "_R" : "_L", far = right ? "_L" : "_R";
+                float t = Mth.clamp(time / getTotalTime(), 0, 1);
+                float push = Mth.sin(Mth.PI * t), side = right ? push : -push;
+                float tuck = (1 - t) * (1 - t);
+                rotate(pose, "Torso", .14f * push, .44f * side, -.32f * side);
+                rotate(pose, "Head", -.11f * push, -.32f * side, .24f * side);
+                rotate(pose, "Thigh" + near, .83f * tuck - .38f * push, 0, -.42f * side);
+                rotate(pose, "Leg" + near, -1.12f * tuck, 0, 0);
+                rotate(pose, "Thigh" + far, .68f * push, 0, .19f * side);
+                rotate(pose, "Leg" + far, -.92f * push, 0, 0);
+                rotate(pose, "Arm" + near, -.35f * push, 0, -.63f * side);
+                rotate(pose, "Arm" + far, .58f * push, 0, .35f * side);
+            }
             case DOMINION, TWIN_FANG -> {
                 rotate(pose, "Chest", -.19f + .035f * breath, .57f, .24f);
                 rotate(pose, "Head", .14f, -.46f, -.18f);
