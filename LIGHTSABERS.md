@@ -13,7 +13,13 @@ Use Epic Fight's normal attack, sprint attack, aerial attack and innate skill co
 
 Equip a compatible guard skill to block. A timed parry with a parry skill produces a brighter ring of sparks, a higher clash tone and a 15% stamina refund. The sabers use Epic Fight's own guard checks.
 
-The custom first-person view keeps the blade visible at rest. Without Epic Fight you can still craft, equip and swing the sabers as swords.
+## First-person controls
+
+**J** opens the saber workshop while holding a saber. Pick a crystal, hilt finish, blade effect and grip. When wielding two sabers, click the hand selector to switch between them. **Apply** saves both designs on their items. **Reset** restores the current hand's defaults. **Cancel** or Escape discards the preview. The world keeps running while you customize.
+
+**H** tosses and spins the blades in first person. The gauntlets catch them as the light rings collapse. Attacking or blocking takes priority over the flourish. Choose **Floating** under First-person grip to hide the gauntlets. Rebind either key under Controls → Pinnacle of Power.
+
+The grip affects the first-person pose. Crystal, finish and blade effects also show up on the item in third person. These settings are cosmetic. Epic Fight still controls damage, reach and hit timing. Without Epic Fight, the sabers use normal sword attacks.
 
 ## Crafting
 

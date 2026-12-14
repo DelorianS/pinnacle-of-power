@@ -2,6 +2,7 @@ package com.pinnacle.pop.registry;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.util.Fx;
 import net.minecraft.resources.ResourceLocation;
@@ -65,12 +66,12 @@ public final class Sabers {
         }
     }
 
-    public static void impact(ServerLevel level, Design design, LivingEntity attacker, LivingEntity target, boolean finisher) {
+    public static void impact(ServerLevel level, Design design, SaberStyle style, LivingEntity attacker, LivingEntity target, boolean finisher) {
         Vec3 center = target.getBoundingBox().getCenter();
         Vec3 direction = center.subtract(attacker.getBoundingBox().getCenter()).normalize();
         Vec3 at = center.subtract(direction.scale(Math.min(.65, target.getBbWidth() * .46)));
         Fx.send(level, at, 60, FxKind.SABER_HIT, design.ordinal(), at.x, at.y, at.z,
-                direction.x, direction.y, direction.z, finisher ? 1 : 0);
+                direction.x, direction.y, direction.z, finisher ? 1 : 0, style.packed(), attacker.getId());
     }
 
     private Sabers() {}

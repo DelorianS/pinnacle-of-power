@@ -1,0 +1,222 @@
+package com.pinnacle.pop.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.pinnacle.pop.compat.Compat;
+import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.item.SaberStyle;
+import com.pinnacle.pop.registry.Sabers.Design;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemDisplayContext;
+import org.joml.Matrix4f;
+
+/** First-person choreography lives in camera space. Never moves the player or changes the hit window. */
+public final class SaberView {
+    private static int spin, flash, block;
+    private static float strength, guard, oldGuard, run, oldRun;
+
+    private record Cut(float progress, boolean reverse) {}
+
+    public static void clear() {
+        spin = flash = block = 0;
+        strength = guard = oldGuard = run = oldRun = 0;
+    }
+
+    public static void flourish(LocalPlayer player) {
+        if (spin > 0 || !Minecraft.getInstance().options.getCameraType().isFirstPerson()) return;
+        var stack = player.getMainHandItem().getItem() instanceof SaberItem ? player.getMainHandItem() : player.getOffhandItem();
+        if (!(stack.getItem() instanceof SaberItem saber)) return;
+        spin = 18;
+        player.playSound(saber.design.swing.get(), .72f, .84f);
+    }
+
+    public static void feedback(int id, boolean guarding, boolean powerful) {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player.getId() != id || !mc.options.getCameraType().isFirstPerson()) return;
+        flash = 10;
+        strength = powerful ? 1 : .5f;
+        if (guarding) block = 6;
+    }
+
+    public static void tick(LocalPlayer player) {
+        if (!(player.getMainHandItem().getItem() instanceof SaberItem)
+                && !(player.getOffhandItem().getItem() instanceof SaberItem)) {
+            clear();
+            return;
+        }
+        oldGuard = guard;
+        oldRun = run;
+        boolean braced = block > 0 || (Compat.epicFight() && Epic.guarding(player));
+        guard += ((braced ? 1 : 0) - guard) * (braced ? .72f : .32f);
+        run += ((player.isSprinting() ? 1 : 0) - run) * .32f;
+        if (flash > 0) flash--;
+        if (block > 0) block--;
+        if (spin > 0) {
+            if (--spin == 10 && player.getMainHandItem().getItem() instanceof SaberItem saber)
+                player.playSound(saber.design.swing.get(), .62f, 1.32f);
+            if (spin == 1) {
+                flash = 10;
+                strength = .65f;
+            }
+        }
+    }
+
+    public static float charge(float partial) {
+        return strength * Math.max(0, (flash - partial) / 10f);
+    }
+
+    // Keep all Epic Fight symbols in a separate class so vanilla-only installations can load this renderer.
+    private static final class Epic {
+        static boolean guarding(LocalPlayer player) {
+            var patch = yesman.epicfight.world.capabilities.EpicFightCapabilities.getPlayerPatch(player);
+            return patch != null && patch.isEpicFightMode()
+                    && patch.currentCompositeMotion == yesman.epicfight.api.animation.LivingMotions.BLOCK;
+        }
+
+        static Cut attack(LocalPlayer player, InteractionHand hand, float partial) {
+            var patch = yesman.epicfight.world.capabilities.EpicFightCapabilities.getPlayerPatch(player);
+            if (patch == null || !patch.isEpicFightMode()) return null;
+            var playback = patch.getClientAnimator().getPlayerFor(null);
+            if (!(playback.getAnimation().get() instanceof yesman.epicfight.api.animation.types.AttackAnimation clip)) return new Cut(0, false);
+            float time = Mth.lerp(partial, playback.getPrevElapsedTime(), playback.getElapsedTime());
+            var phase = clip.getPhaseByTime(time);
+            if (phase == null || phase.hand != hand) return new Cut(0, false);
+            boolean reverse = clip.getRegistryName().getPath().endsWith("auto2") || clip.getPhaseOrderByTime(time) % 2 == 1;
+            // Align windup, cut and recovery to the actual phase, including accelerated and multi-hit skills.
+            if (time < phase.preDelay) return new Cut(.25f * fraction(time, phase.start, phase.preDelay), reverse);
+            if (time < phase.contact) return new Cut(.25f + .36f * fraction(time, phase.preDelay, phase.contact), reverse);
+            float end = Math.min(clip.getTotalTime(), phase.end);
+            return new Cut(.61f + .39f * fraction(time, phase.contact, end), reverse);
+        }
+    }
+
+    private static float fraction(float t, float a, float b) {
+        return Mth.clamp((t - a) / Math.max(.001f, b - a), 0, 1);
+    }
+
+    private static float ease(float t) { return t * t * (3 - 2 * t); }
+
+    static Matrix4f pose(PoseStack ps, VertexConsumer out, Design design, SaberStyle style,
+                            ItemDisplayContext view, float partial, float extension) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return ps.last().pose();
+        boolean right = view == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
+        boolean main = right == (player.getMainArm() == HumanoidArm.RIGHT);
+        InteractionHand hand = main ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        Cut cut = Compat.epicFight() ? Epic.attack(player, hand, partial) : null;
+        float attack = cut != null ? cut.progress : player.swingingArm == hand ? player.getAttackAnim(partial) : 0;
+        boolean reverse = cut != null && cut.reverse;
+        if ((attack > 0 && attack < 1) || guard > .4f) spin = 0;
+        boolean spinning = spin > 0;
+        float progress = spinning ? fraction(18 - spin + partial, 0, 18) : attack;
+        boolean staff = design == Design.VESPER;
+        float side = right ? 1 : -1;
+        float time = player.tickCount + partial;
+        float brace = Mth.lerp(partial, oldGuard, guard);
+        float sprint = Mth.lerp(partial, oldRun, run) * (1 - brace);
+        float breath = Mth.sin(time * .106f + (main ? 0 : 1.1f));
+        float scale = staff ? .69f : design == Design.CINDERWAKE ? .72f : .78f;
+        float grip = style.grip() == 1 ? 18 : style.grip() == 2 ? -14 : 0;
+        float tilt = staff ? 84 - grip * .58f : (design == Design.CINDERWAKE ? 17 : main ? 12 : 19) + grip;
+        tilt += breath * 1.8f - sprint * 23 - (1 - extension) * 55;
+        tilt = Mth.lerp(brace, tilt, main ? 61 : 48);
+        float x = (staff ? .33f : design == Design.CINDERWAKE ? .67f : .61f) - brace * .12f;
+        float y = (staff ? -.31f : design == Design.CINDERWAKE ? -.39f : -.48f) + .016f * breath + .17f * brace - .11f * sprint;
+        float pitch = staff ? -9 : -28 - 12 * sprint;
+        float depth = staff ? -1.32f : -1.02f;
+        depth += charge(partial) * .075f;
+        Matrix4f base = new Matrix4f(ps.last().pose());
+        // Build the ribbon from earlier points on this exact swing. No frame-rate dependent history.
+        if (progress > 0 && extension > .8f) {
+            float window = spinning ? .105f : .18f;
+            float fade = 1 - ease(fraction(progress, .64f, 1));
+            if (spinning) fade = 1 - ease(fraction(progress, .8f, 1));
+            float length = staff ? 1.575f : design == Design.CINDERWAKE ? 1.845f : 1.545f;
+            Matrix4f prev = null;
+            for (int i = 0; i <= 18; i++) {
+                float t = i / 18f;
+                float at = Math.max(0, progress - window * (1 - t));
+                Matrix4f m = transform(new Matrix4f(base), design, side, x, y, depth, pitch, tilt, scale, at, spinning, reverse);
+                if (prev != null && at > 0) {
+                    ribbon(out, prev, m, length, style.color(design), t * fade);
+                    if (staff) ribbon(out, prev, m, -length, style.edge(design), t * fade);
+                }
+                prev = m;
+            }
+        }
+        var gripMatrix = transform(ps.last().pose(), design, side, x, y, depth, pitch, tilt, scale, progress, spinning, reverse);
+        float lift = spinning ? Mth.sin(Mth.PI * progress) : 0;
+        float power = Math.max(lift, charge(partial));
+        if (power > .02f) orbit(out, gripMatrix, time, power, style.color(design));
+        if (!spinning) return gripMatrix;
+        // The saber leaves the palm during a flourish. Lower the wrist and catch it on return.
+        return transform(base, design, side, x + .12f * lift, y - .52f * lift, depth,
+                pitch, tilt - 22 * lift, scale, 0, false, false);
+    }
+
+    private static void orbit(VertexConsumer out, Matrix4f grip, float time, float power, int color) {
+        var center = new Matrix4f().translation(grip.getTranslation(new org.joml.Vector3f()));
+        for (int ring = 0; ring < 2; ring++) {
+            float r = .14f + power * (.21f + ring * .085f);
+            float start = time * (ring == 0 ? .27f : -.19f);
+            var prev = new Matrix4f(center).rotateZ(start);
+            for (int i = 1; i <= 72; i++) {
+                var next = new Matrix4f(center).rotateZ(start + Mth.TWO_PI * i / 72);
+                int alpha = (int) (power * 215 * (i % 24) / 24);
+                strip(out, prev, next, r, r + .008f, color, alpha, alpha);
+                strip(out, prev, next, r + .008f, r + .048f, color, alpha / 2, 0);
+                if (i % 12 == 0) strip(out, prev, next, r - .012f, r + .032f, 0xFFFFFF, (int) (power * 228), 0);
+                prev = next;
+            }
+        }
+    }
+
+    private static Matrix4f transform(Matrix4f m, Design design, float side, float x, float y, float z,
+                                      float pitch, float angle, float scale, float p, boolean spin, boolean reverse) {
+        float lift = Mth.sin(Mth.PI * p);
+        if (spin) {
+            angle += 360 * ease(p);
+            x -= .19f * lift;
+            y += .59f * lift;
+            z -= .77f * lift;
+            pitch *= 1 - lift;
+        } else {
+            float wind = ease(fraction(p, 0, .25f));
+            float cut = ease(fraction(p, .22f, .66f));
+            float release = ease(fraction(p, .66f, 1));
+            boolean staff = design == Design.VESPER;
+            boolean heavy = design == Design.CINDERWAKE;
+            float lead = reverse ? cut - release : wind - cut;
+            float follow = reverse ? wind - cut : cut - release;
+            x += .13f * lead - (staff ? .37f : .57f) * follow;
+            y += (heavy ? .34f : .21f) * lead + .22f * lift;
+            angle += (staff ? -48 : -38) * lead + (heavy ? 113 : staff ? 161 : 95) * follow;
+            pitch *= 1 - .65f * lift;
+            z -= (heavy ? .49f : .33f) * lift;
+        }
+        return m.translate(x * side, y, z).rotateZ(side * angle * Mth.DEG_TO_RAD)
+                .rotateX(pitch * Mth.DEG_TO_RAD).scale(scale);
+    }
+
+    private static void ribbon(VertexConsumer out, Matrix4f prev, Matrix4f next, float length, int tint, float fade) {
+        strip(out, prev, next, length * .26f, length * .96f, tint, 0, (int) (94 * fade));
+        strip(out, prev, next, length * .73f, length * .744f, tint, (int) (110 * fade), 0);
+        strip(out, prev, next, length * .96f, length, tint, (int) (154 * fade), (int) (224 * fade));
+        strip(out, prev, next, length, length * 1.08f, tint, (int) (138 * fade), 0);
+        strip(out, prev, next, length * .982f, length, 0xFFFFFF, 0, (int) (245 * fade));
+    }
+
+    private static void strip(VertexConsumer out, Matrix4f p, Matrix4f q, float a, float b, int color, int lo, int hi) {
+        int r = color >> 16 & 255, g = color >> 8 & 255, blue = color & 255;
+        out.vertex(p, 0, a, 0).color(r, g, blue, lo).endVertex();
+        out.vertex(p, 0, b, 0).color(r, g, blue, hi).endVertex();
+        out.vertex(q, 0, b, 0).color(r, g, blue, hi).endVertex();
+        out.vertex(q, 0, a, 0).color(r, g, blue, lo).endVertex();
+    }
+
+    private SaberView() {}
+}

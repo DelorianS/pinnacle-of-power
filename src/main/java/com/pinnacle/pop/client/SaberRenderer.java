@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import com.pinnacle.pop.client.fx.SaberFx;
 import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -46,6 +47,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                              MultiBufferSource buffers, int light, int overlay) {
         if (!(stack.getItem() instanceof SaberItem saber)) return;
         Design design = saber.design;
+        SaberStyle style = SaberStyle.read(stack);
         Minecraft mc = Minecraft.getInstance();
         float partial = mc.getFrameTime();
         float time = mc.level == null ? 0 : (mc.level.getGameTime() % 24000) + partial;
@@ -63,16 +65,23 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             ps.scale(size, size, size);
             ps.translate(0, staff ? -.02 : -.63, 0);
         } else if (view.firstPerson()) {
-            ps.translate(0, -.05, -.25);
-            ps.mulPose(Axis.XP.rotationDegrees(-34));
-            ps.mulPose(Axis.ZP.rotationDegrees(view == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? 12 : -12));
-            ps.scale(.76f, .76f, .76f);
+            var hand = SaberView.pose(ps, buffers.getBuffer(Layers.GLOW), design, style, view, partial, extension);
+            if (style.grip() != 3 && mc.player != null && !mc.player.isInvisible()) {
+                new SaberGauntlet(buffers.getBuffer(Layers.SOLID), hand, style, design,
+                        view == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, SaberView.charge(partial));
+            }
         } else if (design == Design.CINDERWAKE) {
             ps.mulPose(Axis.YP.rotationDegrees(84));
         }
 
         float thickness = gui ? (staff ? 2.35f : 1.85f) : 1;
-        var body = new Mesh(ps, buffers.getBuffer(Layers.SOLID), thickness);
+        renderSaber(ps, buffers, design, style, time, thickness, extension, view.firstPerson() ? SaberView.charge(partial) : 0);
+        ps.popPose();
+    }
+
+    static void renderSaber(PoseStack ps, MultiBufferSource buffers, Design design, SaberStyle style, float time,
+                            float thickness, float extension, float charge) {
+        var body = new Mesh(ps, buffers.getBuffer(Layers.SOLID), thickness, design, style, charge);
         switch (design) {
             case SOLSTICE -> body.solstice();
             case CINDERWAKE -> body.cinderwake();
@@ -80,9 +89,8 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         }
         if (extension > .01f) {
             body.blades(design, time, extension, false);
-            new Mesh(ps, buffers.getBuffer(Layers.GLOW), thickness).blades(design, time, extension, true);
+            new Mesh(ps, buffers.getBuffer(Layers.GLOW), thickness, design, style, charge).blades(design, time, extension, true);
         }
-        ps.popPose();
     }
 
     private static final class Mesh {
@@ -90,7 +98,15 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         private final VertexConsumer out;
         private final float width;
 
-        Mesh(PoseStack ps, VertexConsumer out, float width) {
+        private final SaberStyle style;
+        private final int hot, rim;
+        private final float charge;
+
+        Mesh(PoseStack ps, VertexConsumer out, float width, Design design, SaberStyle style, float charge) {
+            this.style = style;
+            this.hot = style.color(design);
+            this.rim = style.edge(design);
+            this.charge = charge;
             this.ps = ps;
             this.out = out;
             this.width = width;
@@ -105,7 +121,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             band(.091f, .076f, .023f, GOLD);
             tube(.114f, .184f, .077f, .092f, IVORY);
             tube(.184f, .242f, .08f, .057f, 0x36465C);
-            band(.209f, .083f, .012f, Design.SOLSTICE.color);
+            band(.209f, .083f, .012f, hot);
             band(.238f, .058f, .012f, GOLD);
             for (int i = 0; i < 3; i++) {
                 ps.pushPose();
@@ -126,7 +142,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             band(.145f, .09f, .03f, 0xC86432);
             tube(.17f, .264f, .093f, .127f, 0x4C5362);
             tube(.264f, .329f, .125f, .079f, GRAPHITE);
-            band(.303f, .10f, .015f, Design.CINDERWAKE.color);
+            band(.303f, .10f, .015f, hot);
             for (int sign : new int[]{-1, 1}) {
                 ps.pushPose();
                 ps.translate(0, .216, 0);
@@ -143,7 +159,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             for (int side = 0; side < 2; side++) {
                 ps.pushPose();
                 ps.mulPose(Axis.XP.rotationDegrees(side * 180));
-                int color = side == 0 ? Design.VESPER.color : Design.VESPER.edge;
+                int color = side == 0 ? hot : rim;
                 for (int i = 0; i < 4; i++) band(.03f + i * .05f, .063f, .022f, 0x614879);
                 tube(.205f, .275f, .077f, .064f, 0xD8B1FF);
                 band(.27f, .068f, .024f, GOLD);
@@ -168,6 +184,18 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         }
 
         void tube(float from, float to, float r0, float r1, int color) {
+            if (style.finish() != 0 && color != hot && color != rim) {
+                boolean inlay = switch (color) {
+                    case GOLD, 0xE16C35, 0xC86432, 0xA44E31, 0xFFAE45, 0xD8B1FF, 0x537186, 0x614879, 0x494350 -> true;
+                    default -> false;
+                };
+                boolean light = color == IVORY || color == STEEL || color == 0x483657 || color == 0x4C5362;
+                color = switch (style.finish()) {
+                    case 1 -> inlay ? 0xEDBC68 : light ? 0x404059 : 0x191828;
+                    case 2 -> inlay ? 0x6282A0 : light ? 0xFFFFFF : 0xD2E6EA;
+                    default -> inlay ? hot : light ? 0x6A577F : 0x241E30;
+                };
+            }
             r0 *= width;
             r1 *= width;
             for (int i = 0; i < 8; i++) {
@@ -193,22 +221,22 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
 
         void blades(Design d, float time, float extension, boolean glow) {
             switch (d) {
-                case SOLSTICE -> blade(.245f, 1.30f, .038f, d.color, d.edge, time, extension, glow);
+                case SOLSTICE -> blade(.245f, 1.30f, .038f, hot, rim, time, extension, glow);
                 case CINDERWAKE -> {
-                    blade(.325f, 1.52f, .056f, d.color, d.edge, time, extension, glow);
+                    blade(.325f, 1.52f, .056f, hot, rim, time, extension, glow);
                     for (int sign : new int[]{-1, 1}) {
                         ps.pushPose();
                         ps.translate(0, .216, 0);
                         ps.mulPose(Axis.ZP.rotationDegrees(78 * sign));
-                        blade(.23f, .32f, .032f, 0xFF8531, d.color, time, Math.max(0, extension * 2 - 1), glow);
+                        blade(.23f, .32f, .032f, style.crystal() == 0 ? 0xFF8531 : hot, rim, time, Math.max(0, extension * 2 - 1), glow);
                         ps.popPose();
                     }
                 }
                 case VESPER -> {
-                    blade(.445f, 1.13f, .037f, d.color, 0x773DFF, time, extension, glow);
+                    blade(.445f, 1.13f, .037f, hot, style.crystal() == 0 ? 0x773DFF : rim, time, extension, glow);
                     ps.pushPose();
                     ps.mulPose(Axis.XP.rotationDegrees(180));
-                    blade(.445f, 1.13f, .037f, d.edge, 0xBE3DFF, time, extension, glow);
+                    blade(.445f, 1.13f, .037f, rim, style.crystal() == 0 ? 0xBE3DFF : hot, time, extension, glow);
                     ps.popPose();
                 }
             }
@@ -242,8 +270,8 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             Vector3f eye = width > 1 ? local.transformDirection(0, 0, 1, new Vector3f())
                                      : local.transformPosition(0, 0, 0, new Vector3f());
             ps.mulPose(Axis.YP.rotation((float) Math.atan2(eye.x, eye.z)));
-            float pulse = 1 + .045f * Mth.sin(time * 1.61f);
-            float flare = (1 - extension) * 1.6f + 1;
+            float pulse = 1 + .045f * Mth.sin(time * 1.61f) + .29f * charge;
+            float flare = (1 - extension) * 1.6f + 1 + charge * 2;
             float shell = r * pulse;
             for (int sign : new int[]{-1, 1}) {
                 float s = shell * sign;
@@ -266,7 +294,16 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                 point(r*.55f, r, 0, color, 130);
             }
             ps.popPose();
-            if (color == Design.CINDERWAKE.color) {
+            if (length > .5f && width < 1.8f) {
+                if (style.energy() != 0 || charge > .05f)
+                    filaments(base, end, r, color, edge, time);
+                if (charge > 0 || extension < 1) {
+                    float y = Mth.lerp(1 - charge, base, end);
+                    corona(y, r * 1.65f, 0xFFFFFF, color, angle, -1);
+                    corona(y, r * 1.65f, 0xFFFFFF, color, angle, 1);
+                }
+            }
+            if (length == 1.52f && style.energy() == 0) {
                 // Short, irregular filaments peel away from the unstable central beam.
                 for (int i = 0; i < 12; i++) {
                     float t = (i * .618f + time * .083f) % 1;
@@ -280,6 +317,33 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                 }
             }
             ps.popPose();
+        }
+
+        // Two strands wrap the blade in the local eye frame. Contact briefly overdrives the field.
+        private void filaments(float base, float end, float radius, int color, int edge, float time) {
+            boolean arc = style.energy() == 1 || charge > .05f;
+            boolean shards = style.energy() == 3;
+            for (int strand = 0; strand < 2; strand++) {
+                float lastX = 0, lastY = base, lastZ = 0;
+                for (int i = 0; i <= 48; i++) {
+                    float t = i / 48f;
+                    float envelope = Mth.sin(t * Mth.PI);
+                    float angle = strand * Mth.PI + t * (arc ? 9 : 16) - time * .37f;
+                    float size = radius * (1 + envelope * (1.55f + 2 * charge));
+                    if (arc) size *= 1 + .39f * Mth.sin(13.7f * i + (int)(time * 1.4f) * 7.4f);
+                    float x = Mth.cos(angle) * size, z = Mth.sin(angle) * size;
+                    float y = Mth.lerp(t, base, end);
+                    if (i > 0 && (!shards || i % 4 == 0)) {
+                        float w = radius * (shards ? .47f : .14f);
+                        int alpha = (int)(230 * envelope);
+                        point(lastX - w, lastY, lastZ, edge, shards ? 0 : alpha);
+                        point(lastX + w, lastY, lastZ, color, alpha);
+                        point(x + w, y, z, color, alpha);
+                        point(x - w, y, z, 0xFFFFFF, alpha);
+                    }
+                    lastX = x; lastY = y; lastZ = z;
+                }
+            }
         }
 
         void strip(float base, float tip, float inner, float outer, int c1, int c2, int a, int b) {
@@ -310,15 +374,15 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             ps.popPose();
         }
 
-        private static int shade(int rgb, float brightness) {
-            return (int)((rgb >> 16 & 255) * brightness) << 16
-                    | (int)((rgb >> 8 & 255) * brightness) << 8 | (int)((rgb & 255) * brightness);
-        }
-
         private void point(float x, float y, float z, int color, int alpha) {
             out.vertex(ps.last().pose(), x, y, z)
                     .color(color >> 16 & 255, color >> 8 & 255, color & 255, alpha).endVertex();
         }
+    }
+
+    static int shade(int rgb, float brightness) {
+        return (int)((rgb >> 16 & 255) * brightness) << 16
+                | (int)((rgb >> 8 & 255) * brightness) << 8 | (int)((rgb & 255) * brightness);
     }
 
     private static final class Layers extends RenderType {

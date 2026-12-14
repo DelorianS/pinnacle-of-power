@@ -1,5 +1,7 @@
 package com.pinnacle.pop;
 
+import com.pinnacle.pop.item.SaberStyle;
+import net.minecraft.nbt.CompoundTag;
 import com.pinnacle.pop.registry.Sabers;
 import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.gametest.framework.GameTest;
@@ -18,6 +20,29 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 @GameTestHolder(PinnacleOfPower.MODID)
 @PrefixGameTestTemplate(false)
 public class SaberTests {
+    @GameTest(template = "arena")
+    public static void saberCustomization(GameTestHelper h) {
+        var left = new ItemStack(Design.SOLSTICE.item.get());
+        left.setDamageValue(71);
+        var right = left.copy();
+        for (int c = 0; c < SaberStyle.CRYSTALS; c++)
+            for (int f = 0; f < SaberStyle.FINISHES; f++)
+                for (int e = 0; e < SaberStyle.ENERGIES; e++)
+                    for (int g = 0; g < SaberStyle.GRIPS; g++) {
+                        var style = new SaberStyle(c, f, e, g);
+                        style.apply(left);
+                        h.assertTrue(SaberStyle.read(left).equals(style), "Style round trip");
+                    }
+        var restored = ItemStack.of(left.save(new CompoundTag()));
+        h.assertTrue(SaberStyle.read(restored).equals(SaberStyle.read(left)), "Style survives saving");
+        h.assertTrue(SaberStyle.read(right).equals(SaberStyle.DEFAULT), "Independent hands");
+        SaberStyle.DEFAULT.apply(restored);
+        h.assertTrue(ItemStack.isSameItemSameTags(restored, right), "Reset preserves durability and other tags");
+        for (int bad : new int[]{-1, 9, 0x40, 0x400, 0x4000, 0xffff})
+            h.assertFalse(SaberStyle.valid(bad), "Invalid style rejected");
+        h.succeed();
+    }
+
     @GameTest(template = "arena")
     public static void saberLoadouts(GameTestHelper h) {
         check(h, Design.SOLSTICE, false, 3, EpicFightSkills.RUSHING_TEMPO);

@@ -22,8 +22,8 @@ public final class FxKind {
     public static final int INSTINCT_HIT = 17;    // playerId targetXYZ counter(0/1)
     public static final int INSTINCT_RUSH = 18;   // playerId targetId targetXYZ
     public static final int INSTINCT_NOVA = 19;   // x y z
-    public static final int SABER_HIT = 20;       // design, x y z, direction x y z, finisher
-    public static final int SABER_GUARD = 21;     // design, x y z, facing x y z, parried
+    public static final int SABER_HIT = 20;       // design, x y z, direction x y z, finisher, style, playerId
+    public static final int SABER_GUARD = 21;     // design, x y z, facing x y z, parried, style, playerId
     public static final int VOXEL_LEGION_START = 22;  // casterId, cloneCount, durationTicks
     public static final int VOXEL_LEGION_SYNC = 23;   // casterId, count, [id, x, y, z, yaw]...
     public static final int VOXEL_LEGION_STRIKE = 24; // casterId, cloneId, fx, fy, fz, targetId

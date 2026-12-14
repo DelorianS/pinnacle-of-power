@@ -24,6 +24,8 @@ import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
 public class ClientEvents {
+    public static final KeyMapping WORKSHOP = new KeyMapping("key.pinnacleofpower.workshop", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.pinnacleofpower");
+    public static final KeyMapping FLOURISH = new KeyMapping("key.pinnacleofpower.flourish", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.pinnacleofpower");
     public static final KeyMapping CAST = new KeyMapping("key.pinnacleofpower.cast", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.pinnacleofpower");
     public static final KeyMapping ALTERNATE = new KeyMapping("key.pinnacleofpower.alternate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.pinnacleofpower");
     public static final KeyMapping NEXT = new KeyMapping("key.pinnacleofpower.next", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.pinnacleofpower");
@@ -34,6 +36,8 @@ public class ClientEvents {
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent e) {
             e.register(CAST);
+            e.register(WORKSHOP);
+            e.register(FLOURISH);
             e.register(NEXT);
             e.register(PREV);
             // Epic Fight also binds R to switch combat mode.
@@ -61,6 +65,8 @@ public class ClientEvents {
 
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.screen != null) return;
+            if (WORKSHOP.consumeClick() && SaberWorkshop.open(mc)) return;
+            if (FLOURISH.consumeClick()) SaberView.flourish(mc.player);
             while (CAST.consumeClick()) Network.CH.sendToServer(new CastPacket());
             while (ALTERNATE.consumeClick()) Network.CH.sendToServer(new CastPacket());
             while (NEXT.consumeClick()) Network.CH.sendToServer(new CyclePacket(1));

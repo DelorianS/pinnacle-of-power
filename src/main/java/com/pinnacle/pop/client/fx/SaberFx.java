@@ -1,6 +1,8 @@
 package com.pinnacle.pop.client.fx;
 
 import com.pinnacle.pop.compat.Compat;
+import com.pinnacle.pop.client.SaberView;
+import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.registry.Sabers;
 import com.pinnacle.pop.registry.Sabers.Design;
@@ -37,6 +39,7 @@ public final class SaberFx {
         SaberTrails.tick();
         held.clear();
         if (mc.player == null) return;
+        SaberView.tick(mc.player);
         active.entrySet().removeIf(entry -> {
             Hand hand = entry.getKey();
             Player player = hand.player;
@@ -59,12 +62,13 @@ public final class SaberFx {
                     return new Draw(player, saber.design);
                 });
                 held.put(stack, draw);
-                draw.tick(level, hand);
+                draw.tick(level, hand, SaberStyle.read(stack));
             }
         }
     }
 
     static void clear() {
+        SaberView.clear();
         SaberTrails.clear();
         active.values().forEach(draw -> draw.hum.finish());
         active.clear();
@@ -80,13 +84,11 @@ public final class SaberFx {
     private static final class Draw {
         final Design design;
         final Hum hum;
-        final Color color;
         int age;
         SaberTrails.Tips last;
 
         Draw(Player player, Design design) {
             this.design = design;
-            this.color = new Color(design.color);
             this.hum = new Hum(player, design);
             Minecraft.getInstance().getSoundManager().play(hum);
         }
@@ -96,7 +98,7 @@ public final class SaberFx {
             return t * t * (3 - 2 * t);
         }
 
-        void tick(ClientLevel level, Hand hand) {
+        void tick(ClientLevel level, Hand hand, SaberStyle style) {
             age++;
             Player player = hand.player;
             var mc = Minecraft.getInstance();
@@ -117,6 +119,7 @@ public final class SaberFx {
             hum.speed = (float) Math.min(speed, 1);
             boolean sweep = speed > .58 && speed < 5.7 && player.distanceToSqr(player.xo, player.yo, player.zo) < 4;
             if (age < 8 || sweep) {
+                Color color = new Color(style.color(design));
                 glow(level, tips.front(), Vec3.ZERO, color, Color.WHITE, .08f, 4, .62f);
                 spark(level, tips.front(), randomUnit().scale(.08), Color.WHITE, color, .22f, .018f, 6, .25f);
             }
@@ -128,7 +131,7 @@ public final class SaberFx {
                     float part = (float) i / steps;
                     var next = i == steps ? tips : SaberSockets.sample(player, hand.slot, design, 1, part);
                     if (next == null) break;
-                    SaberTrails.add(design, prev, next, part, 1f / steps);
+                    SaberTrails.add(design, style, prev, next, part, 1f / steps);
                     prev = next;
                 }
             }
@@ -162,8 +165,9 @@ public final class SaberFx {
         void finish() { stop(); }
     }
 
-    static void guard(ClientLevel level, int index, Vec3 contact, Vec3 facing, boolean parried) {
-        Color color = new Color(Design.values()[index].color);
+    static void guard(ClientLevel level, int index, Vec3 contact, Vec3 facing, boolean parried, int style, int owner) {
+        SaberView.feedback(owner, true, parried);
+        Color color = new Color(SaberStyle.decode(style).color(Design.values()[index]));
         Vec3 right = facing.cross(new Vec3(0, 1, 0)).normalize();
         if (right.lengthSqr() < .01) right = new Vec3(1, 0, 0);
         Vec3 up = right.cross(facing).normalize();
@@ -181,9 +185,11 @@ public final class SaberFx {
         if (parried) PowerFx.shake(contact, .17f, 6, .025f);
     }
 
-    static void impact(ClientLevel level, int index, Vec3 at, Vec3 direction, boolean finisher) {
+    static void impact(ClientLevel level, int index, Vec3 at, Vec3 direction, boolean finisher, int packed, int owner) {
+        SaberView.feedback(owner, false, finisher);
+        var style = SaberStyle.decode(packed);
         Design design = Design.values()[index];
-        Color hot = new Color(design.color), edge = new Color(design.edge);
+        Color hot = new Color(style.color(design)), edge = new Color(style.edge(design));
         Vec3 up = new Vec3(0, 1, 0);
         Vec3 across = up.cross(direction).normalize();
         if (across.lengthSqr() < .01) across = new Vec3(1, 0, 0);

@@ -36,8 +36,8 @@ public final class PowerFx {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         switch (kind) {
-            case FxKind.SABER_HIT -> SaberFx.impact(level, (int) d[0], v(d, 1), v(d, 4), d[7] > 0);
-            case FxKind.SABER_GUARD -> SaberFx.guard(level, (int) d[0], v(d, 1), v(d, 4), d[7] > 0);
+            case FxKind.SABER_HIT -> SaberFx.impact(level, (int) d[0], v(d, 1), v(d, 4), d[7] > 0, (int) d[8], (int) d[9]);
+            case FxKind.SABER_GUARD -> SaberFx.guard(level, (int) d[0], v(d, 1), v(d, 4), d[7] > 0, (int) d[8], (int) d[9]);
             case FxKind.INSTINCT_STATE -> InstinctFx.state(level, (int) d[0], (int) d[1], (int) d[2]);
             case FxKind.INSTINCT_AWAKEN -> InstinctFx.awaken(level, v(d, 0));
             case FxKind.INSTINCT_SLIP -> InstinctFx.slip(level, (int) d[0], v(d, 1), v(d, 4), (float) d[7], (int) d[8]);

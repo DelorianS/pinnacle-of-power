@@ -3,6 +3,7 @@ package com.pinnacle.pop.client.fx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.registry.Sabers.Design;
+import com.pinnacle.pop.item.SaberStyle;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
@@ -23,11 +24,11 @@ final class SaberTrails {
     record Tips(Vec3 front, Vec3 rear) {}
     private record Segment(Vec3 a, Vec3 b, int color, float thickness, int start, float subTick, float duration) {}
 
-    static void add(Design design, Tips from, Tips to, float subTick, float duration) {
+    static void add(Design design, SaberStyle style, Tips from, Tips to, float subTick, float duration) {
         float thickness = design == Design.CINDERWAKE ? .065f : .045f;
-        arcs.addLast(new Segment(from.front, to.front, design.color, thickness, tick, subTick, duration));
+        arcs.addLast(new Segment(from.front, to.front, style.color(design), thickness, tick, subTick, duration));
         if (design == Design.VESPER)
-            arcs.addLast(new Segment(from.rear, to.rear, design.edge, thickness, tick, subTick, duration));
+            arcs.addLast(new Segment(from.rear, to.rear, style.edge(design), thickness, tick, subTick, duration));
     }
 
     static void clear() { arcs.clear(); }

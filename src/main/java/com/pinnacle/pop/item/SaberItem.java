@@ -1,6 +1,7 @@
 package com.pinnacle.pop.item;
 
 import com.pinnacle.pop.client.SaberRenderer;
+import com.pinnacle.pop.client.ClientEvents;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.registry.Sabers;
 import com.pinnacle.pop.registry.Sabers.Design;
@@ -32,6 +33,13 @@ public final class SaberItem extends SwordItem {
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(new IClientItemExtensions() {
+            @Override public boolean applyForgeHandTransform(com.mojang.blaze3d.vertex.PoseStack pose,
+                    net.minecraft.client.player.LocalPlayer player, net.minecraft.world.entity.HumanoidArm arm,
+                    ItemStack held, float partial, float equip, float swing) {
+                // The renderer animates the entire grip, including draw and attack motion.
+                return true;
+            }
+
             @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 return SaberRenderer.instance();
             }
@@ -42,7 +50,7 @@ public final class SaberItem extends SwordItem {
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (attacker.level() instanceof ServerLevel level && !Compat.epicFight()) {
             Fx.soundVar(level, target.position(), Sabers.CLASH.get(), .9f, design.pitch);
-            Sabers.impact(level, design, attacker, target, false);
+            Sabers.impact(level, design, SaberStyle.read(stack), attacker, target, false);
         }
         return super.hurtEnemy(stack, target, attacker);
     }
@@ -54,7 +62,10 @@ public final class SaberItem extends SwordItem {
 
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable(getDescriptionId() + ".style").withStyle(s -> s.withColor(design.color)));
+        lines.add(Component.translatable(getDescriptionId() + ".style").withStyle(s -> s.withColor(SaberStyle.read(stack).color(design))));
+        if (level != null && level.isClientSide)
+            lines.add(Component.translatable("tooltip.pinnacleofpower.workshop", ClientEvents.WORKSHOP.getTranslatedKeyMessage(),
+                    ClientEvents.FLOURISH.getTranslatedKeyMessage()).withStyle(ChatFormatting.AQUA));
         if (Compat.epicFight()) {
             lines.add(Component.translatable(getDescriptionId() + ".skill").withStyle(ChatFormatting.GRAY));
             lines.add(Component.translatable("tooltip.pinnacleofpower.saber_combo").withStyle(ChatFormatting.DARK_AQUA));

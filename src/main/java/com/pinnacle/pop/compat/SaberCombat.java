@@ -2,6 +2,7 @@ package com.pinnacle.pop.compat;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.registry.Sabers;
 import com.pinnacle.pop.registry.Sabers.Design;
@@ -108,7 +109,8 @@ public final class SaberCombat {
             var forward = player.getLookAngle();
             var contact = player.getEyePosition().add(forward.scale(.82)).add(0, -.34, 0);
             Fx.send(player.serverLevel(), contact, 48, FxKind.SABER_GUARD, saber.design.ordinal(),
-                    contact.x, contact.y, contact.z, forward.x, forward.y, forward.z, attack.isParried() ? 1 : 0);
+                    contact.x, contact.y, contact.z, forward.x, forward.y, forward.z, attack.isParried() ? 1 : 0,
+                    SaberStyle.read(player.getMainHandItem()).packed(), player.getId());
             Fx.soundVar(player.serverLevel(), contact, Sabers.CLASH.get(), .7f, attack.isParried() ? 1.48f : .92f);
             if (attack.isParried()) Compat.restoreStamina(player, .15f);
         }, -1);
@@ -125,7 +127,7 @@ public final class SaberCombat {
             case CINDERWAKE -> animation == Animations.LONGSWORD_AUTO3;
             case VESPER -> animation == Animations.LONGSWORD_LIECHTENAUER_AUTO3;
         };
-        Sabers.impact(player.serverLevel(), saber.design, player, event.getEntity(), end);
+        Sabers.impact(player.serverLevel(), saber.design, SaberStyle.read(source.getUsedItem()), player, event.getEntity(), end);
         if (end) {
             Fx.soundVar(player.serverLevel(), event.getEntity().position(), Sabers.SURGE.get(), .85f, saber.design.pitch);
             Compat.restoreStamina(player, .12f);
