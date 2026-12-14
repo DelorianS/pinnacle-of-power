@@ -1,0 +1,136 @@
+package com.pinnacle.pop.compat;
+
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.net.FxKind;
+import com.pinnacle.pop.registry.Sabers;
+import com.pinnacle.pop.registry.Sabers.Design;
+import com.pinnacle.pop.util.Fx;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import yesman.epicfight.api.animation.AnimationManager;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.LivingMotions;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.collider.MultiOBBCollider;
+import yesman.epicfight.api.forgeevent.WeaponCapabilityPresetRegistryEvent;
+import yesman.epicfight.api.utils.AttackResult;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.gameasset.EpicFightSkills;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.capabilities.item.WeaponCapability;
+import yesman.epicfight.world.capabilities.item.WeaponCapabilityPresets;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
+import yesman.epicfight.world.entity.eventlistener.PlayerEventListener.EventType;
+
+import java.util.UUID;
+
+import static yesman.epicfight.world.capabilities.item.CapabilityItem.Styles.ONE_HAND;
+import static yesman.epicfight.world.capabilities.item.CapabilityItem.Styles.TWO_HAND;
+
+/** Loaded only with Epic Fight. Native weapon categories keep guard, parry and skill compatibility. */
+@SuppressWarnings({"deprecation", "removal"})
+public final class SaberCombat {
+    private static final UUID GUARD_FEEDBACK = UUID.fromString("9f420007-d1ad-4349-ad80-f67851479969");
+    private static AnimationAccessor<StaticAnimation> duelist, paired, highGuard, orbit;
+
+    public static void register(IEventBus bus) {
+        bus.addListener(SaberCombat::animations);
+        bus.addListener(SaberCombat::presets);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, SaberCombat::hit);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, SaberCombat::onJoin);
+    }
+
+    private static void animations(AnimationManager.AnimationRegistryEvent event) {
+        event.newBuilder(PinnacleOfPower.MODID, builder -> {
+            duelist = builder.nextAccessor("saber/duelist", a -> new SaberStance(a, SaberStance.Form.DUELIST));
+            paired = builder.nextAccessor("saber/paired", a -> new SaberStance(a, SaberStance.Form.PAIRED));
+            highGuard = builder.nextAccessor("saber/high_guard", a -> new SaberStance(a, SaberStance.Form.HIGH_GUARD));
+            orbit = builder.nextAccessor("saber/orbit", a -> new SaberStance(a, SaberStance.Form.ORBIT));
+        });
+    }
+
+    private static void presets(WeaponCapabilityPresetRegistryEvent event) {
+        for (Design design : Design.values()) {
+            event.getTypeEntry().put(ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, design.id),
+                    item -> weapon(design, item).swingSound(design.swing.get()).hitSound(Sabers.CLASH.get()));
+        }
+    }
+
+    // Epic Fight reserves the last two entries in each combo for dash and aerial attacks.
+    private static WeaponCapability.Builder weapon(Design design, Item item) {
+        return switch (design) {
+            case SOLSTICE -> ((WeaponCapability.Builder) WeaponCapabilityPresets.SWORD.apply(item))
+                    .collider(new MultiOBBCollider(4, .21, .24, .78, 0, 0, -.89))
+                    .reach(.62f)
+                    .newStyleCombo(ONE_HAND, Animations.SWORD_AUTO1, Animations.SWORD_AUTO2,
+                            Animations.TACHI_AUTO3, Animations.SWORD_DASH, Animations.SWORD_AIR_SLASH)
+                    .innateSkill(ONE_HAND, stack -> EpicFightSkills.RUSHING_TEMPO)
+                    .livingMotionModifier(ONE_HAND, LivingMotions.IDLE, duelist)
+                    .livingMotionModifier(ONE_HAND, LivingMotions.KNEEL, duelist)
+                    .livingMotionModifier(ONE_HAND, LivingMotions.RUN, Animations.BIPED_RUN_DUAL)
+                    .livingMotionModifier(TWO_HAND, LivingMotions.IDLE, paired);
+            case CINDERWAKE -> ((WeaponCapability.Builder) WeaponCapabilityPresets.GREATSWORD.apply(item))
+                    .collider(new MultiOBBCollider(5, .32, .32, .94, 0, 0, -1.02))
+                    .reach(1.05f)
+                    .newStyleCombo(TWO_HAND, Animations.GREATSWORD_AUTO1, Animations.GREATSWORD_AUTO2,
+                            Animations.LONGSWORD_AUTO3, Animations.GREATSWORD_DASH, Animations.GREATSWORD_AIR_SLASH)
+                    .livingMotionModifier(TWO_HAND, LivingMotions.IDLE, highGuard)
+                    .livingMotionModifier(TWO_HAND, LivingMotions.KNEEL, Animations.BIPED_HOLD_LONGSWORD);
+            case VESPER -> ((WeaponCapability.Builder) WeaponCapabilityPresets.SPEAR.apply(item))
+                    .styleProvider(patch -> TWO_HAND)
+                    .collider(new MultiOBBCollider(6, .22, .25, 1.57, 0, 0, -.14))
+                    .reach(.85f)
+                    .newStyleCombo(TWO_HAND, Animations.SPEAR_TWOHAND_AUTO1, Animations.TACHI_AUTO2,
+                            Animations.SPEAR_TWOHAND_AUTO2, Animations.LONGSWORD_LIECHTENAUER_AUTO3,
+                            Animations.SPEAR_DASH, Animations.SPEAR_TWOHAND_AIR_SLASH)
+                    .livingMotionModifier(TWO_HAND, LivingMotions.IDLE, orbit)
+                    .livingMotionModifier(TWO_HAND, LivingMotions.KNEEL, Animations.BIPED_HOLD_SPEAR);
+        };
+    }
+
+    private static void onJoin(EntityJoinLevelEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        var patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        if (patch == null) return;
+        // Priority -1 observes the result even after Epic Fight's guard cancels the attack.
+        patch.getEventListener().addEventListener(EventType.TAKE_DAMAGE_EVENT_ATTACK, GUARD_FEEDBACK, attack -> {
+            if (attack.getResult() != AttackResult.ResultType.BLOCKED
+                    || !(player.getMainHandItem().getItem() instanceof SaberItem saber)) return;
+            var forward = player.getLookAngle();
+            var contact = player.getEyePosition().add(forward.scale(.82)).add(0, -.34, 0);
+            Fx.send(player.serverLevel(), contact, 48, FxKind.SABER_GUARD, saber.design.ordinal(),
+                    contact.x, contact.y, contact.z, forward.x, forward.y, forward.z, attack.isParried() ? 1 : 0);
+            Fx.soundVar(player.serverLevel(), contact, Sabers.CLASH.get(), .7f, attack.isParried() ? 1.48f : .92f);
+            if (attack.isParried()) Compat.restoreStamina(player, .15f);
+        }, -1);
+    }
+
+    private static void hit(LivingDamageEvent event) {
+        if (!(event.getSource() instanceof EpicFightDamageSource source) || !source.is(DamageTypes.PLAYER_ATTACK)
+                || !(source.getEntity() instanceof ServerPlayer player) || event.getAmount() <= 0
+                || source.getUsedItem() == null || !(source.getUsedItem().getItem() instanceof SaberItem saber)) return;
+
+        var animation = source.getAnimation();
+        boolean end = switch (saber.design) {
+            case SOLSTICE -> animation == Animations.TACHI_AUTO3 || animation == Animations.SWORD_DUAL_AUTO3;
+            case CINDERWAKE -> animation == Animations.LONGSWORD_AUTO3;
+            case VESPER -> animation == Animations.LONGSWORD_LIECHTENAUER_AUTO3;
+        };
+        Sabers.impact(player.serverLevel(), saber.design, player, event.getEntity(), end);
+        if (end) {
+            Fx.soundVar(player.serverLevel(), event.getEntity().position(), Sabers.SURGE.get(), .85f, saber.design.pitch);
+            Compat.restoreStamina(player, .12f);
+        }
+    }
+
+    private SaberCombat() {}
+}

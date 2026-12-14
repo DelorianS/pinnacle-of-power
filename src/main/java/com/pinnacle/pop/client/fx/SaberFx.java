@@ -1,0 +1,223 @@
+package com.pinnacle.pop.client.fx;
+
+import com.pinnacle.pop.compat.Compat;
+import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.registry.Sabers;
+import com.pinnacle.pop.registry.Sabers.Design;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+import java.awt.Color;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.Map;
+
+import static com.pinnacle.pop.client.fx.Lode.*;
+
+public final class SaberFx {
+    private static final Map<Hand, Draw> active = new HashMap<>();
+    private static final Map<ItemStack, Draw> held = new IdentityHashMap<>();
+    private record Hand(Player player, InteractionHand slot) {}
+
+    public static float extension(ItemStack stack, float partial) {
+        Draw draw = held.get(stack);
+        return draw == null ? 1 : draw.progress(partial);
+    }
+
+    static void tick(ClientLevel level) {
+        var mc = Minecraft.getInstance();
+        SaberTrails.tick();
+        held.clear();
+        if (mc.player == null) return;
+        active.entrySet().removeIf(entry -> {
+            Hand hand = entry.getKey();
+            Player player = hand.player;
+            boolean left = player.isRemoved() || !player.isAlive() || player.level() != level
+                    || player.isSpectator() || player.distanceToSqr(mc.player) > 32 * 32;
+            Draw draw = entry.getValue();
+            if (!left && player.getItemInHand(hand.slot).is(draw.design.item.get())) return false;
+            draw.hum.finish();
+            if (!left) sound(level, player, false, draw.design);
+            return true;
+        });
+        for (Player player : level.players()) {
+            if (!player.isAlive() || player.isSpectator() || player.distanceToSqr(mc.player) > 32 * 32) continue;
+            for (InteractionHand slot : InteractionHand.values()) {
+                ItemStack stack = player.getItemInHand(slot);
+                if (!(stack.getItem() instanceof SaberItem saber)) continue;
+                Hand hand = new Hand(player, slot);
+                Draw draw = active.computeIfAbsent(hand, key -> {
+                    sound(level, player, true, saber.design);
+                    return new Draw(player, saber.design);
+                });
+                held.put(stack, draw);
+                draw.tick(level, hand);
+            }
+        }
+    }
+
+    static void clear() {
+        SaberTrails.clear();
+        active.values().forEach(draw -> draw.hum.finish());
+        active.clear();
+        held.clear();
+    }
+
+    private static void sound(ClientLevel level, Player player, boolean on, Design design) {
+        level.playLocalSound(player.getX(), player.getY(0.6), player.getZ(),
+                (on ? Sabers.IGNITE : Sabers.EXTINGUISH).get(), SoundSource.PLAYERS,
+                on ? .87f : .62f, design.pitch, false);
+    }
+
+    private static final class Draw {
+        final Design design;
+        final Hum hum;
+        final Color color;
+        int age;
+        SaberTrails.Tips last;
+
+        Draw(Player player, Design design) {
+            this.design = design;
+            this.color = new Color(design.color);
+            this.hum = new Hum(player, design);
+            Minecraft.getInstance().getSoundManager().play(hum);
+        }
+
+        float progress(float partial) {
+            float t = Mth.clamp((age - 1 + partial) / 6f, 0, 1);
+            return t * t * (3 - 2 * t);
+        }
+
+        void tick(ClientLevel level, Hand hand) {
+            age++;
+            Player player = hand.player;
+            var mc = Minecraft.getInstance();
+            if (!Compat.epicFight() || player.isInvisible() || VoxelSwarms.isPlayerHidden(player.getId())
+                    || (player == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson())) {
+                last = null;
+                hum.speed = 0;
+                return;
+            }
+            var tips = SaberSockets.sample(player, hand.slot, design, progress(1), 1);
+            if (tips == null) {
+                last = null;
+                hum.speed = 0;
+                return;
+            }
+            double speed = last == null ? 0 : last.front().distanceTo(tips.front());
+            if (last != null && tips.rear() != null) speed = Math.max(speed, last.rear().distanceTo(tips.rear()));
+            hum.speed = (float) Math.min(speed, 1);
+            boolean sweep = speed > .58 && speed < 5.7 && player.distanceToSqr(player.xo, player.yo, player.zo) < 4;
+            if (age < 8 || sweep) {
+                glow(level, tips.front(), Vec3.ZERO, color, Color.WHITE, .08f, 4, .62f);
+                spark(level, tips.front(), randomUnit().scale(.08), Color.WHITE, color, .22f, .018f, 6, .25f);
+            }
+            if (age > 6 && sweep) {
+                // Follow the rig between ticks, spending more samples on nearby, fast swings.
+                int steps = speed > 1 && player.distanceToSqr(mc.player) < 16 * 16 ? 10 : 4;
+                var prev = last;
+                for (int i = 1; i <= steps; i++) {
+                    float part = (float) i / steps;
+                    var next = i == steps ? tips : SaberSockets.sample(player, hand.slot, design, 1, part);
+                    if (next == null) break;
+                    SaberTrails.add(design, prev, next, part, 1f / steps);
+                    prev = next;
+                }
+            }
+            last = tips;
+        }
+    }
+
+    private static final class Hum extends AbstractTickableSoundInstance {
+        private final Player player;
+        private final Design design;
+        float speed;
+
+        Hum(Player player, Design design) {
+            super(Sabers.HUM.get(), SoundSource.PLAYERS, RandomSource.create());
+            this.player = player;
+            this.design = design;
+            looping = true;
+            delay = 0;
+            tick();
+        }
+
+        @Override public void tick() {
+            x = player.getX();
+            y = player.getY(.55);
+            z = player.getZ();
+            pitch = design.pitch * (1 + speed * .28f + .016f * Mth.sin(player.tickCount * .23f));
+            volume = .21f + speed * .19f;
+            if (player.isRemoved() || !player.isAlive()) stop();
+        }
+
+        void finish() { stop(); }
+    }
+
+    static void guard(ClientLevel level, int index, Vec3 contact, Vec3 facing, boolean parried) {
+        Color color = new Color(Design.values()[index].color);
+        Vec3 right = facing.cross(new Vec3(0, 1, 0)).normalize();
+        if (right.lengthSqr() < .01) right = new Vec3(1, 0, 0);
+        Vec3 up = right.cross(facing).normalize();
+        boolean close = mcDistance(contact) < 1.25;
+        int count = parried ? 24 : 11;
+        for (int i = 0; i < count; i++) {
+            float angle = Mth.TWO_PI * i / count;
+            Vec3 direction = right.scale(Mth.cos(angle)).add(up.scale(Mth.sin(angle)));
+            Vec3 velocity = direction.scale(range(.15f, parried ? .55f : .32f)).add(facing.scale(range(.02f, .18f)));
+            spark(level, contact.add(direction.scale(.15)), velocity, color, Color.WHITE,
+                    parried ? .47f : .26f, close ? .017f : .035f, 7, .4f);
+            if (parried) glow(level, contact.add(direction.scale(.38)), direction.scale(.12),
+                    color, Color.WHITE, close ? .055f : .11f, 6, .72f);
+        }
+        if (parried) PowerFx.shake(contact, .17f, 6, .025f);
+    }
+
+    static void impact(ClientLevel level, int index, Vec3 at, Vec3 direction, boolean finisher) {
+        Design design = Design.values()[index];
+        Color hot = new Color(design.color), edge = new Color(design.edge);
+        Vec3 up = new Vec3(0, 1, 0);
+        Vec3 across = up.cross(direction).normalize();
+        if (across.lengthSqr() < .01) across = new Vec3(1, 0, 0);
+        Vec3 axis = across.add(0, design == Design.CINDERWAKE ? 1.8 : .45, 0).normalize();
+        if (mcDistance(at) > 1.1) {
+            glow(level, at, Vec3.ZERO, Color.WHITE, hot, finisher ? .92f : .54f, 5, .88f);
+            glow(level, at, Vec3.ZERO, hot, edge, finisher ? 1.35f : .87f, 9, .31f);
+        }
+        for (int i = 0; i < (finisher ? 30 : 12); i++) {
+            Vec3 fan = axis.scale(i % 2 == 0 ? 1 : -1).add(randomUnit().scale(.72));
+            if (design == Design.VESPER && i % 4 < 2) fan = fan.yRot(Mth.PI).add(0, .27, 0);
+            spark(level, at, fan.scale(range(.12f, finisher ? .66f : .39f)), Color.WHITE,
+                    i % 3 == 0 ? edge : hot, finisher ? .68f : .39f, range(.027f, .067f),
+                    6 + R.nextInt(6), design == Design.CINDERWAKE ? 1.2f : .3f);
+        }
+        if (!finisher) return;
+        PowerFx.shake(at, design == Design.CINDERWAKE ? .43f : .24f, 9, .045f);
+        var floor = Debris.surface(level, at.x, at.y, at.z);
+        if (floor == null) return;
+        Vec3 foot = new Vec3(at.x, floor.getY() + 1, at.z);
+        if (design == Design.CINDERWAKE) Debris.ripple(level, foot, 3.2, .27f);
+        for (int i = 0; i < 2; i++) {
+            Color tint = i == 0 ? hot : edge;
+            Decals.add(Decals.RING, foot, 11, i * 2, (d, t, age) -> {
+                d.radius = .14f + 3.15f * (1 - (1 - t) * (1 - t));
+                d.alpha = .94f * (1 - t);
+                d.color(tint.getRed()/255f, tint.getGreen()/255f, tint.getBlue()/255f);
+            });
+        }
+    }
+
+    private static double mcDistance(Vec3 point) {
+        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(point);
+    }
+
+    private SaberFx() {}
+}

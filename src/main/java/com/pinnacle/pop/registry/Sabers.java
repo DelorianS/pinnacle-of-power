@@ -1,0 +1,77 @@
+package com.pinnacle.pop.registry;
+
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.net.FxKind;
+import com.pinnacle.pop.util.Fx;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class Sabers {
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, PinnacleOfPower.MODID);
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, PinnacleOfPower.MODID);
+    public static final RegistryObject<SoundEvent> IGNITE = sound("saber_ignite");
+    public static final RegistryObject<SoundEvent> EXTINGUISH = sound("saber_extinguish");
+    public static final RegistryObject<SoundEvent> HUM = sound("saber_hum");
+    public static final RegistryObject<SoundEvent> CLASH = sound("saber_clash");
+    public static final RegistryObject<SoundEvent> SURGE = sound("saber_surge");
+
+    public enum Design {
+        SOLSTICE("solstice", 0x14E5FF, 0x2969FF, 1.15f, 6, -1.85f),
+        CINDERWAKE("cinderwake", 0xFF451C, 0xF20B40, .78f, 12, -2.85f),
+        VESPER("vesper", 0xC274FF, 0xFF379C, .98f, 8, -2.25f);
+
+        public final String id;
+        public final int color, edge;
+        public final float pitch;
+        public final RegistryObject<SaberItem> item;
+        public final RegistryObject<SoundEvent> swing;
+
+        Design(String id, int color, int edge, float pitch, int damage, float speed) {
+            this.id = id;
+            this.color = color;
+            this.edge = edge;
+            this.pitch = pitch;
+            this.item = ITEMS.register(id, () -> new SaberItem(this, damage, speed));
+            this.swing = sound(id + "_swing");
+        }
+    }
+
+    private static RegistryObject<SoundEvent> sound(String id) {
+        return SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(
+                ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, id)));
+    }
+
+    public static void register(IEventBus bus) {
+        Design.values(); // Register each design before either registry fires.
+        ITEMS.register(bus);
+        SOUNDS.register(bus);
+        bus.addListener(Sabers::creativeTab);
+    }
+
+    private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            for (Design design : Design.values()) event.accept(design.item.get());
+        }
+    }
+
+    public static void impact(ServerLevel level, Design design, LivingEntity attacker, LivingEntity target, boolean finisher) {
+        Vec3 center = target.getBoundingBox().getCenter();
+        Vec3 direction = center.subtract(attacker.getBoundingBox().getCenter()).normalize();
+        Vec3 at = center.subtract(direction.scale(Math.min(.65, target.getBbWidth() * .46)));
+        Fx.send(level, at, 60, FxKind.SABER_HIT, design.ordinal(), at.x, at.y, at.z,
+                direction.x, direction.y, direction.z, finisher ? 1 : 0);
+    }
+
+    private Sabers() {}
+}

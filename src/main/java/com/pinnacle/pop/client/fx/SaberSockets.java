@@ -1,0 +1,37 @@
+package com.pinnacle.pop.client.fx;
+
+import com.pinnacle.pop.registry.Sabers.Design;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.utils.math.OpenMatrix4f;
+import yesman.epicfight.api.utils.math.Vec3f;
+import yesman.epicfight.model.armature.types.ToolHolderArmature;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
+
+/** Follow Epic Fight's actual wrist rotation, including aerial and dual-wield animations. */
+final class SaberSockets {
+    static SaberTrails.Tips sample(Player player, InteractionHand hand, Design design, float extension, float partial) {
+        PlayerPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, PlayerPatch.class);
+        if (patch == null || !patch.isEpicFightMode() || !(patch.getArmature() instanceof ToolHolderArmature rig))
+            return null;
+        var joint = hand == InteractionHand.MAIN_HAND ? rig.rightToolJoint() : rig.leftToolJoint();
+        if (joint == null) return null;
+        var pose = patch.getClientAnimator().getPose(partial);
+        var transform = new OpenMatrix4f().rotateDeg(180, Vec3f.Y_AXIS).mulBack(patch.getModelMatrix(partial))
+                .mulBack(patch.getArmature().getBoundTransformFor(pose, joint));
+        double length = switch (design) {
+            case SOLSTICE -> .375 + 1.30 * extension;
+            case CINDERWAKE -> .455 + 1.52 * extension;
+            case VESPER -> .575 + 1.13 * extension;
+        };
+        Vec3 origin = player.getPosition(partial);
+        Vec3 front = origin.add(OpenMatrix4f.transform(transform, new Vec3(0, 0, -length)));
+        Vec3 rear = design == Design.VESPER
+                ? origin.add(OpenMatrix4f.transform(transform, new Vec3(0, 0, length - .26))) : null;
+        return new SaberTrails.Tips(front, rear);
+    }
+
+    private SaberSockets() {}
+}

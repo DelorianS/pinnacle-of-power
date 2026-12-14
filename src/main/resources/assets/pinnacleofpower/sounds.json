@@ -40,5 +40,53 @@
     "sounds": [
       "pinnacleofpower:instinct/nova"
     ]
+  },
+  "saber_hum": {
+    "subtitle": "subtitles.pinnacleofpower.saber_hum",
+    "sounds": [
+      "pinnacleofpower:saber/hum"
+    ]
+  },
+  "saber_ignite": {
+    "subtitle": "subtitles.pinnacleofpower.saber_ignite",
+    "sounds": [
+      "pinnacleofpower:saber/ignite"
+    ]
+  },
+  "saber_extinguish": {
+    "subtitle": "subtitles.pinnacleofpower.saber_extinguish",
+    "sounds": [
+      "pinnacleofpower:saber/extinguish"
+    ]
+  },
+  "saber_clash": {
+    "subtitle": "subtitles.pinnacleofpower.saber_clash",
+    "sounds": [
+      "pinnacleofpower:saber/clash"
+    ]
+  },
+  "saber_surge": {
+    "subtitle": "subtitles.pinnacleofpower.saber_surge",
+    "sounds": [
+      "pinnacleofpower:saber/surge"
+    ]
+  },
+  "solstice_swing": {
+    "subtitle": "subtitles.pinnacleofpower.saber_swing",
+    "sounds": [
+      "pinnacleofpower:saber/solstice_swing"
+    ]
+  },
+  "cinderwake_swing": {
+    "subtitle": "subtitles.pinnacleofpower.saber_swing",
+    "sounds": [
+      "pinnacleofpower:saber/cinderwake_swing"
+    ]
+  },
+  "vesper_swing": {
+    "subtitle": "subtitles.pinnacleofpower.saber_swing",
+    "sounds": [
+      "pinnacleofpower:saber/vesper_swing"
+    ]
   }
 }

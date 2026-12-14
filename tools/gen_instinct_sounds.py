@@ -10,7 +10,7 @@ sounds = root / "sounds/instinct"
 sounds.mkdir(parents=True, exist_ok=True)
 rate = 44100
 rng = np.random.default_rng(471)
-events = {}
+events = json.loads((root / "sounds.json").read_text(encoding="utf-8")) if (root / "sounds.json").exists() else {}
 
 
 def tone(t, freq, fall, attack=.003, sweep=0, decay=.035):

@@ -1,0 +1,15 @@
+{
+  "alwaysInHand": true,
+  "force_vanilla_first_person": true,
+  "trail": {
+    "color": [196,100,255],
+    "begin_pos": [0.0, 0.0, 1.41],
+    "end_pos": [0.0, 0.0, -1.71],
+    "lifetime": 5,
+    "interpolations": 7,
+    "block_light": 15,
+    "sky_light": 15,
+    "texture_path": "pinnacleofpower:textures/fx/vesper_wake.png",
+    "particle_type": "epicfight:swing_trail"
+  }
+}

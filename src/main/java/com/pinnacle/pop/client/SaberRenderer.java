@@ -1,0 +1,339 @@
+package com.pinnacle.pop.client;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
+import com.pinnacle.pop.client.fx.SaberFx;
+import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.registry.Sabers.Design;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/** The grip origin is the palm. Epic Fight maps local +Y to the tool joint's -Z axis. */
+public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
+    private static final int GRAPHITE = 0x252638, STEEL = 0x778298, GOLD = 0xEEAB45, IVORY = 0xF3F3E1;
+    private static final float[] X = new float[9], Z = new float[9];
+    private static final float[] SHADE = {.84f, 1, .73f, .54f, .69f, .87f, 1, .61f};
+    static {
+        for (int i = 0; i <= 8; i++) {
+            X[i] = Mth.cos((i + .5f) * Mth.PI / 4);
+            Z[i] = Mth.sin((i + .5f) * Mth.PI / 4);
+        }
+    }
+
+    private static SaberRenderer renderer;
+
+    public static SaberRenderer instance() {
+        if (renderer == null) renderer = new SaberRenderer(Minecraft.getInstance());
+        return renderer;
+    }
+
+    private SaberRenderer(Minecraft mc) {
+        super(mc.getBlockEntityRenderDispatcher(), mc.getEntityModels());
+    }
+
+    @Override
+    public void renderByItem(ItemStack stack, ItemDisplayContext view, PoseStack ps,
+                             MultiBufferSource buffers, int light, int overlay) {
+        if (!(stack.getItem() instanceof SaberItem saber)) return;
+        Design design = saber.design;
+        Minecraft mc = Minecraft.getInstance();
+        float partial = mc.getFrameTime();
+        float time = mc.level == null ? 0 : (mc.level.getGameTime() % 24000) + partial;
+        boolean gui = view == ItemDisplayContext.GUI;
+        boolean staff = design == Design.VESPER;
+        float extension = gui ? 1 : SaberFx.extension(stack, partial);
+
+        ps.pushPose();
+        ps.translate(.5, .5, .5);
+        if (gui || view == ItemDisplayContext.FIXED || view == ItemDisplayContext.GROUND) {
+            ps.mulPose(Axis.ZP.rotationDegrees(-43));
+            ps.mulPose(Axis.YP.rotationDegrees(-22));
+            float size = staff ? .40f : design == Design.CINDERWAKE ? .51f : .64f;
+            if (view == ItemDisplayContext.GROUND) size *= .54f;
+            ps.scale(size, size, size);
+            ps.translate(0, staff ? -.02 : -.63, 0);
+        } else if (view.firstPerson()) {
+            ps.translate(0, -.05, -.25);
+            ps.mulPose(Axis.XP.rotationDegrees(-34));
+            ps.mulPose(Axis.ZP.rotationDegrees(view == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? 12 : -12));
+            ps.scale(.76f, .76f, .76f);
+        } else if (design == Design.CINDERWAKE) {
+            ps.mulPose(Axis.YP.rotationDegrees(84));
+        }
+
+        float thickness = gui ? (staff ? 2.35f : 1.85f) : 1;
+        var body = new Mesh(ps, buffers.getBuffer(Layers.SOLID), thickness);
+        switch (design) {
+            case SOLSTICE -> body.solstice();
+            case CINDERWAKE -> body.cinderwake();
+            case VESPER -> body.vesper(time);
+        }
+        if (extension > .01f) {
+            body.blades(design, time, extension, false);
+            new Mesh(ps, buffers.getBuffer(Layers.GLOW), thickness).blades(design, time, extension, true);
+        }
+        ps.popPose();
+    }
+
+    private static final class Mesh {
+        private final PoseStack ps;
+        private final VertexConsumer out;
+        private final float width;
+
+        Mesh(PoseStack ps, VertexConsumer out, float width) {
+            this.ps = ps;
+            this.out = out;
+            this.width = width;
+        }
+
+        void solstice() {
+            // Fluted midnight wrap under split porcelain vanes and brass retaining bands.
+            tube(-.245f, .19f, .060f, .069f, 0x12334B);
+            tube(-.27f, -.22f, .042f, .078f, GOLD);
+            tube(-.22f, -.176f, .078f, .065f, IVORY);
+            for (int i = 0; i < 5; i++) band(-.148f + i * .046f, .066f, .012f, 0x537186);
+            band(.091f, .076f, .023f, GOLD);
+            tube(.114f, .184f, .077f, .092f, IVORY);
+            tube(.184f, .242f, .08f, .057f, 0x36465C);
+            band(.209f, .083f, .012f, Design.SOLSTICE.color);
+            band(.238f, .058f, .012f, GOLD);
+            for (int i = 0; i < 3; i++) {
+                ps.pushPose();
+                ps.mulPose(Axis.YP.rotationDegrees(i * 120));
+                ps.translate(.076f * width, .144, 0);
+                ps.mulPose(Axis.ZP.rotationDegrees(-10));
+                tube(0, .18f, .033f, .01f, IVORY);
+                tube(.134f, .165f, .022f, .016f, GOLD);
+                ps.popPose();
+            }
+        }
+
+        void cinderwake() {
+            tube(-.415f, .245f, .062f, .083f, GRAPHITE);
+            tube(-.46f, -.39f, .045f, .085f, STEEL);
+            band(-.411f, .085f, .019f, 0xE16C35);
+            for (int i = 0; i < 8; i++) band(-.35f + i * .061f, .079f, .031f, 0x494350);
+            band(.145f, .09f, .03f, 0xC86432);
+            tube(.17f, .264f, .093f, .127f, 0x4C5362);
+            tube(.264f, .329f, .125f, .079f, GRAPHITE);
+            band(.303f, .10f, .015f, Design.CINDERWAKE.color);
+            for (int sign : new int[]{-1, 1}) {
+                ps.pushPose();
+                ps.translate(0, .216, 0);
+                ps.mulPose(Axis.ZP.rotationDegrees(78 * sign));
+                tube(.066f, .195f, .079f, .054f, 0xA44E31);
+                tube(.169f, .235f, .065f, .074f, GRAPHITE);
+                band(.217f, .075f, .014f, 0xFFAE45);
+                ps.popPose();
+            }
+        }
+
+        void vesper(float time) {
+            tube(-.39f, .39f, .053f, .053f, 0x271D40);
+            for (int side = 0; side < 2; side++) {
+                ps.pushPose();
+                ps.mulPose(Axis.XP.rotationDegrees(side * 180));
+                int color = side == 0 ? Design.VESPER.color : Design.VESPER.edge;
+                for (int i = 0; i < 4; i++) band(.03f + i * .05f, .063f, .022f, 0x614879);
+                tube(.205f, .275f, .077f, .064f, 0xD8B1FF);
+                band(.27f, .068f, .024f, GOLD);
+                tube(.298f, .393f, .069f, .10f, 0x483657);
+                band(.372f, .104f, .016f, color);
+                tube(.393f, .451f, .092f, .058f, GOLD);
+                // Three detached crystal petals orbit each emitter in opposite directions.
+                for (int i = 0; i < 3; i++) {
+                    ps.pushPose();
+                    ps.mulPose(Axis.YP.rotationDegrees(i * 120 + time * 3));
+                    ps.translate(.122f * width, .414f, 0);
+                    tube(-.083f, 0, 0, .031f, 0xE9D1FA);
+                    tube(0, .104f, .031f, 0, color);
+                    ps.popPose();
+                }
+                ps.popPose();
+            }
+        }
+
+        void band(float y, float radius, float length, int color) {
+            tube(y, y + length, radius, radius, color);
+        }
+
+        void tube(float from, float to, float r0, float r1, int color) {
+            r0 *= width;
+            r1 *= width;
+            for (int i = 0; i < 8; i++) {
+                int face = shade(color, SHADE[i]);
+                point(X[i]*r0, from, Z[i]*r0, face, 255);
+                point(X[i]*r1, to, Z[i]*r1, face, 255);
+                point(X[i+1]*r1, to, Z[i+1]*r1, face, 255);
+                point(X[i+1]*r0, from, Z[i+1]*r0, face, 255);
+            }
+            cap(from, r0, shade(color, .62f));
+            cap(to, r1, color);
+        }
+
+        private void cap(float y, float r, int color) {
+            if (r == 0) return;
+            for (int i = 0; i < 8; i += 2) {
+                point(0, y, 0, color, 255);
+                point(X[i]*r, y, Z[i]*r, color, 255);
+                point(X[i+1]*r, y, Z[i+1]*r, color, 255);
+                point(X[i+2]*r, y, Z[i+2]*r, color, 255);
+            }
+        }
+
+        void blades(Design d, float time, float extension, boolean glow) {
+            switch (d) {
+                case SOLSTICE -> blade(.245f, 1.30f, .038f, d.color, d.edge, time, extension, glow);
+                case CINDERWAKE -> {
+                    blade(.325f, 1.52f, .056f, d.color, d.edge, time, extension, glow);
+                    for (int sign : new int[]{-1, 1}) {
+                        ps.pushPose();
+                        ps.translate(0, .216, 0);
+                        ps.mulPose(Axis.ZP.rotationDegrees(78 * sign));
+                        blade(.23f, .32f, .032f, 0xFF8531, d.color, time, Math.max(0, extension * 2 - 1), glow);
+                        ps.popPose();
+                    }
+                }
+                case VESPER -> {
+                    blade(.445f, 1.13f, .037f, d.color, 0x773DFF, time, extension, glow);
+                    ps.pushPose();
+                    ps.mulPose(Axis.XP.rotationDegrees(180));
+                    blade(.445f, 1.13f, .037f, d.edge, 0xBE3DFF, time, extension, glow);
+                    ps.popPose();
+                }
+            }
+        }
+
+        private void blade(float base, float length, float radius, int color, int edge, float time,
+                           float extension, boolean glow) {
+            if (extension <= 0) return;
+            float r = radius * width;
+            float end = base + length * extension;
+            if (!glow) {
+                // White-hot round core is depth-tested even when viewed along its axis.
+                for (int i = 0; i < 8; i++) {
+                    point(r*X[i], base, r*Z[i], 0xFFFFFF, 255);
+                    point(r*X[i], end, r*Z[i], 0xFFFFFF, 255);
+                    point(r*X[i+1], end, r*Z[i+1], 0xFFFFFF, 255);
+                    point(r*X[i+1], base, r*Z[i+1], 0xFFFFFF, 255);
+                }
+                for (int i = 0; i < 8; i++) {
+                    point(r*X[i], end, r*Z[i], 0xFFFFFF, 255);
+                    point(.67f*r*X[i], end + .77f*r, .67f*r*Z[i], 0xFFFFFF, 255);
+                    point(.67f*r*X[i+1], end + .77f*r, .67f*r*Z[i+1], 0xFFFFFF, 255);
+                    point(r*X[i+1], end, r*Z[i+1], 0xFFFFFF, 255);
+                }
+                cap(end + .77f*r, r*.67f, 0xFFFFFF);
+                return;
+            }
+            // Orient the falloff along the screen-space normal of the blade, even through spinning attacks.
+            ps.pushPose();
+            Matrix4f local = new Matrix4f(ps.last().pose()).invert();
+            Vector3f eye = width > 1 ? local.transformDirection(0, 0, 1, new Vector3f())
+                                     : local.transformPosition(0, 0, 0, new Vector3f());
+            ps.mulPose(Axis.YP.rotation((float) Math.atan2(eye.x, eye.z)));
+            float pulse = 1 + .045f * Mth.sin(time * 1.61f);
+            float flare = (1 - extension) * 1.6f + 1;
+            float shell = r * pulse;
+            for (int sign : new int[]{-1, 1}) {
+                float s = shell * sign;
+                strip(base, end, s * .86f, s * 1.52f, color, color, 255, 228);
+                strip(base, end, s * 1.52f, s * 2.4f, color, edge, 228, 95);
+                strip(base, end, s * 2.4f, s * 5.8f, edge, edge, 95, 0);
+            }
+            float angle = (float) Math.atan2(-eye.y, Math.hypot(eye.x, eye.z));
+            corona(base, shell, color, edge, angle, -1);
+            corona(end, shell, color, edge, angle, 1);
+            ps.pushPose();
+            ps.translate(0, base + r, 0);
+            ps.mulPose(Axis.XP.rotation(angle));
+            float ray = r * 5 * flare;
+            for (int i = 0; i < 4; i++) {
+                ps.mulPose(Axis.ZP.rotationDegrees(90));
+                point(0, 0, 0, 0xFFFFFF, 255);
+                point(-r*.55f, r, 0, color, 130);
+                point(0, ray, 0, color, 0);
+                point(r*.55f, r, 0, color, 130);
+            }
+            ps.popPose();
+            if (color == Design.CINDERWAKE.color) {
+                // Short, irregular filaments peel away from the unstable central beam.
+                for (int i = 0; i < 12; i++) {
+                    float t = (i * .618f + time * .083f) % 1;
+                    float y = Mth.lerp(t, base, end);
+                    float side = (i % 2 == 0 ? -1 : 1) * r;
+                    float x = side * (2.2f + Mth.sin(time * 2.2f + i) * .82f);
+                    point(side, y, 0, 0xFFDB7E, 240);
+                    point(x, y + r, 0, color, 185);
+                    point(side * 1.22f, y + r * 2, 0, color, 50);
+                    point(side, y + r, 0, 0xFFDB7E, 210);
+                }
+            }
+            ps.popPose();
+        }
+
+        void strip(float base, float tip, float inner, float outer, int c1, int c2, int a, int b) {
+            point(inner, base, 0, c1, a);
+            point(inner, tip, 0, c1, a);
+            point(outer, tip, 0, c2, b);
+            point(outer, base, 0, c2, b);
+        }
+
+        private void corona(float y, float r, int color, int edge, float angle, int sign) {
+            ps.pushPose();
+            ps.translate(0, y, 0);
+            ps.mulPose(Axis.XP.rotation(angle));
+            float x0 = 1, y0 = 0;
+            for (int i = 1; i <= 12; i++) {
+                float x1 = Mth.cos(i * Mth.PI / 12), y1 = sign * Mth.sin(i * Mth.PI / 12);
+                point(0, 0, 0, color, 245);
+                point(x0*r*2.4f, y0*r*2.4f, 0, edge, 95);
+                point(x1*r*2.4f, y1*r*2.4f, 0, edge, 95);
+                point(0, 0, 0, color, 245);
+                point(x0*r*2.4f, y0*r*2.4f, 0, edge, 95);
+                point(x0*r*5.8f, y0*r*5.8f, 0, edge, 0);
+                point(x1*r*5.8f, y1*r*5.8f, 0, edge, 0);
+                point(x1*r*2.4f, y1*r*2.4f, 0, edge, 95);
+                x0 = x1;
+                y0 = y1;
+            }
+            ps.popPose();
+        }
+
+        private static int shade(int rgb, float brightness) {
+            return (int)((rgb >> 16 & 255) * brightness) << 16
+                    | (int)((rgb >> 8 & 255) * brightness) << 8 | (int)((rgb & 255) * brightness);
+        }
+
+        private void point(float x, float y, float z, int color, int alpha) {
+            out.vertex(ps.last().pose(), x, y, z)
+                    .color(color >> 16 & 255, color >> 8 & 255, color & 255, alpha).endVertex();
+        }
+    }
+
+    private static final class Layers extends RenderType {
+        private Layers() {
+            super("saber", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256,
+                    false, false, () -> {}, () -> {});
+        }
+
+        static final RenderType SOLID = create("pop_saber_core", DefaultVertexFormat.POSITION_COLOR,
+                VertexFormat.Mode.QUADS, 131072, false, false, CompositeState.builder()
+                        .setShaderState(POSITION_COLOR_SHADER).setCullState(NO_CULL).createCompositeState(false));
+        static final RenderType GLOW = create("pop_saber_light", DefaultVertexFormat.POSITION_COLOR,
+                VertexFormat.Mode.QUADS, 32768, false, false, CompositeState.builder()
+                        .setShaderState(POSITION_COLOR_SHADER).setCullState(NO_CULL)
+                        .setWriteMaskState(COLOR_WRITE).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .createCompositeState(false));
+    }
+}

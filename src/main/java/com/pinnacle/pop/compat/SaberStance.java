@@ -1,0 +1,65 @@
+package com.pinnacle.pop.compat;
+
+import net.minecraft.util.Mth;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.Pose;
+import yesman.epicfight.api.animation.types.DynamicAnimation;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.gameasset.Armatures;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+
+/** Rest poses layered on the installed Epic Fight rig. Attack and guard clips take over normally. */
+final class SaberStance extends StaticAnimation {
+    enum Form { DUELIST, PAIRED, HIGH_GUARD, ORBIT }
+    private final Form form;
+
+    SaberStance(AnimationAccessor<StaticAnimation> id, Form form) {
+        super(.22f, true, id, Armatures.BIPED);
+        this.form = form;
+    }
+
+    @Override
+    public void loadAnimation() {
+        var base = switch (form) {
+            case PAIRED, DUELIST -> Animations.BIPED_HOLD_DUAL_WEAPON;
+            case HIGH_GUARD -> Animations.BIPED_HOLD_LIECHTENAUER;
+            case ORBIT -> Animations.SPEAR_GUARD;
+        };
+        animationClip = base.get().getAnimationClip();
+    }
+
+    @Override
+    public void modifyPose(DynamicAnimation animation, Pose pose, LivingEntityPatch<?> patch, float time, float partial) {
+        super.modifyPose(animation, pose, patch, time, partial);
+        float breath = Mth.sin((patch.getOriginal().tickCount + partial) * .087f);
+        switch (form) {
+            case DUELIST -> {
+                rotate(pose, "Chest", .02f * breath, -.44f, -.08f);
+                rotate(pose, "Arm_L", -.48f, 0, .22f);
+                rotate(pose, "Arm_R", .56f + .04f * breath, 0, -.32f);
+                rotate(pose, "Hand_R", .45f, 0, 0);
+                rotate(pose, "Tool_R", -2.8f, -1.1f, 0);
+            }
+            case PAIRED -> {
+                rotate(pose, "Chest", .03f * breath, .24f, 0);
+                rotate(pose, "Arm_R", -.35f, 0, -.25f);
+                rotate(pose, "Arm_L", .48f + .03f * breath, 0, .32f);
+                rotate(pose, "Tool_R", -.2f, 1.2f, 0);
+                rotate(pose, "Tool_L", -1.1f, -1.4f, 0);
+            }
+            // Rotate both arms together to keep the two-handed grips aligned.
+            case HIGH_GUARD -> {
+                rotate(pose, "Chest", -.12f + .025f * breath, .68f, .32f);
+                rotate(pose, "Head", 0, -.4f, -.22f);
+            }
+            case ORBIT -> rotate(pose, "Chest", .06f, .16f + .04f * breath, -.24f);
+        }
+    }
+
+    private static void rotate(Pose pose, String joint, float x, float y, float z) {
+        var transform = pose.orElseEmpty(joint).copy();
+        transform.rotation().rotateXYZ(x, y, z);
+        pose.putJointData(joint, transform);
+    }
+}

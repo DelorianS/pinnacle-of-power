@@ -25,6 +25,7 @@ public final class FxRender {
         Bolts.tick();
         Decals.tick();
         InstinctFx.tick(mc.level);
+        SaberFx.tick(mc.level);
     }
 
     @SubscribeEvent
@@ -47,6 +48,7 @@ public final class FxRender {
             ps.translate(-cam.x, -cam.y, -cam.z);
             Decals.render(ps, buffers, partial);
             Bolts.render(ps, buffers, partial);
+            SaberTrails.render(ps, buffers, partial);
         }
         ps.popPose();
         if (glow) InstinctFx.render(ps, buffers, partial, cam);
@@ -54,13 +56,17 @@ public final class FxRender {
 
     @SubscribeEvent
     public static void unload(LevelEvent.Unload e) {
-        if (e.getLevel().isClientSide()) InstinctFx.clear();
+        if (e.getLevel().isClientSide()) {
+            InstinctFx.clear();
+            SaberFx.clear();
+        }
     }
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
         ClientTasks.clear(); Debris.clear(); VoxelSwarms.clear(); Bolts.clear(); Decals.clear();
         InstinctFx.clear();
+        SaberFx.clear();
     }
 
     private FxRender() {}
