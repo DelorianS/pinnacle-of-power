@@ -2,6 +2,12 @@ package com.pinnacle.pop.registry;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.MeteorEntity;
+import com.pinnacle.pop.entity.SaberDuelist;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -10,6 +16,26 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, PinnacleOfPower.MODID);
+
+    public static final RegistryObject<EntityType<SaberDuelist>> ASH = duelist("ash_knight");
+    public static final RegistryObject<EntityType<SaberDuelist>> TIDE = duelist("tide_duelist");
+
+    private static RegistryObject<EntityType<SaberDuelist>> duelist(String id) {
+        return ENTITIES.register(id, () -> EntityType.Builder.of(SaberDuelist::new, MobCategory.MONSTER)
+                .sized(.63f, 1.95f).clientTrackingRange(10).build(id));
+    }
+
+    public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(ASH.get(), SaberDuelist.attributes(true).build());
+        event.put(TIDE.get(), SaberDuelist.attributes(false).build());
+    }
+
+    public static void placements(SpawnPlacementRegisterEvent event) {
+        for (var type : java.util.List.of(ASH.get(), TIDE.get())) {
+            event.register(type, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    Monster::checkMonsterSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
+        }
+    }
 
     public static final RegistryObject<EntityType<MeteorEntity>> METEOR = ENTITIES.register("meteor", () ->
             EntityType.Builder.<MeteorEntity>of(MeteorEntity::new, MobCategory.MISC)

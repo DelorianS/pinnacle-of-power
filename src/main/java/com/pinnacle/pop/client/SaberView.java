@@ -3,6 +3,7 @@ package com.pinnacle.pop.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.pinnacle.pop.compat.Compat;
+import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.registry.Sabers.Design;
@@ -19,7 +20,7 @@ public final class SaberView {
     private static int spin, flash, block;
     private static float strength, guard, oldGuard, run, oldRun;
 
-    private enum Stroke { CUT, BACKHAND, RISE, THRUST, CLEAVE, WHEEL }
+    private enum Stroke { CUT, BACKHAND, RISE, THRUST, CLEAVE, WHEEL, BREAKER, RIPOSTE, HOOK, COVER, CROSS }
     private record Cut(float progress, Stroke stroke) {}
 
     public static void clear() {
@@ -87,9 +88,15 @@ public final class SaberView {
             if (!(playback.getAnimation().get() instanceof yesman.epicfight.api.animation.types.AttackAnimation clip)) return new Cut(0, Stroke.CUT);
             float time = Mth.lerp(partial, playback.getPrevElapsedTime(), playback.getElapsedTime());
             var phase = clip.getPhaseByTime(time);
-            if (phase == null || phase.hand != hand) return new Cut(0, Stroke.CUT);
+            if (phase == null) return new Cut(0, Stroke.CUT);
             String path = clip.getRegistryName().getPath();
             Stroke stroke = switch (path.substring(path.lastIndexOf('/') + 1)) {
+                case "hammer", "cleave" -> Stroke.CLEAVE;
+                case "scythe", "rake" -> Stroke.BACKHAND;
+                case "rupture", "crush" -> Stroke.BREAKER;
+                case "draw", "flick" -> Stroke.RISE;
+                case "spiral", "wheel" -> Stroke.HOOK;
+                case "point", "needle" -> Stroke.RIPOSTE;
                 case "spear_twohand_auto1", "spear_dash", "sword_dash", "dagger_dual_auto3" -> Stroke.THRUST;
                 case "uchigatana_auto1", "tachi_auto1", "dagger_dual_auto4",
                         "longsword_liechtenauer_auto1" -> Stroke.RISE;
@@ -98,6 +105,13 @@ public final class SaberView {
                 default -> path.endsWith("auto2") || clip.getPhaseOrderByTime(time) % 2 == 1
                         ? Stroke.BACKHAND : Stroke.CUT;
             };
+            if (phase.hand != hand) {
+                if (!(player.getMainHandItem().getItem() instanceof SaberItem lead)
+                        || !(player.getOffhandItem().getItem() instanceof SaberItem)
+                        || lead.form == SaberForm.NATIVE || lead.design != Design.SOLSTICE)
+                    return new Cut(0, Stroke.CUT);
+                stroke = lead.form == SaberForm.DOMINION ? Stroke.CROSS : Stroke.COVER;
+            }
             // Align windup, cut and recovery to the actual phase, including accelerated and multi-hit skills.
             if (time < phase.preDelay) return new Cut(.25f * fraction(time, phase.start, phase.preDelay), stroke);
             if (time < phase.contact) return new Cut(.25f + .36f * fraction(time, phase.preDelay, phase.contact), stroke);
@@ -139,6 +153,19 @@ public final class SaberView {
         float x = (staff ? .33f : design == Design.CINDERWAKE ? .67f : .61f) - brace * .12f;
         float y = (staff ? -.31f : design == Design.CINDERWAKE ? -.39f : -.48f) + .016f * breath + .17f * brace - .11f * sprint;
         float pitch = staff ? -9 : -28 - 12 * sprint;
+        if (player.getMainHandItem().getItem() instanceof SaberItem lead) {
+            float ready = (1 - brace) * extension;
+            if (lead.form == SaberForm.DOMINION) {
+                tilt += ready * (main ? -21 : 35);
+                y += ready * (main ? .15f : -.06f);
+                pitch += ready * 11;
+            } else if (lead.form == SaberForm.STILLWATER) {
+                tilt += ready * (main ? 28 : -24);
+                x -= .075f * ready;
+                y += ready * (main ? .03f : .21f);
+                pitch -= 13 * ready;
+            }
+        }
         float depth = staff ? -1.32f : -1.02f;
         depth += charge(partial) * .075f;
         Matrix4f base = new Matrix4f(ps.last().pose());
@@ -205,6 +232,44 @@ public final class SaberView {
             float load = wind - cut;
             float strike = cut - release;
             switch (stroke) {
+                case COVER -> {
+                    // Carry the second blade across the wrist, then open the center for the point.
+                    x += .14f * strike - .18f * load;
+                    y += .18f * load + .08f * lift;
+                    angle += 48 * load - 31 * strike;
+                    pitch -= 17 * lift;
+                    z -= .19f * lift;
+                }
+                case CROSS -> {
+                    x -= .26f * strike;
+                    y += .26f * strike - .08f * load;
+                    angle += 47 * strike - 55 * load;
+                    pitch += 14 * lift;
+                    z -= .44f * lift;
+                }
+                case BREAKER -> {
+                    float recoil = Mth.sin(Mth.PI * fraction(p, .62f, 1));
+                    x -= .46f * lift;
+                    y += .71f * load - .13f * strike + .13f * recoil;
+                    pitch += 43 * load - 67 * strike;
+                    angle += 54 * load + (staff ? 119 : 148) * strike;
+                    z -= .76f * strike + .19f * lift;
+                }
+                case RIPOSTE -> {
+                    x -= .42f * lift;
+                    y += .31f * lift;
+                    angle += (staff ? -85 : 76) * load - 32 * strike;
+                    pitch += 21 * load - (pitch + 88) * strike;
+                    z += .09f * load - .93f * strike;
+                }
+                case HOOK -> {
+                    float arc = Mth.TWO_PI * ease(fraction(p, .08f, .85f));
+                    angle -= arc * Mth.RAD_TO_DEG;
+                    x -= .23f * lift + .15f * Mth.sin(arc);
+                    y += .32f * lift + .13f * (1 - Mth.cos(arc));
+                    pitch += 12 * lift;
+                    z -= .57f * lift;
+                }
                 case THRUST -> {
                     x -= .39f * strike;
                     y += .26f * strike - .09f * load;

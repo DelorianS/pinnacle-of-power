@@ -2,6 +2,7 @@ package com.pinnacle.pop.registry;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.util.Fx;
@@ -21,6 +22,10 @@ import net.minecraftforge.registries.RegistryObject;
 public final class Sabers {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, PinnacleOfPower.MODID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, PinnacleOfPower.MODID);
+    private static final RegistryObject<Item> ASH_EGG = ITEMS.register("ash_knight_spawn_egg", () ->
+            new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASH, 0x28212D, 0xFF542C, new Item.Properties()));
+    private static final RegistryObject<Item> TIDE_EGG = ITEMS.register("tide_duelist_spawn_egg", () ->
+            new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.TIDE, 0x174276, 0x81F8FF, new Item.Properties()));
     public static final RegistryObject<SoundEvent> IGNITE = sound("saber_ignite");
     public static final RegistryObject<SoundEvent> EXTINGUISH = sound("saber_extinguish");
     public static final RegistryObject<SoundEvent> HUM = sound("saber_hum");
@@ -38,13 +43,18 @@ public final class Sabers {
         public final float pitch;
         public final RegistryObject<SaberItem> item;
         public final RegistryObject<SoundEvent> swing;
+        private final java.util.EnumMap<SaberForm, RegistryObject<SaberItem>> variants = new java.util.EnumMap<>(SaberForm.class);
+
+        public RegistryObject<SaberItem> variant(SaberForm form) { return variants.get(form); }
 
         Design(String id, int color, int edge, float pitch, int damage, float speed) {
             this.id = id;
             this.color = color;
             this.edge = edge;
             this.pitch = pitch;
-            this.item = ITEMS.register(id, () -> new SaberItem(this, damage, speed));
+            for (var form : SaberForm.values())
+                variants.put(form, ITEMS.register(id + form.suffix, () -> new SaberItem(this, damage, speed, form)));
+            this.item = variant(SaberForm.NATIVE);
             this.swing = sound(id + "_swing");
         }
     }
@@ -62,6 +72,10 @@ public final class Sabers {
     }
 
     private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(ASH_EGG.get());
+            event.accept(TIDE_EGG.get());
+        }
         if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             for (Design design : Design.values()) event.accept(design.item.get());
         }

@@ -54,6 +54,8 @@ public class ClientEvents {
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(ModEntities.METEOR.get(), MeteorRenderer::new);
+            e.registerEntityRenderer(ModEntities.ASH.get(), DuelistRenderer::new);
+            e.registerEntityRenderer(ModEntities.TIDE.get(), DuelistRenderer::new);
         }
 
         @SubscribeEvent

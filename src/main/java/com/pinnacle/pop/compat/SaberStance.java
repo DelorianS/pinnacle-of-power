@@ -11,7 +11,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /** Rest poses layered on the installed Epic Fight rig. Attack and guard clips take over normally. */
 final class SaberStance extends StaticAnimation {
-    enum Form { DUELIST, PAIRED, HIGH_GUARD, ORBIT }
+    enum Form { DUELIST, PAIRED, HIGH_GUARD, ORBIT, DOMINION, STILLWATER, TWIN_FANG, TWIN_HALO }
     private final Form form;
 
     SaberStance(AnimationAccessor<StaticAnimation> id, Form form) {
@@ -22,8 +22,9 @@ final class SaberStance extends StaticAnimation {
     @Override
     public void loadAnimation() {
         var base = switch (form) {
-            case PAIRED, DUELIST -> Animations.BIPED_HOLD_DUAL_WEAPON;
-            case HIGH_GUARD -> Animations.BIPED_HOLD_LIECHTENAUER;
+            case PAIRED, DUELIST, TWIN_FANG, TWIN_HALO -> Animations.BIPED_HOLD_DUAL_WEAPON;
+            case HIGH_GUARD, DOMINION -> Animations.BIPED_HOLD_LIECHTENAUER;
+            case STILLWATER -> Animations.LONGSWORD_GUARD;
             case ORBIT -> Animations.SPEAR_GUARD;
         };
         animationClip = base.get().getAnimationClip();
@@ -34,6 +35,27 @@ final class SaberStance extends StaticAnimation {
         super.modifyPose(animation, pose, patch, time, partial);
         float breath = Mth.sin((patch.getOriginal().tickCount + partial) * .087f);
         switch (form) {
+            case DOMINION, TWIN_FANG -> {
+                rotate(pose, "Chest", -.19f + .035f * breath, .57f, .24f);
+                rotate(pose, "Head", .14f, -.46f, -.18f);
+                if (form == Form.TWIN_FANG) {
+                    rotate(pose, "Arm_R", .76f, -.21f, -.48f);
+                    rotate(pose, "Arm_L", -.39f, .16f, .48f);
+                    rotate(pose, "Tool_R", -.82f, 1.08f, .31f);
+                    rotate(pose, "Tool_L", -.27f, -1.4f, -.12f);
+                }
+            }
+            case STILLWATER, TWIN_HALO -> {
+                rotate(pose, "Chest", .04f * breath, -.54f, -.15f);
+                rotate(pose, "Head", 0, .42f, .14f);
+                if (form == Form.TWIN_HALO) {
+                    rotate(pose, "Arm_R", -.18f, 0, -.44f);
+                    rotate(pose, "Arm_L", .78f, .13f, .26f);
+                    rotate(pose, "Hand_L", .20f + .06f * breath, 0, 0);
+                    rotate(pose, "Tool_R", -.44f, 1.52f, 0);
+                    rotate(pose, "Tool_L", -1.44f, -1.16f, .28f);
+                }
+            }
             case DUELIST -> {
                 rotate(pose, "Chest", .02f * breath, -.44f, -.08f);
                 rotate(pose, "Arm_L", -.48f, 0, .22f);
@@ -57,7 +79,7 @@ final class SaberStance extends StaticAnimation {
         }
     }
 
-    private static void rotate(Pose pose, String joint, float x, float y, float z) {
+    static void rotate(Pose pose, String joint, float x, float y, float z) {
         var transform = pose.orElseEmpty(joint).copy();
         transform.rotation().rotateXYZ(x, y, z);
         pose.putJointData(joint, transform);

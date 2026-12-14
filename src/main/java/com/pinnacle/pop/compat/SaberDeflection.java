@@ -78,7 +78,7 @@ final class SaberDeflection {
                 contact.x, contact.y, contact.z, direction.x, direction.y, direction.z, 2,
                 SaberStyle.read(player.getMainHandItem()).packed(), player.getId());
         Fx.soundVar(level, contact, Sabers.RICOCHET.get(), 1.05f, saber.design.pitch);
-        Compat.restoreStamina(player, .15f);
+        SaberCombat.parry(player, saber);
     }
 
     private static int window(ParryingSkill skill) {

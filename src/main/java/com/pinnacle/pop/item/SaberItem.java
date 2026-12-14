@@ -11,6 +11,13 @@ import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import com.google.common.collect.Multimap;
+import com.google.common.collect.ArrayListMultimap;
+import java.util.UUID;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
@@ -25,9 +32,32 @@ import java.util.function.Consumer;
 public final class SaberItem extends SwordItem {
     public final Design design;
 
-    public SaberItem(Design design, int damage, float speed) {
+    public final SaberForm form;
+
+    public SaberItem(Design design, int damage, float speed, SaberForm form) {
         super(Tiers.NETHERITE, damage, speed, new Properties().fireResistant().rarity(Rarity.EPIC));
         this.design = design;
+        this.form = form;
+    }
+
+    @Override
+    public String getDescriptionId() { return "item.pinnacleofpower." + design.id; }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        var base = super.getAttributeModifiers(slot, stack);
+        if (slot != EquipmentSlot.MAINHAND || form == SaberForm.NATIVE) return base;
+        var mods = ArrayListMultimap.create(base);
+        var total = AttributeModifier.Operation.MULTIPLY_TOTAL;
+        mods.put(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(UUID.fromString("711d5d88-4ece-4976-832f-cc8151f34990"),
+                "Saber poise", form.poise / 100d, AttributeModifier.Operation.ADDITION));
+        mods.put(Attributes.ATTACK_SPEED, new AttributeModifier(UUID.fromString("711d5d88-4ece-4976-832f-cc8151f34991"),
+                "Saber speed", form.speed / 100d, total));
+        mods.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(UUID.fromString("711d5d88-4ece-4976-832f-cc8151f34992"),
+                "Saber strength", form.strength / 100d, total));
+        mods.put(Attributes.MOVEMENT_SPEED, new AttributeModifier(UUID.fromString("711d5d88-4ece-4976-832f-cc8151f34993"),
+                "Saber agility", form.agility / 100d, total));
+        return mods;
     }
 
     @Override
@@ -63,6 +93,7 @@ public final class SaberItem extends SwordItem {
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable(getDescriptionId() + ".style").withStyle(s -> s.withColor(SaberStyle.read(stack).color(design))));
+        lines.add(form.title().copy().withStyle(s -> s.withColor(form.tint & 0xFFFFFF)));
         if (level != null && level.isClientSide)
             lines.add(Component.translatable("tooltip.pinnacleofpower.workshop", ClientEvents.WORKSHOP.getTranslatedKeyMessage(),
                     ClientEvents.FLOURISH.getTranslatedKeyMessage()).withStyle(ChatFormatting.AQUA));

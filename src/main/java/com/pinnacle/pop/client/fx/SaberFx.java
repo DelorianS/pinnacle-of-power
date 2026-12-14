@@ -1,6 +1,7 @@
 package com.pinnacle.pop.client.fx;
 
 import com.pinnacle.pop.compat.Compat;
+import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.client.SaberView;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.item.SaberItem;
@@ -13,6 +14,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -27,7 +29,7 @@ import static com.pinnacle.pop.client.fx.Lode.*;
 public final class SaberFx {
     private static final Map<Hand, Draw> active = new HashMap<>();
     private static final Map<ItemStack, Draw> held = new IdentityHashMap<>();
-    private record Hand(Player player, InteractionHand slot) {}
+    private record Hand(LivingEntity player, InteractionHand slot) {}
 
     public static float extension(ItemStack stack, float partial) {
         Draw draw = held.get(stack);
@@ -42,16 +44,17 @@ public final class SaberFx {
         SaberView.tick(mc.player);
         active.entrySet().removeIf(entry -> {
             Hand hand = entry.getKey();
-            Player player = hand.player;
+            LivingEntity player = hand.player;
             boolean left = player.isRemoved() || !player.isAlive() || player.level() != level
                     || player.isSpectator() || player.distanceToSqr(mc.player) > 32 * 32;
             Draw draw = entry.getValue();
-            if (!left && player.getItemInHand(hand.slot).is(draw.design.item.get())) return false;
+            if (!left && player.getItemInHand(hand.slot).getItem() instanceof SaberItem item && item.design == draw.design) return false;
             draw.hum.finish();
             if (!left) sound(level, player, false, draw.design);
             return true;
         });
-        for (Player player : level.players()) {
+        for (LivingEntity player : level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(32),
+                e -> e instanceof SaberDuelist || e instanceof Player)) {
             if (!player.isAlive() || player.isSpectator() || player.distanceToSqr(mc.player) > 32 * 32) continue;
             for (InteractionHand slot : InteractionHand.values()) {
                 ItemStack stack = player.getItemInHand(slot);
@@ -75,7 +78,7 @@ public final class SaberFx {
         held.clear();
     }
 
-    private static void sound(ClientLevel level, Player player, boolean on, Design design) {
+    private static void sound(ClientLevel level, LivingEntity player, boolean on, Design design) {
         level.playLocalSound(player.getX(), player.getY(0.6), player.getZ(),
                 (on ? Sabers.IGNITE : Sabers.EXTINGUISH).get(), SoundSource.PLAYERS,
                 on ? .87f : .62f, design.pitch, false);
@@ -88,7 +91,7 @@ public final class SaberFx {
         float prevYaw, prevPitch;
         SaberTrails.Tips last;
 
-        Draw(Player player, Design design) {
+        Draw(LivingEntity player, Design design) {
             this.design = design;
             this.prevYaw = player.getYRot();
             this.prevPitch = player.getXRot();
@@ -103,7 +106,7 @@ public final class SaberFx {
 
         void tick(ClientLevel level, Hand hand, SaberStyle style) {
             age++;
-            Player player = hand.player;
+            LivingEntity player = hand.player;
             var mc = Minecraft.getInstance();
             float dyaw = Mth.wrapDegrees(player.getYRot() - prevYaw);
             float dpitch = player.getXRot() - prevPitch;
@@ -164,11 +167,11 @@ public final class SaberFx {
     }
 
     private static final class Hum extends AbstractTickableSoundInstance {
-        private final Player player;
+        private final LivingEntity player;
         private final Design design;
         float speed;
 
-        Hum(Player player, Design design) {
+        Hum(LivingEntity player, Design design) {
             super(Sabers.HUM.get(), SoundSource.PLAYERS, RandomSource.create());
             this.player = player;
             this.design = design;

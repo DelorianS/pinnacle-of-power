@@ -2,6 +2,7 @@ package com.pinnacle.pop.compat;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.registry.Sabers;
@@ -44,10 +45,17 @@ import static yesman.epicfight.world.capabilities.item.CapabilityItem.Styles.TWO
 /** Loaded only with Epic Fight. Native weapon categories keep guard, parry and skill compatibility. */
 @SuppressWarnings({"deprecation", "removal"})
 public final class SaberCombat {
+    private static final String COUNTER = "pinnacleofpower_stillwater_parry";
     private static final UUID GUARD_FEEDBACK = UUID.fromString("9f420007-d1ad-4349-ad80-f67851479969");
     private static AnimationAccessor<StaticAnimation> duelist, paired, highGuard, orbit;
 
+    static AnimationAccessor<StaticAnimation> dominion, water, fang, halo;
+    static AnimationAccessor<FormStrike> hammer, scythe, rupture, draw, spiral, point,
+            cleave, rake, crush, flick, wheel, needle;
+
     public static void register(IEventBus bus) {
+        bus.addListener(DuelistPatch::register);
+        bus.addListener(DuelistPatch::attributes);
         bus.addListener(SaberCombat::animations);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, SaberDeflection::impact);
         bus.addListener(SaberCombat::presets);
@@ -61,15 +69,52 @@ public final class SaberCombat {
             paired = builder.nextAccessor("saber/paired", a -> new SaberStance(a, SaberStance.Form.PAIRED));
             highGuard = builder.nextAccessor("saber/high_guard", a -> new SaberStance(a, SaberStance.Form.HIGH_GUARD));
             orbit = builder.nextAccessor("saber/orbit", a -> new SaberStance(a, SaberStance.Form.ORBIT));
+            dominion = builder.nextAccessor("saber/dominion", a -> new SaberStance(a, SaberStance.Form.DOMINION));
+            water = builder.nextAccessor("saber/water", a -> new SaberStance(a, SaberStance.Form.STILLWATER));
+            fang = builder.nextAccessor("saber/fang", a -> new SaberStance(a, SaberStance.Form.TWIN_FANG));
+            halo = builder.nextAccessor("saber/halo", a -> new SaberStance(a, SaberStance.Form.TWIN_HALO));
+            hammer = builder.nextAccessor("saber/hammer", a -> new FormStrike(a, Animations.GREATSWORD_AUTO1, true, false, 1, false));
+            scythe = builder.nextAccessor("saber/scythe", a -> new FormStrike(a, Animations.TACHI_AUTO2, true, false, -1, false));
+            rupture = builder.nextAccessor("saber/rupture", a -> new FormStrike(a, Animations.LONGSWORD_AUTO3, true, false, 1, true));
+            draw = builder.nextAccessor("saber/draw", a -> new FormStrike(a, Animations.UCHIGATANA_AUTO1, false, false, 1, false));
+            spiral = builder.nextAccessor("saber/spiral", a -> new FormStrike(a, Animations.LONGSWORD_LIECHTENAUER_AUTO2, false, false, -1, false));
+            point = builder.nextAccessor("saber/point", a -> new FormStrike(a, Animations.SPEAR_TWOHAND_AUTO1, false, false, 1, true));
+            cleave = builder.nextAccessor("saber/cleave", a -> new FormStrike(a, Animations.SWORD_DUAL_AUTO1, true, true, 1, false));
+            rake = builder.nextAccessor("saber/rake", a -> new FormStrike(a, Animations.SWORD_DUAL_AUTO2, true, true, -1, false));
+            crush = builder.nextAccessor("saber/crush", a -> new FormStrike(a, Animations.SWORD_DUAL_AUTO3, true, true, 1, true));
+            flick = builder.nextAccessor("saber/flick", a -> new FormStrike(a, Animations.DAGGER_DUAL_AUTO1, false, true, 1, false));
+            wheel = builder.nextAccessor("saber/wheel", a -> new FormStrike(a, Animations.DAGGER_DUAL_AUTO2, false, true, -1, false));
+            needle = builder.nextAccessor("saber/needle", a -> new FormStrike(a, Animations.DAGGER_DUAL_AUTO4, false, true, 1, true));
         });
     }
 
     private static void presets(WeaponCapabilityPresetRegistryEvent event) {
         for (Design design : Design.values()) {
             event.getTypeEntry().put(ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, design.id),
-                    item -> weapon(design, item).swingSound(design.swing.get()).hitSound(Sabers.CLASH.get())
+                    item -> forms(weapon(design, item), design, item).swingSound(design.swing.get()).hitSound(Sabers.CLASH.get())
                             .constructor(SaberWeapon::new));
         }
+    }
+
+    private static WeaponCapability.Builder forms(WeaponCapability.Builder builder, Design design, Item item) {
+        if (!(item instanceof SaberItem saber) || saber.form == SaberForm.NATIVE) return builder;
+        boolean heavy = saber.form == SaberForm.DOMINION;
+        var style = design == Design.SOLSTICE ? ONE_HAND : TWO_HAND;
+        var moves = builder.getComboAnimations().get(style);
+        var dash = moves.get(moves.size() - 2);
+        var air = moves.get(moves.size() - 1);
+        builder.livingMotionModifier(style, LivingMotions.IDLE, heavy ? dominion : water)
+                .livingMotionModifier(style, LivingMotions.KNEEL, heavy ? dominion : water);
+        if (heavy) builder.newStyleCombo(style, hammer, scythe, Animations.GREATSWORD_AUTO2, rupture, dash, air);
+        else builder.newStyleCombo(style, draw, spiral, Animations.TACHI_AUTO1, Animations.UCHIGATANA_AUTO2, point, dash, air);
+        if (design == Design.SOLSTICE) {
+            builder.livingMotionModifier(TWO_HAND, LivingMotions.IDLE, heavy ? fang : halo);
+            if (heavy) builder.newStyleCombo(TWO_HAND, cleave, rake, Animations.DAGGER_DUAL_AUTO3, crush,
+                    Animations.SWORD_DUAL_DASH, Animations.SWORD_DUAL_AIR_SLASH);
+            else builder.newStyleCombo(TWO_HAND, flick, wheel, Animations.DAGGER_DUAL_AUTO3, rake, needle,
+                    Animations.DAGGER_DUAL_DASH, Animations.DAGGER_DUAL_AIR_SLASH);
+        }
+        return builder;
     }
 
     // Parrying has no advanced guard animation for vanilla spears or greatswords.
@@ -139,8 +184,14 @@ public final class SaberCombat {
                     contact.x, contact.y, contact.z, forward.x, forward.y, forward.z, attack.isParried() ? 1 : 0,
                     SaberStyle.read(player.getMainHandItem()).packed(), player.getId());
             Fx.soundVar(player.serverLevel(), contact, Sabers.CLASH.get(), .7f, attack.isParried() ? 1.48f : .92f);
-            if (attack.isParried()) Compat.restoreStamina(player, .15f);
+            if (attack.isParried()) parry(player, saber);
         }, -1);
+    }
+
+    static void parry(ServerPlayer player, SaberItem saber) {
+        Compat.restoreStamina(player, .15f);
+        if (saber.form == SaberForm.STILLWATER)
+            player.getPersistentData().putLong(COUNTER, player.level().getGameTime());
     }
 
     private static void hit(LivingDamageEvent event) {
@@ -149,12 +200,24 @@ public final class SaberCombat {
                 || source.getUsedItem() == null || !(source.getUsedItem().getItem() instanceof SaberItem saber)) return;
 
         var animation = source.getAnimation();
-        boolean end = switch (saber.design) {
+        var lead = player.getMainHandItem().getItem() instanceof SaberItem main ? main.form : SaberForm.NATIVE;
+        var data = player.getPersistentData();
+        boolean counter = false;
+        if (lead == SaberForm.STILLWATER && data.contains(COUNTER)) {
+            long elapsed = player.level().getGameTime() - data.getLong(COUNTER);
+            data.remove(COUNTER);
+            counter = elapsed >= 0 && elapsed <= 25;
+            if (counter) event.setAmount(event.getAmount() * 1.55f);
+        }
+        boolean end = animation == rupture || animation == point || animation == crush || animation == needle || switch (saber.design) {
             case SOLSTICE -> animation == Animations.TACHI_AUTO3 || animation == Animations.SWORD_DUAL_AUTO3;
             case CINDERWAKE -> animation == Animations.LONGSWORD_AUTO3;
             case VESPER -> animation == Animations.LONGSWORD_LIECHTENAUER_AUTO3;
         };
-        Sabers.impact(player.serverLevel(), saber.design, SaberStyle.read(source.getUsedItem()), player, event.getEntity(), end);
+        if (end && lead == SaberForm.DOMINION)
+            Compat.stun(event.getEntity(), Compat.Stun.KNOCKDOWN, .7f);
+        Sabers.impact(player.serverLevel(), saber.design, SaberStyle.read(source.getUsedItem()), player, event.getEntity(), end || counter);
+        if (counter) Fx.soundVar(player.serverLevel(), event.getEntity().position(), Sabers.RICOCHET.get(), .76f, 1.25f);
         if (end) {
             Fx.soundVar(player.serverLevel(), event.getEntity().position(), Sabers.SURGE.get(), .85f, saber.design.pitch);
             Compat.restoreStamina(player, .12f);

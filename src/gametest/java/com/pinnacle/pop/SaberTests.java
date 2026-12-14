@@ -1,7 +1,11 @@
 package com.pinnacle.pop;
 
 import com.mojang.authlib.GameProfile;
+import com.pinnacle.pop.compat.Compat;
+import com.pinnacle.pop.compat.DuelistPatch;
+import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.item.SaberStyle;
+import com.pinnacle.pop.item.SaberForm;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
@@ -125,6 +129,66 @@ public class SaberTests {
         } finally {
             level.removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
         }
+    }
+
+    @GameTest(template = "arena")
+    public static void saberForms(GameTestHelper h) {
+        for (var design : Design.values()) {
+            var original = new ItemStack(design.item.get());
+            original.setDamageValue(32);
+            new SaberStyle(1, 2, 3, 1).apply(original);
+            for (var form : new SaberForm[]{SaberForm.DOMINION, SaberForm.STILLWATER}) {
+                var stack = form.equip(original);
+                h.assertTrue(ItemStack.matches(original, SaberForm.NATIVE.equip(stack)), "Form preserves hilt data");
+                var stats = stack.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+                for (var attribute : java.util.List.of(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE,
+                        net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,
+                        net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
+                        net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED))
+                    h.assertTrue(stats.get(attribute).stream().anyMatch(m -> m.getName().startsWith("Saber ")), "Active form stats");
+                var weapon = EpicFightCapabilities.getItemStackCapability(stack);
+                for (boolean paired : new boolean[]{false, true}) {
+                    if (paired && design != Design.SOLSTICE) continue;
+                    var patch = new ServerPlayerPatch() {
+                        @Override public CapabilityItem getHoldingItemCapability(InteractionHand hand) {
+                            return hand == InteractionHand.MAIN_HAND || paired ? weapon : CapabilityItem.EMPTY;
+                        }
+                    };
+                    var combo = weapon.getAutoAttackMotion(patch);
+                    h.assertTrue(combo.size() == (form == SaberForm.DOMINION ? 6 : 7), design.id + " " + form + " chain");
+                    for (var move : combo)
+                        h.assertTrue(move.get().getTotalTime() > .15f, "Strike clip loaded " + move.get().getRegistryName());
+                    h.assertTrue(combo.get(0).get().getRegistryName().getNamespace().equals(PinnacleOfPower.MODID), "Custom strike");
+                }
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 150)
+    public static void saberDuelists(GameTestHelper h) {
+        var ash = h.spawn(ModEntities.ASH.get(), 2, 2, 3);
+        var tide = h.spawn(ModEntities.TIDE.get(), 8, 2, 3);
+        h.assertTrue(ash.heavy() && !tide.heavy() && !tide.getOffhandItem().isEmpty(), "Enemy loadouts");
+        var a = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 2, 2, 5);
+        var b = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 8, 2, 5);
+        for (int x = 0; x < 11; x++) for (int z = 1; z < 10; z++)
+            h.setBlock(new net.minecraft.core.BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.STONE);
+        var spawns = h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS).getMobSettings()
+                .getMobs(net.minecraft.world.entity.MobCategory.MONSTER).unwrap();
+        for (var type : java.util.List.of(ModEntities.ASH.get(), ModEntities.TIDE.get()))
+            h.assertTrue(spawns.stream().anyMatch(entry -> entry.type == type), "Overworld spawn entry " + type);
+        // Interrupt the first twelve-tick windup. The knight must recover and start again.
+        h.runAfterDelay(14, () -> Compat.stun(ash, Compat.Stun.LONG, 1));
+        h.runAfterDelay(18, () -> h.assertTrue(DuelistPatch.busy(ash), "Windup interrupted"));
+        h.runAfterDelay(32, () -> h.assertTrue(a.getHealth() == a.getMaxHealth(), "No hit during stun"));
+        ash.setTarget(a);
+        tide.setTarget(b);
+        h.succeedWhen(() -> {
+            h.assertTrue(a.getHealth() < a.getMaxHealth(), "Ash Knight lands a blow");
+            h.assertTrue(b.getHealth() < b.getMaxHealth(), "Tide Duelist lands a blow");
+        });
     }
 
     private static void check(GameTestHelper h, Design design, boolean paired, int attacks, Skill skill) {

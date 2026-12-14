@@ -2,7 +2,8 @@ package com.pinnacle.pop.client.fx;
 
 import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.api.utils.math.Vec3f;
@@ -12,9 +13,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /** Follow Epic Fight's actual wrist rotation, including aerial and dual-wield animations. */
 final class SaberSockets {
-    static SaberTrails.Tips sample(Player player, InteractionHand hand, Design design, float extension, float partial) {
-        PlayerPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, PlayerPatch.class);
-        if (patch == null || !patch.isEpicFightMode() || !(patch.getArmature() instanceof ToolHolderArmature rig))
+    static SaberTrails.Tips sample(LivingEntity player, InteractionHand hand, Design design, float extension, float partial) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
+        if (patch == null || (patch instanceof PlayerPatch<?> pp && !pp.isEpicFightMode()) || !(patch.getArmature() instanceof ToolHolderArmature rig))
             return null;
         var joint = hand == InteractionHand.MAIN_HAND ? rig.rightToolJoint() : rig.leftToolJoint();
         if (joint == null) return null;

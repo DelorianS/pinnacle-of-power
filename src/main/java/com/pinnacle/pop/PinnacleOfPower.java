@@ -26,11 +26,17 @@ public class PinnacleOfPower {
     public PinnacleOfPower() {
         var modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModEntities.ENTITIES.register(modBus);
+        modBus.addListener(ModEntities::attributes);
+        modBus.addListener(ModEntities::placements);
         InstinctSounds.SOUNDS.register(modBus);
         ForceSounds.SOUNDS.register(modBus);
         Sabers.register(modBus);
         ManaItems.register(modBus);
-        if (Compat.epicFight()) SaberCombat.register(modBus);
+        if (Compat.epicFight()) {
+            SaberCombat.register(modBus);
+            if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient())
+                com.pinnacle.pop.client.DuelistRenderCompat.register(modBus);
+        }
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(Network::register));
         MinecraftForge.EVENT_BUS.register(new PowerManager());
