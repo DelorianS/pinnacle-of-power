@@ -165,13 +165,28 @@ public final class SaberFx {
         void finish() { stop(); }
     }
 
-    static void guard(ClientLevel level, int index, Vec3 contact, Vec3 facing, boolean parried, int style, int owner) {
+    static void guard(ClientLevel level, int index, Vec3 contact, Vec3 facing, int result, int style, int owner) {
+        boolean parried = result > 0;
         SaberView.feedback(owner, true, parried);
         Color color = new Color(SaberStyle.decode(style).color(Design.values()[index]));
         Vec3 right = facing.cross(new Vec3(0, 1, 0)).normalize();
         if (right.lengthSqr() < .01) right = new Vec3(1, 0, 0);
         Vec3 up = right.cross(facing).normalize();
         boolean close = mcDistance(contact) < 1.25;
+        if (result == 2) {
+            // A hot core opens into two twisting streams along the actual return vector.
+            Color edge = new Color(SaberStyle.decode(style).edge(Design.values()[index]));
+            glow(level, contact, Vec3.ZERO, Color.WHITE, color, close ? .18f : .76f, 4, .92f);
+            for (int i = 0; i < 26; i++) {
+                float t = (i / 2) / 12f;
+                float angle = t * Mth.TWO_PI + (i % 2) * Mth.PI;
+                Vec3 radial = right.scale(Mth.cos(angle)).add(up.scale(Mth.sin(angle)));
+                Vec3 origin = contact.add(radial.scale(.06 + .17 * (1 - t))).add(facing.scale(.42 * t));
+                Vec3 velocity = facing.scale(.24 + t * .89).add(radial.scale(.064 * (1 - t)));
+                spark(level, origin, velocity, Color.WHITE, i % 2 == 0 ? color : edge,
+                        .68f, close ? .021f : .043f, 5 + i % 3, 0);
+            }
+        }
         int count = parried ? 24 : 11;
         for (int i = 0; i < count; i++) {
             float angle = Mth.TWO_PI * i / count;

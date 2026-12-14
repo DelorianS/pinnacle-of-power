@@ -1,6 +1,22 @@
 package com.pinnacle.pop;
 
+import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.item.SaberStyle;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.SmallFireball;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.ForgeEventFactory;
+import yesman.epicfight.skill.SkillSlots;
+import yesman.epicfight.skill.guard.GuardSkill;
+import yesman.epicfight.skill.guard.ParryingSkill;
+
 import net.minecraft.nbt.CompoundTag;
 import com.pinnacle.pop.registry.Sabers;
 import com.pinnacle.pop.registry.Sabers.Design;
@@ -16,6 +32,8 @@ import yesman.epicfight.skill.Skill;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
+
+import java.util.UUID;
 
 @GameTestHolder(PinnacleOfPower.MODID)
 @PrefixGameTestTemplate(false)
@@ -45,11 +63,68 @@ public class SaberTests {
 
     @GameTest(template = "arena")
     public static void saberLoadouts(GameTestHelper h) {
-        check(h, Design.SOLSTICE, false, 3, EpicFightSkills.RUSHING_TEMPO);
-        check(h, Design.SOLSTICE, true, 3, EpicFightSkills.DANCING_EDGE);
-        check(h, Design.CINDERWAKE, false, 3, EpicFightSkills.STEEL_WHIRLWIND);
-        check(h, Design.VESPER, false, 4, EpicFightSkills.GRASPING_SPIRE);
+        check(h, Design.SOLSTICE, false, 5, EpicFightSkills.RUSHING_TEMPO);
+        check(h, Design.SOLSTICE, true, 5, EpicFightSkills.DANCING_EDGE);
+        check(h, Design.CINDERWAKE, false, 5, EpicFightSkills.STEEL_WHIRLWIND);
+        check(h, Design.VESPER, false, 6, EpicFightSkills.GRASPING_SPIRE);
         h.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void saberReturn(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "DeflectTest"));
+        player.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player) {
+            @Override public void send(Packet<?> packet) {}
+        };
+        player.setPos(h.absoluteVec(new Vec3(5.5, 3, 2.5)));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Design.VESPER.item.get()));
+        level.addNewPlayer(player);
+        try {
+            var patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+            var guard = patch.getSkill(SkillSlots.GUARD);
+            guard.setSkill(EpicFightSkills.PARRYING);
+            var skill = (ParryingSkill) EpicFightSkills.PARRYING;
+            var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 8);
+            enemy.setNoGravity(true);
+            Vec3 contact = player.position().add(0, 1.2, .6);
+            var hit = new EntityHitResult(player, contact);
+            var arrow = new Arrow(level, enemy);
+            arrow.setPos(contact);
+            arrow.pickup = Arrow.Pickup.DISALLOWED;
+            arrow.setDeltaMovement(0, 0, -2);
+            h.assertFalse(ForgeEventFactory.onProjectileImpact(arrow, hit), "Idle saber");
+            player.tickCount = 100;
+            patch.startSkillHolding(skill);
+            guard.activate();
+            skill.startHolding(guard);
+            player.tickCount += 50;
+            h.assertFalse(ForgeEventFactory.onProjectileImpact(arrow, hit), "Late guard");
+            skill.startHolding(guard);
+            player.setYRot(180);
+            h.assertFalse(ForgeEventFactory.onProjectileImpact(arrow, hit), "Back exposed");
+            player.setYRot(0);
+            h.assertTrue(ForgeEventFactory.onProjectileImpact(arrow, hit) && arrow.isRemoved(), "Timed parry");
+            var area = player.getBoundingBox().inflate(2);
+            var returns = level.getEntitiesOfClass(Arrow.class, area);
+            h.assertTrue(returns.size() == 1 && returns.get(0).getOwner() == player, "One returned arrow");
+            h.assertTrue(returns.get(0).pickup == Arrow.Pickup.DISALLOWED, "Preserve pickup rules");
+            var fire = new SmallFireball(level, enemy, 0, 0, -1);
+            fire.setPos(contact);
+            h.assertFalse(ForgeEventFactory.onProjectileImpact(fire, hit), "Window consumed");
+            player.tickCount += 50;
+            skill.startHolding(guard);
+            h.assertTrue(ForgeEventFactory.onProjectileImpact(fire, hit), "Fireball parry");
+            var balls = level.getEntitiesOfClass(SmallFireball.class, area);
+            h.assertTrue(balls.size() == 1 && balls.get(0).zPower > 0, "Fireball accelerates toward shooter");
+            balls.get(0).discard();
+            h.runAfterDelay(5, () -> {
+                h.assertTrue(enemy.getHealth() < enemy.getMaxHealth(), "Returned arrow hits shooter");
+                h.succeed();
+            });
+        } finally {
+            level.removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        }
     }
 
     private static void check(GameTestHelper h, Design design, boolean paired, int attacks, Skill skill) {
@@ -67,6 +142,9 @@ public class SaberTests {
         h.assertTrue(weapon.getHitSound() == Sabers.CLASH.get(), design.id + " saber preset");
         h.assertTrue(weapon.getInnateSkill(patch, stack) == skill, design.id + " innate skill");
         h.assertTrue(weapon.getAutoAttackMotion(patch).size() == attacks + 2, design.id + " chain plus dash and aerial");
+        h.assertTrue(((ParryingSkill) EpicFightSkills.PARRYING)
+                .isHoldingWeaponAvailable(patch, weapon, GuardSkill.BlockType.ADVANCED_GUARD),
+                design.id + " supports Parrying");
         var motions = weapon.getLivingMotionModifier(patch, InteractionHand.MAIN_HAND);
         h.assertTrue(motions.containsKey(LivingMotions.IDLE) && motions.containsKey(LivingMotions.BLOCK),
                 design.id + " stance and guard");

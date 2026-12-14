@@ -25,6 +25,7 @@ public final class Sabers {
     public static final RegistryObject<SoundEvent> EXTINGUISH = sound("saber_extinguish");
     public static final RegistryObject<SoundEvent> HUM = sound("saber_hum");
     public static final RegistryObject<SoundEvent> CLASH = sound("saber_clash");
+    public static final RegistryObject<SoundEvent> RICOCHET = sound("saber_ricochet");
     public static final RegistryObject<SoundEvent> SURGE = sound("saber_surge");
 
     public enum Design {

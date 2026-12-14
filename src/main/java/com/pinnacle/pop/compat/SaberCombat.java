@@ -24,6 +24,10 @@ import yesman.epicfight.api.collider.MultiOBBCollider;
 import yesman.epicfight.api.forgeevent.WeaponCapabilityPresetRegistryEvent;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.skill.guard.GuardSkill;
+import yesman.epicfight.skill.guard.ParryingSkill;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
+import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.gameasset.EpicFightSkills;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -45,6 +49,7 @@ public final class SaberCombat {
 
     public static void register(IEventBus bus) {
         bus.addListener(SaberCombat::animations);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, SaberDeflection::impact);
         bus.addListener(SaberCombat::presets);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, SaberCombat::hit);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, SaberCombat::onJoin);
@@ -62,7 +67,23 @@ public final class SaberCombat {
     private static void presets(WeaponCapabilityPresetRegistryEvent event) {
         for (Design design : Design.values()) {
             event.getTypeEntry().put(ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, design.id),
-                    item -> weapon(design, item).swingSound(design.swing.get()).hitSound(Sabers.CLASH.get()));
+                    item -> weapon(design, item).swingSound(design.swing.get()).hitSound(Sabers.CLASH.get())
+                            .constructor(SaberWeapon::new));
+        }
+    }
+
+    // Parrying has no advanced guard animation for vanilla spears or greatswords.
+    private static final class SaberWeapon extends WeaponCapability {
+        SaberWeapon(CapabilityItem.Builder builder) { super(builder); }
+
+        @Override
+        public AnimationAccessor<? extends StaticAnimation> getGuardMotion(GuardSkill skill, GuardSkill.BlockType type,
+                                                                          PlayerPatch<?> patch) {
+            if (skill instanceof ParryingSkill && type == GuardSkill.BlockType.ADVANCED_GUARD) {
+                if (getWeaponCategory() == WeaponCategories.GREATSWORD) return Animations.LONGSWORD_GUARD_ACTIVE_HIT1;
+                if (getWeaponCategory() == WeaponCategories.SPEAR) return Animations.LONGSWORD_GUARD_ACTIVE_HIT2;
+            }
+            return super.getGuardMotion(skill, type, patch);
         }
     }
 
@@ -73,7 +94,11 @@ public final class SaberCombat {
                     .collider(new MultiOBBCollider(4, .21, .24, .78, 0, 0, -.89))
                     .reach(.62f)
                     .newStyleCombo(ONE_HAND, Animations.SWORD_AUTO1, Animations.SWORD_AUTO2,
+                            Animations.UCHIGATANA_AUTO1, Animations.UCHIGATANA_AUTO2,
                             Animations.TACHI_AUTO3, Animations.SWORD_DASH, Animations.SWORD_AIR_SLASH)
+                    .newStyleCombo(TWO_HAND, Animations.SWORD_DUAL_AUTO1, Animations.SWORD_DUAL_AUTO2,
+                            Animations.DAGGER_DUAL_AUTO3, Animations.DAGGER_DUAL_AUTO4, Animations.SWORD_DUAL_AUTO3,
+                            Animations.SWORD_DUAL_DASH, Animations.SWORD_DUAL_AIR_SLASH)
                     .innateSkill(ONE_HAND, stack -> EpicFightSkills.RUSHING_TEMPO)
                     .livingMotionModifier(ONE_HAND, LivingMotions.IDLE, duelist)
                     .livingMotionModifier(ONE_HAND, LivingMotions.KNEEL, duelist)
@@ -83,7 +108,8 @@ public final class SaberCombat {
                     .collider(new MultiOBBCollider(5, .32, .32, .94, 0, 0, -1.02))
                     .reach(1.05f)
                     .newStyleCombo(TWO_HAND, Animations.GREATSWORD_AUTO1, Animations.GREATSWORD_AUTO2,
-                            Animations.LONGSWORD_AUTO3, Animations.GREATSWORD_DASH, Animations.GREATSWORD_AIR_SLASH)
+                            Animations.TACHI_AUTO1, Animations.LONGSWORD_AUTO2, Animations.LONGSWORD_AUTO3,
+                            Animations.GREATSWORD_DASH, Animations.GREATSWORD_AIR_SLASH)
                     .livingMotionModifier(TWO_HAND, LivingMotions.IDLE, highGuard)
                     .livingMotionModifier(TWO_HAND, LivingMotions.KNEEL, Animations.BIPED_HOLD_LONGSWORD);
             case VESPER -> ((WeaponCapability.Builder) WeaponCapabilityPresets.SPEAR.apply(item))
@@ -91,7 +117,8 @@ public final class SaberCombat {
                     .collider(new MultiOBBCollider(6, .22, .25, 1.57, 0, 0, -.14))
                     .reach(.85f)
                     .newStyleCombo(TWO_HAND, Animations.SPEAR_TWOHAND_AUTO1, Animations.TACHI_AUTO2,
-                            Animations.SPEAR_TWOHAND_AUTO2, Animations.LONGSWORD_LIECHTENAUER_AUTO3,
+                            Animations.SPEAR_TWOHAND_AUTO2, Animations.LONGSWORD_LIECHTENAUER_AUTO1,
+                            Animations.LONGSWORD_LIECHTENAUER_AUTO2, Animations.LONGSWORD_LIECHTENAUER_AUTO3,
                             Animations.SPEAR_DASH, Animations.SPEAR_TWOHAND_AIR_SLASH)
                     .livingMotionModifier(TWO_HAND, LivingMotions.IDLE, orbit)
                     .livingMotionModifier(TWO_HAND, LivingMotions.KNEEL, Animations.BIPED_HOLD_SPEAR);

@@ -19,7 +19,8 @@ public final class SaberView {
     private static int spin, flash, block;
     private static float strength, guard, oldGuard, run, oldRun;
 
-    private record Cut(float progress, boolean reverse) {}
+    private enum Stroke { CUT, BACKHAND, RISE, THRUST, CLEAVE, WHEEL }
+    private record Cut(float progress, Stroke stroke) {}
 
     public static void clear() {
         spin = flash = block = 0;
@@ -81,16 +82,25 @@ public final class SaberView {
             var patch = yesman.epicfight.world.capabilities.EpicFightCapabilities.getPlayerPatch(player);
             if (patch == null || !patch.isEpicFightMode()) return null;
             var playback = patch.getClientAnimator().getPlayerFor(null);
-            if (!(playback.getAnimation().get() instanceof yesman.epicfight.api.animation.types.AttackAnimation clip)) return new Cut(0, false);
+            if (!(playback.getAnimation().get() instanceof yesman.epicfight.api.animation.types.AttackAnimation clip)) return new Cut(0, Stroke.CUT);
             float time = Mth.lerp(partial, playback.getPrevElapsedTime(), playback.getElapsedTime());
             var phase = clip.getPhaseByTime(time);
-            if (phase == null || phase.hand != hand) return new Cut(0, false);
-            boolean reverse = clip.getRegistryName().getPath().endsWith("auto2") || clip.getPhaseOrderByTime(time) % 2 == 1;
+            if (phase == null || phase.hand != hand) return new Cut(0, Stroke.CUT);
+            String path = clip.getRegistryName().getPath();
+            Stroke stroke = switch (path.substring(path.lastIndexOf('/') + 1)) {
+                case "spear_twohand_auto1", "spear_dash", "sword_dash", "dagger_dual_auto3" -> Stroke.THRUST;
+                case "uchigatana_auto1", "tachi_auto1", "dagger_dual_auto4",
+                        "longsword_liechtenauer_auto1" -> Stroke.RISE;
+                case "longsword_auto3", "tachi_auto3", "greatsword_dash" -> Stroke.CLEAVE;
+                case "longsword_liechtenauer_auto3", "sword_dual_auto3" -> Stroke.WHEEL;
+                default -> path.endsWith("auto2") || clip.getPhaseOrderByTime(time) % 2 == 1
+                        ? Stroke.BACKHAND : Stroke.CUT;
+            };
             // Align windup, cut and recovery to the actual phase, including accelerated and multi-hit skills.
-            if (time < phase.preDelay) return new Cut(.25f * fraction(time, phase.start, phase.preDelay), reverse);
-            if (time < phase.contact) return new Cut(.25f + .36f * fraction(time, phase.preDelay, phase.contact), reverse);
+            if (time < phase.preDelay) return new Cut(.25f * fraction(time, phase.start, phase.preDelay), stroke);
+            if (time < phase.contact) return new Cut(.25f + .36f * fraction(time, phase.preDelay, phase.contact), stroke);
             float end = Math.min(clip.getTotalTime(), phase.end);
-            return new Cut(.61f + .39f * fraction(time, phase.contact, end), reverse);
+            return new Cut(.61f + .39f * fraction(time, phase.contact, end), stroke);
         }
     }
 
@@ -109,7 +119,7 @@ public final class SaberView {
         InteractionHand hand = main ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         Cut cut = Compat.epicFight() ? Epic.attack(player, hand, partial) : null;
         float attack = cut != null ? cut.progress : player.swingingArm == hand ? player.getAttackAnim(partial) : 0;
-        boolean reverse = cut != null && cut.reverse;
+        Stroke stroke = cut == null ? Stroke.CUT : cut.stroke;
         if ((attack > 0 && attack < 1) || guard > .4f) spin = 0;
         boolean spinning = spin > 0;
         float progress = spinning ? fraction(18 - spin + partial, 0, 18) : attack;
@@ -140,7 +150,7 @@ public final class SaberView {
             for (int i = 0; i <= 18; i++) {
                 float t = i / 18f;
                 float at = Math.max(0, progress - window * (1 - t));
-                Matrix4f m = transform(new Matrix4f(base), design, side, x, y, depth, pitch, tilt, scale, at, spinning, reverse);
+                Matrix4f m = transform(new Matrix4f(base), design, side, x, y, depth, pitch, tilt, scale, at, spinning, stroke);
                 if (prev != null && at > 0) {
                     ribbon(out, prev, m, length, style.color(design), t * fade);
                     if (staff) ribbon(out, prev, m, -length, style.edge(design), t * fade);
@@ -148,14 +158,14 @@ public final class SaberView {
                 prev = m;
             }
         }
-        var gripMatrix = transform(ps.last().pose(), design, side, x, y, depth, pitch, tilt, scale, progress, spinning, reverse);
+        var gripMatrix = transform(ps.last().pose(), design, side, x, y, depth, pitch, tilt, scale, progress, spinning, stroke);
         float lift = spinning ? Mth.sin(Mth.PI * progress) : 0;
         float power = Math.max(lift, charge(partial));
         if (power > .02f) orbit(out, gripMatrix, time, power, style.color(design));
         if (!spinning) return gripMatrix;
         // The saber leaves the palm during a flourish. Lower the wrist and catch it on return.
         return transform(base, design, side, x + .12f * lift, y - .52f * lift, depth,
-                pitch, tilt - 22 * lift, scale, 0, false, false);
+                pitch, tilt - 22 * lift, scale, 0, false, Stroke.CUT);
     }
 
     private static void orbit(VertexConsumer out, Matrix4f grip, float time, float power, int color) {
@@ -176,7 +186,7 @@ public final class SaberView {
     }
 
     private static Matrix4f transform(Matrix4f m, Design design, float side, float x, float y, float z,
-                                      float pitch, float angle, float scale, float p, boolean spin, boolean reverse) {
+                                      float pitch, float angle, float scale, float p, boolean spin, Stroke stroke) {
         float lift = Mth.sin(Mth.PI * p);
         if (spin) {
             angle += 360 * ease(p);
@@ -190,13 +200,47 @@ public final class SaberView {
             float release = ease(fraction(p, .66f, 1));
             boolean staff = design == Design.VESPER;
             boolean heavy = design == Design.CINDERWAKE;
-            float lead = reverse ? cut - release : wind - cut;
-            float follow = reverse ? wind - cut : cut - release;
-            x += .13f * lead - (staff ? .37f : .57f) * follow;
-            y += (heavy ? .34f : .21f) * lead + .22f * lift;
-            angle += (staff ? -48 : -38) * lead + (heavy ? 113 : staff ? 161 : 95) * follow;
-            pitch *= 1 - .65f * lift;
-            z -= (heavy ? .49f : .33f) * lift;
+            float load = wind - cut;
+            float strike = cut - release;
+            switch (stroke) {
+                case THRUST -> {
+                    x -= .39f * strike;
+                    y += .26f * strike - .09f * load;
+                    angle += (staff ? -63 : 21) * lift;
+                    pitch += 19 * load - (88 + pitch) * strike;
+                    z += .13f * load - .76f * strike;
+                }
+                case RISE -> {
+                    x -= .46f * cut * (1 - release);
+                    y += .52f * strike - .12f * load;
+                    angle += (staff ? 78 : 128) * load - 48 * strike;
+                    pitch -= 24 * lift;
+                    z -= .42f * lift;
+                }
+                case CLEAVE -> {
+                    x -= .47f * lift;
+                    y += .68f * load + .06f * strike;
+                    angle += 29 * load + 63 * strike;
+                    pitch += 31 * load - 77 * strike;
+                    z -= .65f * strike;
+                }
+                case WHEEL -> {
+                    x -= .32f * lift;
+                    y += .37f * lift;
+                    angle += 360 * ease(fraction(p, .12f, .83f)) - 34 * load;
+                    pitch *= 1 - lift;
+                    z -= .56f * lift;
+                }
+                default -> {
+                    float lead = stroke == Stroke.BACKHAND ? strike : load;
+                    float follow = stroke == Stroke.BACKHAND ? load : strike;
+                    x += .13f * lead - (staff ? .37f : .57f) * follow;
+                    y += (heavy ? .34f : .21f) * lead + .22f * lift;
+                    angle += (staff ? -48 : -38) * lead + (heavy ? 113 : staff ? 161 : 95) * follow;
+                    pitch *= 1 - .65f * lift;
+                    z -= (heavy ? .49f : .33f) * lift;
+                }
+            }
         }
         return m.translate(x * side, y, z).rotateZ(side * angle * Mth.DEG_TO_RAD)
                 .rotateX(pitch * Mth.DEG_TO_RAD).scale(scale);

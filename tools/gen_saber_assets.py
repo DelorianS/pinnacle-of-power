@@ -11,7 +11,6 @@ folder = root / "sounds/saber"
 folder.mkdir(exist_ok=True, parents=True)
 events = json.loads((root / "sounds.json").read_text(encoding="utf-8"))
 rate = 44100
-rng = np.random.default_rng(909)
 tau = 2 * np.pi
 
 
@@ -58,6 +57,24 @@ def event(name, paths, subtitle=None):
     events[name] = {"subtitle": "subtitles.pinnacleofpower." + (subtitle or name), "sounds": paths}
 
 
+# Plasma snap, a fast descending whistle and two fading reflections.
+rng = np.random.default_rng(313)
+ricochets = []
+for i, pitch in enumerate((1, .84, 1.16)):
+    t = time(.59)
+    crack = .76 * band_noise(t, 1700, 9600) * np.exp(-t * 89)
+    body = .89 * np.sin(phase(94 + 298 * np.exp(-t * 64))) * np.exp(-t * 28)
+    chirp = phase(pitch * (340 + 2390 * np.exp(-t * 21) + 58 * np.sin(tau * 22 * t) * np.exp(-t * 9)))
+    ring = np.sin(chirp + .95 * np.sin(chirp * 1.43) * np.exp(-t * 14))
+    bolt = (.84 * ring + .27 * band_noise(t, 740, 4100)) * (1 - np.exp(-t * 240)) * np.exp(-t * 12)
+    cue = crack + body + bolt
+    for delay, gain in ((.093, .21), (.181, .09)):
+        n = round(delay * rate)
+        cue[n:] += gain * bolt[:-n]
+    ricochets.append(save(f"ricochet{i+1}", cue, .73))
+event("saber_ricochet", ricochets)
+
+rng = np.random.default_rng(909)
 # Integer cycles over four seconds keep the motors and modulation seamless.
 t = time(4)
 p = tau * 59 * t + .19 * np.sin(tau * 1.5 * t)

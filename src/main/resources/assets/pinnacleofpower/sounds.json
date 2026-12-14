@@ -59,6 +59,14 @@
       "pinnacleofpower:saber/extinguish"
     ]
   },
+  "saber_ricochet": {
+    "subtitle": "subtitles.pinnacleofpower.saber_ricochet",
+    "sounds": [
+      "pinnacleofpower:saber/ricochet1",
+      "pinnacleofpower:saber/ricochet2",
+      "pinnacleofpower:saber/ricochet3"
+    ]
+  },
   "saber_clash": {
     "subtitle": "subtitles.pinnacleofpower.saber_clash",
     "sounds": [
