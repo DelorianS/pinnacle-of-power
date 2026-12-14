@@ -5,6 +5,9 @@
 /run-*/
 /out/
 
+# Local agent checkouts
+/.claude/worktrees/
+
 # Local editor and Python files
 /.idea/
 /.vscode/

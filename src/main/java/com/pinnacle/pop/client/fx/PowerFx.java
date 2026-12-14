@@ -65,6 +65,12 @@ public final class PowerFx {
             case FxKind.MANA_GAIN -> manaGain(level, v(d, 0), d[4] > 0);
             case FxKind.FORCE_LIGHTNING_STATE -> ForceLightningFx.state(level, d);
             case FxKind.FORCE_LIGHTNING_RELEASE -> ForceLightningFx.release(level, v(d, 0), (float) d[3]);
+            case FxKind.STARFALL_TELEGRAPH -> Cataclysm.starfallTelegraph(level, (int) d[0], v(d, 1), (int) d[4]);
+            case FxKind.STARFALL_BEAM -> Cataclysm.starfallBeam(level, (int) d[0], v(d, 1), (int) d[4]);
+            case FxKind.STARFALL_END -> Cataclysm.starfallEnd(level, (int) d[0], v(d, 1), (float) d[4]);
+            case FxKind.HORIZON_OPEN -> Cataclysm.horizonOpen(level, (int) d[0], v(d, 1), (int) d[4], d[5]);
+            case FxKind.HORIZON_RIP -> Cataclysm.horizonRip(level, d);
+            case FxKind.HORIZON_COLLAPSE -> Cataclysm.horizonCollapse(level, (int) d[0], v(d, 1), (int) d[4], (float) d[5], d[6]);
             default -> {}
         }
     }

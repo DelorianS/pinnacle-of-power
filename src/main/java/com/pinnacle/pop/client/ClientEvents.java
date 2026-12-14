@@ -15,6 +15,8 @@ import com.pinnacle.pop.registry.ModEntities;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
@@ -33,6 +35,7 @@ public class ClientEvents {
     public static final KeyMapping ALTERNATE = new KeyMapping("key.pinnacleofpower.alternate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.pinnacleofpower");
     public static final KeyMapping NEXT = new KeyMapping("key.pinnacleofpower.next", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.pinnacleofpower");
     public static final KeyMapping PREV = new KeyMapping("key.pinnacleofpower.prev", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.pinnacleofpower");
+    public static final KeyMapping SKILLS = new KeyMapping("key.pinnacleofpower.skills", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, "key.categories.pinnacleofpower");
 
     @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class ModBus {
@@ -43,6 +46,7 @@ public class ClientEvents {
             e.register(FLOURISH);
             e.register(NEXT);
             e.register(PREV);
+            e.register(SKILLS);
             // Epic Fight also binds R to switch combat mode.
             if (Compat.epicFight()) e.register(ALTERNATE);
         }
@@ -80,6 +84,7 @@ public class ClientEvents {
                 return;
             }
             if (WORKSHOP.consumeClick() && SaberWorkshop.open(mc)) return;
+            if (SKILLS.consumeClick()) { mc.setScreen(new SkillTreeScreen()); return; }
             if (FLOURISH.consumeClick()) SaberView.flourish(mc.player);
 
             Power sel = Powers.count() > 0 ? Powers.get(ClientState.selected) : null;
@@ -101,6 +106,23 @@ public class ClientEvents {
             }
             while (NEXT.consumeClick()) Network.CH.sendToServer(new CyclePacket(1));
             while (PREV.consumeClick()) Network.CH.sendToServer(new CyclePacket(-1));
+        }
+
+        // Telekinesis 1.0.8 pushes a pose in RenderLiving.Pre and pops it in Post.
+        // A cancelled player render skips Post, leaving the preview's transform
+        // on the GUI stack. Undo only that exact frame before Forge draws slots.
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void inventoryPreview(ContainerScreenEvent.Render.Background event) {
+            boolean creative = event.getContainerScreen() instanceof CreativeModeInventoryScreen;
+            if (!creative && !(event.getContainerScreen() instanceof InventoryScreen)) return;
+            var poses = event.getGuiGraphics().pose();
+            if (poses.clear()) return;
+            var matrix = poses.last().pose();
+            float scale = creative ? 20f : 30f;
+            if (Math.abs(matrix.m32() - 50f) < .001f && Math.abs(matrix.m00() + scale) < .001f
+                    && net.minecraftforge.fml.ModList.get().isLoaded("telekinesis")) {
+                poses.popPose();
+            }
         }
 
         @SubscribeEvent
@@ -152,8 +174,9 @@ public class ClientEvents {
         String manaLabel = Math.round(ClientState.energy) + "/" + Math.round(maxMana);
         g.drawString(mc.font, manaLabel, x + bw + 5, y - 1, 0xCC99F0FF);
 
-        boolean ready = cd <= 0 && ClientState.energy >= power.cost;
-        String label = power.displayName().getString() + (cd > 0 ? String.format("  %.1fs", cd / 20f) : "");
+        boolean locked = !ClientState.isUnlocked(sel);
+        boolean ready = !locked && cd <= 0 && ClientState.energy >= power.cost;
+        String label = power.displayName().getString() + (locked ? "  [Locked]" : cd > 0 ? String.format("  %.1fs", cd / 20f) : "");
         g.drawCenteredString(mc.font, label, w / 2, y - 11, ready ? 0xFFFFFFFF : 0xFF888888);
     }
 }

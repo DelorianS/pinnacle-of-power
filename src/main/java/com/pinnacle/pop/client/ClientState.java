@@ -9,6 +9,10 @@ public class ClientState {
     public static int selected;
     public static float energy, maxEnergy = 100;
     public static int[] cooldowns = new int[0];
+    public static long unlocked = ~0L;
+    public static int skillPoints;
+
+    public static boolean isUnlocked(int index) { return index >= 0 && index < 64 && (unlocked >> index & 1L) != 0; }
 
     /** FOV kick, decays every client tick. Camera shake itself is handled by Lodestone. */
     public static float fovPunch;
@@ -17,5 +21,6 @@ public class ClientState {
 
     public static void applySync(SyncPacket m) {
         selected = m.selected; energy = m.energy; maxEnergy = m.maxEnergy; cooldowns = m.cooldowns;
+        unlocked = m.unlocked; skillPoints = m.skillPoints;
     }
 }

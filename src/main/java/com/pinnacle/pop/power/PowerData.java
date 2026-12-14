@@ -93,6 +93,25 @@ public class PowerData {
     public static long noFallUntil(Player p) { return root(p).getLong("nofall_until"); }
     public static void setNoFallUntil(Player p, long t) { root(p).putLong("nofall_until", t); }
 
+    // ---- skill tree ----
+
+    public static boolean hasUnlocked(Player p, Power power) {
+        return root(p).getCompound("unlocked").getBoolean(power.id);
+    }
+    public static void setUnlocked(Player p, Power power, boolean on) {
+        CompoundTag r = root(p);
+        CompoundTag u = r.getCompound("unlocked");
+        if (on) u.putBoolean(power.id, true); else u.remove(power.id);
+        r.put("unlocked", u);
+    }
+
+    public static int skillPoints(Player p) { return root(p).getInt("skill_points"); }
+    public static void setSkillPoints(Player p, int v) { root(p).putInt("skill_points", Math.max(0, v)); }
+
+    /** Highest XP level this player has ever reached (skill points are paid once per new level). */
+    public static int peakLevel(Player p) { return root(p).getInt("peak_level"); }
+    public static void setPeakLevel(Player p, int v) { root(p).putInt("peak_level", v); }
+
     public static long surgeUntil(Player p) { return root(p).getLong("surge_until"); }
     public static void setSurgeUntil(Player p, long t) { root(p).putLong("surge_until", t); }
 }

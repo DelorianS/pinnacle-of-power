@@ -2,6 +2,7 @@ package com.pinnacle.pop.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -12,6 +13,8 @@ import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.power.PowerManager;
 import com.pinnacle.pop.power.Powers;
+import com.pinnacle.pop.power.SkillTree;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -26,7 +29,14 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 
-/** Admin commands ({@code /pop} and {@code /power}) for inspecting and modifying Mana and cooldowns. */
+/**
+ * Admin commands ({@code /pop} and {@code /power}) for Mana, cooldowns and the skill tree.
+ * <ul>
+ *   <li>{@code /pop powers grant all [targets]} unlocks every power (also {@code grant <power>}).</li>
+ *   <li>{@code /pop powers revoke all|<power> [targets]}, {@code /pop powers list [target]}.</li>
+ *   <li>{@code /pop skillpoints get|set|add ...}.</li>
+ * </ul>
+ */
 public class PowerCommands {
     private static final DynamicCommandExceptionType UNKNOWN_POWER = new DynamicCommandExceptionType(
             id -> Component.literal("Unknown power: " + id));
@@ -49,7 +59,9 @@ public class PowerCommands {
         return Commands.literal(name)
                 .requires(src -> src.hasPermission(2))
                 .then(buildManaBranch())
-                .then(buildCooldownBranch());
+                .then(buildCooldownBranch())
+                .then(buildPowersBranch())
+                .then(buildSkillPointsBranch());
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> buildManaBranch() {
@@ -127,6 +139,91 @@ public class PowerCommands {
                                 .then(Commands.argument("targets", EntityArgument.players())
                                         .executes(ctx -> setCooldownMult(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"),
                                                 FloatArgumentType.getFloat(ctx, "value"))))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> buildPowersBranch() {
+        return Commands.literal("powers")
+                .then(Commands.literal("list")
+                        .executes(ctx -> listPowers(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .executes(ctx -> listPowers(ctx.getSource(), EntityArgument.getPlayer(ctx, "target")))))
+                .then(Commands.literal("grant")
+                        .then(Commands.argument("power", StringArgumentType.word()).suggests(POWER_SUGGESTIONS)
+                                .executes(ctx -> grant(ctx.getSource(), selfList(ctx), StringArgumentType.getString(ctx, "power"), true))
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(ctx -> grant(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"),
+                                                StringArgumentType.getString(ctx, "power"), true)))))
+                .then(Commands.literal("revoke")
+                        .then(Commands.argument("power", StringArgumentType.word()).suggests(POWER_SUGGESTIONS)
+                                .executes(ctx -> grant(ctx.getSource(), selfList(ctx), StringArgumentType.getString(ctx, "power"), false))
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(ctx -> grant(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"),
+                                                StringArgumentType.getString(ctx, "power"), false)))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> buildSkillPointsBranch() {
+        return Commands.literal("skillpoints")
+                .then(Commands.literal("get")
+                        .executes(ctx -> getPoints(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("target", EntityArgument.player())
+                                .executes(ctx -> getPoints(ctx.getSource(), EntityArgument.getPlayer(ctx, "target")))))
+                .then(Commands.literal("set")
+                        .then(Commands.argument("amount", IntegerArgumentType.integer(0, 100000))
+                                .executes(ctx -> setPoints(ctx.getSource(), selfList(ctx), IntegerArgumentType.getInteger(ctx, "amount"), false))
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(ctx -> setPoints(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"),
+                                                IntegerArgumentType.getInteger(ctx, "amount"), false)))))
+                .then(Commands.literal("add")
+                        .then(Commands.argument("amount", IntegerArgumentType.integer(-100000, 100000))
+                                .executes(ctx -> setPoints(ctx.getSource(), selfList(ctx), IntegerArgumentType.getInteger(ctx, "amount"), true))
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(ctx -> setPoints(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"),
+                                                IntegerArgumentType.getInteger(ctx, "amount"), true)))));
+    }
+
+    // ------------------------------------------------------------------ skill tree handlers
+
+    private static int listPowers(CommandSourceStack src, ServerPlayer target) {
+        src.sendSuccess(() -> Component.literal(target.getName().getString() + " - " + PowerData.skillPoints(target)
+                + " skill point(s)" + (SkillTree.enabled() ? "" : " (skill tree disabled in config)")).withStyle(ChatFormatting.GOLD), false);
+        for (Power p : Powers.all()) {
+            boolean on = SkillTree.isUnlocked(target, p);
+            var line = Component.literal(on ? "  [x] " : "  [ ] ").append(p.displayName())
+                    .append(Component.literal(" - ").append(p.tier.displayName())
+                            .append(p.starter ? " (starter)" : " (" + p.skillCost() + " pts)"))
+                    .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY);
+            src.sendSuccess(() -> line, false);
+        }
+        return 1;
+    }
+
+    private static int grant(CommandSourceStack src, Collection<ServerPlayer> targets, String powerArg, boolean on) throws CommandSyntaxException {
+        boolean all = "all".equalsIgnoreCase(powerArg);
+        Power specific = all ? null : requirePower(powerArg);
+        for (ServerPlayer p : targets) {
+            for (Power pw : all ? Powers.all() : List.of(specific)) {
+                if (on) SkillTree.grant(p, pw); else SkillTree.revoke(p, pw);
+            }
+            PowerManager.sync(p);
+        }
+        String what = all ? "all powers" : specific.id;
+        src.sendSuccess(() -> Component.literal((on ? "Granted " : "Revoked ") + what + " for " + targets.size() + " player(s)"), true);
+        return targets.size();
+    }
+
+    private static int getPoints(CommandSourceStack src, ServerPlayer target) {
+        src.sendSuccess(() -> Component.literal(target.getName().getString() + " has " + PowerData.skillPoints(target)
+                + " skill point(s); highest level reached " + PowerData.peakLevel(target)), false);
+        return PowerData.skillPoints(target);
+    }
+
+    private static int setPoints(CommandSourceStack src, Collection<ServerPlayer> targets, int amount, boolean add) {
+        for (ServerPlayer p : targets) {
+            PowerData.setSkillPoints(p, add ? PowerData.skillPoints(p) + amount : amount);
+            PowerManager.sync(p);
+        }
+        src.sendSuccess(() -> Component.literal((add ? "Added " : "Set ") + amount + " skill point(s) for " + targets.size() + " player(s)"), true);
+        return targets.size();
     }
 
     // ------------------------------------------------------------------ mana handlers

@@ -8,23 +8,28 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Server -> client: selected power, energy and remaining cooldown per power. */
+/** Server -> client: selected power, energy, remaining cooldown per power and skill tree state. */
 public class SyncPacket {
     public final int selected;
     public final float energy, maxEnergy;
     public final int[] cooldowns;
+    /** Bit i set = power i is unlocked in the skill tree. */
+    public final long unlocked;
+    public final int skillPoints;
 
-    public SyncPacket(int selected, float energy, float maxEnergy, int[] cooldowns) {
+    public SyncPacket(int selected, float energy, float maxEnergy, int[] cooldowns, long unlocked, int skillPoints) {
         this.selected = selected; this.energy = energy; this.maxEnergy = maxEnergy; this.cooldowns = cooldowns;
+        this.unlocked = unlocked; this.skillPoints = skillPoints;
     }
 
     public static void encode(SyncPacket m, FriendlyByteBuf b) {
         b.writeVarInt(m.selected); b.writeFloat(m.energy); b.writeFloat(m.maxEnergy);
         b.writeVarIntArray(m.cooldowns);
+        b.writeLong(m.unlocked); b.writeVarInt(m.skillPoints);
     }
 
     public static SyncPacket decode(FriendlyByteBuf b) {
-        return new SyncPacket(b.readVarInt(), b.readFloat(), b.readFloat(), b.readVarIntArray());
+        return new SyncPacket(b.readVarInt(), b.readFloat(), b.readFloat(), b.readVarIntArray(), b.readLong(), b.readVarInt());
     }
 
     public static void handle(SyncPacket m, Supplier<NetworkEvent.Context> s) {

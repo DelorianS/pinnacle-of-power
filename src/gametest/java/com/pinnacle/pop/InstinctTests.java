@@ -47,6 +47,7 @@ public class InstinctTests {
         player.setOnGround(true);
         double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
         var power = Powers.SILVER_INSTINCT;
+        PowerData.setUnlocked(player, power, true);
         PowerData.setSelected(player, Powers.all().indexOf(power));
         PowerManager.cast(player);
         h.assertTrue(PowerData.energy(player, 100) == 45 && PowerData.cooldownLeft(player, power) == 640, "Cast cost and cooldown");

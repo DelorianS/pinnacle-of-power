@@ -1,0 +1,14 @@
+# Building Pinnacle of Power from multiple worktrees
+
+Each checkout builds its own files. A successful build in an agent checkout can omit changes that exist only on another branch. The profile loads whichever JAR is in its mods folder.
+
+1. Have each agent commit inside its own checkout and report the branch and SHA. Review the changes in the main checkout with `git log --oneline main..branch-name` and `git diff main...branch-name`.
+2. Merge reviewed branches into `main`. Check the saved power indices, tree positions, effect IDs, and packet registration order when resolving conflicts. Bump the network version when packet formats change.
+3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
+4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
+
+## 0.5.0
+
+**O** opens the skill tree. Rebind it in Controls if needed. Earn points by reaching a new highest XP level. Force Lightning follows Chain Lightning. Hold the cast key to channel, then release for a discharge after a second. Starfall Lance follows Meteor Call. Event Horizon requires Starfall Lance, Voxel Legion and Silver Instinct.
+
+An operator can use `/pop powers grant all` to test the full set. Set `skillTree = false` in the common config to make all powers available without progression. Starfall Lance and Event Horizon can destroy terrain by default. Set `cataclysmTerrain = false` to turn this off.

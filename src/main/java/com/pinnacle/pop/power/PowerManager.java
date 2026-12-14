@@ -33,6 +33,7 @@ public class PowerManager {
         Power power = Powers.get(PowerData.selected(p));
         float mana = PowerData.mana(p);
 
+        if (!SkillTree.isUnlocked(p, power)) { deny(p, "Locked - unlock it in the skill tree (O)"); return; }
         if (PowerData.cooldownLeft(p, power) > 0) { deny(p, "On cooldown"); return; }
         if (mana < power.cost) { deny(p, "Not enough Mana"); return; }
 
@@ -49,7 +50,13 @@ public class PowerManager {
     public static void cycle(ServerPlayer p, int dir) {
         if (dir == 0) return;
         Powers.FORCE_LIGHTNING.stopChannel(p, false);
-        PowerData.setSelected(p, PowerData.selected(p) + dir);
+        // Skip powers that are still locked in the skill tree.
+        int sel = PowerData.selected(p);
+        for (int i = 0; i < Powers.count(); i++) {
+            sel = Math.floorMod(sel + dir, Powers.count());
+            if (SkillTree.isUnlocked(p, Powers.get(sel))) break;
+        }
+        PowerData.setSelected(p, sel);
         sync(p);
     }
 
@@ -60,7 +67,7 @@ public class PowerManager {
         }
         if (p.isSpectator() || !p.isAlive()) return;
         Power power = Powers.get(PowerData.selected(p));
-        if (!power.isChanneled()) return;
+        if (!power.isChanneled() || !SkillTree.isUnlocked(p, power)) return;
         if (PowerData.cooldownLeft(p, power) > 0) { deny(p, "On cooldown"); return; }
         if (PowerData.mana(p) < power.cost) { deny(p, "Not enough Mana"); return; }
         if (power == Powers.FORCE_LIGHTNING) {
@@ -77,7 +84,8 @@ public class PowerManager {
         int[] cds = new int[Powers.count()];
         for (int i = 0; i < cds.length; i++) cds[i] = PowerData.cooldownLeft(p, Powers.get(i));
         Network.CH.send(PacketDistributor.PLAYER.with(() -> p),
-                new SyncPacket(PowerData.selected(p), PowerData.mana(p), max, cds));
+                new SyncPacket(PowerData.selected(p), PowerData.mana(p), max, cds,
+                        SkillTree.unlockedMask(p), PowerData.skillPoints(p)));
     }
 
     public static float grantMana(ServerPlayer p, float amount, int surgeTicks, boolean playFx) {
@@ -121,6 +129,7 @@ public class PowerManager {
         float baseRegen = Powers.FORCE_LIGHTNING.isChanneling(p) ? 0f : PowerData.manaRegen(p);
         float regen = baseRegen + (p.level().getGameTime() < PowerData.manaSurgeUntil(p) ? 0.25f : 0f);
         if (mana < max && regen > 0f) PowerData.setMana(p, Math.min(max, mana + regen));
+        SkillTree.tickLevels(p);
         if (p.tickCount % 5 == 0) sync(p);
     }
 
@@ -134,6 +143,10 @@ public class PowerManager {
         if (old.contains("max_mana")) fresh.putFloat("max_mana", old.getFloat("max_mana"));
         if (old.contains("mana_regen")) fresh.putFloat("mana_regen", old.getFloat("mana_regen"));
         if (old.contains("cd_mult")) fresh.putFloat("cd_mult", old.getFloat("cd_mult"));
+        // Skill tree progress is permanent.
+        if (old.contains("unlocked")) fresh.put("unlocked", old.getCompound("unlocked").copy());
+        fresh.putInt("skill_points", old.getInt("skill_points"));
+        fresh.putInt("peak_level", old.getInt("peak_level"));
     }
 
     @SubscribeEvent
@@ -143,6 +156,7 @@ public class PowerManager {
             VoxelLegion.clearPlayer(p.getUUID());
             Powers.FORCE_LIGHTNING.clearPlayer(p);
             p.setNoGravity(false);
+            SkillTree.ensureSelectable(p);
             sync(p);
         }
     }

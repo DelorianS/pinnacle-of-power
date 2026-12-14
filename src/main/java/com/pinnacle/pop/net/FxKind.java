@@ -31,6 +31,12 @@ public final class FxKind {
     public static final int MANA_GAIN = 26;           // x, y, z, amount, upgraded(0/1)
     public static final int FORCE_LIGHTNING_STATE = 27;   // casterId, active(0/1), intensity(0..1), targetCount, [tx, ty, tz]...
     public static final int FORCE_LIGHTNING_RELEASE = 28; // x, y, z, intensity
+    public static final int STARFALL_TELEGRAPH = 29;  // casterId, x, y, z, ticks
+    public static final int STARFALL_BEAM = 30;       // casterId, x, y, z, ticksLeft
+    public static final int STARFALL_END = 31;        // casterId, x, y, z, radius
+    public static final int HORIZON_OPEN = 32;        // holeId, x, y, z, lifeTicks, groundY
+    public static final int HORIZON_RIP = 33;         // holeId, count, [x, y, z, blockStateId]...
+    public static final int HORIZON_COLLAPSE = 34;    // holeId, x, y, z, implodeTicks, novaRadius, groundY
 
     private FxKind() {}
 }

@@ -6,6 +6,8 @@ import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.power.PowerManager;
+import com.pinnacle.pop.power.Powers;
+import com.pinnacle.pop.power.SkillTree;
 import com.pinnacle.pop.registry.ForceSounds;
 import com.pinnacle.pop.util.Fx;
 import com.pinnacle.pop.util.Scheduler;
@@ -157,6 +159,10 @@ public class ForceLightning extends Power {
                 continue;
             }
 
+            if (Powers.get(PowerData.selected(p)) != this || !SkillTree.isUnlocked(p, this)) {
+                stopChannel(p, false);
+                continue;
+            }
             state.ticks++;
             PowerData.addMana(p, -DRAIN_PER_TICK);
             if (PowerData.mana(p) <= 0.01f) {
