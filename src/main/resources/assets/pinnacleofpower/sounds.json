@@ -62,7 +62,9 @@
   "saber_clash": {
     "subtitle": "subtitles.pinnacleofpower.saber_clash",
     "sounds": [
-      "pinnacleofpower:saber/clash"
+      "pinnacleofpower:saber/clash",
+      "pinnacleofpower:saber/clash2",
+      "pinnacleofpower:saber/clash3"
     ]
   },
   "saber_surge": {
@@ -74,19 +76,25 @@
   "solstice_swing": {
     "subtitle": "subtitles.pinnacleofpower.saber_swing",
     "sounds": [
-      "pinnacleofpower:saber/solstice_swing"
+      "pinnacleofpower:saber/solstice_swing",
+      "pinnacleofpower:saber/solstice_swing2",
+      "pinnacleofpower:saber/solstice_swing3"
     ]
   },
   "cinderwake_swing": {
     "subtitle": "subtitles.pinnacleofpower.saber_swing",
     "sounds": [
-      "pinnacleofpower:saber/cinderwake_swing"
+      "pinnacleofpower:saber/cinderwake_swing",
+      "pinnacleofpower:saber/cinderwake_swing2",
+      "pinnacleofpower:saber/cinderwake_swing3"
     ]
   },
   "vesper_swing": {
     "subtitle": "subtitles.pinnacleofpower.saber_swing",
     "sounds": [
-      "pinnacleofpower:saber/vesper_swing"
+      "pinnacleofpower:saber/vesper_swing",
+      "pinnacleofpower:saber/vesper_swing2",
+      "pinnacleofpower:saber/vesper_swing3"
     ]
   }
 }

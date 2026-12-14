@@ -1,4 +1,4 @@
-"""Synthesize the saber cues and analytic alpha masks for Epic Fight's swept blade surface."""
+"""Generate original mono saber cues and the analytic blade trail masks."""
 import json
 from pathlib import Path
 
@@ -6,78 +6,147 @@ import numpy as np
 import soundfile as sf
 from PIL import Image
 
-root = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/pinnacleofpower'
-folder = root / 'sounds/saber'
+root = Path(__file__).resolve().parents[1] / "src/main/resources/assets/pinnacleofpower"
+folder = root / "sounds/saber"
 folder.mkdir(exist_ok=True, parents=True)
-events = json.loads((root / 'sounds.json').read_text(encoding='utf-8'))
+events = json.loads((root / "sounds.json").read_text(encoding="utf-8"))
 rate = 44100
 rng = np.random.default_rng(909)
 tau = 2 * np.pi
 
 
-def noise(t, cutoff):
-    n = int(len(t) * cutoff / rate)
-    return np.interp(t, np.linspace(0, t[-1], n), rng.standard_normal(n))
+def time(seconds):
+    return np.arange(round(rate * seconds)) / rate
 
 
-def buzz(f):
-    phase = np.cumsum(f) * tau / rate
-    return np.sin(phase) + .42*np.sin(phase*2) + .23*np.sin(phase*3) + .08*np.sin(phase*7)
+def phase(frequency):
+    return np.cumsum(frequency) * tau / rate
 
 
-def save(name, signal, level, loop=False, subtitle=None):
+def band_noise(t, low, high):
+    """Band-limit noise, then normalize by RMS so different bands mix predictably."""
+    freq = np.fft.rfftfreq(len(t), 1 / rate)
+    source = np.fft.rfft(rng.standard_normal(len(t)))
+    mask = (1 - np.exp(-(freq / low) ** 4)) * np.exp(-(freq / high) ** 4)
+    filtered = np.fft.irfft(source * mask, n=len(t))
+    return filtered / np.std(filtered)
+
+
+def motor(p, load=0.0):
+    modulation = .24 * np.sin(2 * p + .6) + (.13 + .54 * load) * np.sin(4 * p)
+    return (.28 * np.sin(p) + .51 * np.sin(2 * p + modulation)
+            + .23 * np.sin(3 * p + modulation) + .17 * np.sin(5 * p + 1.5 * modulation)
+            + .085 * np.sin(9 * p + 2 * modulation))
+
+
+def save(name, signal, peak, loop=False):
     if not loop:
-        for sec in [.036, .083]:
-            delay = int(rate*sec)
-            signal[delay:] += signal[:-delay]*.14
-        signal[:120] *= np.linspace(0, 1, 120)
-        signal[-1200:] *= np.linspace(1, 0, 1200)
+        # Leave the first strike sharp while preventing clicks at zero and the tail.
+        signal[:48] *= np.linspace(0, 1, 48)
+        signal[-882:] *= np.linspace(1, 0, 882)
     signal = np.tanh(signal)
-    path = folder / (name + '.ogg')
-    sf.write(path, signal * level / np.max(np.abs(signal)), rate, subtype='VORBIS')
-    assert np.max(np.abs(sf.read(path)[0])) < 1
-    key = 'saber_' + name if not name.endswith('_swing') else name
-    events[key] = {'subtitle': 'subtitles.pinnacleofpower.' + (subtitle or key),
-                   'sounds': ['pinnacleofpower:saber/' + name]}
+    signal *= peak / np.max(np.abs(signal))
+    path = folder / f"{name}.ogg"
+    sf.write(path, signal, rate, subtype="VORBIS")
+    decoded, sample_rate = sf.read(path)
+    assert decoded.ndim == 1 and sample_rate == rate
+    assert np.max(np.abs(decoded)) < 1
+    return f"pinnacleofpower:saber/{name}"
 
 
-t = np.arange(2*rate)/rate
-# Integer cycles keep both the oscillator and its modulation continuous at loop boundaries.
-hum = buzz(89 + 1.9*np.sin(tau*3*t) + .6*np.cos(tau*11*t))
-hum += .39*np.sin(tau*181*t + .4*np.sin(tau*7*t)) + .18*np.sin(tau*352*t)
-save('hum', hum * (.85 + .14*np.cos(tau*4.5*t)), .54, loop=True)
+def event(name, paths, subtitle=None):
+    events[name] = {"subtitle": "subtitles.pinnacleofpower." + (subtitle or name), "sounds": paths}
 
-t = np.arange(rate)/rate
-snap = (.63*noise(t, 13000) + .6*noise(t, 1500))*np.exp(-33*t)
-arc = buzz(98 + 490*np.exp(-9*t) + 110*np.exp(-((t-.09)/.075)**2))
-save('ignite', snap + (.85*arc + .23*noise(t, 2200))*np.exp(-3.5*t), .79)
-save('extinguish', (.6*buzz(42 + 270*np.exp(-5*t)) + .2*noise(t, 3000))*np.exp(-5*t), .67)
-save('clash', snap + (.54*noise(t, 6500)+.4*buzz(137+533*np.exp(-22*t)))*np.exp(-9*t)
-     + .22*np.sin(tau*1870*t)*np.exp(-7*t), .73)
-save('surge', .95*buzz(64+260*np.exp(-22*t))*np.exp(-4*t)
-     + .47*noise(t, 1200)*np.exp(-5*t) + .2*np.sin(tau*739*t)*np.exp(-3.6*t), .75)
-for name, f, width in [('solstice', 192, .085), ('cinderwake', 92, .16), ('vesper', 149, .106)]:
-    envelope = np.exp(-((t-.15)/width)**2)
-    if name == 'vesper':
-        envelope += .72*np.exp(-((t-.33)/.09)**2)
-    pitch = f*(.56 + 1.8*envelope + .55*np.exp(-11*t))
-    save(name + '_swing', (buzz(pitch)+.38*noise(t, f*9))*envelope, .66, subtitle='saber_swing')
-(root / 'sounds.json').write_text(json.dumps(events, indent=2) + '\n', encoding='utf-8')
 
-# U advances with time. V spans from tip to emitter, or tip to tip on Vesper.
+# Integer cycles over four seconds keep the motors and modulation seamless.
+t = time(4)
+p = tau * 59 * t + .19 * np.sin(tau * 1.5 * t)
+q = tau * 60.25 * t + .12 * np.cos(tau * 2.25 * t)
+hum = (motor(p) * .59 + motor(q + .38) * .46) * (.91 + .09 * np.cos(tau * 4.25 * t))
+hum += .047 * band_noise(t, 520, 1900) * (.6 + .4 * np.sin(4 * p) ** 2)
+event("saber_hum", [save("hum", hum, .48, loop=True)])
+
+t = time(.64)
+strike = band_noise(t, 1300, 8300) * np.exp(-t * 68)
+plasma = band_noise(t, 490, 4800) * (1 - np.exp(-t * 125)) * np.exp(-t * 11)
+ignition = phase(58 + 92 * (1 - np.exp(-t * 63)) * np.exp(-t * 9))
+flare = motor(ignition, np.exp(-t * 6)) * (1 - np.exp(-t * 98)) * np.exp(-t * 5)
+thump = np.sin(phase(68 + 100 * np.exp(-t * 44))) * np.exp(-t * 24)
+event("saber_ignite", [save("ignite", .64 * strike + .37 * plasma + flare + .58 * thump, .83)])
+
+t = time(.47)
+collapse = phase(29 + 57 * np.exp(-t * 8))
+suck = band_noise(t, 640, 4100) * np.exp(-t * 15)
+latch = band_noise(t, 730, 3600) * np.exp(-((t - .168) / .012) ** 2)
+event("saber_extinguish", [save("extinguish",
+      1.1 * motor(collapse, .25) * np.exp(-t * 8) + .28 * suck + .26 * latch, .70)])
+
+t = time(.41)
+clashes = []
+for variant in range(3):
+    snap = band_noise(t, 1500, 9700) * np.exp(-t * 62)
+    body = np.sin(phase(65 + 109 * np.exp(-t * 42))) * np.exp(-t * 22)
+    ring = np.sin(phase(1080 + variant * 145 + 620 * np.exp(-t * 42))) * np.exp(-t * 19)
+    sparks = np.zeros_like(t)
+    for offset in rng.uniform(.018, .18, 9):
+        sparks += rng.uniform(.16, .56) * np.exp(-((t - offset) / .0018) ** 2) * np.exp(-offset * 8)
+    fizz = band_noise(t, 890, 6500) * (sparks + .17 * np.exp(-t * 10))
+    name = "clash" if variant == 0 else f"clash{variant + 1}"
+    clashes.append(save(name, .58 * snap + .95 * body + .29 * ring + fizz, .84))
+event("saber_clash", clashes)
+
+t = time(.72)
+shock = np.sin(phase(44 + 58 * np.exp(-t * 17))) * np.exp(-t * 7)
+recoil = motor(phase(52 + 86 * np.exp(-t * 12)), .45) * np.exp(-t * 7)
+crackle = band_noise(t, 950, 7500) * np.exp(-t * 10) * (.7 + .3 * np.sin(tau * 33 * t))
+event("saber_surge", [save("surge", 1.3 * shock + .72 * recoil + .28 * crackle, .87)])
+
+
+def pass_by(t, center, width, base, roughness):
+    x = (t - center) / width
+    envelope = np.exp(-(x / np.where(x < 0, .78, 1.36)) ** 2)
+    # Rapid drop after the blade crosses the listener, with a brighter approach.
+    doppler = 1.0 - .45 * np.tanh(1.9 * x) + .26 * np.exp(-((x + .42) / .8) ** 2)
+    flutter = roughness * 24 * np.sin(tau * 41 * t)
+    sweep = motor(phase(base * doppler + flutter), .57 * envelope + roughness)
+    air = band_noise(t, 330, 2450) * .24
+    sizzle = band_noise(t, 1000, 5200) * (.084 + .19 * roughness)
+    return (1.14 * sweep + air + sizzle) * envelope
+
+
+t = time(.49)
+for design, base, width, roughness in [
+    ("solstice", 98, .053, .05),
+    ("cinderwake", 63, .074, .52),
+    ("vesper", 85, .049, .12),
+]:
+    swings = []
+    for variant in range(3):
+        frequency = base * (1 + (variant - 1) * .065)
+        center = .082 + variant * .009
+        signal = pass_by(t, center, width, frequency, roughness)
+        if design == "vesper":
+            signal += .78 * pass_by(t, center + .105, width * .94, frequency * 1.14, roughness)
+        name = f"{design}_swing" + (str(variant + 1) if variant else "")
+        swings.append(save(name, signal, .77))
+    event(f"{design}_swing", swings, "saber_swing")
+
+(root / "sounds.json").write_text(json.dumps(events, indent=2) + "\n", encoding="utf-8")
+
+# Analytic alpha masks for Epic Fight's swept blade surface.
 v, u = np.mgrid[0:1:128j, 0:1:256j]
 for design in ['solstice', 'vesper', 'cinderwake']:
-    d = np.minimum(v, 1-v)*2 if design == 'vesper' else v
-    a = .34*np.exp(-d*2.9) + .7*np.exp(-((d-.025)/.018)**2)
-    a += .54*np.exp(-((d-.085)/.016)**2)
+    d = np.minimum(v, 1 - v) * 2 if design == 'vesper' else v
+    a = .34 * np.exp(-d * 2.9) + .7 * np.exp(-((d - .025) / .018) ** 2)
+    a += .54 * np.exp(-((d - .085) / .016) ** 2)
     if design == 'cinderwake':
-        a += .28*(1-d)**2 * (1 + np.sin(83*d + 1.9*np.sin(18*u + 8*d)))
+        a += .28 * (1 - d) ** 2 * (1 + np.sin(83 * d + 1.9 * np.sin(18 * u + 8 * d)))
     elif design == 'vesper':
-        a += .46*np.exp(-((d-.23-.12*np.cos(9*u))/.024)**2)
-        a *= np.clip((.76-d)*6, 0, 1)
+        a += .46 * np.exp(-((d - .23 - .12 * np.cos(9 * u)) / .024) ** 2)
+        a *= np.clip((.76 - d) * 6, 0, 1)
     else:
-        a += .5*np.exp(-((d-.25+.20*u)/.017)**2)
-    alpha = np.clip(a*np.sqrt(u)*(1-d**3), 0, 1)
+        a += .5 * np.exp(-((d - .25 + .20 * u) / .017) ** 2)
+    alpha = np.clip(a * np.sqrt(u) * (1 - d ** 3), 0, 1)
     mask = np.full((*d.shape, 4), 255, dtype=np.uint8)
-    mask[:, :, 3] = (255*alpha).astype(np.uint8)
+    mask[:, :, 3] = (255 * alpha).astype(np.uint8)
     Image.fromarray(mask).save(root / 'textures/fx' / (design + '_wake.png'))
