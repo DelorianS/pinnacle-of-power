@@ -58,6 +58,12 @@ public class ClientEvents {
             e.registerEntityRenderer(ModEntities.SCOUT.get(), DuelistRenderer::new);
             e.registerEntityRenderer(ModEntities.ASH.get(), DuelistRenderer::new);
             e.registerEntityRenderer(ModEntities.TIDE.get(), DuelistRenderer::new);
+            e.registerEntityRenderer(ModEntities.B1.get(), DroidRenderer::new);
+        }
+
+        @SubscribeEvent
+        public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
+            e.registerLayerDefinition(DroidModel.LAYER, DroidModel::create);
         }
 
         @SubscribeEvent

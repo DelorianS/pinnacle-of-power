@@ -42,3 +42,11 @@ mandatory=false
 versionRange="[20,)"
 ordering="AFTER"
 side="BOTH"
+
+# Optional: Ad Astra compatibility (droids survive off-world and garrison its planets).
+[[dependencies.${mod_id}]]
+modId="ad_astra"
+mandatory=false
+versionRange="[1.15,)"
+ordering="NONE"
+side="BOTH"
