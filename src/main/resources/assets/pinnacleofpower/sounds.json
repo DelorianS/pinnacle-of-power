@@ -1,0 +1,44 @@
+{
+  "awaken": {
+    "subtitle": "subtitles.pinnacleofpower.awaken",
+    "sounds": [
+      "pinnacleofpower:instinct/awaken"
+    ]
+  },
+  "slip": {
+    "subtitle": "subtitles.pinnacleofpower.slip",
+    "sounds": [
+      "pinnacleofpower:instinct/slip"
+    ]
+  },
+  "strike": {
+    "subtitle": "subtitles.pinnacleofpower.strike",
+    "sounds": [
+      "pinnacleofpower:instinct/strike"
+    ]
+  },
+  "ready": {
+    "subtitle": "subtitles.pinnacleofpower.ready",
+    "sounds": [
+      "pinnacleofpower:instinct/ready"
+    ]
+  },
+  "fade": {
+    "subtitle": "subtitles.pinnacleofpower.fade",
+    "sounds": [
+      "pinnacleofpower:instinct/fade"
+    ]
+  },
+  "rush": {
+    "subtitle": "subtitles.pinnacleofpower.rush",
+    "sounds": [
+      "pinnacleofpower:instinct/rush"
+    ]
+  },
+  "nova": {
+    "subtitle": "subtitles.pinnacleofpower.nova",
+    "sounds": [
+      "pinnacleofpower:instinct/nova"
+    ]
+  }
+}

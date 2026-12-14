@@ -1,0 +1,17 @@
+# Gradle and Forge development output
+/.gradle/
+/build/
+/run/
+/run-*/
+/out/
+
+# Local editor and Python files
+/.idea/
+/.vscode/
+/.classpath
+/.project
+/.settings/
+*.iml
+__pycache__/
+*.py[cod]
+hs_err_pid*.log

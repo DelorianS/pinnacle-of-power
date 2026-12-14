@@ -1,0 +1,21 @@
+package com.pinnacle.pop.net;
+
+import com.pinnacle.pop.PinnacleOfPower;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+public class Network {
+    // Both peers need the same power indices, sounds and effect vocabulary.
+    private static final String V = "2";
+    public static final SimpleChannel CH = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(PinnacleOfPower.MODID, "main"), () -> V, V::equals, V::equals);
+
+    public static void register() {
+        int id = 0;
+        CH.registerMessage(id++, CastPacket.class, CastPacket::encode, CastPacket::decode, CastPacket::handle);
+        CH.registerMessage(id++, CyclePacket.class, CyclePacket::encode, CyclePacket::decode, CyclePacket::handle);
+        CH.registerMessage(id++, SyncPacket.class, SyncPacket::encode, SyncPacket::decode, SyncPacket::handle);
+        CH.registerMessage(id++, FxPacket.class, FxPacket::encode, FxPacket::decode, FxPacket::handle);
+    }
+}

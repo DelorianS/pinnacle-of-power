@@ -1,0 +1,67 @@
+package com.pinnacle.pop.client.fx;
+
+import com.pinnacle.pop.PinnacleOfPower;
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Drives every client-side effect system: ticking, rendering, cleanup. */
+@Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+public final class FxRender {
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.isPaused()) return;
+        ClientTasks.tick();
+        Debris.tick();
+        VoxelSwarms.tick();
+        Bolts.tick();
+        Decals.tick();
+        InstinctFx.tick(mc.level);
+    }
+
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent e) {
+        var stage = e.getStage();
+        boolean solid = stage == RenderLevelStageEvent.Stage.AFTER_ENTITIES;
+        boolean glow = stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES;
+        if (!solid && !glow) return;
+
+        var cam = e.getCamera().getPosition();
+        var ps = e.getPoseStack();
+        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        float partial = e.getPartialTick();
+        ps.pushPose();
+        if (solid) {
+            Debris.render(ps, buffers, partial, cam);
+            VoxelSwarms.render(ps, buffers, partial, cam);
+            InstinctEchoes.render(ps, buffers, partial, cam);
+        } else {
+            ps.translate(-cam.x, -cam.y, -cam.z);
+            Decals.render(ps, buffers, partial);
+            Bolts.render(ps, buffers, partial);
+        }
+        ps.popPose();
+        if (glow) InstinctFx.render(ps, buffers, partial, cam);
+    }
+
+    @SubscribeEvent
+    public static void unload(LevelEvent.Unload e) {
+        if (e.getLevel().isClientSide()) InstinctFx.clear();
+    }
+
+    @SubscribeEvent
+    public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
+        ClientTasks.clear(); Debris.clear(); VoxelSwarms.clear(); Bolts.clear(); Decals.clear();
+        InstinctFx.clear();
+    }
+
+    private FxRender() {}
+}

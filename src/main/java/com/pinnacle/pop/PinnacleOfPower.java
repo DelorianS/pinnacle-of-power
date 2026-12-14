@@ -1,0 +1,30 @@
+package com.pinnacle.pop;
+
+import com.pinnacle.pop.net.Network;
+import com.pinnacle.pop.power.PowerManager;
+import com.pinnacle.pop.power.Powers;
+import com.pinnacle.pop.registry.ModEntities;
+import com.pinnacle.pop.registry.InstinctSounds;
+import com.pinnacle.pop.util.Scheduler;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+
+@Mod(PinnacleOfPower.MODID)
+public class PinnacleOfPower {
+    public static final String MODID = "pinnacleofpower";
+
+    public PinnacleOfPower() {
+        var modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        ModEntities.ENTITIES.register(modBus);
+        InstinctSounds.SOUNDS.register(modBus);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(Network::register));
+        MinecraftForge.EVENT_BUS.register(new PowerManager());
+        MinecraftForge.EVENT_BUS.register(Powers.SILVER_INSTINCT);
+        MinecraftForge.EVENT_BUS.register(new Scheduler());
+    }
+}

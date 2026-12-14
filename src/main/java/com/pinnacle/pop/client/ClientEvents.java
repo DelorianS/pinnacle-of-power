@@ -1,0 +1,115 @@
+package com.pinnacle.pop.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.compat.Compat;
+import com.pinnacle.pop.client.fx.VoxelSwarms;
+import com.pinnacle.pop.client.fx.InstinctFx;
+import com.pinnacle.pop.net.CastPacket;
+import com.pinnacle.pop.net.CyclePacket;
+import com.pinnacle.pop.net.Network;
+import com.pinnacle.pop.power.Power;
+import com.pinnacle.pop.power.Powers;
+import com.pinnacle.pop.registry.ModEntities;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Mth;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.*;
+import net.minecraftforge.client.gui.overlay.ForgeGui;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
+
+public class ClientEvents {
+    public static final KeyMapping CAST = new KeyMapping("key.pinnacleofpower.cast", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.pinnacleofpower");
+    public static final KeyMapping ALTERNATE = new KeyMapping("key.pinnacleofpower.alternate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.pinnacleofpower");
+    public static final KeyMapping NEXT = new KeyMapping("key.pinnacleofpower.next", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.pinnacleofpower");
+    public static final KeyMapping PREV = new KeyMapping("key.pinnacleofpower.prev", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.pinnacleofpower");
+
+    @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    public static class ModBus {
+        @SubscribeEvent
+        public static void keys(RegisterKeyMappingsEvent e) {
+            e.register(CAST);
+            e.register(NEXT);
+            e.register(PREV);
+            // Epic Fight also binds R to switch combat mode.
+            if (Compat.epicFight()) e.register(ALTERNATE);
+        }
+
+        @SubscribeEvent
+        public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+            e.registerEntityRenderer(ModEntities.METEOR.get(), MeteorRenderer::new);
+        }
+
+        @SubscribeEvent
+        public static void overlays(RegisterGuiOverlaysEvent e) {
+            e.registerAboveAll("power_hud", ClientEvents::renderHud);
+        }
+    }
+
+    @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+    public static class ForgeBus {
+        @SubscribeEvent
+        public static void tick(TickEvent.ClientTickEvent e) {
+            if (e.phase != TickEvent.Phase.END) return;
+            ClientState.fovPunch *= 0.8f;
+            for (int i = 0; i < ClientState.cooldowns.length; i++) if (ClientState.cooldowns[i] > 0) ClientState.cooldowns[i]--;
+
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.screen != null) return;
+            while (CAST.consumeClick()) Network.CH.sendToServer(new CastPacket());
+            while (ALTERNATE.consumeClick()) Network.CH.sendToServer(new CastPacket());
+            while (NEXT.consumeClick()) Network.CH.sendToServer(new CyclePacket(1));
+            while (PREV.consumeClick()) Network.CH.sendToServer(new CyclePacket(-1));
+        }
+
+        @SubscribeEvent
+        public static void fov(ComputeFovModifierEvent e) {
+            e.setNewFovModifier(e.getNewFovModifier() * (1f + ClientState.fovPunch));
+        }
+
+        @SubscribeEvent
+        public static void onRenderPlayer(RenderPlayerEvent.Pre e) {
+            if (VoxelSwarms.isPlayerHidden(e.getEntity().getId())) e.setCanceled(true);
+        }
+
+        @SubscribeEvent
+        public static void onRenderHand(RenderHandEvent e) {
+            var p = Minecraft.getInstance().player;
+            if (p != null && VoxelSwarms.isPlayerHidden(p.getId())) e.setCanceled(true);
+        }
+
+        @SubscribeEvent
+        public static void onPlayerTick(TickEvent.PlayerTickEvent e) {
+            if (e.side.isClient() && e.phase == TickEvent.Phase.START && e.player == Minecraft.getInstance().player) {
+                VoxelSwarms.tickLocalMovement(e.player);
+            }
+        }
+    }
+
+    private static void renderHud(ForgeGui gui, GuiGraphics g, float partial, int w, int h) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.options.hideGui || Powers.count() == 0) return;
+        int sel = Math.floorMod(ClientState.selected, Powers.count());
+        Power power = Powers.get(sel);
+        int cd = sel < ClientState.cooldowns.length ? ClientState.cooldowns[sel] : 0;
+
+        int bw = 120, x = w / 2 - bw / 2, y = h - 59 - 22;
+        if (InstinctFx.hud(g, w, h, power, partial)) return;
+        // Resolve bar
+        g.fill(x - 1, y - 1, x + bw + 1, y + 7, 0xAA000000);
+        int fill = (int) (bw * Mth.clamp(ClientState.energy / ClientState.maxEnergy, 0, 1));
+        g.fill(x, y, x + fill, y + 6, power.color);
+        // Cost marker
+        int costX = x + (int) (bw * power.cost / ClientState.maxEnergy);
+        g.fill(costX, y - 2, costX + 1, y + 8, 0xFFFFFFFF);
+
+        boolean ready = cd <= 0 && ClientState.energy >= power.cost;
+        String label = power.displayName().getString() + (cd > 0 ? String.format("  %.1fs", cd / 20f) : "");
+        g.drawCenteredString(mc.font, label, w / 2, y - 11, ready ? 0xFFFFFFFF : 0xFF888888);
+    }
+}

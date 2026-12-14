@@ -1,0 +1,27 @@
+package com.pinnacle.pop.net;
+
+/** Effect ids sent server -> client. Payload layouts are documented next to each id. */
+public final class FxKind {
+    public static final int SHAKE = 0;            // x y z intensity ticks fovPunch
+    public static final int SLAM_LEAP = 1;        // x y z
+    public static final int SLAM_HOVER = 2;       // entityId ticks
+    public static final int SLAM_DIVE = 3;        // entityId maxTicks
+    public static final int SLAM_IMPACT = 4;      // x y z radius power(0..1)
+    public static final int BOLT = 5;             // fx fy fz tx ty tz power(0..1) wet(0/1)
+    public static final int DISCHARGE = 6;        // x y z
+    public static final int METEOR_TELEGRAPH = 7; // x y z radius ticks
+    public static final int METEOR_IMPACT = 8;    // x y z radius craterTicks
+    public static final int VOXEL_SWARM_DASH = 9;    // entityId sx sy sz dx dy dz arcHeight durationTicks startYaw
+    public static final int VOXEL_SWARM_STRIKE = 10; // casterId targetId heavy(0/1)
+    public static final int VOXEL_SWARM_SHRED = 11;  // casterId targetId durationTicks
+    public static final int VOXEL_SWARM_ASSAULT = 12; // casterId targetId durationTicks
+    public static final int VOXEL_SWARM_REFORM = 13; // x y z hitCount
+    public static final int INSTINCT_STATE = 14;  // playerId remainingTicks focus
+    public static final int INSTINCT_AWAKEN = 15; // x y z
+    public static final int INSTINCT_SLIP = 16;   // playerId startXYZ endXYZ yaw side
+    public static final int INSTINCT_HIT = 17;    // playerId targetXYZ counter(0/1)
+    public static final int INSTINCT_RUSH = 18;   // playerId targetId targetXYZ
+    public static final int INSTINCT_NOVA = 19;   // x y z
+
+    private FxKind() {}
+}
