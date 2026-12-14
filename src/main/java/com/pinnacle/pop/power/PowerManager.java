@@ -48,8 +48,24 @@ public class PowerManager {
 
     public static void cycle(ServerPlayer p, int dir) {
         if (dir == 0) return;
+        Powers.FORCE_LIGHTNING.stopChannel(p, false);
         PowerData.setSelected(p, PowerData.selected(p) + dir);
         sync(p);
+    }
+
+    public static void channel(ServerPlayer p, boolean active) {
+        if (!active) {
+            Powers.FORCE_LIGHTNING.stopChannel(p, true);
+            return;
+        }
+        if (p.isSpectator() || !p.isAlive()) return;
+        Power power = Powers.get(PowerData.selected(p));
+        if (!power.isChanneled()) return;
+        if (PowerData.cooldownLeft(p, power) > 0) { deny(p, "On cooldown"); return; }
+        if (PowerData.mana(p) < power.cost) { deny(p, "Not enough Mana"); return; }
+        if (power == Powers.FORCE_LIGHTNING) {
+            Powers.FORCE_LIGHTNING.startChannel(p, (ServerLevel) p.level());
+        }
     }
 
     private static void deny(ServerPlayer p, String msg) {
@@ -102,7 +118,8 @@ public class PowerManager {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
         float max = PowerData.maxMana(p);
         float mana = PowerData.mana(p);
-        float regen = PowerData.manaRegen(p) + (p.level().getGameTime() < PowerData.manaSurgeUntil(p) ? 0.25f : 0f);
+        float baseRegen = Powers.FORCE_LIGHTNING.isChanneling(p) ? 0f : PowerData.manaRegen(p);
+        float regen = baseRegen + (p.level().getGameTime() < PowerData.manaSurgeUntil(p) ? 0.25f : 0f);
         if (mana < max && regen > 0f) PowerData.setMana(p, Math.min(max, mana + regen));
         if (p.tickCount % 5 == 0) sync(p);
     }
@@ -110,6 +127,7 @@ public class PowerManager {
     @SubscribeEvent
     public void onClone(PlayerEvent.Clone e) {
         // Keep selection and per-player tuning overrides across death; reset cooldowns/energy so respawn isn't punished.
+        if (e.getOriginal() instanceof ServerPlayer oldSp) Powers.FORCE_LIGHTNING.clearPlayer(oldSp);
         var old = PowerData.root(e.getOriginal());
         var fresh = PowerData.root(e.getEntity());
         fresh.putInt("selected", old.getInt("selected"));
@@ -123,6 +141,7 @@ public class PowerManager {
         if (e.getEntity() instanceof ServerPlayer p) {
             VoxelSwarm.clearPlayer(p.getUUID());
             VoxelLegion.clearPlayer(p.getUUID());
+            Powers.FORCE_LIGHTNING.clearPlayer(p);
             p.setNoGravity(false);
             sync(p);
         }
@@ -133,6 +152,7 @@ public class PowerManager {
         if (e.getEntity() instanceof ServerPlayer p) {
             VoxelSwarm.clearPlayer(p.getUUID());
             VoxelLegion.clearPlayer(p.getUUID());
+            Powers.FORCE_LIGHTNING.clearPlayer(p);
             p.setNoGravity(false);
         }
     }

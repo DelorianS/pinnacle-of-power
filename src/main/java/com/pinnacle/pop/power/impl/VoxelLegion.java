@@ -34,7 +34,7 @@ public class VoxelLegion extends Power {
     private static final int DURATION = 160;
     private static final double SEARCH_RADIUS = 18.0;
     private static final int ATTACK_CD = 14;
-    private static final double CLONE_SPEED = 0.95;
+    private static final double CLONE_SPEED = 1.15;
     private static final double CLONE_DAMAGE = 4.5;
 
     private static final Set<UUID> ACTIVE = new HashSet<>();
@@ -70,7 +70,7 @@ public class VoxelLegion extends Power {
         Vec3 center = p.position();
         for (int i = 0; i < INITIAL_CLONES; i++) {
             double ang = (Math.PI * 2.0 * i) / INITIAL_CLONES;
-            Vec3 spawnPos = center.add(Math.cos(ang) * 2.2, 0.0, Math.sin(ang) * 2.2);
+            Vec3 spawnPos = center.add(Math.cos(ang) * 0.2, 0.0, Math.sin(ang) * 0.2);
             float yaw = (float) Math.toDegrees(Math.atan2(-Math.cos(ang), Math.sin(ang)));
             clones.add(new CloneUnit(nextId[0]++, spawnPos, yaw, 2 + i * 2, ang));
         }
@@ -231,17 +231,18 @@ public class VoxelLegion extends Power {
 
     private static void sendSync(ServerLevel level, ServerPlayer caster, List<CloneUnit> clones) {
         int count = Math.min(MAX_CLONES, clones.size());
-        double[] payload = new double[2 + count * 5];
+        double[] payload = new double[2 + count * 6];
         payload[0] = caster.getId();
         payload[1] = count;
         for (int i = 0; i < count; i++) {
             CloneUnit c = clones.get(i);
-            int base = 2 + i * 5;
+            int base = 2 + i * 6;
             payload[base] = c.id;
             payload[base + 1] = c.pos.x;
             payload[base + 2] = c.pos.y;
             payload[base + 3] = c.pos.z;
             payload[base + 4] = c.yaw;
+            payload[base + 5] = (c.target != null && c.target.isAlive()) ? c.target.getId() : -1;
         }
         Fx.send(level, caster.position(), 96, FxKind.VOXEL_LEGION_SYNC, payload);
     }

@@ -70,6 +70,8 @@ public final class SaberView {
         return strength * Math.max(0, (flash - partial) / 10f);
     }
 
+    public static boolean isFlourishing() { return spin > 0; }
+
     // Keep all Epic Fight symbols in a separate class so vanilla-only installations can load this renderer.
     private static final class Epic {
         static boolean guarding(LocalPlayer player) {

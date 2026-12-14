@@ -4,6 +4,7 @@ import com.pinnacle.pop.command.PowerCommands;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.power.PowerManager;
 import com.pinnacle.pop.power.Powers;
+import com.pinnacle.pop.registry.ForceSounds;
 import com.pinnacle.pop.registry.ManaItems;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.registry.InstinctSounds;
@@ -26,6 +27,7 @@ public class PinnacleOfPower {
         var modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModEntities.ENTITIES.register(modBus);
         InstinctSounds.SOUNDS.register(modBus);
+        ForceSounds.SOUNDS.register(modBus);
         Sabers.register(modBus);
         ManaItems.register(modBus);
         if (Compat.epicFight()) SaberCombat.register(modBus);
@@ -34,6 +36,7 @@ public class PinnacleOfPower {
         MinecraftForge.EVENT_BUS.register(new PowerManager());
         MinecraftForge.EVENT_BUS.register(new PowerCommands());
         MinecraftForge.EVENT_BUS.register(Powers.SILVER_INSTINCT);
+        MinecraftForge.EVENT_BUS.register(Powers.FORCE_LIGHTNING);
         MinecraftForge.EVENT_BUS.register(new Scheduler());
     }
 }

@@ -9,6 +9,7 @@ import java.util.List;
 public class Powers {
     private static final List<Power> ALL = new ArrayList<>();
     public static final SilverInstinct SILVER_INSTINCT = new SilverInstinct();
+    public static final ForceLightning FORCE_LIGHTNING = new ForceLightning();
 
     static {
         // Selection is saved by index. Append new powers to preserve existing saves.
@@ -22,6 +23,7 @@ public class Powers {
         add(new VampiricSurge());    // prototype
         add(SILVER_INSTINCT);
         add(new VoxelLegion());      // voxel duplicate army
+        add(FORCE_LIGHTNING);        // channeled Sith storm
     }
 
     private static void add(Power p) { ALL.add(p); }

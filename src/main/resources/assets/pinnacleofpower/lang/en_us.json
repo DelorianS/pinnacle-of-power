@@ -71,6 +71,7 @@
   "power.pinnacleofpower.meteor_call": "Meteor Call",
   "power.pinnacleofpower.voxel_swarm": "Voxel Swarm",
   "power.pinnacleofpower.voxel_legion": "Voxel Legion",
+  "power.pinnacleofpower.force_lightning": "Force Lightning",
   "power.pinnacleofpower.vampiric_surge": "Vampiric Surge",
   "power.pinnacleofpower.silver_instinct": "Silver Instinct",
   "hud.pinnacleofpower.requiem": "Requiem · Strike now",
@@ -81,5 +82,8 @@
   "subtitles.pinnacleofpower.rush": "Echoes converge",
   "subtitles.pinnacleofpower.nova": "Silver Requiem erupts",
   "subtitles.pinnacleofpower.fade": "Silver Instinct fades",
+  "subtitles.pinnacleofpower.force_start": "Force lightning crackles",
+  "subtitles.pinnacleofpower.force_loop": "Force lightning surges",
+  "subtitles.pinnacleofpower.force_release": "Force lightning discharges",
   "entity.pinnacleofpower.meteor": "Meteor"
 }

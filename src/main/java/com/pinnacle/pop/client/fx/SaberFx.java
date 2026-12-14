@@ -85,10 +85,13 @@ public final class SaberFx {
         final Design design;
         final Hum hum;
         int age;
+        float prevYaw, prevPitch;
         SaberTrails.Tips last;
 
         Draw(Player player, Design design) {
             this.design = design;
+            this.prevYaw = player.getYRot();
+            this.prevPitch = player.getXRot();
             this.hum = new Hum(player, design);
             Minecraft.getInstance().getSoundManager().play(hum);
         }
@@ -102,21 +105,42 @@ public final class SaberFx {
             age++;
             Player player = hand.player;
             var mc = Minecraft.getInstance();
+            float dyaw = Mth.wrapDegrees(player.getYRot() - prevYaw);
+            float dpitch = player.getXRot() - prevPitch;
+            prevYaw = player.getYRot();
+            prevPitch = player.getXRot();
+
+            float turn = Mth.clamp((float) Math.hypot(dyaw, dpitch) / 26f, 0f, 1f);
+            float animSwing = player.swingingArm == hand.slot ? player.getAttackAnim(1) : 0f;
+            float flourish = player == mc.player && SaberView.isFlourishing() ? 0.85f : 0f;
+            float sprint = player.isSprinting() ? 0.25f : 0f;
+            float targetSpeed = Mth.clamp(Math.max(turn * 0.72f, Math.max(animSwing, Math.max(flourish, sprint))), 0f, 1f);
+
+            if (!Compat.epicFight() && player == mc.player && player.swinging && player.swingTime == 0
+                    && player.swingingArm == hand.slot) {
+                level.playLocalSound(player.getX(), player.getY(0.6), player.getZ(),
+                        design.swing.get(), SoundSource.PLAYERS, 0.72f, design.pitch * range(0.95f, 1.05f), false);
+            }
+
             if (!Compat.epicFight() || player.isInvisible() || VoxelSwarms.isPlayerHidden(player.getId())
                     || (player == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson())) {
                 last = null;
-                hum.speed = 0;
+                float rate = targetSpeed > hum.speed ? 0.45f : 0.18f;
+                hum.speed = Mth.lerp(rate, hum.speed, targetSpeed);
                 return;
             }
             var tips = SaberSockets.sample(player, hand.slot, design, progress(1), 1);
             if (tips == null) {
                 last = null;
-                hum.speed = 0;
+                float rate = targetSpeed > hum.speed ? 0.45f : 0.18f;
+                hum.speed = Mth.lerp(rate, hum.speed, targetSpeed);
                 return;
             }
             double speed = last == null ? 0 : last.front().distanceTo(tips.front());
             if (last != null && tips.rear() != null) speed = Math.max(speed, last.rear().distanceTo(tips.rear()));
-            hum.speed = (float) Math.min(speed, 1);
+            targetSpeed = Math.max(targetSpeed, (float) Math.min(speed, 1));
+            float rate = targetSpeed > hum.speed ? 0.45f : 0.18f;
+            hum.speed = Mth.lerp(rate, hum.speed, targetSpeed);
             boolean sweep = speed > .58 && speed < 5.7 && player.distanceToSqr(player.xo, player.yo, player.zo) < 4;
             if (age < 8 || sweep) {
                 Color color = new Color(style.color(design));

@@ -6,6 +6,7 @@ import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.client.fx.VoxelSwarms;
 import com.pinnacle.pop.client.fx.InstinctFx;
 import com.pinnacle.pop.net.CastPacket;
+import com.pinnacle.pop.net.ChannelPacket;
 import com.pinnacle.pop.net.CyclePacket;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.power.Power;
@@ -15,10 +16,12 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
@@ -64,26 +67,58 @@ public class ClientEvents {
             for (int i = 0; i < ClientState.cooldowns.length; i++) if (ClientState.cooldowns[i] > 0) ClientState.cooldowns[i]--;
 
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || mc.screen != null) return;
+            if (mc.player == null) {
+                ClientState.channelingSent = false;
+                ClientState.channelFov = 0f;
+                return;
+            }
+            if (mc.screen != null) {
+                if (ClientState.channelingSent) {
+                    Network.CH.sendToServer(new ChannelPacket(false));
+                    ClientState.channelingSent = false;
+                }
+                return;
+            }
             if (WORKSHOP.consumeClick() && SaberWorkshop.open(mc)) return;
             if (FLOURISH.consumeClick()) SaberView.flourish(mc.player);
-            while (CAST.consumeClick()) Network.CH.sendToServer(new CastPacket());
-            while (ALTERNATE.consumeClick()) Network.CH.sendToServer(new CastPacket());
+
+            Power sel = Powers.count() > 0 ? Powers.get(ClientState.selected) : null;
+            if (sel != null && sel.isChanneled()) {
+                while (CAST.consumeClick()) {}
+                while (ALTERNATE.consumeClick()) {}
+                boolean held = (CAST.isDown() || (Compat.epicFight() && ALTERNATE.isDown())) && !mc.player.isSpectator();
+                if (held != ClientState.channelingSent) {
+                    Network.CH.sendToServer(new ChannelPacket(held));
+                    ClientState.channelingSent = held;
+                }
+            } else {
+                if (ClientState.channelingSent) {
+                    Network.CH.sendToServer(new ChannelPacket(false));
+                    ClientState.channelingSent = false;
+                }
+                while (CAST.consumeClick()) Network.CH.sendToServer(new CastPacket());
+                while (ALTERNATE.consumeClick()) Network.CH.sendToServer(new CastPacket());
+            }
             while (NEXT.consumeClick()) Network.CH.sendToServer(new CyclePacket(1));
             while (PREV.consumeClick()) Network.CH.sendToServer(new CyclePacket(-1));
         }
 
         @SubscribeEvent
         public static void fov(ComputeFovModifierEvent e) {
-            e.setNewFovModifier(e.getNewFovModifier() * (1f + ClientState.fovPunch));
+            e.setNewFovModifier(e.getNewFovModifier() * (1f + ClientState.fovPunch + ClientState.channelFov));
         }
 
-        @SubscribeEvent
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void onRenderLiving(RenderLivingEvent.Pre<?, ?> e) {
+            if (e.getEntity() instanceof Player p && VoxelSwarms.isPlayerHidden(p.getId())) e.setCanceled(true);
+        }
+
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void onRenderPlayer(RenderPlayerEvent.Pre e) {
             if (VoxelSwarms.isPlayerHidden(e.getEntity().getId())) e.setCanceled(true);
         }
 
-        @SubscribeEvent
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void onRenderHand(RenderHandEvent e) {
             var p = Minecraft.getInstance().player;
             if (p != null && VoxelSwarms.isPlayerHidden(p.getId())) e.setCanceled(true);

@@ -31,6 +31,9 @@ public abstract class Power {
     /** @return true if the power actually fired (so cost + cooldown are spent). */
     public abstract boolean cast(ServerPlayer p, ServerLevel level);
 
+    /** @return true if holding the cast key continuously channels this power. */
+    public boolean isChanneled() { return false; }
+
     public Component displayName() { return Component.translatable("power." + PinnacleOfPower.MODID + "." + id); }
 
     // ---- shared helpers ----

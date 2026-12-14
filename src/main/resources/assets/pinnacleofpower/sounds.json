@@ -104,5 +104,23 @@
       "pinnacleofpower:saber/vesper_swing2",
       "pinnacleofpower:saber/vesper_swing3"
     ]
+  },
+  "force_start": {
+    "subtitle": "subtitles.pinnacleofpower.force_start",
+    "sounds": [
+      "pinnacleofpower:force/force_start"
+    ]
+  },
+  "force_loop": {
+    "subtitle": "subtitles.pinnacleofpower.force_loop",
+    "sounds": [
+      "pinnacleofpower:force/force_loop"
+    ]
+  },
+  "force_release": {
+    "subtitle": "subtitles.pinnacleofpower.force_release",
+    "sounds": [
+      "pinnacleofpower:force/force_release"
+    ]
   }
 }

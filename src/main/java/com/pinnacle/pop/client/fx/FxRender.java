@@ -22,9 +22,11 @@ public final class FxRender {
         ClientTasks.tick();
         Debris.tick();
         VoxelSwarms.tick();
+        VoxelLight.tick();
         Bolts.tick();
         Decals.tick();
         InstinctFx.tick(mc.level);
+        ForceLightningFx.tick(mc.level);
         SaberFx.tick(mc.level);
     }
 
@@ -51,12 +53,19 @@ public final class FxRender {
             SaberTrails.render(ps, buffers, partial);
         }
         ps.popPose();
-        if (glow) InstinctFx.render(ps, buffers, partial, cam);
+        if (glow) {
+            InstinctFx.render(ps, buffers, partial, cam);
+            VoxelLight.render(ps, buffers, partial, cam);
+            ForceLightningFx.render(ps, buffers, partial, cam);
+        }
     }
 
     @SubscribeEvent
     public static void unload(LevelEvent.Unload e) {
         if (e.getLevel().isClientSide()) {
+            VoxelSwarms.clear();
+            VoxelLight.clear();
+            ForceLightningFx.clear();
             InstinctFx.clear();
             SaberFx.clear();
         }
@@ -64,9 +73,11 @@ public final class FxRender {
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
-        ClientTasks.clear(); Debris.clear(); VoxelSwarms.clear(); Bolts.clear(); Decals.clear();
+        ClientTasks.clear(); Debris.clear(); VoxelSwarms.clear(); VoxelLight.clear();
+        ForceLightningFx.clear(); Bolts.clear(); Decals.clear();
         InstinctFx.clear();
         SaberFx.clear();
+        com.pinnacle.pop.client.ClientState.channelingSent = false;
     }
 
     private FxRender() {}

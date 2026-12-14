@@ -12,6 +12,8 @@ public class ClientState {
 
     /** FOV kick, decays every client tick. Camera shake itself is handled by Lodestone. */
     public static float fovPunch;
+    public static float channelFov;
+    public static boolean channelingSent;
 
     public static void applySync(SyncPacket m) {
         selected = m.selected; energy = m.energy; maxEnergy = m.maxEnergy; cooldowns = m.cooldowns;

@@ -58,11 +58,13 @@ public final class PowerFx {
             case FxKind.VOXEL_SWARM_SHRED -> VoxelSwarms.startShred(level, (int) d[0], (int) d[1], (int) d[2]);
             case FxKind.VOXEL_SWARM_ASSAULT -> voxelAssault(level, (int) d[0], (int) d[1], (int) d[2]);
             case FxKind.VOXEL_SWARM_REFORM -> voxelReform(level, v(d, 0), (int) d[3]);
-            case FxKind.VOXEL_LEGION_START -> voxelLegionStart(level, (int) d[0]);
+            case FxKind.VOXEL_LEGION_START -> voxelLegionStart(level, (int) d[0], (int) d[2]);
             case FxKind.VOXEL_LEGION_SYNC -> VoxelSwarms.syncLegion(level, d);
             case FxKind.VOXEL_LEGION_STRIKE -> voxelLegionStrike(level, (int) d[0], (int) d[1], v(d, 2), (int) d[5]);
             case FxKind.VOXEL_LEGION_END -> voxelLegionEnd(level, (int) d[0]);
             case FxKind.MANA_GAIN -> manaGain(level, v(d, 0), d[4] > 0);
+            case FxKind.FORCE_LIGHTNING_STATE -> ForceLightningFx.state(level, d);
+            case FxKind.FORCE_LIGHTNING_RELEASE -> ForceLightningFx.release(level, v(d, 0), (float) d[3]);
             default -> {}
         }
     }
@@ -390,6 +392,7 @@ public final class PowerFx {
     static void voxelDash(Level l, int entityId, Vec3 start, Vec3 dest, double arcHeight, int duration, float startYaw) {
         VoxelSwarms.startDash(l, entityId, start, dest, arcHeight, duration, startYaw);
         shake(start, 0.25f, 7, 0.08f);
+        Debris.ripple(l, start, 2.4, 0.22f);
 
         Decals.add(Decals.RING, start, 9, 0, (d, t, a) -> {
             d.radius = 0.35f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * 2.4f;
@@ -424,6 +427,9 @@ public final class PowerFx {
         Entity target = l.getEntity(targetId);
         if (target == null) return;
         Vec3 c = target.position().add(0, target.getBbHeight() * 0.5, 0);
+        Entity caster = l.getEntity(casterId);
+        Vec3 dir = caster != null ? c.subtract(caster.position().add(0, 1.0, 0)) : new Vec3(0, 0, 1);
+        VoxelLight.cut(c, dir, heavy ? 1 : -1, heavy ? 2.0f : 1.5f, 6);
         int count = heavy ? 16 : 9;
         for (int i = 0; i < count; i++) {
             spark(l, c, randomUnit().scale(range(0.3f, 0.7f)), VOXEL_LIGHT, VOXEL_DEEP, 0.65f, 0.06f, 7 + R.nextInt(4), 0.25f);
@@ -449,6 +455,7 @@ public final class PowerFx {
         VoxelSwarms.burstReform(l, c, hitCount);
         float shakeAmt = 0.22f + (hitCount > 0 ? 0.18f : 0f);
         shake(c, shakeAmt, 9, hitCount > 0 ? 0.06f : 0.03f);
+        Debris.ripple(l, c, hitCount > 0 ? 3.2 : 2.0, hitCount > 0 ? 0.26f : 0.14f);
 
         Decals.add(Decals.RING, c, 10, 0, (d, t, a) -> {
             d.radius = 0.4f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * (hitCount > 0 ? 3.2f : 2.2f);
@@ -467,21 +474,35 @@ public final class PowerFx {
 
     // ------------------------------------------------------------------ voxel legion & mana
 
-    static void voxelLegionStart(Level l, int casterId) {
-        VoxelSwarms.startLegion(l, casterId, 6, 160);
+    static void voxelLegionStart(Level l, int casterId, int duration) {
+        VoxelSwarms.startLegion(l, casterId, 6, duration);
+        VoxelLight.startAura(casterId, duration);
         Entity caster = l.getEntity(casterId);
         if (caster == null) return;
         Vec3 c = caster.position();
-        shake(c, 0.25f, 8, 0.06f);
-        Decals.add(Decals.RING, c, 12, 0, (d, t, a) -> {
-            d.radius = 0.5f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * 3.4f;
-            d.alpha = 0.9f * (1f - t);
-            d.color(0.18f, 0.91f, 0.85f);
+        shake(c, 0.35f, 10, 0.08f);
+        Debris.ripple(l, c, 3.8, 0.30f);
+
+        Decals.add(Decals.RUNE, c, 24, 0, (d, t, age) -> {
+            d.radius = 2.6f * Easing.BACK_OUT.ease(Math.min(1f, age / 7f), 0, 1, 1);
+            d.rot = age * 0.08f;
+            d.alpha = 0.8f * (1f - t);
+            d.color(0.20f, 0.96f, 0.82f);
         });
-        for (int i = 0; i < 20; i++) {
+        Decals.add(Decals.RING, c, 12, 0, (d, t, a) -> {
+            d.radius = 0.4f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * 4.2f;
+            d.alpha = 0.95f * (1f - t);
+            d.color(0.20f, 0.96f, 0.82f);
+        });
+        Decals.add(Decals.RING, c, 14, 3, (d, t, a) -> {
+            d.radius = 0.3f + Easing.CIRC_OUT.ease(t, 0, 1, 1) * 2.8f;
+            d.alpha = 0.75f * (1f - t);
+            d.color(0.85f, 1f, 0.95f);
+        });
+        for (int i = 0; i < 26; i++) {
             Vec3 h = randomHorizontal();
-            spark(l, c.add(0, 0.9, 0), new Vec3(h.x * range(0.25f, 0.55f), range(0.05f, 0.25f), h.z * range(0.25f, 0.55f)),
-                    VOXEL_LIGHT, VOXEL, 0.7f, 0.06f, 8 + R.nextInt(4), 0.1f);
+            spark(l, c.add(0, 0.9, 0), new Vec3(h.x * range(0.28f, 0.65f), range(0.08f, 0.35f), h.z * range(0.28f, 0.65f)),
+                    VOXEL_LIGHT, VOXEL, 0.78f, 0.06f, 9 + R.nextInt(5), 0.08f);
         }
     }
 
@@ -490,19 +511,30 @@ public final class PowerFx {
         Entity target = l.getEntity(targetId);
         if (target == null) return;
         Vec3 c = target.position().add(0, target.getBbHeight() * 0.5, 0);
+        Vec3 dir = c.subtract(from);
+        VoxelLight.cut(c, dir, (cloneId & 1) == 0 ? 1 : -1, 2.1f, 6);
         for (int i = 0; i < 10; i++) {
-            spark(l, c, randomUnit().scale(range(0.28f, 0.6f)), VOXEL_LIGHT, VOXEL_DEEP, 0.6f, 0.05f, 6 + R.nextInt(4), 0.2f);
+            spark(l, c, randomUnit().scale(range(0.32f, 0.68f)), VOXEL_LIGHT, VOXEL_DEEP, 0.65f, 0.055f, 6 + R.nextInt(4), 0.2f);
         }
         if (!nearCamera(c, 2.2)) {
-            glow(l, c, Vec3.ZERO, VOXEL_LIGHT, VOXEL, 0.95f, 5, 0.7f);
+            glow(l, c, Vec3.ZERO, VOXEL_LIGHT, VOXEL, 1.15f, 5, 0.75f);
         }
+        shake(c, 0.14f, 5, 0.015f);
     }
 
     static void voxelLegionEnd(Level l, int casterId) {
         VoxelSwarms.endLegion(l, casterId);
+        VoxelLight.endAura(casterId);
         Entity caster = l.getEntity(casterId);
-        if (caster != null && !nearCamera(caster.position(), 2.2)) {
-            glow(l, caster.position().add(0, 1.0, 0), Vec3.ZERO, VOXEL_LIGHT, VOXEL, 1.5f, 7, 0.65f);
+        if (caster == null) return;
+        Vec3 c = caster.position();
+        Decals.add(Decals.RING, c, 10, 0, (d, t, a) -> {
+            d.radius = 2.6f * (1f - Easing.QUAD_IN.ease(t, 0, 1, 1)) + 0.3f;
+            d.alpha = 0.8f * Mth.sin(t * Mth.PI);
+            d.color(0.20f, 0.96f, 0.82f);
+        });
+        if (!nearCamera(c, 2.2)) {
+            glow(l, c.add(0, 1.0, 0), Vec3.ZERO, VOXEL_LIGHT, VOXEL, 1.8f, 8, 0.75f);
         }
     }
 

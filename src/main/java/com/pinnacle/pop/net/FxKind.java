@@ -29,6 +29,8 @@ public final class FxKind {
     public static final int VOXEL_LEGION_STRIKE = 24; // casterId, cloneId, fx, fy, fz, targetId
     public static final int VOXEL_LEGION_END = 25;    // casterId
     public static final int MANA_GAIN = 26;           // x, y, z, amount, upgraded(0/1)
+    public static final int FORCE_LIGHTNING_STATE = 27;   // casterId, active(0/1), intensity(0..1), targetCount, [tx, ty, tz]...
+    public static final int FORCE_LIGHTNING_RELEASE = 28; // x, y, z, intensity
 
     private FxKind() {}
 }

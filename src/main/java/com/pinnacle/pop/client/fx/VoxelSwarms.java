@@ -5,8 +5,11 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.pinnacle.pop.power.impl.VoxelSwarm;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -30,23 +33,32 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Client-side 3D skin-voxel swarm renderer for {@link VoxelSwarm}.
- * Splits the player's actual skin into 200 3D voxel cubes that swirl through space, shred enemies,
- * and reassemble seamlessly into the player silhouette.
+ * Client-side 3D skin-voxel swarm renderer for {@link VoxelSwarm} and {@link com.pinnacle.pop.power.impl.VoxelLegion}.
+ * Splits the player's actual skin into crisp 3D voxel cubes that flow as comet rivers, orbiting command storms,
+ * hunting voxel torrents, homing recall streams, and flash-manifested combat phantoms.
  */
 public final class VoxelSwarms {
     private static final float PX = 0.9375f / 16f;
     private static final float VOXEL_SIZE = 2f * PX;
     private static final int MAX_LOOSE = 250;
-    private static final ResourceLocation FALLBACK_SKIN = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/entity/player/wide/steve.png");
+    private static final int MAX_RECALL = 180;
+    private static final int HISTORY_LEN = 8;
+    private static final ResourceLocation FALLBACK_SKIN =
+            ResourceLocation.fromNamespaceAndPath("minecraft", "textures/entity/player/wide/steve.png");
 
     private static final List<VoxelDef> TEMPLATE = buildTemplate();
-    private static final List<VoxelDef> CLONE_TEMPLATE = sampleCloneTemplate();
     private static final List<DashSwarm> DASHES = new ArrayList<>();
     private static final List<ShredSwarm> SHREDS = new ArrayList<>();
     private static final List<AssaultSwarm> ASSAULTS = new ArrayList<>();
     private static final List<LegionGroup> LEGIONS = new ArrayList<>();
+    private static final List<StrikePhantom> PHANTOMS = new ArrayList<>();
+    private static final List<RecallCube> RECALLS = new ArrayList<>();
     private static final List<LooseCube> LOOSE = new ArrayList<>();
+
+    private static PlayerModel<AbstractClientPlayer> wideModel, slimModel;
+
+    record DashTrail(Vec3 start, Vec3 dest, double arcHeight, float progress, boolean firstPersonSelf) {}
+    record StreamTrail(int casterId, boolean hunting, Vec3[] points, int count) {}
 
     private record VoxelDef(
             float lx, float ly, float lz,
@@ -58,17 +70,18 @@ public final class VoxelSwarms {
     private static final class VoxelFlight {
         final VoxelDef def;
         final float departDelay, arriveLead;
-        final float swirlRadius, swirlPhase, swirlFreq;
+        final float swirlRadius, swirlPhase, swirlFreq, trailLag;
         final Vector3f spinAxis;
         final float spinSpeed;
 
         VoxelFlight(VoxelDef def) {
             this.def = def;
-            this.departDelay = Lode.range(0f, 0.22f);
-            this.arriveLead = Lode.range(0f, 0.22f);
-            this.swirlRadius = Lode.range(0.32f, 1.35f);
+            this.departDelay = Lode.range(0f, 0.16f);
+            this.arriveLead = Lode.range(0f, 0.16f);
+            this.swirlRadius = Lode.range(0.14f, 0.52f);
             this.swirlPhase = Lode.range(0f, (float) (Math.PI * 2));
-            this.swirlFreq = Lode.range(1.6f, 3.2f) * (Lode.R.nextBoolean() ? 1f : -1f);
+            this.swirlFreq = Lode.range(1.6f, 3.0f) * (Lode.R.nextBoolean() ? 1f : -1f);
+            this.trailLag = Lode.range(0f, 1.35f);
             Vec3 ax = Lode.randomUnit();
             this.spinAxis = new Vector3f((float) ax.x, (float) ax.y, (float) ax.z).normalize();
             this.spinSpeed = Lode.range(28f, 65f) * (Lode.R.nextBoolean() ? 1f : -1f);
@@ -113,7 +126,7 @@ public final class VoxelSwarms {
             this.targetId = targetId;
             this.duration = Math.max(10, duration);
             this.skin = skin;
-            int n = 26;
+            int n = 28;
             this.cubes = sampleCubes(n);
             this.phase = new float[n];
             this.radius = new float[n];
@@ -121,7 +134,7 @@ public final class VoxelSwarms {
             this.speed = new float[n];
             for (int i = 0; i < n; i++) {
                 phase[i] = Lode.range(0f, (float) (Math.PI * 2));
-                radius[i] = Lode.range(0.55f, 1.25f);
+                radius[i] = Lode.range(0.48f, 1.15f);
                 heightFrac[i] = Lode.range(0.15f, 0.9f);
                 speed[i] = Lode.range(0.45f, 0.85f) * (i % 2 == 0 ? 1f : -1f);
             }
@@ -148,26 +161,63 @@ public final class VoxelSwarms {
             this.speed = new float[n];
             for (int i = 0; i < n; i++) {
                 phase[i] = Lode.range(0f, (float) (Math.PI * 2));
-                radius[i] = Lode.range(0.5f, 1.75f);
+                radius[i] = Lode.range(0.42f, 1.5f);
                 heightFrac[i] = Lode.range(0.08f, 1.05f);
-                speed[i] = Lode.range(0.5f, 0.95f) * (i % 2 == 0 ? 1f : -1f);
+                speed[i] = Lode.range(0.55f, 0.95f) * (i % 2 == 0 ? 1f : -1f);
             }
         }
     }
 
-    private static final class LegionClone {
+    private static final class LegionStream {
         final int id;
         double x, y, z, px, py, pz, tx, ty, tz;
         float yaw, prevYaw, targetYaw;
+        boolean hunting;
         int age, lungeTicks;
         Vec3 lungeDir = Vec3.ZERO;
+        final Vec3[] history = new Vec3[HISTORY_LEN];
+        int historyCount = 1;
+        final List<VoxelDef> cubes;
+        final float[] phase, radius, spinSpeed;
+        final Vector3f[] spinAxes;
 
-        LegionClone(int id, double x, double y, double z, float yaw) {
+        LegionStream(int id, double x, double y, double z, float yaw, boolean hunting) {
             this.id = id;
             this.x = this.px = this.tx = x;
             this.y = this.py = this.ty = y;
             this.z = this.pz = this.tz = z;
             this.yaw = this.prevYaw = this.targetYaw = yaw;
+            this.hunting = hunting;
+            this.history[0] = new Vec3(x, y + 0.9, z);
+            int n = 36;
+            this.cubes = sampleCubes(n);
+            this.phase = new float[n];
+            this.radius = new float[n];
+            this.spinSpeed = new float[n];
+            this.spinAxes = new Vector3f[n];
+            for (int i = 0; i < n; i++) {
+                phase[i] = Lode.range(0f, (float) (Math.PI * 2));
+                radius[i] = Lode.range(0.12f, 0.44f);
+                spinSpeed[i] = Lode.range(22f, 52f) * (i % 2 == 0 ? 1f : -1f);
+                Vec3 ax = Lode.randomUnit();
+                spinAxes[i] = new Vector3f((float) ax.x, (float) ax.y, (float) ax.z).normalize();
+            }
+        }
+
+        void pushHistory(Vec3 head) {
+            if (history[0] != null && history[0].distanceToSqr(head) < 0.002) return;
+            int limit = Math.min(historyCount, HISTORY_LEN - 1);
+            for (int i = limit; i >= 1; i--) history[i] = history[i - 1];
+            history[0] = head;
+            if (historyCount < HISTORY_LEN) historyCount++;
+        }
+
+        Vec3 sampleHistory(float u) {
+            if (historyCount <= 1) return history[0];
+            float f = Mth.clamp(u, 0f, 1f) * (historyCount - 1);
+            int i0 = Math.min((int) f, historyCount - 1);
+            int i1 = Math.min(i0 + 1, historyCount - 1);
+            return history[i0].lerp(history[i1], f - i0);
         }
     }
 
@@ -175,13 +225,55 @@ public final class VoxelSwarms {
         final int casterId;
         final ResourceLocation skin;
         final boolean slim;
-        final Map<Integer, LegionClone> clones = new LinkedHashMap<>();
+        final Map<Integer, LegionStream> streams = new LinkedHashMap<>();
         int age, lastSyncAge;
 
         LegionGroup(int casterId, ResourceLocation skin, boolean slim) {
             this.casterId = casterId;
             this.skin = skin;
             this.slim = slim;
+        }
+    }
+
+    private static final class StrikePhantom {
+        final ResourceLocation skin;
+        final boolean slim;
+        final Vec3 pos, travel;
+        final float yaw;
+        final int side, life;
+        int age;
+
+        StrikePhantom(ResourceLocation skin, boolean slim, Vec3 pos, Vec3 travel, float yaw, int side, int life) {
+            this.skin = skin;
+            this.slim = slim;
+            this.pos = pos;
+            this.travel = travel;
+            this.yaw = yaw;
+            this.side = side;
+            this.life = Math.max(1, life);
+        }
+    }
+
+    private static final class RecallCube {
+        final int casterId;
+        final ResourceLocation skin;
+        final VoxelDef def;
+        final Vec3 start, arcPeak;
+        final float spinSpeed;
+        final Vector3f axis;
+        int age;
+        final int life;
+
+        RecallCube(int casterId, ResourceLocation skin, VoxelDef def, Vec3 start, Vec3 arcPeak, int life) {
+            this.casterId = casterId;
+            this.skin = skin;
+            this.def = def;
+            this.start = start;
+            this.arcPeak = arcPeak;
+            this.life = Math.max(4, life);
+            Vec3 a = Lode.randomUnit();
+            this.axis = new Vector3f((float) a.x, (float) a.y, (float) a.z).normalize();
+            this.spinSpeed = Lode.range(24f, 54f) * (Lode.R.nextBoolean() ? 1f : -1f);
         }
     }
 
@@ -215,7 +307,7 @@ public final class VoxelSwarms {
             double x, double y, double z,
             float size, float yawRad, Vector3f spinAxis, float spinDeg,
             int px, int py, boolean hat, int hatPx, int hatPy,
-            float tint
+            float tint, boolean emissive
     ) {}
 
     // ------------------------------------------------------------------ public API
@@ -259,47 +351,60 @@ public final class VoxelSwarms {
 
         Set<Integer> seen = new HashSet<>();
         for (int i = 0; i < count; i++) {
-            int base = 2 + i * 5;
-            if (base + 4 >= d.length) break;
+            int base = 2 + i * 6;
+            if (base + 5 >= d.length) break;
             int id = (int) d[base];
             double tx = d[base + 1], ty = d[base + 2], tz = d[base + 3];
             float tyaw = (float) d[base + 4];
+            boolean hunting = d[base + 5] >= 0;
             seen.add(id);
-            LegionClone clone = group.clones.get(id);
-            if (clone == null) {
-                group.clones.put(id, new LegionClone(id, tx, ty, tz, tyaw));
+            LegionStream stream = group.streams.get(id);
+            if (stream == null) {
+                group.streams.put(id, new LegionStream(id, tx, ty, tz, tyaw, hunting));
             } else {
-                clone.tx = tx;
-                clone.ty = ty;
-                clone.tz = tz;
-                clone.targetYaw = tyaw;
+                stream.tx = tx;
+                stream.ty = ty;
+                stream.tz = tz;
+                stream.targetYaw = tyaw;
+                stream.hunting = hunting;
             }
         }
-        group.clones.keySet().retainAll(seen);
+        group.streams.keySet().retainAll(seen);
     }
 
     public static void strikeLegion(Level level, int casterId, int cloneId, Vec3 from, int targetId) {
         Entity target = level.getEntity(targetId);
+        Vec3 targetPos = target != null ? target.position() : from;
         Vec3 targetCenter = target != null ? target.position().add(0.0, target.getBbHeight() * 0.5, 0.0) : from;
+        Vec3 dir = targetCenter.subtract(from);
+        Vec3 horiz = new Vec3(dir.x, 0.0, dir.z);
+        Vec3 unit = horiz.lengthSqr() > 1e-4 ? horiz.normalize() : new Vec3(0, 0, 1);
+
         for (LegionGroup g : LEGIONS) {
             if (g.casterId == casterId) {
-                LegionClone c = g.clones.get(cloneId);
-                if (c != null) {
-                    c.lungeTicks = 5;
-                    Vec3 dir = targetCenter.subtract(from);
-                    c.lungeDir = dir.lengthSqr() > 1e-4 ? dir.normalize() : Vec3.ZERO;
+                LegionStream s = g.streams.get(cloneId);
+                if (s != null) {
+                    s.lungeTicks = 5;
+                    s.lungeDir = dir.lengthSqr() > 1e-4 ? dir.normalize() : Vec3.ZERO;
                 }
                 break;
             }
         }
+
         SkinInfo info = resolveSkin(level, casterId);
+        float yaw = (float) Math.toDegrees(Math.atan2(-unit.x, unit.z));
+        int side = (cloneId & 1) == 0 ? 1 : -1;
+        Vec3 phantomStart = targetPos.subtract(unit.scale(1.1));
+        if (PHANTOMS.size() >= 24) PHANTOMS.remove(0);
+        PHANTOMS.add(new StrikePhantom(info.skin, info.slim, phantomStart, unit.scale(0.95), yaw, side, 8));
+
         double floorY = target != null ? target.getY() : targetCenter.y;
-        for (int i = 0; i < 6 && LOOSE.size() < MAX_LOOSE; i++) {
+        for (int i = 0; i < 12 && LOOSE.size() < MAX_LOOSE; i++) {
             VoxelDef def = TEMPLATE.get(Lode.R.nextInt(TEMPLATE.size()));
-            Vec3 dir = Lode.randomUnit();
-            Vec3 vel = new Vec3(dir.x * 0.3, Math.abs(dir.y) * 0.24 + 0.06, dir.z * 0.3);
-            LOOSE.add(new LooseCube(info.skin, def, targetCenter.add(dir.scale(0.2)), vel, floorY,
-                    VOXEL_SIZE * Lode.range(0.8f, 1.1f), 16 + Lode.R.nextInt(8)));
+            Vec3 rdir = Lode.randomUnit();
+            Vec3 vel = unit.scale(Lode.range(0.18f, 0.38f)).add(rdir.x * 0.25, Math.abs(rdir.y) * 0.25 + 0.06, rdir.z * 0.25);
+            LOOSE.add(new LooseCube(info.skin, def, targetCenter.add(rdir.scale(0.2)), vel, floorY,
+                    VOXEL_SIZE * Lode.range(0.85f, 1.15f), 16 + Lode.R.nextInt(8)));
         }
     }
 
@@ -309,15 +414,14 @@ public final class VoxelSwarms {
         for (int i = LEGIONS.size() - 1; i >= 0; i--) {
             LegionGroup g = LEGIONS.get(i);
             if (g.casterId != casterId) continue;
-            for (LegionClone c : g.clones.values()) {
-                Vec3 from = new Vec3(c.x, c.y + 0.9, c.z);
-                Vec3 toCaster = casterCenter != null ? casterCenter.subtract(from) : Lode.randomUnit();
-                Vec3 dir = toCaster.lengthSqr() > 1e-4 ? toCaster.normalize() : Lode.randomUnit();
-                for (int k = 0; k < 5 && LOOSE.size() < MAX_LOOSE; k++) {
-                    VoxelDef def = CLONE_TEMPLATE.get(Lode.R.nextInt(CLONE_TEMPLATE.size()));
-                    Vec3 vel = dir.scale(Lode.range(0.22f, 0.45f)).add(Lode.randomUnit().scale(0.08));
-                    LOOSE.add(new LooseCube(g.skin, def, from.add(Lode.randomUnit().scale(0.35)), vel,
-                            c.y, VOXEL_SIZE * 0.9f, 14 + Lode.R.nextInt(8)));
+            for (LegionStream s : g.streams.values()) {
+                Vec3 from = new Vec3(s.x, s.y + 0.9, s.z);
+                for (int k = 0; k < 12 && RECALLS.size() < MAX_RECALL; k++) {
+                    VoxelDef def = s.cubes.get(k % s.cubes.size());
+                    Vec3 seed = from.add(Lode.randomUnit().scale(0.45));
+                    Vec3 mid = casterCenter != null ? seed.lerp(casterCenter, 0.45) : seed;
+                    Vec3 peak = mid.add(Lode.range(-0.9f, 0.9f), Lode.range(0.8f, 2.2f), Lode.range(-0.9f, 0.9f));
+                    RECALLS.add(new RecallCube(casterId, g.skin, def, seed, peak, 9 + Lode.R.nextInt(4)));
                 }
             }
             LEGIONS.remove(i);
@@ -329,6 +433,17 @@ public final class VoxelSwarms {
         if (target == null) return;
         SkinInfo info = resolveSkin(level, casterId);
         Vec3 c = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
+        if (heavy) {
+            Entity caster = level.getEntity(casterId);
+            Vec3 from = caster != null ? caster.position() : c;
+            Vec3 horiz = new Vec3(target.getX() - from.x, 0.0, target.getZ() - from.z);
+            Vec3 unit = horiz.lengthSqr() > 1e-4 ? horiz.normalize() : new Vec3(0, 0, 1);
+            float yaw = (float) Math.toDegrees(Math.atan2(-unit.x, unit.z));
+            if (PHANTOMS.size() >= 24) PHANTOMS.remove(0);
+            PHANTOMS.add(new StrikePhantom(info.skin, info.slim, target.position().subtract(unit.scale(1.0)),
+                    unit.scale(0.85), yaw, 1, 7));
+        }
+
         int count = heavy ? 16 : 9;
         double floorY = target.getY();
         for (int i = 0; i < count && LOOSE.size() < MAX_LOOSE; i++) {
@@ -376,6 +491,32 @@ public final class VoxelSwarms {
         }
     }
 
+    static void collectDashTrails(Minecraft mc, float partial, List<DashTrail> out) {
+        Level level = mc.level;
+        if (level == null) return;
+        for (DashSwarm d : DASHES) {
+            float progress = Mth.clamp((d.age + partial) / d.duration, 0f, 1f);
+            Entity ent = level.getEntity(d.entityId);
+            boolean selfFp = ent == mc.player && mc.options.getCameraType().isFirstPerson();
+            out.add(new DashTrail(d.start, d.dest, d.arcHeight, progress, selfFp));
+        }
+    }
+
+    static void collectStreamTrails(float partial, List<StreamTrail> out) {
+        for (LegionGroup g : LEGIONS) {
+            for (LegionStream s : g.streams.values()) {
+                Vec3[] pts = new Vec3[s.historyCount];
+                pts[0] = new Vec3(Mth.lerp(partial, s.px, s.x),
+                        Mth.lerp(partial, s.py, s.y) + 0.9,
+                        Mth.lerp(partial, s.pz, s.z));
+                for (int i = 1; i < s.historyCount; i++) {
+                    pts[i] = s.history[i];
+                }
+                out.add(new StreamTrail(g.casterId, s.hunting, pts, s.historyCount));
+            }
+        }
+    }
+
     static void tick() {
         for (int i = DASHES.size() - 1; i >= 0; i--) {
             DashSwarm d = DASHES.get(i);
@@ -399,17 +540,20 @@ public final class VoxelSwarms {
                 LEGIONS.remove(i);
                 continue;
             }
-            for (LegionClone c : g.clones.values()) {
-                c.px = c.x; c.py = c.y; c.pz = c.z;
-                c.prevYaw = c.yaw;
-                c.x = Mth.lerp(0.55, c.x, c.tx);
-                c.y = Mth.lerp(0.55, c.y, c.ty);
-                c.z = Mth.lerp(0.55, c.z, c.tz);
-                c.yaw = Mth.rotLerp(0.45f, c.prevYaw, c.targetYaw);
-                c.age++;
-                if (c.lungeTicks > 0) c.lungeTicks--;
+            for (LegionStream s : g.streams.values()) {
+                s.px = s.x; s.py = s.y; s.pz = s.z;
+                s.prevYaw = s.yaw;
+                s.x = Mth.lerp(0.58, s.x, s.tx);
+                s.y = Mth.lerp(0.58, s.y, s.ty);
+                s.z = Mth.lerp(0.58, s.z, s.tz);
+                s.yaw = Mth.rotLerp(0.45f, s.prevYaw, s.targetYaw);
+                s.pushHistory(new Vec3(s.x, s.y + 0.9, s.z));
+                s.age++;
+                if (s.lungeTicks > 0) s.lungeTicks--;
             }
         }
+        PHANTOMS.removeIf(p -> ++p.age >= p.life);
+        RECALLS.removeIf(r -> ++r.age >= r.life);
         for (int i = LOOSE.size() - 1; i >= 0; i--) {
             LooseCube c = LOOSE.get(i);
             if (++c.age > c.life) { LOOSE.remove(i); continue; }
@@ -430,7 +574,8 @@ public final class VoxelSwarms {
     }
 
     static void render(PoseStack ps, MultiBufferSource.BufferSource buffers, float partial, Vec3 cam) {
-        if (DASHES.isEmpty() && SHREDS.isEmpty() && ASSAULTS.isEmpty() && LEGIONS.isEmpty() && LOOSE.isEmpty()) return;
+        if (DASHES.isEmpty() && SHREDS.isEmpty() && ASSAULTS.isEmpty() && LEGIONS.isEmpty()
+                && PHANTOMS.isEmpty() && RECALLS.isEmpty() && LOOSE.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
         if (level == null) return;
@@ -439,7 +584,8 @@ public final class VoxelSwarms {
         collectDashes(mc, level, partial, cam, batches);
         collectShreds(level, partial, batches);
         collectAssaults(level, partial, batches);
-        collectLegions(partial, batches);
+        collectLegions(level, partial, batches);
+        collectRecalls(level, partial, batches);
         collectLoose(partial, batches);
 
         for (var entry : batches.entrySet()) {
@@ -449,7 +595,8 @@ public final class VoxelSwarms {
 
             VertexConsumer solid = buffers.getBuffer(RenderType.entitySolid(skin));
             for (QueuedCube q : cubes) {
-                int light = LevelRenderer.getLightColor(level, BlockPos.containing(q.x, q.y + 0.1, q.z));
+                int light = q.emissive ? LightTexture.FULL_BRIGHT
+                        : LevelRenderer.getLightColor(level, BlockPos.containing(q.x, q.y + 0.1, q.z));
                 drawCube(ps, solid, q.x - cam.x, q.y - cam.y, q.z - cam.z, q.size,
                         q.yawRad, q.spinAxis, q.spinDeg, q.px, q.py, q.tint, light);
             }
@@ -457,12 +604,17 @@ public final class VoxelSwarms {
             VertexConsumer hat = buffers.getBuffer(RenderType.entityCutoutNoCull(skin));
             for (QueuedCube q : cubes) {
                 if (!q.hat) continue;
-                int light = LevelRenderer.getLightColor(level, BlockPos.containing(q.x, q.y + 0.1, q.z));
+                int light = q.emissive ? LightTexture.FULL_BRIGHT
+                        : LevelRenderer.getLightColor(level, BlockPos.containing(q.x, q.y + 0.1, q.z));
                 drawCube(ps, hat, q.x - cam.x, q.y - cam.y, q.z - cam.z, q.size * 1.07f,
                         q.yawRad, q.spinAxis, q.spinDeg, q.hatPx, q.hatPy, q.tint, light);
             }
         }
         buffers.endBatch();
+
+        if (!PHANTOMS.isEmpty()) {
+            renderPhantoms(ps, buffers, partial, cam);
+        }
     }
 
     static void clear() {
@@ -470,7 +622,10 @@ public final class VoxelSwarms {
         SHREDS.clear();
         ASSAULTS.clear();
         LEGIONS.clear();
+        PHANTOMS.clear();
+        RECALLS.clear();
         LOOSE.clear();
+        wideModel = slimModel = null;
     }
 
     // ------------------------------------------------------------------ collectors
@@ -504,7 +659,9 @@ public final class VoxelSwarms {
                 float swirlEnv = (float) Math.sin(Math.PI * localT);
                 double angle = vf.swirlPhase + localT * vf.swirlFreq * Math.PI * 2.0;
                 double rad = vf.swirlRadius * swirlEnv;
-                Vec3 swirlOff = right.scale(Math.cos(angle) * rad).add(orthoUp.scale(Math.sin(angle) * rad));
+                Vec3 swirlOff = right.scale(Math.cos(angle) * rad)
+                        .add(orthoUp.scale(Math.sin(angle) * rad))
+                        .subtract(fwd.scale(vf.trailLag * swirlEnv));
 
                 VoxelDef def = vf.def;
                 float lx = def.lx;
@@ -515,7 +672,7 @@ public final class VoxelSwarms {
                 double sin = Math.sin(yawRad), cos = Math.cos(yawRad);
                 double wx = lx * cos - def.lz * sin;
                 double wz = lx * sin + def.lz * cos;
-                Vec3 bodyOff = new Vec3(wx, def.ly, wz).scale(1.0 - 0.55 * swirlEnv);
+                Vec3 bodyOff = new Vec3(wx, def.ly, wz).scale(1.0 - 0.65 * swirlEnv);
 
                 Vec3 pos = spine.add(bodyOff).add(swirlOff);
 
@@ -531,9 +688,9 @@ public final class VoxelSwarms {
                 }
 
                 float spinDeg = swirlEnv * vf.spinSpeed * (d.age + partial) * 0.45f;
-                float tint = 0.16f * swirlEnv;
+                float tint = 0.24f * swirlEnv;
                 out.add(new QueuedCube(pos.x, pos.y, pos.z, VOXEL_SIZE, (float) -yawRad,
-                        vf.spinAxis, spinDeg, def.px, def.py, def.isHead, def.hatPx, def.hatPy, tint));
+                        vf.spinAxis, spinDeg, def.px, def.py, def.isHead, def.hatPx, def.hatPy, tint, swirlEnv > 0.35f));
             }
         }
     }
@@ -562,7 +719,7 @@ public final class VoxelSwarms {
                 float size = VOXEL_SIZE * 0.9f * (1f - 0.55f * returnT);
                 out.add(new QueuedCube(pos.x, pos.y, pos.z, size, 0f,
                         new Vector3f(0.4f, 1f, 0.3f).normalize(), age * 24f,
-                        def.px, def.py, def.isHead, def.hatPx, def.hatPy, 0.14f));
+                        def.px, def.py, def.isHead, def.hatPx, def.hatPy, 0.22f, true));
             }
         }
     }
@@ -592,45 +749,85 @@ public final class VoxelSwarms {
                 float size = VOXEL_SIZE * (0.45f + 0.55f * active);
                 out.add(new QueuedCube(pos.x, pos.y, pos.z, size, 0f,
                         new Vector3f(0.2f, 0.8f, 0.6f).normalize(), age * 28f,
-                        def.px, def.py, def.isHead, def.hatPx, def.hatPy, 0.16f * active));
+                        def.px, def.py, def.isHead, def.hatPx, def.hatPy, 0.24f * active, true));
             }
         }
     }
 
-    private static void collectLegions(float partial, Map<ResourceLocation, List<QueuedCube>> batches) {
+    private static void collectLegions(Level level, float partial, Map<ResourceLocation, List<QueuedCube>> batches) {
         for (LegionGroup g : LEGIONS) {
             List<QueuedCube> out = batches.computeIfAbsent(g.skin,
-                    k -> new ArrayList<>(g.clones.size() * CLONE_TEMPLATE.size()));
-            for (LegionClone c : g.clones.values()) {
-                double cx = Mth.lerp(partial, c.px, c.x);
-                double cy = Mth.lerp(partial, c.py, c.y) + 0.08 * Math.sin((c.age + partial) * 0.35 + c.id);
-                double cz = Mth.lerp(partial, c.pz, c.z);
-                if (c.lungeTicks > 0) {
-                    double lunge = (c.lungeTicks - partial) / 5.0 * 0.45;
+                    k -> new ArrayList<>(g.streams.size() * 36));
+            Entity caster = level.getEntity(g.casterId);
+            Vec3 casterCenter = caster != null ? caster.getPosition(partial).add(0, 1.0, 0) : null;
+
+            for (LegionStream s : g.streams.values()) {
+                double hx = Mth.lerp(partial, s.px, s.x);
+                double hy = Mth.lerp(partial, s.py, s.y) + 0.9;
+                double hz = Mth.lerp(partial, s.pz, s.z);
+                if (s.lungeTicks > 0) {
+                    double lunge = (s.lungeTicks - partial) / 5.0 * 0.55;
                     if (lunge > 0.0) {
-                        cx += c.lungeDir.x * lunge;
-                        cy += c.lungeDir.y * lunge;
-                        cz += c.lungeDir.z * lunge;
+                        hx += s.lungeDir.x * lunge;
+                        hy += s.lungeDir.y * lunge;
+                        hz += s.lungeDir.z * lunge;
                     }
                 }
-                float yawDeg = Mth.rotLerp(partial, c.prevYaw, c.yaw);
-                double yawRad = Math.toRadians(yawDeg);
-                double sin = Math.sin(yawRad), cos = Math.cos(yawRad);
-                float pop = Mth.clamp((c.age + partial) / 4f, 0.2f, 1f);
-                float bodyScale = 0.85f * pop;
-                float cubeSize = VOXEL_SIZE * 1.25f * pop;
+                Vec3 headPos = new Vec3(hx, hy, hz);
+                float age = s.age + partial;
+                float pop = Mth.clamp(age / 4f, 0.25f, 1f);
+                int n = s.cubes.size();
 
-                for (VoxelDef def : CLONE_TEMPLATE) {
-                    float lx = def.lx;
-                    if (g.slim && def.armSide != 0) lx += def.armSide * (-0.5f * PX);
-                    double wx = (lx * cos - def.lz * sin) * bodyScale;
-                    double wz = (lx * sin + def.lz * cos) * bodyScale;
-                    double wy = def.ly * bodyScale;
-                    out.add(new QueuedCube(cx + wx, cy + wy, cz + wz, cubeSize, (float) -yawRad,
-                            new Vector3f(0f, 1f, 0f), 0f,
-                            def.px, def.py, def.isHead, def.hatPx, def.hatPy, 0.22f));
+                if (s.hunting && s.historyCount >= 2) {
+                    Vec3 tailDir = headPos.subtract(s.sampleHistory(1f));
+                    Vec3 fwd = tailDir.lengthSqr() > 1e-4 ? tailDir.normalize() : new Vec3(0, 0, 1);
+                    Vec3 up = Math.abs(fwd.y) < 0.9 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
+                    Vec3 right = fwd.cross(up).normalize();
+                    Vec3 orthoUp = right.cross(fwd).normalize();
+
+                    for (int i = 0; i < n; i++) {
+                        VoxelDef def = s.cubes.get(i);
+                        float u = i / (float) Math.max(1, n - 1);
+                        Vec3 spine = u < 0.12f ? headPos : s.sampleHistory(u);
+                        double ang = s.phase[i] + age * 0.55f + u * 6.0;
+                        double r = (0.08 + 0.38 * Math.sin(Math.PI * u)) * pop;
+                        Vec3 pos = spine.add(right.scale(Math.cos(ang) * r)).add(orthoUp.scale(Math.sin(ang) * r));
+                        float size = VOXEL_SIZE * (1.08f - 0.42f * u) * pop;
+                        float spinDeg = age * s.spinSpeed[i] * 0.4f;
+                        out.add(new QueuedCube(pos.x, pos.y, pos.z, size, 0f, s.spinAxes[i], spinDeg,
+                                def.px, def.py, def.isHead, def.hatPx, def.hatPy, 0.26f * (1f - 0.35f * u), true));
+                    }
+                } else {
+                    Vec3 orbitCenter = casterCenter != null ? headPos.lerp(casterCenter, 0.15) : headPos;
+                    for (int i = 0; i < n; i++) {
+                        VoxelDef def = s.cubes.get(i);
+                        float u = i / (float) Math.max(1, n - 1);
+                        double ang = s.phase[i] + age * 0.38f + u * 4.5;
+                        double r = s.radius[i] * pop;
+                        double bob = 0.28 * Math.sin(age * 0.25f + u * 5.0);
+                        Vec3 pos = orbitCenter.add(Math.cos(ang) * r, bob, Math.sin(ang) * r);
+                        float size = VOXEL_SIZE * (0.95f - 0.35f * u) * pop;
+                        float spinDeg = age * s.spinSpeed[i] * 0.32f;
+                        out.add(new QueuedCube(pos.x, pos.y, pos.z, size, 0f, s.spinAxes[i], spinDeg,
+                                def.px, def.py, def.isHead, def.hatPx, def.hatPy, 0.22f, true));
+                    }
                 }
             }
+        }
+    }
+
+    private static void collectRecalls(Level level, float partial, Map<ResourceLocation, List<QueuedCube>> batches) {
+        for (RecallCube r : RECALLS) {
+            Entity caster = level.getEntity(r.casterId);
+            Vec3 end = caster != null ? caster.getPosition(partial).add(0, 1.0, 0) : r.arcPeak;
+            float u = Mth.clamp((r.age + partial) / r.life, 0f, 1f);
+            float inv = 1f - u;
+            Vec3 pos = r.start.scale(inv * inv).add(r.arcPeak.scale(2f * inv * u)).add(end.scale(u * u));
+            float size = VOXEL_SIZE * (1f - 0.6f * u);
+            if (size <= 0.01f) continue;
+            batches.computeIfAbsent(r.skin, k -> new ArrayList<>())
+                    .add(new QueuedCube(pos.x, pos.y, pos.z, size, 0f, r.axis, (r.age + partial) * r.spinSpeed,
+                            r.def.px, r.def.py, r.def.isHead, r.def.hatPx, r.def.hatPy, 0.28f, true));
         }
     }
 
@@ -645,8 +842,69 @@ public final class VoxelSwarms {
             float ang = Mth.lerp(partial, c.prevAngle, c.angle);
             batches.computeIfAbsent(c.skin, k -> new ArrayList<>())
                     .add(new QueuedCube(x, y, z, s, 0f, c.axis, ang,
-                            c.def.px, c.def.py, c.def.isHead, c.def.hatPx, c.def.hatPy, 0.12f));
+                            c.def.px, c.def.py, c.def.isHead, c.def.hatPx, c.def.hatPy, 0.2f, true));
         }
+    }
+
+    // ------------------------------------------------------------------ strike phantoms
+
+    private static void renderPhantoms(PoseStack ps, MultiBufferSource.BufferSource buffers, float partial, Vec3 cam) {
+        if (wideModel == null) {
+            var models = Minecraft.getInstance().getEntityModels();
+            wideModel = new PlayerModel<>(models.bakeLayer(ModelLayers.PLAYER), false);
+            slimModel = new PlayerModel<>(models.bakeLayer(ModelLayers.PLAYER_SLIM), true);
+        }
+        for (StrikePhantom p : PHANTOMS) {
+            float t = (p.age + partial) / p.life;
+            float extend = 1f - (1f - t) * (1f - t) * (1f - t);
+            Vec3 rel = p.pos.add(p.travel.scale(extend)).subtract(cam);
+            if (rel.add(0, 1, 0).lengthSqr() < 1.1) continue;
+
+            float alpha = (1f - t * t) * 0.84f;
+            var model = p.slim ? slimModel : wideModel;
+            posePhantom(model, p.side, extend);
+
+            ps.pushPose();
+            ps.translate(rel.x, rel.y + 0.7, rel.z);
+            ps.mulPose(Axis.YP.rotationDegrees(180f - p.yaw));
+            ps.mulPose(Axis.ZP.rotation(p.side * -0.10f * extend));
+            ps.mulPose(Axis.XP.rotation(-0.36f));
+            ps.scale(-0.9375f, -0.9375f, 0.9375f);
+            ps.translate(0, -0.75, 0);
+
+            var type = RenderType.entityTranslucentEmissive(p.skin, false);
+            model.renderToBuffer(ps, buffers.getBuffer(type), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                    0.45f, 0.96f, 0.90f, alpha);
+            buffers.endBatch(type);
+
+            var wash = RenderType.entityTranslucentEmissive(InstinctLight.WHITE, false);
+            ps.scale(1.012f, 1.012f, 1.012f);
+            model.renderToBuffer(ps, buffers.getBuffer(wash), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                    0.42f, 0.95f, 0.88f, alpha * 0.34f);
+            buffers.endBatch(wash);
+
+            ps.popPose();
+        }
+    }
+
+    private static void posePhantom(PlayerModel<?> model, int side, float extend) {
+        var lead = side > 0 ? model.rightArm : model.leftArm;
+        var rear = side > 0 ? model.leftArm : model.rightArm;
+        float twist = side * 0.58f * extend;
+        model.body.setRotation(0f, twist, 0f);
+        model.head.setRotation(0.24f, -twist * 0.3f, 0f);
+        lead.setRotation(-0.78f - 0.72f * extend, -side * 0.24f, side * 0.18f);
+        rear.setRotation(0.84f, 0f, -side * 0.28f);
+        model.rightArm.z = Mth.sin(twist) * 5f;
+        model.leftArm.z = -model.rightArm.z;
+        model.rightLeg.setRotation(side * 0.62f, 0f, 0.16f);
+        model.leftLeg.setRotation(-side * 0.62f, 0f, -0.16f);
+        model.hat.copyFrom(model.head);
+        model.jacket.copyFrom(model.body);
+        model.rightSleeve.copyFrom(model.rightArm);
+        model.leftSleeve.copyFrom(model.leftArm);
+        model.rightPants.copyFrom(model.rightLeg);
+        model.leftPants.copyFrom(model.leftLeg);
     }
 
     // ------------------------------------------------------------------ cube rendering
@@ -668,15 +926,15 @@ public final class VoxelSwarms {
         // +Y (top)
         face(vc, pose, norm, -h, h, -h,  -h, h, h,  h, h, h,  h, h, -h,  0, 1, 0,  u0, v0, u1, v1, 1.00f, tint, light);
         // -Y (bottom)
-        face(vc, pose, norm, -h, -h, h,  -h, -h, -h,  h, -h, -h,  h, -h, h,  0, -1, 0,  u0, v0, u1, v1, 0.62f, tint, light);
+        face(vc, pose, norm, -h, -h, h,  -h, -h, -h,  h, -h, -h,  h, -h, h,  0, -1, 0,  u0, v0, u1, v1, 0.68f, tint, light);
         // +Z (front)
-        face(vc, pose, norm, -h, h, h,  -h, -h, h,  h, -h, h,  h, h, h,  0, 0, 1,  u0, v0, u1, v1, 0.87f, tint, light);
+        face(vc, pose, norm, -h, h, h,  -h, -h, h,  h, -h, h,  h, h, h,  0, 0, 1,  u0, v0, u1, v1, 0.90f, tint, light);
         // -Z (back)
-        face(vc, pose, norm, h, h, -h,  h, -h, -h,  -h, -h, -h,  -h, h, -h,  0, 0, -1,  u0, v0, u1, v1, 0.87f, tint, light);
+        face(vc, pose, norm, h, h, -h,  h, -h, -h,  -h, -h, -h,  -h, h, -h,  0, 0, -1,  u0, v0, u1, v1, 0.90f, tint, light);
         // +X (east)
-        face(vc, pose, norm, h, h, h,  h, -h, h,  h, -h, -h,  h, h, -h,  1, 0, 0,  u0, v0, u1, v1, 0.77f, tint, light);
+        face(vc, pose, norm, h, h, h,  h, -h, h,  h, -h, -h,  h, h, -h,  1, 0, 0,  u0, v0, u1, v1, 0.82f, tint, light);
         // -X (west)
-        face(vc, pose, norm, -h, h, -h,  -h, -h, -h,  -h, -h, h,  -h, h, h,  -1, 0, 0,  u0, v0, u1, v1, 0.77f, tint, light);
+        face(vc, pose, norm, -h, h, -h,  -h, -h, -h,  -h, -h, h,  -h, h, h,  -1, 0, 0,  u0, v0, u1, v1, 0.82f, tint, light);
 
         ps.popPose();
     }
@@ -689,9 +947,9 @@ public final class VoxelSwarms {
                              float nx, float ny, float nz,
                              float u0, float v0, float u1, float v1,
                              float shade, float tint, int light) {
-        float r = Mth.lerp(tint, shade, 0.26f * shade);
-        float g = Mth.lerp(tint, shade, 0.96f * shade);
-        float b = Mth.lerp(tint, shade, 0.70f * shade);
+        float r = Math.min(1f, shade + tint * 0.22f);
+        float g = Math.min(1f, shade + tint * 0.44f);
+        float b = Math.min(1f, shade + tint * 0.40f);
         int ri = (int) (r * 255f), gi = (int) (g * 255f), bi = (int) (b * 255f);
 
         vc.vertex(pose, x0, y0, z0).color(ri, gi, bi, 255).uv(u0, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, nx, ny, nz).endVertex();
@@ -721,15 +979,6 @@ public final class VoxelSwarms {
         int step = Math.max(1, TEMPLATE.size() / count);
         for (int i = 0; i < count; i++) {
             list.add(TEMPLATE.get((i * step + Lode.R.nextInt(step)) % TEMPLATE.size()));
-        }
-        return list;
-    }
-
-    /** Deterministic 64-voxel subset for lightweight hunting duplicates. */
-    private static List<VoxelDef> sampleCloneTemplate() {
-        List<VoxelDef> list = new ArrayList<>(64);
-        for (int i = 0; i < TEMPLATE.size(); i += 3) {
-            list.add(TEMPLATE.get(i));
         }
         return list;
     }
@@ -787,8 +1036,8 @@ public final class VoxelSwarms {
     }
 
     private static int[] headUv(int ix, int iy, int iz) {
-        if (iz == 3) return new int[]{8 + ix * 2, 8 + (3 - iy) * 2};
-        if (iz == 0) return new int[]{24 + (3 - ix) * 2, 8 + (3 - iy) * 2};
+        if (iz == 3) return new int[]{8 + (3 - ix) * 2, 8 + (3 - iy) * 2};
+        if (iz == 0) return new int[]{24 + ix * 2, 8 + (3 - iy) * 2};
         if (iy == 3) return new int[]{8 + ix * 2, iz * 2};
         if (iy == 0) return new int[]{16 + ix * 2, iz * 2};
         if (ix == 0) return new int[]{iz * 2, 8 + (3 - iy) * 2};
@@ -798,15 +1047,15 @@ public final class VoxelSwarms {
     private static int[] torsoUv(int ix, int iy, int iz) {
         if (iy == 5) return new int[]{20 + ix * 2, 16 + iz * 2};
         if (iy == 0) return new int[]{28 + ix * 2, 16 + iz * 2};
-        if (iz == 1) return new int[]{20 + ix * 2, 20 + (5 - iy) * 2};
-        return new int[]{32 + (3 - ix) * 2, 20 + (5 - iy) * 2};
+        if (iz == 1) return new int[]{20 + (3 - ix) * 2, 20 + (5 - iy) * 2};
+        return new int[]{32 + ix * 2, 20 + (5 - iy) * 2};
     }
 
     private static int[] limbUv(int ix, int iy, int iz, int bu, int bv) {
         if (iy == 5) return new int[]{bu + 4 + ix * 2, bv + iz * 2};
         if (iy == 0) return new int[]{bu + 8 + ix * 2, bv + iz * 2};
-        if (iz == 1) return new int[]{bu + 4 + ix * 2, bv + 4 + (5 - iy) * 2};
-        return new int[]{bu + 12 + (1 - ix) * 2, bv + 4 + (5 - iy) * 2};
+        if (iz == 1) return new int[]{bu + 4 + (1 - ix) * 2, bv + 4 + (5 - iy) * 2};
+        return new int[]{bu + 12 + ix * 2, bv + 4 + (5 - iy) * 2};
     }
 
     private VoxelSwarms() {}
