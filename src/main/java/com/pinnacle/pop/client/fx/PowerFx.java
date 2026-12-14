@@ -63,6 +63,12 @@ public final class PowerFx {
             case FxKind.VOXEL_LEGION_STRIKE -> voxelLegionStrike(level, (int) d[0], (int) d[1], v(d, 2), (int) d[5]);
             case FxKind.VOXEL_LEGION_END -> voxelLegionEnd(level, (int) d[0]);
             case FxKind.MANA_GAIN -> manaGain(level, v(d, 0), d[4] > 0);
+            case FxKind.STARFALL_TELEGRAPH -> Cataclysm.starfallTelegraph(level, (int) d[0], v(d, 1), (int) d[4]);
+            case FxKind.STARFALL_BEAM -> Cataclysm.starfallBeam(level, (int) d[0], v(d, 1), (int) d[4]);
+            case FxKind.STARFALL_END -> Cataclysm.starfallEnd(level, (int) d[0], v(d, 1), (float) d[4]);
+            case FxKind.HORIZON_OPEN -> Cataclysm.horizonOpen(level, (int) d[0], v(d, 1), (int) d[4], d[5]);
+            case FxKind.HORIZON_RIP -> Cataclysm.horizonRip(level, d);
+            case FxKind.HORIZON_COLLAPSE -> Cataclysm.horizonCollapse(level, (int) d[0], v(d, 1), (int) d[4], (float) d[5], d[6]);
             default -> {}
         }
     }

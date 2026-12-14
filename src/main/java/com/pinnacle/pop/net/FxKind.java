@@ -29,6 +29,12 @@ public final class FxKind {
     public static final int VOXEL_LEGION_STRIKE = 24; // casterId, cloneId, fx, fy, fz, targetId
     public static final int VOXEL_LEGION_END = 25;    // casterId
     public static final int MANA_GAIN = 26;           // x, y, z, amount, upgraded(0/1)
+    public static final int STARFALL_TELEGRAPH = 27;  // casterId, x, y, z, ticks
+    public static final int STARFALL_BEAM = 28;       // casterId, x, y, z, ticksLeft
+    public static final int STARFALL_END = 29;        // casterId, x, y, z, radius
+    public static final int HORIZON_OPEN = 30;        // holeId, x, y, z, lifeTicks, groundY
+    public static final int HORIZON_RIP = 31;         // holeId, count, [x, y, z, blockStateId]...
+    public static final int HORIZON_COLLAPSE = 32;    // holeId, x, y, z, implodeTicks, novaRadius, groundY
 
     private FxKind() {}
 }

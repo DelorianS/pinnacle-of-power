@@ -30,6 +30,7 @@ public class ClientEvents {
     public static final KeyMapping ALTERNATE = new KeyMapping("key.pinnacleofpower.alternate", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.pinnacleofpower");
     public static final KeyMapping NEXT = new KeyMapping("key.pinnacleofpower.next", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.pinnacleofpower");
     public static final KeyMapping PREV = new KeyMapping("key.pinnacleofpower.prev", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.pinnacleofpower");
+    public static final KeyMapping SKILLS = new KeyMapping("key.pinnacleofpower.skills", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.pinnacleofpower");
 
     @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class ModBus {
@@ -40,6 +41,7 @@ public class ClientEvents {
             e.register(FLOURISH);
             e.register(NEXT);
             e.register(PREV);
+            e.register(SKILLS);
             // Epic Fight also binds R to switch combat mode.
             if (Compat.epicFight()) e.register(ALTERNATE);
         }
@@ -66,6 +68,7 @@ public class ClientEvents {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.screen != null) return;
             if (WORKSHOP.consumeClick() && SaberWorkshop.open(mc)) return;
+            if (SKILLS.consumeClick()) { mc.setScreen(new SkillTreeScreen()); return; }
             if (FLOURISH.consumeClick()) SaberView.flourish(mc.player);
             while (CAST.consumeClick()) Network.CH.sendToServer(new CastPacket());
             while (ALTERNATE.consumeClick()) Network.CH.sendToServer(new CastPacket());
@@ -117,8 +120,9 @@ public class ClientEvents {
         String manaLabel = Math.round(ClientState.energy) + "/" + Math.round(maxMana);
         g.drawString(mc.font, manaLabel, x + bw + 5, y - 1, 0xCC99F0FF);
 
-        boolean ready = cd <= 0 && ClientState.energy >= power.cost;
-        String label = power.displayName().getString() + (cd > 0 ? String.format("  %.1fs", cd / 20f) : "");
+        boolean locked = !ClientState.isUnlocked(sel);
+        boolean ready = !locked && cd <= 0 && ClientState.energy >= power.cost;
+        String label = power.displayName().getString() + (locked ? "  [Locked]" : cd > 0 ? String.format("  %.1fs", cd / 20f) : "");
         g.drawCenteredString(mc.font, label, w / 2, y - 11, ready ? 0xFFFFFFFF : 0xFF888888);
     }
 }

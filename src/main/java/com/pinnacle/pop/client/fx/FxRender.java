@@ -26,6 +26,7 @@ public final class FxRender {
         Decals.tick();
         InstinctFx.tick(mc.level);
         SaberFx.tick(mc.level);
+        Cataclysm.tick(mc.level);
     }
 
     @SubscribeEvent
@@ -44,11 +45,13 @@ public final class FxRender {
             Debris.render(ps, buffers, partial, cam);
             VoxelSwarms.render(ps, buffers, partial, cam);
             InstinctEchoes.render(ps, buffers, partial, cam);
+            Cataclysm.renderSolid(ps, buffers, partial, cam);
         } else {
             ps.translate(-cam.x, -cam.y, -cam.z);
             Decals.render(ps, buffers, partial);
             Bolts.render(ps, buffers, partial);
             SaberTrails.render(ps, buffers, partial);
+            Cataclysm.renderGlow(ps, buffers, partial, cam);
         }
         ps.popPose();
         if (glow) InstinctFx.render(ps, buffers, partial, cam);
@@ -59,12 +62,13 @@ public final class FxRender {
         if (e.getLevel().isClientSide()) {
             InstinctFx.clear();
             SaberFx.clear();
+            Cataclysm.clear();
         }
     }
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
-        ClientTasks.clear(); Debris.clear(); VoxelSwarms.clear(); Bolts.clear(); Decals.clear();
+        ClientTasks.clear(); Debris.clear(); VoxelSwarms.clear(); Bolts.clear(); Decals.clear(); Cataclysm.clear();
         InstinctFx.clear();
         SaberFx.clear();
     }

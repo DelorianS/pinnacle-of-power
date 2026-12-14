@@ -24,6 +24,18 @@ public abstract class Power {
     /** ARGB accent colour used by the HUD. */
     public final int color;
 
+    // Skill tree placement, assigned by {@link Powers} when the power is registered.
+    public Tier tier = Tier.MORTAL;
+    /** Row in the skill tree screen (0 = top). */
+    public int row;
+    /** Ids of powers that must be unlocked first. */
+    public String[] requires = new String[0];
+    /** Starter powers are unlocked for everyone, free. */
+    public boolean starter;
+
+    /** Skill points needed to unlock this power. */
+    public int skillCost() { return starter ? 0 : tier.cost; }
+
     protected Power(String id, int cost, int cooldownTicks, int color) {
         this.id = id; this.cost = cost; this.cooldownTicks = cooldownTicks; this.color = color;
     }
