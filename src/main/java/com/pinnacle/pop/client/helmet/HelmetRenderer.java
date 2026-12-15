@@ -102,12 +102,12 @@ public final class HelmetRenderer extends BlockEntityWithoutLevelRenderer {
         }
     }
 
-    /** Draws a subtle translucent cyan reference cube matching a player's 8x8x8 head in Helmet-Local space. */
+    /** Draws a subtle translucent cyan reference cube matching the outer skin layer in Helmet-Local space. */
     public static void renderHeadGuide(PoseStack ps, MultiBufferSource buffers) {
         VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
         PoseStack.Pose pose = ps.last();
         Matrix4f mat = pose.pose();
-        float r = 0.25f;
+        float r = 4.5f / 16f;
         int fill = 0x2658B8E8;
         int eye = 0x5588EEFF;
 

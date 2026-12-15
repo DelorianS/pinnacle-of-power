@@ -1,6 +1,7 @@
 package com.pinnacle.pop;
 
 import com.mojang.authlib.GameProfile;
+import com.pinnacle.pop.client.helmet.HelmetMeshBuilder;
 import com.pinnacle.pop.helmet.HelmetDesign;
 import com.pinnacle.pop.helmet.HelmetDesign.MatSlot;
 import com.pinnacle.pop.helmet.HelmetDesign.Part;
@@ -44,6 +45,35 @@ public class HelmetTests {
         p.moveTo(h.absoluteVec(new Vec3(4, 2, 4)));
         h.getLevel().addNewPlayer(p);
         return p;
+    }
+
+    @GameTest(template = "arena", batch = "helmet")
+    public static void shellClearsSkinCorners(GameTestHelper h) {
+        for (var preset : HelmetPresets.Preset.values()) {
+            var design = preset.design().with(ShellDial.COVERAGE, 0)
+                    .with(ShellDial.SCALE, 85).with(ShellDial.CROWN_HEIGHT, 60)
+                    .with(ShellDial.JAW_TAPER, 100).with(ShellDial.CHEEK_INSET, 100);
+            var mesh = HelmetMeshBuilder.get(design).solid;
+            // Every outer quad must lie entirely beyond a single face of the skin cube.
+            int quad = 0;
+            for (int ring = 0; ring < 8; ring++) {
+                for (int segment = 0; segment < 24; segment++) {
+                    boolean clear = false;
+                    for (int axis = 0; axis < 3; axis++) {
+                        float low = Float.MAX_VALUE, high = -Float.MAX_VALUE;
+                        for (int v = 0; v < 4; v++) {
+                            float value = mesh.pos[quad * 12 + v * 3 + axis];
+                            low = Math.min(low, value);
+                            high = Math.max(high, value);
+                        }
+                        clear |= low > 4.5f / 16 || high < -4.5f / 16;
+                    }
+                    h.assertTrue(clear, preset + " intersects head at " + ring + "/" + segment);
+                    quad += ring < 2 ? 1 : ring == 7 ? 3 : 2; // skip lining and rim
+                }
+            }
+        }
+        h.succeed();
     }
 
     @GameTest(template = "arena", batch = "helmet")

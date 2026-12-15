@@ -30,6 +30,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayDeque;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
@@ -53,6 +54,41 @@ public final class HelmetWorkshopScreen extends Screen {
     private final ItemStack original;
     private HelmetDesign draft;
 
+    private final ArrayDeque<HelmetDesign> undo = new ArrayDeque<>();
+    private final ArrayDeque<HelmetDesign> redo = new ArrayDeque<>();
+    private HelmetDesign checkpoint;
+
+    // Record one edit per gesture, even if a slider sent dozens of drag events.
+    private void checkpoint() {
+        if (!draft.equals(checkpoint)) {
+            if (undo.size() == 64) undo.removeFirst();
+            undo.addLast(checkpoint);
+            redo.clear();
+            checkpoint = draft;
+        }
+    }
+
+    private void restore(boolean forward) {
+        checkpoint();
+        var from = forward ? redo : undo;
+        if (from.isEmpty()) return;
+        (forward ? undo : redo).addLast(draft);
+        checkpoint = draft = from.removeLast();
+        partIndex = Math.min(partIndex, Math.max(0, draft.parts().size() - 1));
+        quickMenu = false;
+        rebuildWidgets();
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        checkpoint();
+        if (hasControlDown() && (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_Y)) {
+            restore(key == GLFW.GLFW_KEY_Y || hasShiftDown());
+            return true;
+        }
+        return super.keyPressed(key, scan, modifiers);
+    }
+
     private Tab tab = Tab.SCULPT;
     private SculptPage sculptPage = SculptPage.CROWN;
     private PartPage partPage = PartPage.POS;
@@ -73,7 +109,7 @@ public final class HelmetWorkshopScreen extends Screen {
         this.target = target;
         this.hotbarSlot = mc.player.getInventory().selected;
         this.original = targetStack(mc, target).copy();
-        this.draft = HelmetDesign.read(this.original);
+        checkpoint = this.draft = HelmetDesign.read(this.original);
     }
 
     private static ItemStack targetStack(Minecraft mc, Target t) {
@@ -119,7 +155,8 @@ public final class HelmetWorkshopScreen extends Screen {
         left = (width - W) / 2;
         top = (height - H) / 2;
 
-        // Top bar: Export / Import
+        btn(220, 6, 36, 17, text("undo"), () -> restore(false));
+        btn(258, 6, 36, 17, text("redo"), () -> restore(true));
         btn(296, 6, 36, 17, text("export"), () -> {
             minecraft.keyboardHandler.setClipboard(draft.toBlueprint());
             minecraft.gui.setOverlayMessage(text("copied"), false);
@@ -562,7 +599,7 @@ public final class HelmetWorkshopScreen extends Screen {
         ps.pushPose();
         float time = (minecraft.player.tickCount + partial);
         float bob = Mth.sin(time * 0.06f) * 1.6f;
-        float previewScale = 152f * zoom;
+        float previewScale = 124f * zoom;
         ps.translate(vx + vw * 0.5f, vy + vh * 0.52f + bob, 140f);
         ps.scale(previewScale, previewScale, previewScale);
         // In GuiGraphics screen space +Y is down; Z-180 flips upright while keeping +Z front facing the camera.
@@ -585,6 +622,7 @@ public final class HelmetWorkshopScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        checkpoint();
         if (overViewport(mx, my)) {
             if (button == 0) {
                 rotating = true;
@@ -618,6 +656,7 @@ public final class HelmetWorkshopScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
+        checkpoint();
         if (overViewport(mx, my)) {
             zoom = Mth.clamp(zoom + (float) delta * 0.14f, 0.55f, 2.5f);
             return true;

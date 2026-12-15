@@ -518,6 +518,8 @@
   "tooltip.pinnacleofpower.helmet_forge": "Press [%s] or Shift+Use to sculpt in Helmet Forge",
   "helmet.pinnacleofpower.tooltip.finish": "%s  ·  %s custom parts",
   "helmet.pinnacleofpower.title": "Helmet Forge",
+  "helmet.pinnacleofpower.undo": "Undo",
+  "helmet.pinnacleofpower.redo": "Redo",
   "helmet.pinnacleofpower.export": "Export",
   "helmet.pinnacleofpower.import": "Import",
   "helmet.pinnacleofpower.export_help": "Copy helmet blueprint to clipboard",
