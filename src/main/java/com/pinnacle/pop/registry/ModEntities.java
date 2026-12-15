@@ -24,6 +24,10 @@ public class ModEntities {
     public static final RegistryObject<EntityType<SaberDuelist>> ASH = duelist("ash_knight");
     public static final RegistryObject<EntityType<SaberDuelist>> TIDE = duelist("tide_duelist");
 
+    public static final RegistryObject<EntityType<com.pinnacle.pop.entity.BattleDroid>> B1 = ENTITIES.register("b1_battle_droid", () ->
+            EntityType.Builder.of(com.pinnacle.pop.entity.BattleDroid::new, MobCategory.MONSTER)
+                    .sized(.6f, 1.95f).clientTrackingRange(10).build("b1_battle_droid"));
+
     private static RegistryObject<EntityType<SaberDuelist>> duelist(String id) {
         return ENTITIES.register(id, () -> EntityType.Builder.of(SaberDuelist::new, MobCategory.MONSTER)
                 .sized(.63f, 1.95f).clientTrackingRange(10).build(id));
@@ -33,6 +37,7 @@ public class ModEntities {
         event.put(SCOUT.get(), SaberDuelist.attributes(false).add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 28).build());
         event.put(ASH.get(), SaberDuelist.attributes(true).build());
         event.put(TIDE.get(), SaberDuelist.attributes(false).build());
+        event.put(B1.get(), com.pinnacle.pop.entity.BattleDroid.attributes().build());
     }
 
     public static void placements(SpawnPlacementRegisterEvent event) {
@@ -40,6 +45,8 @@ public class ModEntities {
             event.register(type, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     Monster::checkMonsterSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
         }
+        event.register(B1.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.pinnacle.pop.entity.BattleDroid::canSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 
     public static final RegistryObject<EntityType<MeteorEntity>> METEOR = ENTITIES.register("meteor", () ->

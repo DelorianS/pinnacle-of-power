@@ -18,6 +18,8 @@ public final class Arsenal {
     public static final RegistryObject<BlasterItem> AURORA = ITEMS.register("aurora", () -> new BlasterItem(true));
     private static final RegistryObject<Item> SCOUT = ITEMS.register("rift_scout_spawn_egg", () ->
             new ForgeSpawnEggItem(ModEntities.SCOUT, 0x342C44, 0xFF9B40, new Item.Properties()));
+    private static final RegistryObject<Item> B1 = ITEMS.register("b1_battle_droid_spawn_egg", () ->
+            new ForgeSpawnEggItem(ModEntities.B1, 0xC9B68A, 0x6E5B3A, new Item.Properties()));
     public static final RegistryObject<SoundEvent> PULSE = sound("pulse"), LANCE = sound("lance"),
             CHARGE = sound("charge"), VENT = sound("vent"), BURST = sound("plasma_hit"),
             KICK = sound("wall_kick"), READY = sound("resonance"), RIFT = sound("rift_cut");
@@ -37,6 +39,9 @@ public final class Arsenal {
             event.accept(KESTREL.get());
             event.accept(AURORA.get());
         }
-        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) event.accept(SCOUT.get());
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(SCOUT.get());
+            event.accept(B1.get());
+        }
     }
 }
