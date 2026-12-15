@@ -29,6 +29,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
 public class ClientEvents {
+    public static final KeyMapping IGNITION = new KeyMapping("key.pinnacleofpower.ignition", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, "key.categories.pinnacleofpower");
     public static final KeyMapping WORKSHOP = new KeyMapping("key.pinnacleofpower.workshop", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.pinnacleofpower");
     public static final KeyMapping RIFT = new KeyMapping("key.pinnacleofpower.flourish", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.pinnacleofpower");
     public static final KeyMapping CAST = new KeyMapping("key.pinnacleofpower.cast", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.pinnacleofpower");
@@ -43,6 +44,7 @@ public class ClientEvents {
         public static void keys(RegisterKeyMappingsEvent e) {
             e.register(CAST);
             e.register(WORKSHOP);
+            e.register(IGNITION);
             e.register(RIFT);
             e.register(NEXT);
             e.register(PREV);
@@ -97,6 +99,11 @@ public class ClientEvents {
                     ClientState.channelingSent = false;
                 }
                 return;
+            }
+            while (IGNITION.consumeClick()) {
+                if (mc.player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem
+                        || mc.player.getOffhandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem)
+                    Network.CH.sendToServer(com.pinnacle.pop.net.Maneuver.TOGGLE);
             }
             if (WORKSHOP.consumeClick() && SaberWorkshop.open(mc)) return;
             if (SKILLS.consumeClick()) { mc.setScreen(new SkillTreeScreen()); return; }

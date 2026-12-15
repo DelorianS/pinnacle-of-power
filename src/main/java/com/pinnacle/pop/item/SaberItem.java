@@ -30,6 +30,22 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public final class SaberItem extends SwordItem {
+    private static final String OFF = "PinnacleBladeOff";
+
+    public static boolean lit(ItemStack stack) {
+        return stack.getItem() instanceof SaberItem && (stack.getTag() == null || !stack.getTag().getBoolean(OFF));
+    }
+
+    public static void toggle(LivingEntity player) {
+        ItemStack main = player.getMainHandItem();
+        boolean shutDown = lit(main.getItem() instanceof SaberItem ? main : player.getOffhandItem());
+        for (ItemStack stack : player.getHandSlots()) {
+            if (!(stack.getItem() instanceof SaberItem)) continue;
+            if (shutDown) stack.getOrCreateTag().putBoolean(OFF, true);
+            else stack.removeTagKey(OFF);
+        }
+    }
+
     public final Design design;
 
     public final SaberForm form;
@@ -45,6 +61,7 @@ public final class SaberItem extends SwordItem {
 
     @Override
     public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (!lit(stack)) return ArrayListMultimap.create();
         var base = super.getAttributeModifiers(slot, stack);
         if (slot != EquipmentSlot.MAINHAND || form == SaberForm.NATIVE) return base;
         var mods = ArrayListMultimap.create(base);
@@ -78,7 +95,7 @@ public final class SaberItem extends SwordItem {
 
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        if (attacker.level() instanceof ServerLevel level && !Compat.epicFight()) {
+        if (lit(stack) && attacker.level() instanceof ServerLevel level && !Compat.epicFight()) {
             Fx.soundVar(level, target.position(), Sabers.CLASH.get(), .9f, design.pitch);
             Sabers.impact(level, design, SaberStyle.read(stack), attacker, target, false);
         }

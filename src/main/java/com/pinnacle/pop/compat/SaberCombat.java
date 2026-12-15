@@ -206,7 +206,7 @@ public final class SaberCombat {
         // Priority -1 observes the result even after Epic Fight's guard cancels the attack.
         patch.getEventListener().addEventListener(EventType.TAKE_DAMAGE_EVENT_ATTACK, GUARD_FEEDBACK, attack -> {
             if (attack.getResult() != AttackResult.ResultType.BLOCKED
-                    || !(player.getMainHandItem().getItem() instanceof SaberItem saber)) return;
+                    || !SaberItem.lit(player.getMainHandItem()) || !(player.getMainHandItem().getItem() instanceof SaberItem saber)) return;
             if (SaberClash.guarded(player, attack.getDamageSource(), attack.isParried())) {
                 if (attack.isParried()) parry(player, saber);
                 return;
@@ -251,7 +251,7 @@ public final class SaberCombat {
     private static void hit(LivingDamageEvent event) {
         if (!(event.getSource() instanceof EpicFightDamageSource source) || !source.is(DamageTypes.PLAYER_ATTACK)
                 || !(source.getEntity() instanceof ServerPlayer player) || event.getAmount() <= 0
-                || source.getUsedItem() == null || !(source.getUsedItem().getItem() instanceof SaberItem saber)) return;
+                || source.getUsedItem() == null || !SaberItem.lit(source.getUsedItem()) || !(source.getUsedItem().getItem() instanceof SaberItem saber)) return;
 
         var animation = source.getAnimation();
         var lead = player.getMainHandItem().getItem() instanceof SaberItem main ? main.form : SaberForm.NATIVE;

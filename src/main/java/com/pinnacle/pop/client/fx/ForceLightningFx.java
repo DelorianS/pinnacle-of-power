@@ -206,6 +206,51 @@ final class ForceLightningFx {
         ClientState.channelFov = 0f;
     }
 
+    static void halos(GlowBatch batch, PoseStack ps, float partial) {
+        var mc = Minecraft.getInstance();
+        for (Stream s : STREAMS.values()) {
+            Entity caster = mc.level.getEntity(s.casterId);
+            s.emitter = s.blade = null;
+            if (caster == null || caster.isInvisible()) continue;
+            boolean fp = caster == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
+            s.emitter = handOrigin(caster, partial, fp);
+            if (Compat.epicFight() && caster instanceof Player player) {
+                Vec3 origin = fp ? FirstPersonCompat.modelOrigin(ps) : player.getPosition(partial);
+                if (origin != null) sample(s, player, origin, partial);
+            }
+            batch.halo(s.emitter, fp ? .14f : .52f, 0xAA62FF, .72f);
+            for (Vec3 target : s.targets) {
+                batch.halo(target,.74f,0x9655FF,.65f);
+                batch.spill(target,0x9955FF,.48f+.28f*s.intensity);
+            }
+        }
+    }
+
+    static void emissive(GlowBatch batch, float partial) {
+        for (Stream s : STREAMS.values()) {
+            if (s.emitter == null) continue;
+            var mc = Minecraft.getInstance();
+            boolean first = mc.getCameraEntity() != null && s.casterId == mc.getCameraEntity().getId()
+                    && mc.options.getCameraType().isFirstPerson();
+            var rand = RandomSource.create(s.seed);
+            Vec3 start = s.blade == null ? s.emitter : s.blade;
+            if (s.blade != null) batch.arc(Bolts.displace(s.emitter,start,4,.09,rand),.02f,1,0x945FFF);
+            for (Vec3 end : s.targets) {
+                double len = start.distanceTo(end);
+                for (int i = 0; i < 3; i++) {
+                    var pts = Bolts.displace(start,end,5,len*.071,rand);
+                    float width = (.022f + .016f*s.intensity) * (i == 0 ? 1 : .62f) * (first ? .55f : 1);
+                    batch.arc(pts,width,1,0x9852FF);
+                    Vec3 fork = pts.get(8 + rand.nextInt(17));
+                    Vec3 tip = fork.lerp(end,.4).add(Bolts.perp(end.subtract(start).normalize(),rand).scale(.77));
+                    batch.arc(Bolts.displace(fork,tip,3,.22,rand),width*.55f,.84f,0x674CFF);
+                }
+            }
+        }
+        for (ReleaseArc arc : RELEASE_ARCS)
+            batch.arc(arc.pts,arc.width*.5f,Math.max(0,1-(arc.age+partial)/arc.life),0x9955FF);
+    }
+
     static void render(PoseStack ps, MultiBufferSource.BufferSource buffers, float partial, Vec3 camera) {
         if (STREAMS.isEmpty() && RELEASE_ARCS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
@@ -346,7 +391,7 @@ final class ForceLightningFx {
         if (wrist == null) return;
         s.emitter = origin.add(yesman.epicfight.api.utils.math.OpenMatrix4f.transform(wrist, Vec3.ZERO))
                 .add(player.getViewVector(partial).scale(.105)).add(0, .09, 0);
-        if (player.getItemInHand(hand).getItem() instanceof SaberItem saber)
+        if (SaberItem.lit(player.getItemInHand(hand)) && player.getItemInHand(hand).getItem() instanceof SaberItem saber)
             s.blade = SaberSockets.tips(origin, wrist, saber.design, SaberFx.extension(player.getItemInHand(hand), partial)
                     * com.pinnacle.pop.item.SaberStyle.read(player.getItemInHand(hand)).fine()
                     .scale(com.pinnacle.pop.item.SaberTuning.Dial.LENGTH)).front();

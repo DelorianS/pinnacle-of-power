@@ -11,6 +11,7 @@ import com.pinnacle.pop.compat.DuelistPatch;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.item.BlasterItem;
 import com.pinnacle.pop.item.SaberStyle;
+import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.item.SaberTuning;
 import com.pinnacle.pop.item.SaberForm;
 import net.minecraft.network.Connection;
@@ -49,6 +50,23 @@ import java.util.UUID;
 @GameTestHolder(PinnacleOfPower.MODID)
 @PrefixGameTestTemplate(false)
 public class SaberTests {
+    @GameTest(template = "arena")
+    public static void ignition(GameTestHelper h) {
+        var user = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 4, 3, 4);
+        var main = new ItemStack(Design.VESPER.item.get());
+        var other = new ItemStack(Design.SOLSTICE.item.get());
+        user.setItemInHand(InteractionHand.MAIN_HAND, main);
+        user.setItemInHand(InteractionHand.OFF_HAND, other);
+        h.assertTrue(SaberItem.lit(main), "Existing sabers start active");
+        SaberItem.toggle(user);
+        h.assertTrue(!SaberItem.lit(main.copy()) && !SaberItem.lit(other), "Both hilts persist their off state");
+        h.assertTrue(main.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND).isEmpty(), "No blade bonuses");
+        SaberItem.toggle(user);
+        h.assertTrue(SaberItem.lit(main) && SaberItem.lit(other), "Reignite both");
+        user.discard();
+        h.succeed();
+    }
+
     @GameTest(template = "arena")
     public static void saberCustomization(GameTestHelper h) {
         var left = new ItemStack(Design.SOLSTICE.item.get());

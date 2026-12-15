@@ -54,7 +54,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         float time = mc.level == null ? 0 : (mc.level.getGameTime() % 24000) + partial;
         boolean gui = view == ItemDisplayContext.GUI;
         boolean staff = design == Design.VESPER;
-        float extension = gui ? 1 : SaberFx.extension(stack, partial);
+        float extension = gui ? (SaberItem.lit(stack) ? 1 : 0) : SaberFx.extension(stack, partial);
 
         ps.pushPose();
         ps.translate(.5, .5, .5);

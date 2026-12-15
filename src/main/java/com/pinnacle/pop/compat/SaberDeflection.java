@@ -40,7 +40,7 @@ final class SaberDeflection {
         if (event.getImpactResult() != ProjectileImpactEvent.ImpactResult.DEFAULT
                 || !(event.getRayTraceResult() instanceof EntityHitResult hit)
                 || !(hit.getEntity() instanceof ServerPlayer player)
-                || !(player.getMainHandItem().getItem() instanceof SaberItem saber)) return;
+                || !SaberItem.lit(player.getMainHandItem()) || !(player.getMainHandItem().getItem() instanceof SaberItem saber)) return;
         Projectile shot = event.getProjectile();
         if (!(shot instanceof Arrow || shot instanceof SpectralArrow || shot instanceof Fireball
                 || shot instanceof WitherSkull || shot instanceof ThrownPotion || shot instanceof Snowball

@@ -127,6 +127,17 @@ public final class Starship extends Entity {
         if (level() instanceof ServerLevel server) {
             if (damage() > 0 && tickCount % 40 == 0) entityData.set(DAMAGE, Math.max(0, damage() - 1));
             if (jumpTicks() > 0) charge(server);
+            else if (getControllingPassenger() instanceof ServerPlayer pilot && tickCount % 4 == 0) {
+                var destination = Galaxy.boundary(server, getY());
+                if (destination != null && destination != server) {
+                    travel(destination);
+                } else if (tickCount % 40 == 0 && Galaxy.isOrbit(server)) {
+                    pilot.displayClientMessage(Component.translatable("starship.pinnacleofpower.orbit"), true);
+                } else if (tickCount % 40 == 0 && getY() > server.getMaxBuildHeight() - 80
+                        && Galaxy.boundary(server, Double.MAX_VALUE) != null) {
+                    pilot.displayClientMessage(Component.translatable("starship.pinnacleofpower.ascent", server.getMaxBuildHeight()+32), true);
+                }
+            }
         }
     }
 
@@ -215,6 +226,11 @@ public final class Starship extends Entity {
         target.getChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4);
         int surface = target.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
         double y = Math.min(Math.max(surface, target.getMinBuildHeight() + 64) + 56, Math.max(surface + 4, target.getMaxBuildHeight() - 8));
+
+        if (Galaxy.isOrbit(target)) y = Math.max(160, surface + 8);
+        else if (Galaxy.isOrbit(level())) y = Math.max(surface + 8, target.getMaxBuildHeight() - 48);
+        while (!target.noCollision(next, next.getBoundingBox().move(x-next.getX(), y-next.getY(), z-next.getZ()))
+                && y < target.getMaxBuildHeight()) y += 4;
 
         level().playSound(null, this, SoundEvents.FIREWORK_ROCKET_BLAST_FAR, getSoundSource(), 3, .55f);
         List<Entity> crew = List.copyOf(getPassengers());

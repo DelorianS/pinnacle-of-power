@@ -35,11 +35,12 @@ import static com.pinnacle.pop.client.fx.Lode.*;
 public final class SaberFx {
     private static final Map<Hand, Draw> active = new HashMap<>();
     private static final Map<ItemStack, Draw> held = new IdentityHashMap<>();
+    private static final Map<Hand, Draw> closing = new HashMap<>();
     private record Hand(LivingEntity player, InteractionHand slot) {}
 
     public static float extension(ItemStack stack, float partial) {
         Draw draw = held.get(stack);
-        return draw == null ? 1 : draw.progress(partial);
+        return draw == null ? (SaberItem.lit(stack) ? 1 : 0) : draw.progress(partial);
     }
 
     static void tick(ClientLevel level) {
@@ -53,22 +54,39 @@ public final class SaberFx {
             boolean left = player.isRemoved() || !player.isAlive() || player.level() != level
                     || player.isSpectator() || player.distanceToSqr(mc.player) > 32 * 32;
             Draw draw = entry.getValue();
-            if (!left && player.getItemInHand(hand.slot).getItem() instanceof SaberItem item && item.design == draw.design) {
+            if (!left && SaberItem.lit(player.getItemInHand(hand.slot)) && player.getItemInHand(hand.slot).getItem() instanceof SaberItem item && item.design == draw.design) {
                 var next = SaberStyle.read(player.getItemInHand(hand.slot));
                 if (next.fine().get(Dial.HUM_FILE) == draw.hum.style.fine().get(Dial.HUM_FILE)
                         && next.get(SaberStyle.Setting.HUM) == draw.hum.style.get(SaberStyle.Setting.HUM)
                         && next.get(SaberStyle.Setting.SWITCH) == draw.hum.style.get(SaberStyle.Setting.SWITCH)) return false;
             }
             draw.hum.finish();
-            if (!left) sound(level, player, false, draw.design, draw.hum.style);
+            if (!left) {
+                sound(level, player, false, draw.design, draw.hum.style);
+                ItemStack stack = player.getItemInHand(hand.slot);
+                if (stack.getItem() instanceof SaberItem && !SaberItem.lit(stack)) {
+                    draw.age = Math.min(draw.age, (int)draw.hum.style.fine().get(Dial.IGNITION));
+                    closing.put(hand, draw);
+                }
+            }
             return true;
+        });
+        closing.entrySet().removeIf(entry -> {
+            Hand h = entry.getKey();
+            var stack = h.player.getItemInHand(h.slot);
+            Draw draw = entry.getValue();
+            if (h.player.isRemoved() || !(stack.getItem() instanceof SaberItem) || SaberItem.lit(stack) || draw.age <= 0) return true;
+            draw.closing = true;
+            draw.age--;
+            held.put(stack, draw);
+            return false;
         });
         for (LivingEntity player : level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(32),
                 e -> e instanceof SaberDuelist || e instanceof Player)) {
             if (!player.isAlive() || player.isSpectator() || player.distanceToSqr(mc.player) > 32 * 32) continue;
             for (InteractionHand slot : InteractionHand.values()) {
                 ItemStack stack = player.getItemInHand(slot);
-                if (!(stack.getItem() instanceof SaberItem saber)) continue;
+                if (!SaberItem.lit(stack) || !(stack.getItem() instanceof SaberItem saber)) continue;
                 Hand hand = new Hand(player, slot);
                 Draw draw = active.computeIfAbsent(hand, key -> {
                     sound(level, player, true, saber.design, SaberStyle.read(stack));
@@ -80,10 +98,28 @@ public final class SaberFx {
         }
     }
 
+    static void halos(GlowBatch batch, float partial) {
+        if (!Compat.epicFight()) return;
+        var mc = Minecraft.getInstance();
+        active.forEach((hand, draw) -> {
+            var p = hand.player;
+            if (p.isInvisible() || p.isRemoved() || p == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return;
+            var style = draw.hum.style;
+            float extension = draw.progress(partial);
+            var tips = SaberSockets.sampleScaled(p, hand.slot, draw.design, style.fine().scale(Dial.LENGTH) * extension, partial);
+            if (tips == null || extension < .05f) return;
+            int tint = style.color(draw.design);
+            batch.spill(p.getPosition(partial).add(0,1,0).lerp(tips.front(),.55), tint, .59f * extension);
+            batch.halo(tips.front(), .65f * extension, tint, .42f);
+            if (tips.rear() != null) batch.halo(tips.rear(), .65f * extension, tint, .42f);
+        });
+    }
+
     static void clear() {
         SaberTrails.clear();
         active.values().forEach(draw -> draw.hum.finish());
         active.clear();
+        closing.clear();
         held.clear();
     }
 
@@ -147,6 +183,7 @@ public final class SaberFx {
         final Design design;
         Hum hum;
         int age;
+        boolean closing;
         float prevYaw, prevPitch;
         SaberTrails.Tips last;
 
@@ -159,7 +196,7 @@ public final class SaberFx {
         }
 
         float progress(float partial) {
-            float t = Mth.clamp((age - 1 + partial) / hum.style.fine().get(Dial.IGNITION), 0, 1);
+            float t = Mth.clamp((closing ? age + 1 - partial : age - 1 + partial) / hum.style.fine().get(Dial.IGNITION), 0, 1);
             return t * t * (3 - 2 * t);
         }
 

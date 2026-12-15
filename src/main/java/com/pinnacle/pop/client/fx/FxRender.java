@@ -48,6 +48,17 @@ public final class FxRender {
         float partial = e.getPartialTick();
         ps.pushPose();
         if (solid) {
+            var batch = new GlowBatch(buffers, ps.last().pose(), cam);
+            batch.begin(true);
+            SaberFx.halos(batch, partial);
+            ForceLightningFx.halos(batch, ps, partial);
+            batch.end();
+            if (GlowBatch.OCULUS) {
+                batch.begin(false);
+                Bolts.emissive(batch, partial);
+                ForceLightningFx.emissive(batch, partial);
+                batch.end();
+            }
             Debris.render(ps, buffers, partial, cam);
             SlingFx.solid(ps, buffers, partial, cam);
             VoxelSwarms.render(ps, buffers, partial, cam);
@@ -56,7 +67,7 @@ public final class FxRender {
         } else {
             ps.translate(-cam.x, -cam.y, -cam.z);
             Decals.render(ps, buffers, partial);
-            Bolts.render(ps, buffers, partial);
+            if (!GlowBatch.OCULUS) Bolts.render(ps, buffers, partial);
             SaberTrails.render(ps, buffers, partial);
             ForceVisuals.render(ps, buffers, partial, cam);
             SlingFx.halos(ps, buffers, partial);
@@ -66,7 +77,7 @@ public final class FxRender {
         if (glow) {
             InstinctFx.render(ps, buffers, partial, cam);
             VoxelLight.render(ps, buffers, partial, cam);
-            ForceLightningFx.render(ps, buffers, partial, cam);
+            if (!GlowBatch.OCULUS) ForceLightningFx.render(ps, buffers, partial, cam);
         }
     }
 

@@ -122,7 +122,14 @@ public class SpaceTests {
             h.assertTrue(level.noCollision(p.getVehicle()), "Arrives in open air");
             h.assertFalse(earth.terrarium.adastra.api.events.AdAstraEvents.OxygenTickEvent.fire(level, p), "Sealed cabin");
             h.assertFalse(earth.terrarium.adastra.api.events.AdAstraEvents.TemperatureTickEvent.fire(level, p), "Heated cabin");
-            var home = ((Starship) p.getVehicle()).travel(h.getLevel());
+            var orbit = Galaxy.boundary(level, level.getMaxBuildHeight()+32);
+            h.assertTrue(orbit != null && Galaxy.isOrbit(orbit), "Moon has open space");
+            var craft = ((Starship)p.getVehicle()).travel(orbit);
+            h.assertTrue(craft.getY() > 48 && mate.getVehicle() == craft && p.getVehicle() == craft, "Crew in orbit");
+            h.assertTrue(Galaxy.boundary(orbit,48) == level, "Re-entry targets the moon");
+            var landed = craft.travel(level);
+            h.assertTrue(Galaxy.boundary(level,landed.getY()) == null, "No immediate relaunch");
+            var home = landed.travel(h.getLevel());
             h.assertTrue(p.getVehicle() == home && p.level() == h.getLevel() && Credits.get(p) == 135, "Home again");
             p.stopRiding();
             h.assertTrue(p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING), "Safe bail-out");

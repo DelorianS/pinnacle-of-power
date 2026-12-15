@@ -127,7 +127,7 @@ public final class Momentum {
 
     public static void release(ServerPlayer p) {
         State s = states.get(p);
-        if (s == null || s.charge < 100 || !(p.getMainHandItem().getItem() instanceof SaberItem saber)
+        if (s == null || s.charge < 100 || !SaberItem.lit(p.getMainHandItem()) || !(p.getMainHandItem().getItem() instanceof SaberItem saber)
                 || p.isUsingItem() || !Compat.epicFight() || !SaberCombat.mobile(p)) return;
         s.charge = 0;
         s.sync(p);

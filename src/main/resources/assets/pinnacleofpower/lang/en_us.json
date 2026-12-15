@@ -1,4 +1,7 @@
 {
+  "starship.pinnacleofpower.orbit": "Open space  •  Descend to Y 48 for re-entry",
+  "starship.pinnacleofpower.ascent": "Climb to Y %s for orbital flight",
+  "key.pinnacleofpower.ignition": "Ignite / retract sabers",
   "force.pinnacleofpower.aim": "Aim at a visible target",
   "power.pinnacleofpower.force_push": "Force Push",
   "power.pinnacleofpower.force_push.desc": "Hurl enemies through breakable walls with a palm strike.",

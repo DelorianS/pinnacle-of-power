@@ -33,7 +33,7 @@ public final class SaberClash {
 
     static void windup(LivingEntity fighter) {
         if (!(fighter.level() instanceof ServerLevel level) || recovering(fighter)
-                || !(fighter.getMainHandItem().getItem() instanceof SaberItem) || fighter.isSpectator()) return;
+                || !SaberItem.lit(fighter.getMainHandItem()) || fighter.isSpectator()) return;
         long now = level.getGameTime();
         windups.put(fighter, new Windup(fighter.position(), now, fighter.onGround()));
         // At point blank, two lunges can pass through each other before the hitboxes open.
@@ -74,10 +74,10 @@ public final class SaberClash {
 
     static void swing(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
         LivingEntity a = event.getEntity();
-        if (!(a.level() instanceof ServerLevel level) || !(a.getMainHandItem().getItem() instanceof SaberItem)
+        if (!(a.level() instanceof ServerLevel level) || !SaberItem.lit(a.getMainHandItem())
                 || !a.isAlive() || a.isSpectator() || recovering(a) || !cutting(a)) return;
         for (var b : level.getEntitiesOfClass(LivingEntity.class, a.getBoundingBox().inflate(3.25),
-                e -> e != a && e.getMainHandItem().getItem() instanceof SaberItem)) {
+                e -> e != a && SaberItem.lit(e.getMainHandItem()))) {
             if (a.distanceToSqr(b) > 10.56 || !opponents(a, b) || recovering(b) || !cutting(b)) continue;
             if (bind(a, b, false)) break;
         }
@@ -140,7 +140,7 @@ public final class SaberClash {
     }
 
     private static boolean paired(LivingEntity fighter) {
-        return fighter.getOffhandItem().getItem() instanceof SaberItem;
+        return SaberItem.lit(fighter.getOffhandItem());
     }
 
     private static Grip brace(LivingEntity fighter, LivingEntity opponent) {
@@ -228,7 +228,7 @@ public final class SaberClash {
 
     private static boolean blades(LivingEntity a, LivingEntity b) {
         return a != b && a.distanceToSqr(b) <= 18 && a.isAlive() && b.isAlive()
-                && a.getMainHandItem().getItem() instanceof SaberItem && b.getMainHandItem().getItem() instanceof SaberItem;
+                && SaberItem.lit(a.getMainHandItem()) && SaberItem.lit(b.getMainHandItem());
     }
 
     private static void recoil(LivingEntity fighter, LivingEntity opponent, Vec3 direction) {

@@ -29,6 +29,16 @@ In rear third person the camera slides to one side to frame both fighters and mo
 
 The server checks the combat animations, facing, range and line of sight. The client samples the two animated main-hand blades to place the flash in third person. In first person the impact sits between the fighters. A clash works without the Parrying skill. Timed parries still need that skill.
 
+## Ignition and light
+
+Press **I** to retract or ignite both held blades. Each hilt remembers its state. A retracted saber stops humming and loses its blade bonuses, clashes and projectile deflection. The switch uses your workshop sounds. Rebind it in Controls under Pinnacle of Power.
+
+With Oculus installed, Force Lightning and chain lightning use emissive geometry. Colored halos are visual effects and do not change block light or mob spawning.
+
+## Orbital flight
+
+In a starship, climb 32 blocks above the build limit (Y 352 in the Overworld) to enter the registered Ad Astra orbit with your crew. Fly freely there, use **M** to chart a jump, or descend to Y 48 to return to the surface. Travel between a world and its own orbit is free. Only worlds with an available orbit support the crossing.
+
 ## Force branch
 
 Open **O** and follow the second row from Gravity Slam. Unlocking a power selects it. Use **V** or **C** to cycle and **B** to cast with Epic Fight installed. All six work without a saber.
@@ -140,7 +150,7 @@ Pinnacle temporarily suspends Epic Fight's separate first-person renderer during
 
 **Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. The fine mixer controls combat cues separately.
 
-Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.16.0 on both the client and the server.
+Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.17.0 on both the client and the server.
 
 ### Fine tune
 

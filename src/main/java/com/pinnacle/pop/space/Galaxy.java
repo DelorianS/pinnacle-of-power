@@ -75,6 +75,20 @@ public final class Galaxy extends SimpleJsonResourceReloadListener {
     public static World world(ResourceLocation id) { return worlds.get(id); }
     public static boolean isOrbit(Level level) { return orbits.containsKey(level.dimension().location()); }
 
+    /** Only follow registered surface/orbit pairs, never guess dimension IDs. */
+    public static ServerLevel boundary(ServerLevel from, double altitude) {
+        var id = from.dimension().location();
+        var surface = orbits.get(id);
+        if (surface != null) {
+            if (altitude > 48 || AdAstraCompat.hiddenWorlds().contains(surface.toString())) return null;
+            return level(from.getServer(), surface);
+        }
+        if (altitude < from.getMaxBuildHeight() + 32 || AdAstraCompat.hiddenWorlds().contains(id.toString())) return null;
+        for (var pair : orbits.entrySet())
+            if (pair.getValue().equals(id)) return level(from.getServer(), pair.getKey());
+        return null;
+    }
+
     public static ServerLevel level(MinecraftServer server, ResourceLocation id) {
         return server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
     }

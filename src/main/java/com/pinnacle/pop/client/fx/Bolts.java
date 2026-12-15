@@ -64,6 +64,14 @@ public final class Bolts {
         }
     }
 
+    static void emissive(GlowBatch batch, float partial) {
+        for (Bolt bolt : BOLTS) {
+            float alpha = Math.min(1, Math.max(0, (bolt.life - bolt.age + 1 - partial) / 3));
+            for (int i = 0; i < bolt.lines.size(); i++)
+                batch.arc(bolt.lines.get(i), (.045f + .04f * bolt.power) * bolt.widths.get(i), alpha, 0x658BFF);
+        }
+    }
+
     static void render(PoseStack ps, MultiBufferSource.BufferSource buffers, float partial) {
         if (BOLTS.isEmpty()) return;
         var type = LodestoneRenderTypeRegistry.ADDITIVE_TEXTURE.applyAndCache(RenderTypeToken.createCachedToken(WHITE));
