@@ -211,7 +211,7 @@ public class ClientEvents {
 
         boolean locked = !ClientState.isUnlocked(sel);
         boolean ready = !locked && cd <= 0 && ClientState.energy >= power.cost;
-        String label = power.displayName().getString() + (locked ? "  [Locked]" : cd > 0 ? String.format("  %.1fs", cd / 20f) : "");
+        String label = power.discipline().getString() + " / " + power.displayName().getString() + (locked ? "  [Locked]" : cd > 0 ? String.format("  %.1fs", cd / 20f) : "");
         g.drawCenteredString(mc.font, label, w / 2, y - 11, ready ? 0xFFFFFFFF : 0xFF888888);
     }
 }

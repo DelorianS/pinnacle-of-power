@@ -32,10 +32,10 @@ public class Powers {
         add(new VampiricSurge(), Tier.ADEPT, 2, "blink_step");                           // prototype
         add(SILVER_INSTINCT, Tier.ASCENDANT, 4, "stasis_field");
         add(new VoxelLegion(), Tier.COSMIC, 2, "voxel_swarm");                           // voxel duplicate army
-        add(FORCE_LIGHTNING, Tier.COSMIC, 4, "chain_lightning");
+        add(FORCE_LIGHTNING, Tier.COSMIC, 3, "force_sling");
         add(new StarfallLance(), Tier.COSMIC, 0, "meteor_call");                         // orbital stellar beam
         add(new EventHorizon(), Tier.GOD, 2, "starfall_lance", "voxel_legion", "silver_instinct"); // black hole
-        add(FORCE_PUSH, Tier.MORTAL, 1, "gravity_slam");
+        add(FORCE_PUSH, Tier.MORTAL, 1);
         add(FORCE_PULL, Tier.ADEPT, 1, "force_push");
         add(FORCE_CRUSH, Tier.ASCENDANT, 1, "force_pull");
         add(FORCE_AEGIS, Tier.COSMIC, 1, "force_crush");

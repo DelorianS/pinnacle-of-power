@@ -7,6 +7,12 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 0.21.0
+
+Press **O** to select Force or Sorcery, then click a learned power to equip it. Force Lightning now follows Force Sling. Previously learned powers and saved selections carry over. See [Jedi cloaks](LIGHTSABERS.md#jedi-cloaks) for the three recipes.
+
+In Coruscant, walk north or south from the landing pad at X 96 to reach the markets between Z 35 and 56 or Z -35 and -56. Existing saves get a one-time upgrade only where the arcade section in a chunk matches the original blocks from Y 84 through 92. Edited sections are skipped.
+
 ## 0.5.0
 
 **O** opens the skill tree. Rebind it in Controls if needed. Earn points by reaching a new highest XP level. Force Lightning follows Chain Lightning. Hold the cast key to channel, then release for a discharge after a second. Starfall Lance follows Meteor Call. Event Horizon requires Starfall Lance, Voxel Legion and Silver Instinct.

@@ -56,15 +56,20 @@ public class PowerManager {
 
     public static void cycle(ServerPlayer p, int dir) {
         if (dir == 0) return;
-        Powers.FORCE_SLING.cancel(p);
-        Powers.FORCE_LIGHTNING.stopChannel(p, false);
-        Powers.FORCE_CHOKE.release(p);
-        // Skip powers that are still locked in the skill tree.
+        boolean force = Powers.get(PowerData.selected(p)).isForce();
         int sel = PowerData.selected(p);
         for (int i = 0; i < Powers.count(); i++) {
             sel = Math.floorMod(sel + dir, Powers.count());
-            if (SkillTree.isUnlocked(p, Powers.get(sel))) break;
+            if (Powers.get(sel).isForce() == force && SkillTree.isUnlocked(p, Powers.get(sel))) break;
         }
+        select(p,sel);
+    }
+
+    public static void select(ServerPlayer p, int sel) {
+        if (sel < 0 || sel >= Powers.count() || !SkillTree.isUnlocked(p,Powers.get(sel))) return;
+        Powers.FORCE_SLING.cancel(p);
+        Powers.FORCE_LIGHTNING.stopChannel(p, false);
+        Powers.FORCE_CHOKE.release(p);
         PowerData.setSelected(p, sel);
         sync(p);
     }

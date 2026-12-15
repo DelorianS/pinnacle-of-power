@@ -53,7 +53,9 @@ final class CityColumn {
 
     private static int radius(int a, int b) { return (int)Math.sqrt(a*a+b*b); }
 
-    BlockState[] build(int wx, int wz) {
+    BlockState[] build(int wx, int wz) { return build(wx,wz,true); }
+
+    BlockState[] build(int wx, int wz, boolean market) {
         Arrays.fill(blocks,AIR);
         x = wx;
         z = wz;
@@ -75,6 +77,8 @@ final class CityColumn {
             towers(i,j,u,v,lot);
             lift(Math.abs(u-20),b);
         }
+        if (market && Math.abs(x-96)<=13 && Math.abs(z)>=35 && Math.abs(z)<=56)
+            bazaar(Math.abs(x-96), Math.abs(z));
         return blocks;
     }
 
@@ -527,6 +531,65 @@ final class CityColumn {
         if (r==0) {
             fill(tip+1,tip+6,GOLD);
             set(tip+7,AMBER);
+        }
+    }
+
+    private void bazaar(int a,int b) {
+        int slot=b%7;
+        if (slot==0) {
+            // Suspension cables meet the original pillars on both sides.
+            if (a<8) {
+                int height=a<4?91:92;
+                set(height,Blocks.CHAIN.defaultBlockState().setValue(
+                        net.minecraft.world.level.block.ChainBlock.AXIS,net.minecraft.core.Direction.Axis.X));
+                if (a==4) fill(91,92,GOLD);
+                if (a==2 || a==6) {
+                    set(height,DARK);
+                    set(height-1,Blocks.LANTERN.defaultBlockState().setValue(
+                            net.minecraft.world.level.block.LanternBlock.HANGING,true));
+                }
+            }
+            return;
+        }
+        int vendor=(b/7+(x<96?1:0)+(z<0?2:0))%4;
+        BlockState sign=switch(vendor) {case 0 -> ROSE; case 1 -> CYAN; case 2 -> EMBER; default -> ICE;};
+        if(a==3 && slot==3) set(84,LAMP);
+        if(a==1 && (slot==1 || slot==6)) set(84,BRONZE);
+        if(a<6) return;
+        var fabric=switch(vendor) {
+            case 0 -> Blocks.MAGENTA_WOOL;
+            case 1 -> Blocks.CYAN_WOOL;
+            case 2 -> Blocks.RED_WOOL;
+            default -> Blocks.BLUE_WOOL;
+        };
+        if(a<=12) {
+            int roof=89+(a-6)/3;
+            var stripe=(slot==2 || slot==5 ? Blocks.YELLOW_WOOL : fabric).defaultBlockState();
+            set(roof,stripe);
+            if(a==6 && slot%3!=2) set(88,stripe);
+            if(a==8 || a==11) set(roof+1,stripe);
+            if(a==7 && slot==1) {
+                fill(86,88,sign);
+                set(89,GOLD);
+            }
+            if(a==8 && slot==4) set(88,Blocks.SHROOMLIGHT.defaultBlockState());
+        }
+        if(a==13) {
+            fill(85,90,Blocks.DARK_OAK_PLANKS.defaultBlockState());
+            set(89,sign);
+        }
+        if(slot<2 || slot>5) return;
+        if(a==9 || a==13) {
+            boolean alternate=(slot+a/3)%2==0;
+            var stock=switch(vendor) {
+                case 0 -> alternate ? Blocks.AMETHYST_BLOCK : Blocks.PURPLE_GLAZED_TERRACOTTA;
+                case 1 -> alternate ? Blocks.CUT_COPPER : Blocks.POLISHED_BASALT;
+                case 2 -> alternate ? Blocks.MELON : Blocks.PUMPKIN;
+                default -> alternate ? Blocks.BOOKSHELF : Blocks.BLUE_GLAZED_TERRACOTTA;
+            };
+            set(85,slot==3?sign:Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
+            if(a==13 || slot!=3) set(86,stock.defaultBlockState());
+            if(a==13) set(88,stock.defaultBlockState());
         }
     }
 

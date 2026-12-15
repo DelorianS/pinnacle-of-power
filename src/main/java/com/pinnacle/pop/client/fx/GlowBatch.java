@@ -76,10 +76,14 @@ final class GlowBatch {
     }
 
     void halo(Vec3 world, float radius, int rgb, float alpha) {
+        halo(world,radius,radius,rgb,alpha);
+    }
+
+    void halo(Vec3 world, float radius, float height, int rgb, float alpha) {
         double cx = world.x - camX, cy = world.y - camY, cz = world.z - camZ;
         if (cx * cx + cy * cy + cz * cz < .04) return;
         double dx = rx * radius, dy = ry * radius, dz = rz * radius;
-        double vx = ux * radius, vy = uy * radius, vz = uz * radius;
+        double vx = ux * height, vy = uy * height, vz = uz * height;
         quad(cx - dx, cy - dy, cz - dz, cx + dx, cy + dy, cz + dz, vx, vy, vz, rgb, alpha);
     }
 

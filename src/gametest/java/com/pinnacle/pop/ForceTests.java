@@ -51,6 +51,28 @@ public class ForceTests {
     }
 
     @GameTest(template = "arena")
+    public static void disciplinesAndCloaks(GameTestHelper h) {
+        var player=caster(h);
+        try {
+            SkillTree.grant(player,Powers.FORCE_PUSH);
+            SkillTree.grant(player,Powers.FORCE_SLING);
+            SkillTree.requestUnlock(player,Powers.indexOf(Powers.FORCE_SLING));
+            PowerManager.cycle(player,1);
+            h.assertTrue(Powers.get(PowerData.selected(player)).isForce(),"Wrap within Force");
+            SkillTree.requestUnlock(player,0);
+            PowerManager.cycle(player,-1);
+            h.assertFalse(Powers.get(PowerData.selected(player)).isForce(),"Wrap within Sorcery");
+            var hand=net.minecraft.world.InteractionHand.MAIN_HAND;
+            var chest=net.minecraft.world.entity.EquipmentSlot.CHEST;
+            var cloak=com.pinnacle.pop.registry.Arsenal.CLOAK.get();
+            player.setItemInHand(hand,cloak.getDefaultInstance());
+            cloak.use(h.getLevel(),player,hand);
+            h.assertTrue(player.getItemBySlot(chest).is(cloak),"Cloak equips in chest slot");
+        } finally { remove(player); }
+        h.succeed();
+    }
+
+    @GameTest(template = "arena")
     public static void forceBranch(GameTestHelper h) {
         var player = caster(h);
         try {

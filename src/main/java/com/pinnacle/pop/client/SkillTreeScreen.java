@@ -27,6 +27,7 @@ public class SkillTreeScreen extends Screen {
     private static final int ROWS = 5, NODE_H = 24;
     private static final String ID = PinnacleOfPower.MODID;
 
+    private boolean force = Powers.get(ClientState.selected).isForce();
     private int left, top, colW, nodeW, rowH;
 
     public SkillTreeScreen() { super(Component.translatable("screen." + ID + ".skill_tree")); }
@@ -36,7 +37,7 @@ public class SkillTreeScreen extends Screen {
         left = width < 520 ? 4 : 16;
         colW = (width - 2 * left) / Tier.values().length;
         nodeW = Math.min(colW - (width < 520 ? 7 : 14), 124);
-        top = 58;
+        top = 64;
         rowH = Math.max(NODE_H + 6, (height - 36 - top - NODE_H) / (ROWS - 1));
     }
 
@@ -60,9 +61,17 @@ public class SkillTreeScreen extends Screen {
         g.fillGradient(0, 0, width, height, 0xA30A1422, 0xC1050813);
         float time = (Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0) + partial;
 
-        g.drawCenteredString(font, title.copy().withStyle(ChatFormatting.BOLD), width / 2, 10, 0xFFFFFFFF);
+        for (int i=0;i<2;i++) {
+            boolean active = force == (i==1);
+            int x = width/2-112+i*114;
+            int tint = i==1 ? 0xFF62E6FF : 0xFFD49AFF;
+            g.fill(x,4,x+110,22,active ? 0xDF20364B : 0xBB0C1021);
+            g.fill(x,20,x+110,22,active ? tint : 0x55475A70);
+            g.drawCenteredString(font, Component.translatable("screen."+ID+(i==1?".force":".sorcery")),
+                    x+55,9,active || mx>=x && mx<x+110 && my<22 ? tint : 0xFFACB3C3);
+        }
         g.drawCenteredString(font, Component.translatable("screen." + ID + ".skill_points", ClientState.skillPoints),
-                width / 2, 22, 0xFFFFD27A);
+                width / 2, 25, 0xFFFFD27A);
 
         // Tier headers
         for (Tier t : Tier.values()) {
@@ -74,6 +83,7 @@ public class SkillTreeScreen extends Screen {
 
         // Links first so the nodes sit on top of them.
         for (Power p : Powers.all()) {
+            if (p.isForce()!=force) continue;
             for (String id : p.requires) {
                 Power r = Powers.byId(id);
                 if (r == null) continue;
@@ -85,6 +95,7 @@ public class SkillTreeScreen extends Screen {
         Power hovered = null;
         int selected = Math.floorMod(ClientState.selected, Math.max(1, Powers.count()));
         for (Power p : Powers.all()) {
+            if (p.isForce()!=force) continue;
             int x = nodeX(p), y = nodeY(p);
             boolean on = unlocked(p), avail = available(p), afford = ClientState.skillPoints >= p.skillCost();
             boolean hover = mx >= x && mx < x + nodeW && my >= y && my < y + NODE_H;
@@ -194,15 +205,21 @@ public class SkillTreeScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (button==0 && my>=4 && my<22 && mx>=width/2-112 && mx<width/2+112) {
+            force = mx >= width/2;
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, .9f));
+            return true;
+        }
         if (button == 0 || button == 1) {
             for (Power p : Powers.all()) {
+                if (p.isForce()!=force) continue;
                 int x = nodeX(p), y = nodeY(p);
                 if (mx >= x && mx < x + nodeW && my >= y && my < y + NODE_H) {
                     int rank = ClientState.rank(Powers.indexOf(p));
                     if (button == 1 && unlocked(p) && SkillTree.canRank(p) && rank < SkillTree.MAX_RANK
                             && ClientState.skillPoints >= rank) {
                         Network.CH.sendToServer(new UnlockPacket(Powers.indexOf(p), rank));
-                    } else if (button == 0 && available(p) && ClientState.skillPoints >= p.skillCost()) {
+                    } else if (button == 0 && (unlocked(p) || available(p) && ClientState.skillPoints >= p.skillCost())) {
                         Network.CH.sendToServer(new UnlockPacket(Powers.indexOf(p)));
                         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
                     }

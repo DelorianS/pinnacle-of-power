@@ -46,6 +46,12 @@ public abstract class Power {
     /** @return true if holding the cast key continuously channels this power. */
     public boolean isChanneled() { return false; }
 
+    public boolean isForce() { return id.startsWith("force_"); }
+
+    public Component discipline() {
+        return Component.translatable("screen.pinnacleofpower." + (isForce() ? "force" : "sorcery"));
+    }
+
     public Component displayName() { return Component.translatable("power." + PinnacleOfPower.MODID + "." + id); }
 
     // ---- shared helpers ----

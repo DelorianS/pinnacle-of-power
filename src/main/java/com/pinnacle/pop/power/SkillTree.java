@@ -40,7 +40,7 @@ public final class SkillTree {
 
     public static final int MAX_RANK = 5;
 
-    public static boolean canRank(Power power) { return power.id.startsWith("force_"); }
+    public static boolean canRank(Power power) { return power.isForce(); }
 
     public static int rank(Player p, Power power) {
         int saved = PowerData.root(p).getCompound("force_ranks").getInt(power.id);
@@ -93,13 +93,14 @@ public final class SkillTree {
         switch (tryUnlock(p, power)) {
             case OK -> {
                 // Jump straight to the new power so it can be tried immediately.
-                PowerData.setSelected(p, index);
+                PowerManager.select(p, index);
                 p.displayClientMessage(Component.literal("Unlocked ").append(power.displayName())
                         .withStyle(s -> s.withColor(power.tier.color & 0xFFFFFF)), true);
+                return;
             }
             case PREREQUISITES -> p.displayClientMessage(Component.literal("Unlock its prerequisites first").withStyle(ChatFormatting.RED), true);
             case POINTS -> p.displayClientMessage(Component.literal("Not enough skill points").withStyle(ChatFormatting.RED), true);
-            case ALREADY -> {}
+            case ALREADY -> { PowerManager.select(p, index); return; }
         }
         PowerManager.sync(p);
     }

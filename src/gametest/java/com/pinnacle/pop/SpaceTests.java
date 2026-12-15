@@ -186,6 +186,16 @@ public class SpaceTests {
             h.assertTrue(!blocks.getBlock(84).isAir() && blocks.getBlock(85).isAir()
                     && blocks.getBlock(86).isAir(), "Port to financial district on foot at " + z);
         }
+        for(int side : new int[]{-1,1}) for(int wing : new int[]{-1,1}) {
+            var lantern=gen.getBaseColumn(96+2*side,35*wing,level,level.getChunkSource().randomState());
+            h.assertTrue(lantern.getBlock(90).is(net.minecraft.world.level.block.Blocks.LANTERN),"Suspended market lighting");
+            for(int bay=37;bay<=51;bay+=7) {
+                var stall=gen.getBaseColumn(96+9*side,bay*wing,level,level.getChunkSource().randomState());
+                var vendor=gen.getBaseColumn(96+11*side,bay*wing,level,level.getChunkSource().randomState());
+                h.assertTrue(!stall.getBlock(86).isAir() && !stall.getBlock(90).isAir(),"Stocked and covered stall");
+                h.assertTrue(vendor.getBlock(85).isAir() && vendor.getBlock(86).isAir(),"Clear vendor space");
+            }
+        }
         var up = arrival.travel(orbit);
         h.assertTrue(up == player.getVehicle() && orbit.noCollision(up), "Climb to orbit");
         var back = up.travel(level);

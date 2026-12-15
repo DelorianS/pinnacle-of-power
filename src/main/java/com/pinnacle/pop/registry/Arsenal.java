@@ -2,6 +2,7 @@ package com.pinnacle.pop.registry;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.item.BlasterItem;
+import com.pinnacle.pop.item.JediCloak;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -14,6 +15,9 @@ import net.minecraftforge.registries.*;
 public final class Arsenal {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, PinnacleOfPower.MODID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, PinnacleOfPower.MODID);
+    public static final RegistryObject<JediCloak> CLOAK = ITEMS.register("jedi_cloak", () -> new JediCloak("jedi_cloak"));
+    public static final RegistryObject<JediCloak> ASH = ITEMS.register("jedi_cloak_ash", () -> new JediCloak("jedi_cloak_ash"));
+    public static final RegistryObject<JediCloak> DAWN = ITEMS.register("jedi_cloak_dawn", () -> new JediCloak("jedi_cloak_dawn"));
     public static final RegistryObject<BlasterItem> KESTREL = ITEMS.register("kestrel", () -> new BlasterItem(false));
     public static final RegistryObject<BlasterItem> AURORA = ITEMS.register("aurora", () -> new BlasterItem(true));
     private static final RegistryObject<Item> SCOUT = ITEMS.register("rift_scout_spawn_egg", () ->
@@ -36,6 +40,9 @@ public final class Arsenal {
 
     private static void tab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            event.accept(CLOAK.get());
+            event.accept(ASH.get());
+            event.accept(DAWN.get());
             event.accept(KESTREL.get());
             event.accept(AURORA.get());
         }

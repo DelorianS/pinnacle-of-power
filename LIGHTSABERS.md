@@ -85,9 +85,21 @@ With mob spawning enabled, residents walk the promenade, service deck and underc
 | Moon and Mercury | Crater Mite | Iron nuggets |
 | Mars | Rust Sail | Raw copper |
 
-## Force branch
+## Jedi cloaks
 
-Open **O** and follow the second row from Gravity Slam. Unlocking a power selects it. Use **V** or **C** to cycle and **B** to cast with Epic Fight installed. All six work without a saber.
+Equip a cloak in the chest slot or use it in hand. It is cosmetic and replaces chest armor. Craft one with six matching wool blocks and a gold ingot. Brown makes the Jedi Cloak, black makes Ash and white makes Dawn.
+
+```
+W G W
+W   W
+W   W
+```
+
+In third person, turn quickly, sprint and jump to see the cloth trail and settle.
+
+## Force and Sorcery
+
+Press **O** and choose **Force** or **Sorcery**. Click a power to learn or equip it. **V** and **C** cycle within the equipped discipline. Use **B** to cast with Epic Fight installed. Both tabs share skill points. Force Push starts the Force tree for one point. Force Lightning follows Sling. All seven Force powers work without a saber.
 
 | Power | Skill points | Mana | Base cooldown | Effect |
 | --- | ---: | ---: | ---: | --- |
@@ -97,6 +109,7 @@ Open **O** and follow the second row from Gravity Slam. Unlocking a power select
 | Force Aegis | 12 | 45 | 16s | Four orbiting shields reflect hostile arrows and plasma bolts as energy shots for six seconds. |
 | Force Choke | 20 | 18 + 13/s | 10s | Hold a target within 18 blocks aloft for up to four seconds. Release to drop it. |
 | Force Sling | 6 | 16 | 1.2s | Tap to throw one object or hold to gather a volley. |
+| Force Lightning | 12 | 8 to start | 0.9s | Hold to channel lightning. |
 
 ### Force Sling
 
@@ -126,7 +139,7 @@ Choke unlocks after Aegis. Each half-second pulse deals one more damage than the
 
 With Epic Fight battle mode active, hold **B** for Force Lightning. With a saber in your main hand, your free arm channels the arcs. With both hands occupied by sabers, the lead blade conducts the current from hilt to tip. Empty hands use the main palm. Release after one second for a discharge.
 
-Pull and Crush require a clear target and spend no mana on a miss. Breaking line of sight releases the target. A timed blade return takes priority over Aegis and saves the shield charge. The existing Force Lightning unlock path still starts at Chain Lightning.
+Pull and Crush require a clear target and spend no mana on a miss. Breaking line of sight releases the target. A timed blade return takes priority over Aegis and saves the shield charge.
 
 ## Combat forms
 
@@ -196,7 +209,7 @@ Pinnacle temporarily suspends Epic Fight's separate first-person renderer during
 
 **Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. The fine mixer controls combat cues separately.
 
-Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.20.0 on both the client and the server.
+Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.21.0 on both the client and the server.
 
 ### Fine tune
 
