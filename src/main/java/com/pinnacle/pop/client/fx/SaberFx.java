@@ -27,16 +27,22 @@ import net.minecraft.world.phys.Vec3;
 import java.awt.Color;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static com.pinnacle.pop.client.fx.Lode.*;
 
 @Mod.EventBusSubscriber(modid = "pinnacleofpower", value = Dist.CLIENT)
 public final class SaberFx {
+    private static final InteractionHand[] HANDS = InteractionHand.values();
     private static final Map<Hand, Draw> active = new HashMap<>();
     private static final Map<ItemStack, Draw> held = new IdentityHashMap<>();
     private static final Map<Hand, Draw> closing = new HashMap<>();
+    private static ClientLevel lastLevel;
+    private static List<SaberDuelist> nearbyDuelists = List.of();
     private record Hand(LivingEntity player, InteractionHand slot) {}
+
+    static boolean hasHalos() { return Compat.epicFight() && !active.isEmpty(); }
 
     public static float extension(ItemStack stack, float partial) {
         Draw draw = held.get(stack);
@@ -47,6 +53,8 @@ public final class SaberFx {
         var mc = Minecraft.getInstance();
         SaberTrails.tick();
         held.clear();
+        lastLevel = null;
+        nearbyDuelists = List.of();
         if (mc.player == null) return;
         active.entrySet().removeIf(entry -> {
             Hand hand = entry.getKey();
@@ -81,20 +89,28 @@ public final class SaberFx {
             held.put(stack, draw);
             return false;
         });
-        for (LivingEntity player : level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(32),
-                e -> e instanceof SaberDuelist || e instanceof Player)) {
-            if (!player.isAlive() || player.isSpectator() || player.distanceToSqr(mc.player) > 32 * 32) continue;
-            for (InteractionHand slot : InteractionHand.values()) {
-                ItemStack stack = player.getItemInHand(slot);
-                if (!SaberItem.lit(stack) || !(stack.getItem() instanceof SaberItem saber)) continue;
-                Hand hand = new Hand(player, slot);
-                Draw draw = active.computeIfAbsent(hand, key -> {
-                    sound(level, player, true, saber.design, SaberStyle.read(stack));
-                    return new Draw(player, saber.design, SaberStyle.read(stack));
-                });
-                held.put(stack, draw);
-                draw.tick(level, hand, SaberStyle.read(stack));
-            }
+        for (var player : level.players()) tickHolder(level, mc, player);
+        if (level != lastLevel || (mc.player.tickCount & 3) == 0) {
+            lastLevel = level;
+            nearbyDuelists = level.getEntitiesOfClass(SaberDuelist.class, mc.player.getBoundingBox().inflate(32));
+        }
+        for (var duelist : nearbyDuelists) tickHolder(level, mc, duelist);
+    }
+
+    private static void tickHolder(ClientLevel level, Minecraft mc, LivingEntity entity) {
+        if (entity.isRemoved() || !entity.isAlive() || entity.level() != level
+                || entity.isSpectator() || entity.distanceToSqr(mc.player) > 32 * 32) return;
+        for (InteractionHand slot : HANDS) {
+            ItemStack stack = entity.getItemInHand(slot);
+            if (!SaberItem.lit(stack) || !(stack.getItem() instanceof SaberItem saber)) continue;
+            SaberStyle style = SaberStyle.read(stack);
+            Hand hand = new Hand(entity, slot);
+            Draw draw = active.computeIfAbsent(hand, key -> {
+                sound(level, entity, true, saber.design, style);
+                return new Draw(entity, saber.design, style);
+            });
+            held.put(stack, draw);
+            draw.tick(level, hand, style);
         }
     }
 
@@ -121,6 +137,8 @@ public final class SaberFx {
         active.clear();
         closing.clear();
         held.clear();
+        lastLevel = null;
+        nearbyDuelists = List.of();
     }
 
     private static void sound(ClientLevel level, LivingEntity player, boolean on, Design design, SaberStyle style) {

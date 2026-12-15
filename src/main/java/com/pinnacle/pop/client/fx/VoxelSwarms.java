@@ -45,6 +45,9 @@ public final class VoxelSwarms {
     private static final int HISTORY_LEN = 8;
     private static final ResourceLocation FALLBACK_SKIN =
             ResourceLocation.fromNamespaceAndPath("minecraft", "textures/entity/player/wide/steve.png");
+    private static final BlockPos.MutableBlockPos LIGHT_POS = new BlockPos.MutableBlockPos();
+    private static final Vector3f SHRED_AXIS = new Vector3f(0.4f, 1f, 0.3f).normalize();
+    private static final Vector3f ASSAULT_AXIS = new Vector3f(0.2f, 0.8f, 0.6f).normalize();
 
     private static final List<VoxelDef> TEMPLATE = buildTemplate();
     private static final List<DashSwarm> DASHES = new ArrayList<>();
@@ -596,7 +599,7 @@ public final class VoxelSwarms {
             VertexConsumer solid = buffers.getBuffer(RenderType.entitySolid(skin));
             for (QueuedCube q : cubes) {
                 int light = q.emissive ? LightTexture.FULL_BRIGHT
-                        : LevelRenderer.getLightColor(level, BlockPos.containing(q.x, q.y + 0.1, q.z));
+                        : LevelRenderer.getLightColor(level, LIGHT_POS.set(Mth.floor(q.x), Mth.floor(q.y + 0.1), Mth.floor(q.z)));
                 drawCube(ps, solid, q.x - cam.x, q.y - cam.y, q.z - cam.z, q.size,
                         q.yawRad, q.spinAxis, q.spinDeg, q.px, q.py, q.tint, light);
             }
@@ -605,7 +608,7 @@ public final class VoxelSwarms {
             for (QueuedCube q : cubes) {
                 if (!q.hat) continue;
                 int light = q.emissive ? LightTexture.FULL_BRIGHT
-                        : LevelRenderer.getLightColor(level, BlockPos.containing(q.x, q.y + 0.1, q.z));
+                        : LevelRenderer.getLightColor(level, LIGHT_POS.set(Mth.floor(q.x), Mth.floor(q.y + 0.1), Mth.floor(q.z)));
                 drawCube(ps, hat, q.x - cam.x, q.y - cam.y, q.z - cam.z, q.size * 1.07f,
                         q.yawRad, q.spinAxis, q.spinDeg, q.hatPx, q.hatPy, q.tint, light);
             }
@@ -718,7 +721,7 @@ public final class VoxelSwarms {
                 Vec3 pos = orbitPos.lerp(cc, returnT);
                 float size = VOXEL_SIZE * 0.9f * (1f - 0.55f * returnT);
                 out.add(new QueuedCube(pos.x, pos.y, pos.z, size, 0f,
-                        new Vector3f(0.4f, 1f, 0.3f).normalize(), age * 24f,
+                        SHRED_AXIS, age * 24f,
                         def.px, def.py, def.isHead, def.hatPx, def.hatPy, 0.22f, true));
             }
         }
@@ -748,7 +751,7 @@ public final class VoxelSwarms {
                 Vec3 pos = base.add(Math.cos(ang) * r, yOff, Math.sin(ang) * r);
                 float size = VOXEL_SIZE * (0.45f + 0.55f * active);
                 out.add(new QueuedCube(pos.x, pos.y, pos.z, size, 0f,
-                        new Vector3f(0.2f, 0.8f, 0.6f).normalize(), age * 28f,
+                        ASSAULT_AXIS, age * 28f,
                         def.px, def.py, def.isHead, def.hatPx, def.hatPy, 0.24f * active, true));
             }
         }

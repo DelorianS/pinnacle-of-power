@@ -3,6 +3,8 @@ package com.pinnacle.pop.item;
 import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.Arrays;
+
 /** Cosmetics and audio only. The server accepts a small set of choices, never a client-supplied item or tag. */
 public record SaberStyle(int crystal, int finish, int energy, int grip, int tuning, SaberTuning fine) {
     public SaberStyle(int crystal, int finish, int energy, int grip, int tuning) {
@@ -108,9 +110,56 @@ public record SaberStyle(int crystal, int finish, int energy, int grip, int tuni
         return new SaberStyle(value & 15, value >> 4 & 15, value >> 8 & 15, value >> 12 & 15, value >>> 16);
     }
 
+    private static final class CacheEntry {
+        int packed;
+        int[] rawRef;
+        int[] rawSnap;
+        SaberStyle style;
+    }
+
+    private static final class StyleCache {
+        final CacheEntry[] entries = new CacheEntry[8];
+        int next;
+    }
+
+    private static final ThreadLocal<StyleCache> CACHE = ThreadLocal.withInitial(StyleCache::new);
+
     public static SaberStyle read(ItemStack stack) {
         var tag = stack.getTag();
-        return tag == null ? DEFAULT : decode(tag.getInt(TAG)).withFine(SaberTuning.read(stack));
+        if (tag == null) return DEFAULT;
+        int packed = tag.getInt(TAG);
+        boolean hasDials = tag.contains(SaberTuning.TAG, 11);
+        if (packed == 0 && !hasDials) return DEFAULT;
+
+        StyleCache cache = CACHE.get();
+        if (!hasDials) {
+            for (CacheEntry e : cache.entries) {
+                if (e != null && e.rawRef == null && e.packed == packed) return e.style;
+            }
+            SaberStyle style = decode(packed);
+            CacheEntry slot = new CacheEntry();
+            slot.packed = packed;
+            slot.style = style;
+            cache.entries[cache.next] = slot;
+            cache.next = (cache.next + 1) & 7;
+            return style;
+        }
+
+        int[] raw = tag.getIntArray(SaberTuning.TAG);
+        for (CacheEntry e : cache.entries) {
+            if (e != null && e.packed == packed && e.rawRef == raw && Arrays.equals(e.rawSnap, raw)) {
+                return e.style;
+            }
+        }
+        SaberStyle style = decode(packed).withFine(SaberTuning.fromRaw(raw));
+        CacheEntry slot = new CacheEntry();
+        slot.packed = packed;
+        slot.rawRef = raw;
+        slot.rawSnap = raw.clone();
+        slot.style = style;
+        cache.entries[cache.next] = slot;
+        cache.next = (cache.next + 1) & 7;
+        return style;
     }
 
     public void apply(ItemStack stack) {

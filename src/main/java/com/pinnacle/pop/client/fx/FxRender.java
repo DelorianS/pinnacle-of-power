@@ -48,16 +48,22 @@ public final class FxRender {
         float partial = e.getPartialTick();
         ps.pushPose();
         if (solid) {
-            var batch = new GlowBatch(buffers, ps.last().pose(), cam);
-            batch.begin(true);
-            SaberFx.halos(batch, partial);
-            ForceLightningFx.halos(batch, ps, partial);
-            batch.end();
-            if (GlowBatch.OCULUS) {
-                batch.begin(false);
-                Bolts.emissive(batch, partial);
-                ForceLightningFx.emissive(batch, partial);
-                batch.end();
+            boolean needHalos = SaberFx.hasHalos() || ForceLightningFx.hasHalos();
+            boolean needEmissive = GlowBatch.OCULUS && (Bolts.hasActive() || ForceLightningFx.hasEmissive());
+            if (needHalos || needEmissive) {
+                var batch = new GlowBatch(buffers, ps.last().pose(), cam);
+                if (needHalos) {
+                    batch.begin(true);
+                    if (SaberFx.hasHalos()) SaberFx.halos(batch, partial);
+                    if (ForceLightningFx.hasHalos()) ForceLightningFx.halos(batch, ps, partial);
+                    batch.end();
+                }
+                if (needEmissive) {
+                    batch.begin(false);
+                    if (Bolts.hasActive()) Bolts.emissive(batch, partial);
+                    if (ForceLightningFx.hasEmissive()) ForceLightningFx.emissive(batch, partial);
+                    batch.end();
+                }
             }
             Debris.render(ps, buffers, partial, cam);
             SlingFx.solid(ps, buffers, partial, cam);
@@ -86,6 +92,7 @@ public final class FxRender {
         if (e.getLevel().isClientSide()) {
             VoxelSwarms.clear();
             VoxelLight.clear();
+            GlowBatch.clear();
             ForceLightningFx.clear();
             InstinctFx.clear();
             SaberFx.clear(); ForceVisuals.clear(); SlingFx.clear();
@@ -96,7 +103,7 @@ public final class FxRender {
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
         ClientTasks.clear(); Debris.clear(); VoxelSwarms.clear(); VoxelLight.clear();
-        ForceLightningFx.clear(); Bolts.clear(); Decals.clear();
+        GlowBatch.clear(); ForceLightningFx.clear(); Bolts.clear(); Decals.clear();
         Cataclysm.clear();
         InstinctFx.clear();
         SaberFx.clear(); ForceVisuals.clear(); SlingFx.clear();

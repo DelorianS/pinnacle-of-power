@@ -90,6 +90,15 @@ public class PowerData {
         for (Power power : Powers.all()) clearCooldown(p, power);
     }
 
+    public static boolean hasAnyCooldown(Player p) {
+        CompoundTag r = root(p);
+        long now = p.level().getGameTime();
+        for (Power power : Powers.all()) {
+            if (r.getLong("cd_" + power.id) > now) return true;
+        }
+        return false;
+    }
+
     public static long noFallUntil(Player p) { return root(p).getLong("nofall_until"); }
     public static void setNoFallUntil(Player p, long t) { root(p).putLong("nofall_until", t); }
 

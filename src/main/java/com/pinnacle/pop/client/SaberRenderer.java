@@ -23,6 +23,8 @@ import org.joml.Vector3f;
 /** The grip origin is the palm. Epic Fight maps local +Y to the tool joint's -Z axis. */
 public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
     private static final int GRAPHITE = 0x252638, STEEL = 0x778298, GOLD = 0xEEAB45, IVORY = 0xF3F3E1;
+    private static final Matrix4f SCRATCH_MAT = new Matrix4f();
+    private static final Vector3f SCRATCH_VEC = new Vector3f();
     private static final float[] X = new float[9], Z = new float[9];
     private static final float[] SHADE = {.84f, 1, .73f, .54f, .69f, .87f, 1, .61f};
     static {
@@ -162,7 +164,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             tube(.17f, .264f, .093f, .127f, 0x4C5362);
             tube(.264f, .329f, .125f, .079f, GRAPHITE);
             band(.303f, .10f, .015f, hot);
-            for (int sign : new int[]{-1, 1}) {
+            for (int sign = -1; sign <= 1; sign += 2) {
                 ps.pushPose();
                 ps.translate(0, .216, 0);
                 ps.mulPose(Axis.ZP.rotationDegrees(78 * sign));
@@ -336,7 +338,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                 case SOLSTICE -> blade(.245f, 1.30f, .038f, hot, rim, time, extension, glow);
                 case CINDERWAKE -> {
                     blade(.325f, 1.52f, .056f, hot, rim, time, extension, glow);
-                    for (int sign : new int[]{-1, 1}) {
+                    for (int sign = -1; sign <= 1; sign += 2) {
                         ps.pushPose();
                         ps.translate(0, .216, 0);
                         ps.mulPose(Axis.ZP.rotationDegrees(78 * sign));
@@ -413,9 +415,9 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             }
             // Orient the falloff along the screen-space normal of the blade, even through spinning attacks.
             ps.pushPose();
-            Matrix4f local = new Matrix4f(ps.last().pose()).invert();
-            Vector3f eye = width > 1 ? local.transformDirection(0, 0, 1, new Vector3f())
-                                     : local.transformPosition(0, 0, 0, new Vector3f());
+            Matrix4f local = SCRATCH_MAT.set(ps.last().pose()).invert();
+            Vector3f eye = width > 1 ? local.transformDirection(0, 0, 1, SCRATCH_VEC)
+                                     : local.transformPosition(0, 0, 0, SCRATCH_VEC);
             float view = (float) Math.atan2(eye.x, eye.z);
             ps.mulPose(Axis.YP.rotation(view));
             bendZ = bendX * Mth.sin(view);
@@ -432,7 +434,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                 default -> 5.8f;
             };
             spread = 2.4f + (spread - 2.4f) * style.fine().scale(Dial.HALO);
-            for (int sign : new int[]{-1, 1}) {
+            for (int sign = -1; sign <= 1; sign += 2) {
                 float s = shell * sign;
                 strip(base, end, s * inner, s * 1.52f, color, color, (int)(255*intensity), (int)(228*intensity));
                 strip(base, end, s * 1.52f, s * 2.4f, color, edge, (int)(228*intensity), (int)(95*intensity));
