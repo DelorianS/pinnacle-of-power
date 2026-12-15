@@ -3,6 +3,8 @@ package com.pinnacle.pop;
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.compat.AdAstraCompat;
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.life.Species;
+import com.pinnacle.pop.life.Population;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import com.pinnacle.pop.entity.Starship;
@@ -98,6 +100,53 @@ public class SpaceTests {
         ConsolePacket.encode(packet, buf);
         h.assertTrue(ConsolePacket.decode(buf).equals(packet) && buf.readableBytes() == 0, "Console round trip");
         p.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "arena", batch = "residents")
+    public static void marketBroker(GameTestHelper h) {
+        var p = pilot(h, "customer");
+        var broker = h.spawn(Species.ORRI_BROKER.type(), 3, 2, 4);
+        h.assertTrue(!Exchange.canUse(p), "A nearby broker needs a greeting");
+        broker.interact(p, InteractionHand.MAIN_HAND);
+        h.assertTrue(Exchange.canUse(p), "Face to face exchange");
+        Credits.set(p, 200);
+        h.assertTrue(Exchange.withdraw(p,1) && Credits.get(p)==100, "Broker processes credits");
+        broker.moveTo(p.getX()+10, p.getY(), p.getZ());
+        h.assertTrue(!Exchange.canUse(p), "Exchange ends when out of reach");
+        broker.discard();
+        p.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "arena", batch = "wildlife", timeoutTicks = 600)
+    public static void nativeHabitats(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        h.assertTrue(Species.HABITATS.size()==10, "Five expansion worlds and five Ad Astra surfaces");
+        var missing = new java.util.ArrayList<String>();
+        for (var entry : Species.HABITATS.entrySet()) {
+            var id = new ResourceLocation(entry.getKey());
+            if (!net.minecraftforge.fml.ModList.get().isLoaded(id.getNamespace())) continue;
+            var level = Galaxy.level(server,id);
+            var kind = entry.getValue();
+            h.assertTrue(level!=null && !Galaxy.isOrbit(level) && !kind.citizen(), "Surface habitat "+id);
+            boolean found=false;
+            for (int offset : new int[]{0,48,96}) {
+                level.getChunk(offset>>4,offset>>4);
+                for (int x=offset+3; x<offset+13 && !found; x++) for (int z=offset+3; z<offset+13 && !found; z++) {
+                    var pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,new BlockPos(x,0,z));
+                    var mob = Population.place(level,pos,kind);
+                    if (mob == null) continue;
+                    h.assertTrue(mob.kind==kind && mob.isAddedToWorld() && mob.blockPosition().equals(pos),
+                            "Native created on "+id);
+                    mob.discard();
+                    found=true;
+                }
+                if (found) break;
+            }
+            if (!found) missing.add(id.toString());
+        }
+        h.assertTrue(missing.isEmpty(),"No valid ground on "+missing);
         h.succeed();
     }
 

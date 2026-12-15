@@ -4,6 +4,8 @@
     {
       "id": "pinnacleofpower:b1_battle_droid",
       "required": false
-    }
+    },
+    "pinnacleofpower:crater_mite",
+    "pinnacleofpower:cinder_newt"
   ]
 }

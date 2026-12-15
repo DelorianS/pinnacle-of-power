@@ -52,7 +52,9 @@ public final class Exchange {
 
     public static boolean canUse(Player p) {
         return p.isAlive() && !p.isSpectator() && (p.getVehicle() instanceof Starship
-                || p.getMainHandItem().is(SpaceRegistry.DATAPAD.get()) || p.getOffhandItem().is(SpaceRegistry.DATAPAD.get()));
+                || p.getMainHandItem().is(SpaceRegistry.DATAPAD.get()) || p.getOffhandItem().is(SpaceRegistry.DATAPAD.get())
+                || !p.level().getEntitiesOfClass(com.pinnacle.pop.life.Inhabitant.class, p.getBoundingBox().inflate(6),
+                        local -> local.tradingWith(p)).isEmpty());
     }
 
     private static Offer find(ResourceLocation id, boolean buying) {

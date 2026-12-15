@@ -4,6 +4,10 @@
     {
       "id": "pinnacleofpower:b1_battle_droid",
       "required": false
-    }
+    },
+    "pinnacleofpower:rust_sail",
+    "pinnacleofpower:crater_mite",
+    "pinnacleofpower:iron_tusk",
+    "pinnacleofpower:rime_strider"
   ]
 }

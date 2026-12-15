@@ -1,6 +1,7 @@
 package com.pinnacle.pop.city;
 
 import com.mojang.serialization.Codec;
+import com.pinnacle.pop.life.Species;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.VillagerProfession;
@@ -73,6 +74,20 @@ public final class CapitalGenerator extends FlatLevelSource {
             int side = chunk.x == 5 ? -1 : 1;
             int x = 96 + (z%2==0 ? 11 : 3)*side;
             int kind = Math.floorMod(z*side,3);
+            if (z%2!=0) {
+                Species resident = switch (kind) {
+                    case 0 -> Species.KESH_COURIER;
+                    case 1 -> Species.ORRI_BROKER;
+                    default -> Species.VELI_GUIDE;
+                };
+                var pedestrian = resident.type().create(region.getLevel());
+                if (pedestrian != null) {
+                    pedestrian.moveTo(x+.5,85,z+.5,90*side,0);
+                    pedestrian.setPersistenceRequired();
+                    region.addFreshEntity(pedestrian);
+                }
+                continue;
+            }
             Villager local = EntityType.VILLAGER.create(region.getLevel());
             if (local == null) continue;
             local.setVillagerData(local.getVillagerData().setType(VillagerType.DESERT).setProfession(
