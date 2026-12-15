@@ -47,9 +47,11 @@ public final class SaberWorkshop extends Screen {
     private Page page = Page.BLADE;
     private enum Group { BLADE, HILT, MOTION, MIXER }
     private enum Panel {
-        COLOR(Group.BLADE, RED, GREEN, BLUE), EDGE(Group.BLADE, EDGE_RED, EDGE_GREEN, EDGE_BLUE),
+        SCULPT(Group.BLADE, PROFILE, TAPER, BOW, POINT), COLOR(Group.BLADE, RED, GREEN, BLUE), EDGE(Group.BLADE, EDGE_RED, EDGE_GREEN, EDGE_BLUE),
         CENTER(Group.BLADE, CORE_RED, CORE_GREEN, CORE_BLUE), LIGHT(Group.BLADE, CORE_WIDTH, FLARE, GLOW),
         SHAPE(Group.BLADE, LENGTH, WIDTH, TIP, HALO), HANDLE(Group.HILT, HILT, BANDS, ACCENT, GUARDS),
+        EMITTER(Group.HILT, CROWN, FINS, FIN_LENGTH, SPLAY),
+        FITTINGS(Group.HILT, COLLAR, COLLAR_SIZE, POMMEL, RIB),
         ANIMATION(Group.MOTION, IGNITION, RATE, PULSE), TRAILS(Group.MOTION, TRAIL, LINGER),
         MIX(Group.MIXER, MASTER, TONE, MOTION), MOTOR(Cue.HUM), START(Cue.IGNITE),
         STOP(Cue.RETRACT), CUT(Cue.SWING), STRIKE(Cue.CLASH), DEFLECT(Cue.RICOCHET), BIND(Cue.LOCK);
@@ -195,14 +197,10 @@ public final class SaberWorkshop extends Screen {
             button(144, 150, 152, 17, "back", () -> show(panel));
             return;
         }
-        if (panel.group == Group.HILT) {
-            button(144, 34, 152, 17, panel.key(), () -> zoom = zoom > 1 ? 1 : 1.5f);
-        } else {
-            button(144, 34, 17, 17, "prev", () -> cycle(-1));
-            button(163, 34, 114, 17, panel.key(), () -> { menu = true; rebuildWidgets(); })
-                    .setTooltip(Tooltip.create(label("list")));
-            button(279, 34, 17, 17, "next", () -> cycle(1));
-        }
+        button(144, 34, 17, 17, "prev", () -> cycle(-1));
+        button(163, 34, 114, 17, panel.key(), () -> { menu = true; rebuildWidgets(); })
+                .setTooltip(Tooltip.create(label("list")));
+        button(279, 34, 17, 17, "next", () -> cycle(1));
         int row = 0;
         for (Dial dial : panel.dials) {
             if (dial == GUARDS && design() != Design.CINDERWAKE) continue;
@@ -226,7 +224,7 @@ public final class SaberWorkshop extends Screen {
                 int rgb = Integer.parseInt(input.replace("#", ""), 16);
                 for (int i = 0; i < 3; i++) drafts.put(hand, current().with(panel.dials[i], rgb >> (16 - 8*i) & 255));
             });
-        } else if (panel == Panel.ANIMATION || panel == Panel.SHAPE) {
+        } else if (panel == Panel.ANIMATION || panel == Panel.SHAPE || panel == Panel.SCULPT) {
             button(18, 146, 108, 18, "ignite", this::preview);
         }
     }
@@ -266,7 +264,7 @@ public final class SaberWorkshop extends Screen {
             minecraft.gui.setOverlayMessage(label("pasted"), false);
         }).setTooltip(Tooltip.create(label("import_help")));
         button(101, 6, 60, 17, panel == null ? "fine" : "presets",
-                () -> show(panel != null ? null : page == Page.SOUND ? Panel.MIX : Panel.COLOR));
+                () -> show(panel != null ? null : page == Page.SOUND ? Panel.MIX : Panel.SCULPT));
         if (panel == null) for (var tab : Page.values()) {
             button(10 + tab.ordinal() * 41, 178, 40, 20, tab.name().toLowerCase(Locale.ROOT), () -> {
                 stopPreview();
@@ -394,7 +392,7 @@ public final class SaberWorkshop extends Screen {
             g.fill(x + 18, y + 96 + i * 12, x + 127, y + 97 + i * 12, 0x142F6685);
         }
         boolean shortView = panel == null ? page == Page.SOUND :
-                panel.group == Group.MIXER || panel == Panel.ANIMATION || panel == Panel.SHAPE;
+                panel.group == Group.MIXER || panel == Panel.ANIMATION || panel == Panel.SHAPE || panel == Panel.SCULPT;
         if (!shortView) {
             if (panel != null && panel.rgb())
                 g.drawCenteredString(font, hex(), x + 72, y + 155, 0xFFDEEAFF);
@@ -418,7 +416,7 @@ public final class SaberWorkshop extends Screen {
         float time = minecraft.player.tickCount + partial;
         float size = design() == Design.VESPER ? 38 : design() == Design.SOLSTICE ? 65 : 52;
         size *= (shortView ? .86f : 1f) / Math.max(1, current().fine().scale(LENGTH));
-        if (panel == Panel.HANDLE) size = design() == Design.SOLSTICE ? 185 : 124;
+        if (panel != null && panel.group == Group.HILT) size = design() == Design.SOLSTICE ? 148 : 108;
         size *= zoom;
         g.enableScissor(x + 12, y + 35, x + 133, y + (shortView ? 144 : 152));
         pose.pushPose();
@@ -426,7 +424,7 @@ public final class SaberWorkshop extends Screen {
         pose.scale(size, -size, size);
         pose.mulPose(Axis.ZP.rotationDegrees(-40));
         pose.mulPose(Axis.YP.rotationDegrees(spin + 24 * Mth.sin(time * .06f)));
-        pose.translate(0, design() == Design.VESPER || panel == Panel.HANDLE ? 0 : -.65 * current().fine().scale(LENGTH), 0);
+        pose.translate(0, design() == Design.VESPER || panel != null && panel.group == Group.HILT ? 0 : -.65 * current().fine().scale(LENGTH), 0);
         float t = Mth.clamp((ignitionAge + partial) / current().fine().get(IGNITION), 0, 1);
         SaberRenderer.renderSaber(pose, g.bufferSource(), design(), current(), time, 1.38f, t*t*(3-2*t), 0);
         g.flush();
@@ -436,7 +434,9 @@ public final class SaberWorkshop extends Screen {
     }
 
     private void drawDetails(GuiGraphics g, int x, int y) {
-        if (panel.group == Group.MIXER) {
+        if (panel == Panel.EMITTER && current().fine().get(CROWN) == 0) {
+            g.drawCenteredString(font, label("crown_hint"), x + 220, y + 156, 0xFFAABBD1);
+        } else if (panel.group == Group.MIXER) {
             var sample = panel.sound;
             int slot = sample == null ? 0 : current().fine().get(sample.file);
             String path = sample == null ? label("mixhelp").getString()
@@ -453,7 +453,7 @@ public final class SaberWorkshop extends Screen {
             g.fill(x + 144, y + 131, x + 296, y + 143, 0xFF000000 |
                     previewColor());
         } else {
-            g.drawCenteredString(font, label(panel == Panel.HANDLE ? "rotate" : "adjust"), x + 220, y + 156, 0xFFAABBD1);
+            g.drawCenteredString(font, label(panel != null && panel.group == Group.HILT ? "rotate" : "adjust"), x + 220, y + 156, 0xFFAABBD1);
         }
     }
 
@@ -512,6 +512,10 @@ public final class SaberWorkshop extends Screen {
 
         private String display() {
             int v = value();
+            if (dial == PROFILE || dial == CROWN || dial == COLLAR || dial == POMMEL)
+                return label(dial.name().toLowerCase(Locale.ROOT) + "." + v).getString();
+            if (dial == SPLAY) return v + "\u00b0";
+            if (dial == POINT || dial == BOW) return v + "%";
             if (panel.rgb() && v == -1) return label("auto").getString() + " " + effective();
             if ((v == -1 && dial.min == -1) || (v == 0 && dial == BANDS)) return label("auto").getString();
             if (dial.min == -1200) return (v > 0 ? "+" : "") + v + " ct";

@@ -100,6 +100,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             case CINDERWAKE -> body.cinderwake();
             case VESPER -> body.vesper(time);
         }
+        body.hardware(design);
         if (extension > .01f) {
             body.blades(design, time, extension, false);
             new Mesh(ps, buffers.getBuffer(Layers.GLOW), thickness, design, style, charge).blades(design, time, extension, true);
@@ -135,16 +136,16 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             tube(-.245f, .19f, .060f, .069f, 0x12334B);
             tube(-.27f, -.22f, .042f, .078f, GOLD);
             tube(-.22f, -.176f, .078f, .065f, IVORY);
-            for (int i = 0; i < bands(5); i++) band(-.148f + i * .23f / bands(5), .066f, .06f / bands(5), 0x537186);
+            for (int i = 0; i < bands(5); i++) band(-.148f + i * .23f / bands(5), .066f, .06f / bands(5) * style.fine().scale(Dial.RIB), 0x537186);
             band(.091f, .076f, .023f, GOLD);
             tube(.114f, .184f, .077f, .092f, IVORY);
             tube(.184f, .242f, .08f, .057f, 0x36465C);
             band(.209f, .083f, .012f, hot);
             band(.238f, .058f, .012f, GOLD);
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < 3 && style.fine().get(Dial.CROWN) == 0; i++) {
                 ps.pushPose();
                 ps.mulPose(Axis.YP.rotationDegrees(i * 120));
-                ps.translate(.076f * width, .144, 0);
+                ps.translate(.076f * width * style.fine().scale(Dial.HILT), .144, 0);
                 ps.mulPose(Axis.ZP.rotationDegrees(-10));
                 tube(0, .18f, .033f, .01f, IVORY);
                 tube(.134f, .165f, .022f, .016f, GOLD);
@@ -156,7 +157,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             tube(-.415f, .245f, .062f, .083f, GRAPHITE);
             tube(-.46f, -.39f, .045f, .085f, STEEL);
             band(-.411f, .085f, .019f, 0xE16C35);
-            for (int i = 0; i < bands(8); i++) band(-.35f + i * .488f / bands(8), .079f, .248f / bands(8), 0x494350);
+            for (int i = 0; i < bands(8); i++) band(-.35f + i * .488f / bands(8), .079f, .248f / bands(8) * style.fine().scale(Dial.RIB), 0x494350);
             band(.145f, .09f, .03f, 0xC86432);
             tube(.17f, .264f, .093f, .127f, 0x4C5362);
             tube(.264f, .329f, .125f, .079f, GRAPHITE);
@@ -178,23 +179,113 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                 ps.pushPose();
                 ps.mulPose(Axis.XP.rotationDegrees(side * 180));
                 int color = side == 0 ? hot : rim;
-                for (int i = 0; i < bands(4); i++) band(.03f + i * .20f / bands(4), .063f, .088f / bands(4), 0x614879);
+                for (int i = 0; i < bands(4); i++) band(.03f + i * .20f / bands(4), .063f, .088f / bands(4) * style.fine().scale(Dial.RIB), 0x614879);
                 tube(.205f, .275f, .077f, .064f, 0xD8B1FF);
                 band(.27f, .068f, .024f, GOLD);
                 tube(.298f, .393f, .069f, .10f, 0x483657);
                 band(.372f, .104f, .016f, color);
                 tube(.393f, .451f, .092f, .058f, GOLD);
                 // Three detached crystal petals orbit each emitter in opposite directions.
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < 3 && style.fine().get(Dial.CROWN) == 0; i++) {
                     ps.pushPose();
                     ps.mulPose(Axis.YP.rotationDegrees(i * 120 + time * 3));
-                    ps.translate(.122f * width, .414f, 0);
+                    ps.translate(.122f * width * style.fine().scale(Dial.HILT), .414f, 0);
                     tube(-.083f, 0, 0, .031f, 0xE9D1FA);
                     tube(0, .104f, .031f, 0, color);
                     ps.popPose();
                 }
                 ps.popPose();
             }
+        }
+
+        // Build in emitter space so Vesper can mirror both sets of fittings.
+        void hardware(Design design) {
+            float mouth = switch (design) {
+                case SOLSTICE -> .245f;
+                case CINDERWAKE -> .325f;
+                case VESPER -> .445f;
+            };
+            var dials = style.fine();
+            int crown = dials.get(Dial.CROWN);
+            int guard = dials.get(Dial.COLLAR);
+            for (int side = 0; side < (design == Design.VESPER ? 2 : 1); side++) {
+                ps.pushPose();
+                ps.mulPose(Axis.XP.rotationDegrees(side * 180));
+                ps.translate(0, mouth, 0);
+                if (guard != 0) {
+                    float r = .16f * dials.scale(Dial.COLLAR_SIZE);
+                    float y = design == Design.CINDERWAKE ? -.19f : -.13f;
+                    tube(y, y+.025f, .085f, r, GRAPHITE);
+                    band(y+.025f, r, .012f, GOLD);
+                    if (guard == 2) {
+                        tube(y+.037f, y+.105f, r, .09f, STEEL);
+                        band(y+.087f, .108f, .009f, hot);
+                    } else {
+                        tube(y+.037f, y+.05f, r, .086f, STEEL);
+                        if (guard == 3) {
+                            band(y-.034f, r*.84f, .02f, GRAPHITE);
+                            band(y-.03f, r*.85f, .01f, hot);
+                        }
+                    }
+                }
+                if (crown != 0) {
+                    float scale = width * dials.scale(Dial.HILT);
+                    int n = dials.get(Dial.FINS);
+                    band(-.066f, .108f, .036f, GRAPHITE);
+                    band(-.045f, .11f, .01f, GOLD);
+                    for (int i = 0; i < n; i++) {
+                        ps.pushPose();
+                        ps.mulPose(Axis.YP.rotationDegrees(360f*i/n));
+                        ps.translate(.092f*scale, -.05f, 0);
+                        ps.mulPose(Axis.ZP.rotationDegrees(-dials.get(Dial.SPLAY)));
+                        float h = .185f*dials.scale(Dial.FIN_LENGTH);
+                        if (crown == 1) {
+                            tube(0, h*.62f, .034f, .025f, STEEL);
+                            tube(h*.62f, h, .026f, 0, GOLD);
+                            band(h*.5f, .031f, .013f, hot);
+                        } else if (crown == 2) {
+                            ps.scale(1, 1, 6f/n);
+                            tube(0, h, .036f, .03f, GRAPHITE);
+                            band(h-.025f, .033f, .012f, hot);
+                            band(h, .032f, .01f, GOLD);
+                        } else {
+                            tube(0, h*.38f, .012f, .039f, rim);
+                            tube(h*.38f, h, .039f, 0, hot);
+                        }
+                        ps.popPose();
+                    }
+                }
+                ps.popPose();
+            }
+            int cap = dials.get(Dial.POMMEL);
+            if (cap == 0) return;
+            ps.pushPose();
+            // The staff has two emitters and no free end. Fit the ornament to its central coupler.
+            boolean staff = design == Design.VESPER;
+            ps.translate(0, staff ? .086 : design == Design.SOLSTICE ? -.21 : -.38, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(180));
+            band(0, .088f, .024f, GOLD);
+            if (cap == 1) {
+                tube(.024f, .078f, .08f, .111f, STEEL);
+                band(.078f, .112f, .014f, hot);
+                tube(.092f, .153f, .111f, .071f, GRAPHITE);
+                tube(.153f, .17f, .071f, .028f, GOLD);
+            } else if (cap == 2) {
+                tube(.024f, .064f, .088f, .115f, GRAPHITE);
+                band(.064f, .115f, .012f, GOLD);
+                tube(.076f, staff ? .17f : .235f, .115f, staff ? .055f : 0, STEEL);
+            } else {
+                band(.024f, .079f, .126f, hot);
+                for (int i = 0; i < 6; i++) {
+                    ps.pushPose();
+                    ps.mulPose(Axis.YP.rotationDegrees(i*60));
+                    ps.translate(.082f*width*dials.scale(Dial.HILT), 0, 0);
+                    band(.02f, .015f, .13f, GRAPHITE);
+                    ps.popPose();
+                }
+                band(.15f, .095f, .026f, GOLD);
+            }
+            ps.popPose();
         }
 
         void band(float y, float radius, float length, int color) {
@@ -263,20 +354,53 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             }
         }
 
+        // A shared deformation for solid rings, camera-facing bloom and animated filaments.
+        // The bow returns to the centerline at the tip, preserving Epic Fight wrist sockets.
+        private int steps = 1;
+        private float startY, span, bendX, bendZ;
+
+        private float profile(float t) {
+            var d = style.fine();
+            float widthAt = switch (d.get(Dial.PROFILE)) {
+                case 1 -> 1.32f - 1.26f*t*t;
+                case 2 -> .72f + 1.22f*Mth.sin(t*Mth.PI);
+                case 3 -> 1.36f - .65f*Mth.sin(t*1.8f*Mth.PI);
+                case 4 -> 1.15f + .34f*Mth.sin(t*8*Mth.PI);
+                case 5 -> .85f + 1.45f*(float)Mth.smoothstep(Mth.clamp((t-.35f)*2.5f, 0, 1));
+                default -> 1f;
+            };
+            float point = d.scale(Dial.POINT);
+            if (point == 0 && d.get(Dial.PROFILE) == 2) point = .18f;
+            if (point > 0) widthAt *= Math.min(1, (1-t)/point);
+            return widthAt * Mth.lerp(t, 1, d.scale(Dial.TAPER));
+        }
+
         private void blade(float base, float length, float radius, int color, int edge, float time,
                            float extension, boolean glow) {
             if (extension <= 0) return;
             float r = radius * width * style.widthScale();
             float end = base + length * extension * style.fine().scale(length < .5f ? Dial.GUARDS : Dial.LENGTH);
             float tip = end + .77f * r * style.fine().scale(Dial.TIP);
+            var fine = style.fine();
+            boolean sculpt = fine.get(Dial.PROFILE) != 0 || fine.get(Dial.POINT) != 0
+                    || fine.get(Dial.TAPER) != 100 || fine.get(Dial.BOW) != 0;
+            steps = !sculpt ? 1 : fine.get(Dial.PROFILE) == 4 ? 32 : 16;
+            startY = base;
+            span = end-base;
+            bendX = span * fine.scale(Dial.BOW) * .16f;
+            bendZ = 0;
             if (!glow) {
                 int core = style.core(color, edge);
                 r *= style.fine().scale(Dial.CORE_WIDTH);
-                for (int i = 0; i < 8; i++) {
-                    point(r*X[i], base, r*Z[i], core, 255);
-                    point(r*X[i], end, r*Z[i], core, 255);
-                    point(r*X[i+1], end, r*Z[i+1], core, 255);
-                    point(r*X[i+1], base, r*Z[i+1], core, 255);
+                for (int step = 0; step < steps; step++) {
+                    float y0 = Mth.lerp((float)step/steps, base, end);
+                    float y1 = Mth.lerp((float)(step+1)/steps, base, end);
+                    for (int i = 0; i < 8; i++) {
+                        point(r*X[i], y0, r*Z[i], core, 255);
+                        point(r*X[i], y1, r*Z[i], core, 255);
+                        point(r*X[i+1], y1, r*Z[i+1], core, 255);
+                        point(r*X[i+1], y0, r*Z[i+1], core, 255);
+                    }
                 }
                 for (int i = 0; i < 8; i++) {
                     point(r*X[i], end, r*Z[i], core, 255);
@@ -292,7 +416,10 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             Matrix4f local = new Matrix4f(ps.last().pose()).invert();
             Vector3f eye = width > 1 ? local.transformDirection(0, 0, 1, new Vector3f())
                                      : local.transformPosition(0, 0, 0, new Vector3f());
-            ps.mulPose(Axis.YP.rotation((float) Math.atan2(eye.x, eye.z)));
+            float view = (float) Math.atan2(eye.x, eye.z);
+            ps.mulPose(Axis.YP.rotation(view));
+            bendZ = bendX * Mth.sin(view);
+            bendX *= Mth.cos(view);
             float pulse = 1 + .045f * style.fine().scale(Dial.PULSE) * Mth.sin(time * 1.61f) + .29f * charge;
             float flare = Math.max(0, 1 - extension) * 1.6f + 1 + charge * 2;
             float shell = r * pulse;
@@ -313,7 +440,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             }
             float angle = (float) Math.atan2(-eye.y, Math.hypot(eye.x, eye.z));
             corona(base, shell * intensity, color, edge, angle, -1);
-            corona(end, shell * intensity, color, edge, angle, 1);
+            corona(end, shell * intensity * (steps == 1 ? 1 : profile(1)), color, edge, angle, 1);
             ps.pushPose();
             ps.translate(0, base + r, 0);
             ps.mulPose(Axis.XP.rotation(angle));
@@ -379,10 +506,14 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         }
 
         void strip(float base, float tip, float inner, float outer, int c1, int c2, int a, int b) {
-            point(inner, base, 0, c1, a);
-            point(inner, tip, 0, c1, a);
-            point(outer, tip, 0, c2, b);
-            point(outer, base, 0, c2, b);
+            for (int i = 0; i < steps; i++) {
+                float y0 = Mth.lerp((float)i/steps, base, tip);
+                float y1 = Mth.lerp((float)(i+1)/steps, base, tip);
+                point(inner, y0, 0, c1, a);
+                point(inner, y1, 0, c1, a);
+                point(outer, y1, 0, c2, b);
+                point(outer, y0, 0, c2, b);
+            }
         }
 
         private void corona(float y, float r, int color, int edge, float angle, int sign) {
@@ -407,6 +538,13 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         }
 
         private void point(float x, float y, float z, int color, int alpha) {
+            if (steps > 1 && y >= startY) {
+                float t = Mth.clamp((y-startY)/span, 0, 1);
+                float radius = profile(t);
+                float offset = 4*t*(1-t);
+                x = x*radius + offset*bendX;
+                z = z*radius + offset*bendZ;
+            }
             out.vertex(ps.last().pose(), x, y, z)
                     .color(color >> 16 & 255, color >> 8 & 255, color & 255, alpha).endVertex();
         }

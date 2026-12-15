@@ -128,7 +128,7 @@ Pinnacle temporarily suspends Epic Fight's separate first-person renderer during
 
 **Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. The fine mixer controls combat cues separately.
 
-Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.12.0 on both the client and the server.
+Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.13.0 on both the client and the server.
 
 ### Fine tune
 
@@ -139,7 +139,11 @@ The top **Copy** button copies a design code. Switch hands or open another saber
 - Drag a slider, scroll over it or use the left and right arrow keys. Shift changes the step from 1 to 10. Right-click a slider or press Home to restore its default.
 - Drag the saber to rotate, scroll to zoom and right-click the preview to reset the view.
 - **Blade** has separate RGB controls for blade, edge and core. Copy or paste six-digit hex colors such as `#00E1FF`. Auto channels follow the selected crystal. **Profile** changes blade length, width, tip and halo. **Light** sets core width, emitter flare and glow intensity.
+- **Blade → Silhouette** changes the mesh. Classic starts straight, Lance narrows into a needle, Leaf widens in the middle, Recurve has a narrow waist, Flamberge has a wavy edge and Cleaver flares out toward the tip. Tune the end width, bend and point length independently. A zero point length uses the profile’s natural tip. The curve rejoins the original tip so the trail stays aligned. Reach and hit timing stay the same.
 - **Hilt** shows a close-up of the grip. Set its diameter, ring count and inlay hue. Cinderwake also has adjustable side blades.
+- **Hilt → Emitter** replaces the original crown with Talons, Shroud or Crystal. Adjust the number, length and angle of the fins. Vesper mirrors both emitters.
+- **Hilt → Hardware** adds a disc, bell or double guard and adjusts its size. Pick an orb, spike or lantern end cap and fine-tune the width of the grip rings. On the double-ended Vesper the cap becomes a center ornament.
+- Try **Leaf** with a 60% curve and **Talons** with four fins for a swept silhouette. Pair **Cleaver** with a bell guard and a lantern cap for a heavier look. Existing items and 0.12.0 design codes start with the original geometry.
 - **FX** adjusts ignition duration, pulse, animation speed and the width and fade of the glowing trails. **Test ignition** shows the timing.
 - **Mixer** combines a master level and pitch with individual levels and pitch offsets for seven sounds. Motion pitch controls the hum response to a swing. Pitch is in cents, with 100 per semitone and 1,200 per octave. Minecraft limits the final playback speed to 0.5–2 times normal. **Play sample** auditions just the selected cue or a full start, hum and stop sequence on Master.
 

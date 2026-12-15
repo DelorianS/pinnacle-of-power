@@ -85,6 +85,9 @@ public class SaberTests {
         h.assertTrue(SaberStyle.parseBlueprint(tuned.blueprint()).orElseThrow().equals(tuned), "Portable saber design");
         h.assertTrue(SaberStyle.parseBlueprint(tuned.blueprint() + "9").isEmpty(), "Invalid blueprint value rejected");
         h.assertTrue(SaberStyle.parseBlueprint("POP1:0").isEmpty(), "Missing values rejected");
+        var oldCode = "POP1:" + tuned.packed() + ",-1,-1,-1,-1,-1,-1,100,100,100,100,100,100,6,100,3,100,0,-1,100,100,0,100"
+                + ",0,100,0".repeat(7) + ",-1,-1,-1,100,100,100";
+        h.assertTrue(SaberStyle.parseBlueprint(oldCode).orElseThrow().fine().equals(SaberTuning.DEFAULT), "Legacy design");
         var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         try {
             tuned.fine().write(buf);

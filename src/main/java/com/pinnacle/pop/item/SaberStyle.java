@@ -73,21 +73,23 @@ public record SaberStyle(int crystal, int finish, int energy, int grip, int tuni
 
     /** A portable cosmetic preset. Never serialize the item itself, forms, files or arbitrary NBT. */
     public String blueprint() {
-        var text = new StringBuilder("POP1:").append(packed());
+        var text = new StringBuilder("POP2:").append(packed());
         for (var dial : SaberTuning.Dial.values()) text.append(',').append(fine.get(dial));
         return text.toString();
     }
 
     public static java.util.Optional<SaberStyle> parseBlueprint(String text) {
-        if (text.length() > 512 || !text.startsWith("POP1:")) return java.util.Optional.empty();
+        boolean legacy = text.startsWith("POP1:");
+        if (text.length() > 512 || (!legacy && !text.startsWith("POP2:"))) return java.util.Optional.empty();
         String[] fields = text.substring(5).split(",", -1);
         var dials = SaberTuning.Dial.values();
-        if (fields.length != dials.length + 1) return java.util.Optional.empty();
+        int count = legacy ? SaberTuning.Dial.PROFILE.ordinal() : dials.length;
+        if (fields.length != count + 1) return java.util.Optional.empty();
         try {
             int preset = Integer.parseInt(fields[0]);
             if (!valid(preset)) return java.util.Optional.empty();
             var style = decode(preset);
-            for (var d : dials) style = style.with(d, Integer.parseInt(fields[d.ordinal() + 1]));
+            for (int i = 0; i < count; i++) style = style.with(dials[i], Integer.parseInt(fields[i + 1]));
             return java.util.Optional.of(style);
         } catch (IllegalArgumentException invalid) {
             return java.util.Optional.empty();
