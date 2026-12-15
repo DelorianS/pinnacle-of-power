@@ -28,7 +28,9 @@ import net.minecraftforge.network.PacketDistributor;
 
 public class PowerManager {
 
-    public static void cast(ServerPlayer p) {
+    public static void cast(ServerPlayer p) { cast(p, false); }
+
+    private static void cast(ServerPlayer p, boolean held) {
         if (p.isSpectator() || !p.isAlive()) return;
         Power power = Powers.get(PowerData.selected(p));
         float mana = PowerData.mana(p);
@@ -39,16 +41,22 @@ public class PowerManager {
 
         if (power.cast(p, (ServerLevel) p.level())) {
             PowerData.setMana(p, mana - power.cost);
-            double mult = Config.COOLDOWN_MULT.get() * PowerData.cooldownMult(p);
-            int cd = mult <= 0.0 ? 0 : Math.max(1, (int) Math.round(power.cooldownTicks * mult));
-            if (cd > 0) PowerData.setCooldown(p, power, cd);
-            else PowerData.clearCooldown(p, power);
+            if (power == Powers.FORCE_SLING) {
+                if (!held) Powers.FORCE_SLING.release(p);
+            } else startCooldown(p, power);
             sync(p);
         }
     }
 
+    public static void startCooldown(ServerPlayer p, Power power) {
+        double mult = Config.COOLDOWN_MULT.get() * PowerData.cooldownMult(p);
+        int cd = mult <= 0.0 ? 0 : Math.max(1, (int) Math.round(power.cooldownTicks * mult));
+        PowerData.setCooldown(p, power, cd);
+    }
+
     public static void cycle(ServerPlayer p, int dir) {
         if (dir == 0) return;
+        Powers.FORCE_SLING.cancel(p);
         Powers.FORCE_LIGHTNING.stopChannel(p, false);
         Powers.FORCE_CHOKE.release(p);
         // Skip powers that are still locked in the skill tree.
@@ -63,6 +71,7 @@ public class PowerManager {
 
     public static void channel(ServerPlayer p, boolean active) {
         if (!active) {
+            Powers.FORCE_SLING.release(p);
             Powers.FORCE_LIGHTNING.stopChannel(p, true);
             Powers.FORCE_CHOKE.release(p);
             return;
@@ -72,7 +81,7 @@ public class PowerManager {
         if (!power.isChanneled() || !SkillTree.isUnlocked(p, power)) return;
         if (PowerData.cooldownLeft(p, power) > 0) { deny(p, "On cooldown"); return; }
         if (PowerData.mana(p) < power.cost) { deny(p, "Not enough Mana"); return; }
-        if (power == Powers.FORCE_CHOKE) cast(p);
+        if (power == Powers.FORCE_CHOKE || power == Powers.FORCE_SLING) cast(p, true);
         else if (power == Powers.FORCE_LIGHTNING) {
             Powers.FORCE_LIGHTNING.startChannel(p, (ServerLevel) p.level());
         }
@@ -130,7 +139,8 @@ public class PowerManager {
         float max = PowerData.maxMana(p);
         Powers.FORCE_CHOKE.tick(p);
         float mana = PowerData.mana(p);
-        float baseRegen = Powers.FORCE_LIGHTNING.isChanneling(p) || Powers.FORCE_CHOKE.isHolding(p) ? 0f : PowerData.manaRegen(p);
+        float baseRegen = Powers.FORCE_LIGHTNING.isChanneling(p) || Powers.FORCE_CHOKE.isHolding(p)
+                || Powers.FORCE_SLING.isHolding(p) ? 0f : PowerData.manaRegen(p);
         float regen = baseRegen + (p.level().getGameTime() < PowerData.manaSurgeUntil(p) ? 0.25f : 0f);
         if (mana < max && regen > 0f) PowerData.setMana(p, Math.min(max, mana + regen));
         SkillTree.tickLevels(p);
@@ -141,6 +151,7 @@ public class PowerManager {
     public void onClone(PlayerEvent.Clone e) {
         // Keep selection and per-player tuning overrides across death; reset cooldowns/energy so respawn isn't punished.
         if (e.getOriginal() instanceof ServerPlayer oldSp) {
+            Powers.FORCE_SLING.cancel(oldSp);
             Powers.FORCE_LIGHTNING.clearPlayer(oldSp);
             Powers.FORCE_CHOKE.release(oldSp);
         }
@@ -162,6 +173,7 @@ public class PowerManager {
         if (e.getEntity() instanceof ServerPlayer p) {
             VoxelSwarm.clearPlayer(p.getUUID());
             VoxelLegion.clearPlayer(p.getUUID());
+            Powers.FORCE_SLING.cancel(p);
             Powers.FORCE_LIGHTNING.clearPlayer(p);
             Powers.FORCE_CHOKE.release(p);
             p.setNoGravity(false);
@@ -175,6 +187,7 @@ public class PowerManager {
         if (e.getEntity() instanceof ServerPlayer p) {
             VoxelSwarm.clearPlayer(p.getUUID());
             VoxelLegion.clearPlayer(p.getUUID());
+            Powers.FORCE_SLING.cancel(p);
             Powers.FORCE_LIGHTNING.clearPlayer(p);
             Powers.FORCE_CHOKE.release(p);
             p.setNoGravity(false);

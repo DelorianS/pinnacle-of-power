@@ -349,6 +349,14 @@ public class SaberTests {
                 design.id + " crafting output");
         h.assertTrue(weapon.getHitSound() == Sabers.CLASH.get(), design.id + " saber preset");
         h.assertTrue(weapon.getInnateSkill(patch, stack) == skill, design.id + " innate skill");
+        if (design != Design.CINDERWAKE) {
+            var opener = (yesman.epicfight.api.animation.types.AttackAnimation) weapon.getAutoAttackMotion(patch).get(0).get();
+            h.assertTrue(opener.phases[0].preDelay > 0 && opener.phases[0].contact > opener.phases[0].preDelay,
+                    "Opener leaves time for a lock before contact " + design.id + " paired=" + paired);
+            for (var move : weapon.getAutoAttackMotion(patch).subList(0, attacks))
+                h.assertTrue(move.get().getRegistryName().getNamespace().equals(PinnacleOfPower.MODID)
+                        && move.get().getTotalTime() > .15f, "Native strike loaded for " + design.id);
+        }
         h.assertTrue(weapon.getAutoAttackMotion(patch).size() == attacks + 2, design.id + " chain plus dash and aerial");
         h.assertTrue(((ParryingSkill) EpicFightSkills.PARRYING)
                 .isHoldingWeaponAvailable(patch, weapon, GuardSkill.BlockType.ADVANCED_GUARD),

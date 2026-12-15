@@ -35,6 +35,20 @@ final class ClashRebound extends GuardAnimation {
         rotate(pose, "Torso", .37f * recoil, -.39f * recoil, -.16f * recoil);
         rotate(pose, "Chest", vibration - .16f * press, .26f * press, 0);
         rotate(pose, "Head", -.25f * recoil, .31f * recoil - .21f * press, .12f * recoil);
+        if (patch.getOriginal().getMainHandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem saber) {
+            switch (saber.design) {
+                case VESPER -> {
+                    rotate(pose, "Torso", 0, -.43f * recoil, -.19f * press);
+                    rotate(pose, "Tool_R", .27f * recoil, -1.57f * Mth.sin(t * Mth.PI), 0);
+                }
+                case SOLSTICE -> {
+                    rotate(pose, "Hand_R", .32f * recoil, .28f * press, 0);
+                    rotate(pose, "Tool_R", -.66f * recoil, .48f * press, vibration);
+                    if (!twin) rotate(pose, "Arm_L", .52f * recoil, 0, .38f * press);
+                }
+                default -> {}
+            }
+        }
         if (twin) {
             rotate(pose, "Arm_L", .34f * press, .18f * recoil, .37f * press);
             rotate(pose, "Tool_L", -.31f * recoil, -.44f * press, vibration);

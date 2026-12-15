@@ -91,7 +91,9 @@ public class ClientEvents {
             }
             if (mc.screen != null) {
                 if (ClientState.channelingSent) {
-                    Network.CH.sendToServer(new ChannelPacket(false));
+                    if (Powers.get(ClientState.selected) == Powers.FORCE_SLING)
+                        Network.CH.sendToServer(com.pinnacle.pop.net.Maneuver.CANCEL_SLING);
+                    else Network.CH.sendToServer(new ChannelPacket(false));
                     ClientState.channelingSent = false;
                 }
                 return;
@@ -105,9 +107,13 @@ public class ClientEvents {
 
             Power sel = Powers.count() > 0 ? Powers.get(ClientState.selected) : null;
             if (sel != null && sel.isChanneled()) {
-                while (CAST.consumeClick()) {}
-                while (ALTERNATE.consumeClick()) {}
+                boolean tapped = false;
+                while (CAST.consumeClick()) tapped = true;
+                while (ALTERNATE.consumeClick()) tapped = true;
                 boolean held = (CAST.isDown() || (Compat.epicFight() && ALTERNATE.isDown())) && !mc.player.isSpectator();
+                // A quick press and release can both arrive between client ticks.
+                if (sel == Powers.FORCE_SLING && tapped && !held && !ClientState.channelingSent && !mc.player.isSpectator())
+                    Network.CH.sendToServer(new CastPacket());
                 if (held != ClientState.channelingSent) {
                     Network.CH.sendToServer(new ChannelPacket(held));
                     ClientState.channelingSent = held;
@@ -176,6 +182,7 @@ public class ClientEvents {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || Powers.count() == 0) return;
         CombatHud.draw(mc, g, w, h);
+        if (DuelCamera.inDuel(mc)) return;
         int sel = Math.floorMod(ClientState.selected, Powers.count());
         Power power = Powers.get(sel);
         int cd = sel < ClientState.cooldowns.length ? ClientState.cooldowns[sel] : 0;

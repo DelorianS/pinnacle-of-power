@@ -29,6 +29,7 @@ public final class FxRender {
         ForceLightningFx.tick(mc.level);
         SaberFx.tick(mc.level);
         ForceVisuals.tick();
+        SlingFx.tick(mc.level);
         Cataclysm.tick(mc.level);
     }
 
@@ -48,6 +49,7 @@ public final class FxRender {
         ps.pushPose();
         if (solid) {
             Debris.render(ps, buffers, partial, cam);
+            SlingFx.solid(ps, buffers, partial, cam);
             VoxelSwarms.render(ps, buffers, partial, cam);
             InstinctEchoes.render(ps, buffers, partial, cam);
             Cataclysm.renderSolid(ps, buffers, partial, cam);
@@ -57,6 +59,7 @@ public final class FxRender {
             Bolts.render(ps, buffers, partial);
             SaberTrails.render(ps, buffers, partial);
             ForceVisuals.render(ps, buffers, partial, cam);
+            SlingFx.halos(ps, buffers, partial);
             Cataclysm.renderGlow(ps, buffers, partial, cam);
         }
         ps.popPose();
@@ -74,7 +77,7 @@ public final class FxRender {
             VoxelLight.clear();
             ForceLightningFx.clear();
             InstinctFx.clear();
-            SaberFx.clear(); ForceVisuals.clear();
+            SaberFx.clear(); ForceVisuals.clear(); SlingFx.clear();
             Cataclysm.clear();
         }
     }
@@ -85,7 +88,7 @@ public final class FxRender {
         ForceLightningFx.clear(); Bolts.clear(); Decals.clear();
         Cataclysm.clear();
         InstinctFx.clear();
-        SaberFx.clear(); ForceVisuals.clear();
+        SaberFx.clear(); ForceVisuals.clear(); SlingFx.clear();
         com.pinnacle.pop.client.ClientState.channelingSent = false;
     }
 

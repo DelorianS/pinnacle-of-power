@@ -1,6 +1,8 @@
 package com.pinnacle.pop.compat;
 
 import net.minecraft.util.Mth;
+import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.world.InteractionHand;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.Pose;
@@ -8,6 +10,7 @@ import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.BasicAttackAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.gameasset.Armatures;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 import static com.pinnacle.pop.compat.SaberStance.rotate;
@@ -22,12 +25,26 @@ final class FormStrike extends BasicAttackAnimation {
 
     FormStrike(AnimationAccessor<FormStrike> id, AnimationAccessor<? extends AttackAnimation> base,
                boolean heavy, boolean twin, float side, boolean finisher) {
-        super(.11f, id, Armatures.BIPED, base.get().phases);
+        super(.11f, id, Armatures.BIPED, phasesFor(base));
         this.base = base;
         this.heavy = heavy;
         this.twin = twin;
         this.side = side;
         this.finisher = finisher;
+    }
+
+    private static Phase[] phasesFor(AnimationAccessor<? extends AttackAnimation> base) {
+        Phase[] original = base.get().phases;
+        // Some Epic Fight presets resolve the opening sword cut at t=0. Allow a
+        // simultaneous counter-cut before damage without editing the shared sword animation.
+        if (base != Animations.SWORD_AUTO1 && base != Animations.SWORD_DUAL_AUTO1) return original;
+        Phase first = original[0];
+        if (first.preDelay >= .15f) return original;
+        Phase[] local = original.clone();
+        float contact = Math.min(first.recovery, Math.max(first.contact, .23f));
+        local[0] = new Phase(first.start, first.antic, Math.min(.15f, contact), contact,
+                first.recovery, first.end, first.noStateBind, first.hand, first.colliders);
+        return local;
     }
 
     @Override public void begin(LivingEntityPatch<?> patch) {
@@ -60,6 +77,23 @@ final class FormStrike extends BasicAttackAnimation {
         float roll = (finisher ? .29f : .14f) * side * (load + follow);
         rotate(pose, "Chest", bend, turn, roll);
         rotate(pose, "Head", -bend * .66f, -turn * .8f, -roll * .75f);
+        if (!(patch.getOriginal().getMainHandItem().getItem() instanceof SaberItem saber)) return;
+        // Rotate the staff into the windup and roll the rear emitter through recovery.
+        // The contact interval stays on the source clip's axis.
+        float recover = Mth.sin(Mth.PI * reset);
+        if (saber.design == Design.VESPER) {
+            float orbit = side * (load - recover);
+            rotate(pose, "Torso", -.085f * load, .21f * orbit, .13f * orbit);
+            rotate(pose, "Head", .065f * load, -.15f * orbit, -.11f * orbit);
+            rotate(pose, "Tool_R", .17f * recover, side * (.58f * load +
+                    (finisher ? 2 * Mth.PI * reset : -.87f * recover)), .13f * orbit);
+        } else if (saber.design == Design.SOLSTICE && !twin) {
+            // Open the free arm as a counterweight, then fold it behind the riposte.
+            rotate(pose, "Arm_L", .48f * follow - .29f * load, .16f * turn, .45f * (load + follow));
+            rotate(pose, "Hand_L", -.42f * load, 0, -.21f * follow);
+            rotate(pose, "Tool_R", -.28f * load + .32f * recover, -.38f * side * load,
+                    side * (finisher ? .86f : .22f) * recover);
+        }
         if (twin) {
             boolean right = phase.hand == InteractionHand.MAIN_HAND;
             float mirror = right ? 1 : -1;
