@@ -14,9 +14,14 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 /** Follow Epic Fight's actual wrist rotation, including aerial and dual-wield animations. */
 final class SaberSockets {
     static SaberTrails.Tips sample(LivingEntity player, InteractionHand hand, Design design, float extension, float partial) {
+        float length = com.pinnacle.pop.item.SaberStyle.read(player.getItemInHand(hand)).fine()
+                .scale(com.pinnacle.pop.item.SaberTuning.Dial.LENGTH);
+        return sampleScaled(player, hand, design, extension * length, partial);
+    }
+
+    static SaberTrails.Tips sampleScaled(LivingEntity player, InteractionHand hand, Design design, float extension, float partial) {
         var transform = wrist(player, hand, partial);
-        if (transform == null) return null;
-        return tips(player.getPosition(partial), transform, design, extension);
+        return transform == null ? null : tips(player.getPosition(partial), transform, design, extension);
     }
 
     static OpenMatrix4f wrist(LivingEntity player, InteractionHand hand, float partial) {

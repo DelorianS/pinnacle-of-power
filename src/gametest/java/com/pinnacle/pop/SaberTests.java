@@ -11,6 +11,7 @@ import com.pinnacle.pop.compat.DuelistPatch;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.item.BlasterItem;
 import com.pinnacle.pop.item.SaberStyle;
+import com.pinnacle.pop.item.SaberTuning;
 import com.pinnacle.pop.item.SaberForm;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
@@ -75,6 +76,30 @@ public class SaberTests {
             h.assertTrue(SaberStyle.read(left).equals(tuned), "Saved " + option);
         }
         h.assertTrue(tuned.humGain() == 0 && tuned.crystal() == 5, "Muted motor with original crystal");
+        for (var dial : SaberTuning.Dial.values()) tuned = tuned.with(dial, dial.max);
+        tuned.apply(left);
+        var reloaded = ItemStack.of(left.save(new CompoundTag()));
+        h.assertTrue(SaberStyle.read(reloaded).equals(tuned), "All fine controls survive saving");
+        h.assertTrue(tuned.color(Design.SOLSTICE) == 0xffffff, "Exact RGB override");
+        h.assertTrue(SaberStyle.read(SaberForm.DOMINION.equip(reloaded)).equals(tuned), "Fine controls retained in form");
+        h.assertTrue(SaberStyle.parseBlueprint(tuned.blueprint()).orElseThrow().equals(tuned), "Portable saber design");
+        h.assertTrue(SaberStyle.parseBlueprint(tuned.blueprint() + "9").isEmpty(), "Invalid blueprint value rejected");
+        h.assertTrue(SaberStyle.parseBlueprint("POP1:0").isEmpty(), "Missing values rejected");
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            tuned.fine().write(buf);
+            h.assertTrue(SaberTuning.decode(buf).equals(tuned.fine()), "Dial packet round trip");
+            buf.clear();
+            int[] bad = new int[SaberTuning.Dial.values().length];
+            bad[0] = 256;
+            buf.writeVarIntArray(bad);
+            try {
+                SaberTuning.decode(buf);
+                h.fail("Out of range channel accepted");
+            } catch (io.netty.handler.codec.DecoderException expected) {}
+        } finally {
+            buf.release();
+        }
         h.assertTrue(SaberStyle.read(right).equals(SaberStyle.DEFAULT), "Independent audio");
         for (int bad : new int[]{-1, 0x40000000, 9, 0x40, 0x400, 0x4000, 0xffff})
             h.assertFalse(SaberStyle.valid(bad), "Invalid style rejected");

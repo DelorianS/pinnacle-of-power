@@ -4,7 +4,13 @@ import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.item.SaberItem;
-import com.pinnacle.pop.registry.Sabers;
+import com.pinnacle.pop.client.SaberAudio.Cue;
+import com.pinnacle.pop.item.SaberTuning.Dial;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.sound.PlaySoundEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -25,6 +31,7 @@ import java.util.Map;
 
 import static com.pinnacle.pop.client.fx.Lode.*;
 
+@Mod.EventBusSubscriber(modid = "pinnacleofpower", value = Dist.CLIENT)
 public final class SaberFx {
     private static final Map<Hand, Draw> active = new HashMap<>();
     private static final Map<ItemStack, Draw> held = new IdentityHashMap<>();
@@ -48,7 +55,8 @@ public final class SaberFx {
             Draw draw = entry.getValue();
             if (!left && player.getItemInHand(hand.slot).getItem() instanceof SaberItem item && item.design == draw.design) {
                 var next = SaberStyle.read(player.getItemInHand(hand.slot));
-                if (next.get(SaberStyle.Setting.HUM) == draw.hum.style.get(SaberStyle.Setting.HUM)
+                if (next.fine().get(Dial.HUM_FILE) == draw.hum.style.fine().get(Dial.HUM_FILE)
+                        && next.get(SaberStyle.Setting.HUM) == draw.hum.style.get(SaberStyle.Setting.HUM)
                         && next.get(SaberStyle.Setting.SWITCH) == draw.hum.style.get(SaberStyle.Setting.SWITCH)) return false;
             }
             draw.hum.finish();
@@ -80,14 +88,64 @@ public final class SaberFx {
     }
 
     private static void sound(ClientLevel level, LivingEntity player, boolean on, Design design, SaberStyle style) {
+        Cue cue = on ? Cue.IGNITE : Cue.RETRACT;
         level.playLocalSound(player.getX(), player.getY(0.6), player.getZ(),
-                Sabers.activation(style, on), SoundSource.PLAYERS,
-                on ? .87f : .62f, style.pitch(design), false);
+                cue.sample(style, design), SoundSource.PLAYERS,
+                cue.level * cue.volume(style), cue.tune(style, style.pitch(design)), false);
+    }
+
+    // Epic Fight and vanilla send positional sound events without an item or hand.
+    // Restrict replacements to our own cues near a matching drawn saber.
+    @SubscribeEvent
+    public static void mixCombat(PlaySoundEvent event) {
+        var sound = event.getSound();
+        if (sound == null || sound.isRelative() || !sound.getLocation().getNamespace().equals("pinnacleofpower")) return;
+        String path = sound.getLocation().getPath();
+        Cue cue = switch (path) {
+            case "solstice_swing", "vesper_swing", "cinderwake_swing" -> Cue.SWING;
+            case "saber_clash", "saber_contact", "saber_bind", "saber_repel" -> Cue.CLASH;
+            case "saber_lock" -> Cue.LOCK;
+            case "saber_ricochet" -> Cue.RICOCHET;
+            default -> null;
+        };
+        if (cue == null) return;
+        var mc = Minecraft.getInstance();
+        if (!mc.isSameThread()) return;
+        double closest = 25;
+        Draw selected = null;
+        for (var entry : active.entrySet()) {
+            var hand = entry.getKey();
+            var draw = entry.getValue();
+            if (cue == Cue.SWING && !path.equals(draw.design.id + "_swing")) continue;
+            double distance = hand.player.distanceToSqr(sound.getX(), sound.getY(), sound.getZ());
+            var preferred = hand.player.swinging && hand.player.swingingArm != null
+                    ? hand.player.swingingArm : InteractionHand.MAIN_HAND;
+            if (hand.slot != preferred) distance += .01;
+            if (distance < closest) {
+                closest = distance;
+                selected = draw;
+            }
+        }
+        if (selected == null) return;
+        var style = selected.hum.style;
+        float volume = cue.volume(style);
+        if (volume == 0) {
+            event.setSound(null);
+            return;
+        }
+        boolean custom = cue.available(style);
+        if (!custom && volume == 1 && style.fine().get(Dial.TONE) == 0 && style.fine().get(cue.pitch) == 0) return;
+        // PlaySoundEvent runs before SoundEngine resolves the original instance.
+        if (sound.resolve(mc.getSoundManager()) == null) return;
+        var sample = custom ? cue.sample(style, selected.design)
+                : net.minecraft.sounds.SoundEvent.createVariableRangeEvent(sound.getLocation());
+        event.setSound(new SimpleSoundInstance(sample, sound.getSource(), volume * sound.getVolume(),
+                cue.tune(style, sound.getPitch()), RandomSource.create(), sound.getX(), sound.getY(), sound.getZ()));
     }
 
     private static final class Draw {
         final Design design;
-        final Hum hum;
+        Hum hum;
         int age;
         float prevYaw, prevPitch;
         SaberTrails.Tips last;
@@ -101,7 +159,7 @@ public final class SaberFx {
         }
 
         float progress(float partial) {
-            float t = Mth.clamp((age - 1 + partial) / 6f, 0, 1);
+            float t = Mth.clamp((age - 1 + partial) / hum.style.fine().get(Dial.IGNITION), 0, 1);
             return t * t * (3 - 2 * t);
         }
 
@@ -110,6 +168,11 @@ public final class SaberFx {
             hum.style = style;
             LivingEntity player = hand.player;
             var mc = Minecraft.getInstance();
+            if (age % 30 == 0 && !mc.getSoundManager().isActive(hum)) {
+                hum.finish();
+                hum = new Hum(player, design, style);
+                mc.getSoundManager().play(hum);
+            }
             float dyaw = Mth.wrapDegrees(player.getYRot() - prevYaw);
             float dpitch = player.getXRot() - prevPitch;
             prevYaw = player.getYRot();
@@ -133,7 +196,8 @@ public final class SaberFx {
                 hum.speed = Mth.lerp(rate, hum.speed, targetSpeed);
                 return;
             }
-            var tips = SaberSockets.sample(player, hand.slot, design, progress(1), 1);
+            float length = style.fine().scale(Dial.LENGTH);
+            var tips = SaberSockets.sampleScaled(player, hand.slot, design, length * progress(1), 1);
             if (tips == null) {
                 last = null;
                 float rate = targetSpeed > hum.speed ? 0.45f : 0.18f;
@@ -146,18 +210,18 @@ public final class SaberFx {
             float rate = targetSpeed > hum.speed ? 0.45f : 0.18f;
             hum.speed = Mth.lerp(rate, hum.speed, targetSpeed);
             boolean sweep = speed > .58 && speed < 5.7 && player.distanceToSqr(player.xo, player.yo, player.zo) < 4;
-            if (age < 8 || sweep) {
+            if (age < style.fine().get(Dial.IGNITION) + 2 || sweep) {
                 Color color = new Color(style.color(design));
                 glow(level, tips.front(), Vec3.ZERO, color, Color.WHITE, .08f, 4, .62f);
                 spark(level, tips.front(), randomUnit().scale(.08), Color.WHITE, color, .22f, .018f, 6, .25f);
             }
-            if (age > 6 && sweep) {
+            if (age > style.fine().get(Dial.IGNITION) && sweep) {
                 // Follow the rig between ticks, spending more samples on nearby, fast swings.
                 int steps = speed > 1 && player.distanceToSqr(mc.player) < 16 * 16 ? 10 : 4;
                 var prev = last;
                 for (int i = 1; i <= steps; i++) {
                     float part = (float) i / steps;
-                    var next = i == steps ? tips : SaberSockets.sample(player, hand.slot, design, 1, part);
+                    var next = i == steps ? tips : SaberSockets.sampleScaled(player, hand.slot, design, length, part);
                     if (next == null) break;
                     SaberTrails.add(design, style, prev, next, part, 1f / steps);
                     prev = next;
@@ -175,7 +239,7 @@ public final class SaberFx {
         SaberStyle style;
 
         Hum(LivingEntity player, Design design, SaberStyle style) {
-            super(Sabers.hum(style), SoundSource.PLAYERS, RandomSource.create());
+            super(Cue.HUM.sample(style, design), SoundSource.PLAYERS, RandomSource.create());
             this.style = style;
             this.player = player;
             this.design = design;
@@ -188,9 +252,10 @@ public final class SaberFx {
             x = player.getX();
             y = player.getY(.55);
             z = player.getZ();
-            pitch = style.pitch(design) * (1 + speed * .28f + .016f * Mth.sin(player.tickCount * .23f));
+            pitch = Cue.HUM.tune(style, style.pitch(design) * (1 + speed * .28f * style.fine().scale(Dial.MOTION)
+                    + .016f * Mth.sin(player.tickCount * .23f)));
             volume = Minecraft.getInstance().screen instanceof com.pinnacle.pop.client.SaberWorkshop shop && shop.auditioning()
-                    ? 0 : (.21f + speed * .19f) * style.humGain();
+                    ? 0 : (.21f + speed * .19f) * Cue.HUM.volume(style);
             if (player.isRemoved() || !player.isAlive()) stop();
         }
 
@@ -199,16 +264,28 @@ public final class SaberFx {
         void finish() { stop(); }
     }
 
+    private static SaberStyle effectStyle(ClientLevel level, int owner, int index, int packed) {
+        if (level.getEntity(owner) instanceof LivingEntity player) {
+            for (var held : player.getHandSlots()) {
+                if (held.getItem() instanceof SaberItem item && item.design.ordinal() == index) {
+                    var current = SaberStyle.read(held);
+                    if (current.packed() == packed) return current;
+                }
+            }
+        }
+        return SaberStyle.decode(packed);
+    }
+
     static void guard(ClientLevel level, int index, Vec3 contact, Vec3 facing, int result, int style, int owner) {
         boolean parried = result > 0;
-        Color color = new Color(SaberStyle.decode(style).color(Design.values()[index]));
+        Color color = new Color(effectStyle(level, owner, index, style).color(Design.values()[index]));
         Vec3 right = facing.cross(new Vec3(0, 1, 0)).normalize();
         if (right.lengthSqr() < .01) right = new Vec3(1, 0, 0);
         Vec3 up = right.cross(facing).normalize();
         boolean close = mcDistance(contact) < 1.25;
         if (result == 2) {
             // A hot core opens into two twisting streams along the actual return vector.
-            Color edge = new Color(SaberStyle.decode(style).edge(Design.values()[index]));
+            Color edge = new Color(effectStyle(level, owner, index, style).edge(Design.values()[index]));
             glow(level, contact, Vec3.ZERO, Color.WHITE, color, close ? .18f : .76f, 4, .92f);
             for (int i = 0; i < 26; i++) {
                 float t = (i / 2) / 12f;
@@ -234,7 +311,7 @@ public final class SaberFx {
     }
 
     static void impact(ClientLevel level, int index, Vec3 at, Vec3 direction, boolean finisher, int packed, int owner) {
-        var style = SaberStyle.decode(packed);
+        var style = effectStyle(level, owner, index, packed);
         Design design = Design.values()[index];
         Color hot = new Color(style.color(design)), edge = new Color(style.edge(design));
         Vec3 up = new Vec3(0, 1, 0);

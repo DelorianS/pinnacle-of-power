@@ -4,7 +4,19 @@ import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.world.item.ItemStack;
 
 /** Cosmetics and audio only. The server accepts a small set of choices, never a client-supplied item or tag. */
-public record SaberStyle(int crystal, int finish, int energy, int grip, int tuning) {
+public record SaberStyle(int crystal, int finish, int energy, int grip, int tuning, SaberTuning fine) {
+    public SaberStyle(int crystal, int finish, int energy, int grip, int tuning) {
+        this(crystal, finish, energy, grip, tuning, SaberTuning.DEFAULT);
+    }
+
+    public SaberStyle with(SaberTuning.Dial dial, int value) {
+        return new SaberStyle(crystal, finish, energy, grip, tuning, fine.with(dial, value));
+    }
+
+    public SaberStyle withFine(SaberTuning value) {
+        return new SaberStyle(crystal, finish, energy, grip, tuning, value);
+    }
+
     public SaberStyle(int crystal, int finish, int energy, int grip) {
         this(crystal, finish, energy, grip, 0);
     }
@@ -20,7 +32,7 @@ public record SaberStyle(int crystal, int finish, int energy, int grip, int tuni
 
     public SaberStyle with(Setting setting, int option) {
         int updated = (tuning & ~(3 << setting.shift)) | ((option & 3) << setting.shift);
-        return new SaberStyle(crystal, finish, energy, grip, updated);
+        return new SaberStyle(crystal, finish, energy, grip, updated, fine);
     }
 
     public float pitch(Design design) {
@@ -36,7 +48,7 @@ public record SaberStyle(int crystal, int finish, int energy, int grip, int tuni
     }
 
     public float widthScale() {
-        return switch (get(Setting.WIDTH)) {
+        return fine.scale(SaberTuning.Dial.WIDTH) * switch (get(Setting.WIDTH)) {
             case 1 -> .62f; case 2 -> 1.32f; case 3 -> 1.62f; default -> 1f;
         };
     }
@@ -46,8 +58,41 @@ public record SaberStyle(int crystal, int finish, int energy, int grip, int tuni
     private static final int[] HOT = {0, 0x65FAFF, 0x448CFF, 0xAE59FF, 0xFF3582, 0xFF283C, 0xFFAC19, 0x45FF88, 0xFAFFFF};
     private static final int[] EDGE = {0, 0x008DFF, 0x4724FF, 0xFF379C, 0x960AFF, 0xFF6D12, 0xFF4610, 0x00ADA2, 0x84A5FF};
 
-    public int color(Design design) { return crystal == 0 ? design.color : HOT[crystal]; }
-    public int edge(Design design) { return crystal == 0 ? design.edge : EDGE[crystal]; }
+    public int color(Design design) { return fine.color(crystal == 0 ? design.color : HOT[crystal], false); }
+    public int edge(Design design) { return fine.color(crystal == 0 ? design.edge : EDGE[crystal], true); }
+
+    public int core(int blade, int edge) {
+        int base = switch (get(Setting.CORE)) {
+            case 1 -> blade;
+            case 2 -> 0x100C21;
+            case 3 -> edge;
+            default -> 0xFFFFFF;
+        };
+        return fine.rgb(base, SaberTuning.Dial.CORE_RED);
+    }
+
+    /** A portable cosmetic preset. Never serialize the item itself, forms, files or arbitrary NBT. */
+    public String blueprint() {
+        var text = new StringBuilder("POP1:").append(packed());
+        for (var dial : SaberTuning.Dial.values()) text.append(',').append(fine.get(dial));
+        return text.toString();
+    }
+
+    public static java.util.Optional<SaberStyle> parseBlueprint(String text) {
+        if (text.length() > 512 || !text.startsWith("POP1:")) return java.util.Optional.empty();
+        String[] fields = text.substring(5).split(",", -1);
+        var dials = SaberTuning.Dial.values();
+        if (fields.length != dials.length + 1) return java.util.Optional.empty();
+        try {
+            int preset = Integer.parseInt(fields[0]);
+            if (!valid(preset)) return java.util.Optional.empty();
+            var style = decode(preset);
+            for (var d : dials) style = style.with(d, Integer.parseInt(fields[d.ordinal() + 1]));
+            return java.util.Optional.of(style);
+        } catch (IllegalArgumentException invalid) {
+            return java.util.Optional.empty();
+        }
+    }
 
     public int packed() { return crystal | finish << 4 | energy << 8 | grip << 12 | tuning << 16; }
 
@@ -63,11 +108,12 @@ public record SaberStyle(int crystal, int finish, int energy, int grip, int tuni
 
     public static SaberStyle read(ItemStack stack) {
         var tag = stack.getTag();
-        return tag == null ? DEFAULT : decode(tag.getInt(TAG));
+        return tag == null ? DEFAULT : decode(tag.getInt(TAG)).withFine(SaberTuning.read(stack));
     }
 
     public void apply(ItemStack stack) {
-        if (equals(DEFAULT)) stack.removeTagKey(TAG);
+        fine.apply(stack);
+        if (packed() == 0) stack.removeTagKey(TAG);
         else stack.getOrCreateTag().putInt(TAG, packed());
     }
 }

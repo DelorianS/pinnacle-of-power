@@ -126,9 +126,40 @@ Pinnacle temporarily suspends Epic Fight's separate first-person renderer during
 
 **Optics** changes the core, width and glow. Try Eclipse with a Radiant halo for a dark center and bright outline, or Needle with Focused glow for a thin dueling blade. Width also changes the trail. Reach and damage stay the same.
 
-**Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. Epic Fight attack and parry cues stay audible.
+**Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. The fine mixer controls combat cues separately.
 
-Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Both client and server need version 0.11.0 for the new settings.
+Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.12.0 on both the client and the server.
+
+### Fine tune
+
+Choose **Fine tune** at the top of the workshop. Open **Sound** first to go straight to the mixer. Use the arrows beside a page name or click the name to jump to another page in the same group. Click **Presets** to return.
+
+The top **Copy** button copies a design code. Switch hands or open another saber, then **Paste** to preview it. Save the code in a text file to keep a library. The code includes cosmetic settings and sound slot numbers. It leaves combat form, durability and enchantments alone. **Apply** commits the preview.
+
+- Drag a slider, scroll over it or use the left and right arrow keys. Shift changes the step from 1 to 10. Right-click a slider or press Home to restore its default.
+- Drag the saber to rotate, scroll to zoom and right-click the preview to reset the view.
+- **Blade** has separate RGB controls for blade, edge and core. Copy or paste six-digit hex colors such as `#00E1FF`. Auto channels follow the selected crystal. **Profile** changes blade length, width, tip and halo. **Light** sets core width, emitter flare and glow intensity.
+- **Hilt** shows a close-up of the grip. Set its diameter, ring count and inlay hue. Cinderwake also has adjustable side blades.
+- **FX** adjusts ignition duration, pulse, animation speed and the width and fade of the glowing trails. **Test ignition** shows the timing.
+- **Mixer** combines a master level and pitch with individual levels and pitch offsets for seven sounds. Motion pitch controls the hum response to a swing. Pitch is in cents, with 100 per semitone and 1,200 per octave. Minecraft limits the final playback speed to 0.5–2 times normal. **Play sample** auditions just the selected cue or a full start, hum and stop sequence on Master.
+
+### Custom recordings
+
+1. Choose **Fine tune → Mixer → Open folder**. The mod creates `saber-sounds` in the active Minecraft profile with folders `1` through `8`.
+2. Put mono Ogg Vorbis clips in a numbered folder. Each file can be up to 12 seconds and 1 MiB at 8–48 kHz. Use a seamless loop for the hum. Use only the names you want to replace.
+3. Click **Reload** to reload the resource packs, or use F3+T in game. Pick a mixer page, choose the corresponding sound slot, play the sample and click **Apply**. Different cues can use different folders.
+
+| Mixer page | Example in slot 1 |
+| --- | --- |
+| Hum | `1/hum.ogg` |
+| Ignition | `1/ignite.ogg` |
+| Retract | `1/retract.ogg` |
+| Swing | `1/swing.ogg` |
+| Clash | `1/clash.ogg` |
+| Ricochet | `1/ricochet.ogg` |
+| Lock | `1/lock.ogg` |
+
+**Default** uses built-in sounds. **Loaded** means the selected file is available. **Fallback** uses a built-in sound while keeping your slot selected. Check the name, file format and Minecraft log, then reload. Files stay on each client. To hear the same recordings in multiplayer, put the same clips in the same numbered folders on each PC. Position-only combat sounds use the nearest matching drawn saber, so two combatants standing together can sometimes hear the other blade’s mix.
 
 Crystal, finish and blade effects also show up on the item in third person. These settings are cosmetic. Epic Fight still controls damage, reach and hit timing. Without Epic Fight, the sabers use normal sword attacks.
 

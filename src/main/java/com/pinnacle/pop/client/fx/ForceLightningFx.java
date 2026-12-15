@@ -347,7 +347,9 @@ final class ForceLightningFx {
         s.emitter = origin.add(yesman.epicfight.api.utils.math.OpenMatrix4f.transform(wrist, Vec3.ZERO))
                 .add(player.getViewVector(partial).scale(.105)).add(0, .09, 0);
         if (player.getItemInHand(hand).getItem() instanceof SaberItem saber)
-            s.blade = SaberSockets.tips(origin, wrist, saber.design, SaberFx.extension(player.getItemInHand(hand), partial)).front();
+            s.blade = SaberSockets.tips(origin, wrist, saber.design, SaberFx.extension(player.getItemInHand(hand), partial)
+                    * com.pinnacle.pop.item.SaberStyle.read(player.getItemInHand(hand)).fine()
+                    .scale(com.pinnacle.pop.item.SaberTuning.Dial.LENGTH)).front();
     }
 
     private static Vec3 handOrigin(Entity caster, float partial, boolean firstPerson) {

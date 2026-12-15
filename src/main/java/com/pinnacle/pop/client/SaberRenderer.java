@@ -8,6 +8,7 @@ import com.mojang.math.Axis;
 import com.pinnacle.pop.client.fx.SaberFx;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.item.SaberStyle;
+import com.pinnacle.pop.item.SaberTuning.Dial;
 import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -61,9 +62,10 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             ps.mulPose(Axis.ZP.rotationDegrees(-43));
             ps.mulPose(Axis.YP.rotationDegrees(-22));
             float size = staff ? .40f : design == Design.CINDERWAKE ? .51f : .64f;
+            size /= Math.max(1f, style.fine().scale(Dial.LENGTH));
             if (view == ItemDisplayContext.GROUND) size *= .54f;
             ps.scale(size, size, size);
-            ps.translate(0, staff ? -.02 : -.63, 0);
+            ps.translate(0, staff ? -.02 : -.63 * style.fine().scale(Dial.LENGTH), 0);
         } else if (view.firstPerson()) {
             // Static item transform for vanilla hands. Body renderers use third-person item transforms.
             ps.mulPose(Axis.XP.rotationDegrees(-30));
@@ -81,7 +83,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                     case CINDERWAKE -> (reach - .325f) / 1.52f;
                     case VESPER -> (reach - .445f) / 1.13f;
                 };
-                extension *= Mth.clamp(flare, 1, 1.56f);
+                extension *= Mth.clamp(flare / style.fine().scale(Dial.LENGTH), 1, 1.56f);
             }
         }
         float thickness = gui ? (staff ? 2.35f : 1.85f) : 1;
@@ -91,6 +93,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
 
     static void renderSaber(PoseStack ps, MultiBufferSource buffers, Design design, SaberStyle style, float time,
                             float thickness, float extension, float charge) {
+        time *= style.fine().scale(Dial.RATE);
         var body = new Mesh(ps, buffers.getBuffer(Layers.SOLID), thickness, design, style, charge);
         switch (design) {
             case SOLSTICE -> body.solstice();
@@ -122,12 +125,17 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             this.width = width;
         }
 
+        private int bands(int nativeCount) {
+            int n = style.fine().get(Dial.BANDS);
+            return n == 0 ? nativeCount : n;
+        }
+
         void solstice() {
             // Fluted midnight wrap under split porcelain vanes and brass retaining bands.
             tube(-.245f, .19f, .060f, .069f, 0x12334B);
             tube(-.27f, -.22f, .042f, .078f, GOLD);
             tube(-.22f, -.176f, .078f, .065f, IVORY);
-            for (int i = 0; i < 5; i++) band(-.148f + i * .046f, .066f, .012f, 0x537186);
+            for (int i = 0; i < bands(5); i++) band(-.148f + i * .23f / bands(5), .066f, .06f / bands(5), 0x537186);
             band(.091f, .076f, .023f, GOLD);
             tube(.114f, .184f, .077f, .092f, IVORY);
             tube(.184f, .242f, .08f, .057f, 0x36465C);
@@ -148,7 +156,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             tube(-.415f, .245f, .062f, .083f, GRAPHITE);
             tube(-.46f, -.39f, .045f, .085f, STEEL);
             band(-.411f, .085f, .019f, 0xE16C35);
-            for (int i = 0; i < 8; i++) band(-.35f + i * .061f, .079f, .031f, 0x494350);
+            for (int i = 0; i < bands(8); i++) band(-.35f + i * .488f / bands(8), .079f, .248f / bands(8), 0x494350);
             band(.145f, .09f, .03f, 0xC86432);
             tube(.17f, .264f, .093f, .127f, 0x4C5362);
             tube(.264f, .329f, .125f, .079f, GRAPHITE);
@@ -170,7 +178,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                 ps.pushPose();
                 ps.mulPose(Axis.XP.rotationDegrees(side * 180));
                 int color = side == 0 ? hot : rim;
-                for (int i = 0; i < 4; i++) band(.03f + i * .05f, .063f, .022f, 0x614879);
+                for (int i = 0; i < bands(4); i++) band(.03f + i * .20f / bands(4), .063f, .088f / bands(4), 0x614879);
                 tube(.205f, .275f, .077f, .064f, 0xD8B1FF);
                 band(.27f, .068f, .024f, GOLD);
                 tube(.298f, .393f, .069f, .10f, 0x483657);
@@ -194,20 +202,23 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         }
 
         void tube(float from, float to, float r0, float r1, int color) {
-            if (style.finish() != 0 && color != hot && color != rim) {
+            if ((style.finish() != 0 || style.fine().get(Dial.ACCENT) >= 0) && color != hot && color != rim) {
                 boolean inlay = switch (color) {
                     case GOLD, 0xE16C35, 0xC86432, 0xA44E31, 0xFFAE45, 0xD8B1FF, 0x537186, 0x614879, 0x494350 -> true;
                     default -> false;
                 };
                 boolean light = color == IVORY || color == STEEL || color == 0x483657 || color == 0x4C5362;
-                color = switch (style.finish()) {
+                if (inlay && style.fine().get(Dial.ACCENT) >= 0)
+                    color = Mth.hsvToRgb(style.fine().get(Dial.ACCENT) / 360f, .72f, 1);
+                else color = switch (style.finish()) {
+                    case 0 -> color;
                     case 1 -> inlay ? 0xEDBC68 : light ? 0x404059 : 0x191828;
                     case 2 -> inlay ? 0x6282A0 : light ? 0xFFFFFF : 0xD2E6EA;
                     default -> inlay ? hot : light ? 0x6A577F : 0x241E30;
                 };
             }
-            r0 *= width;
-            r1 *= width;
+            r0 *= width * style.fine().scale(Dial.HILT);
+            r1 *= width * style.fine().scale(Dial.HILT);
             for (int i = 0; i < 8; i++) {
                 int face = shade(color, SHADE[i]);
                 point(X[i]*r0, from, Z[i]*r0, face, 255);
@@ -238,15 +249,15 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                         ps.pushPose();
                         ps.translate(0, .216, 0);
                         ps.mulPose(Axis.ZP.rotationDegrees(78 * sign));
-                        blade(.23f, .32f, .032f, style.crystal() == 0 ? 0xFF8531 : hot, rim, time, Mth.clamp(extension * 2 - 1, 0, 1), glow);
+                        blade(.23f, .32f, .032f, style.crystal() == 0 ? style.fine().color(0xFF8531, false) : hot, rim, time, Mth.clamp(extension * 2 - 1, 0, 1), glow);
                         ps.popPose();
                     }
                 }
                 case VESPER -> {
-                    blade(.445f, 1.13f, .037f, hot, style.crystal() == 0 ? 0x773DFF : rim, time, extension, glow);
+                    blade(.445f, 1.13f, .037f, hot, style.crystal() == 0 ? style.fine().color(0x773DFF, true) : rim, time, extension, glow);
                     ps.pushPose();
                     ps.mulPose(Axis.XP.rotationDegrees(180));
-                    blade(.445f, 1.13f, .037f, rim, style.crystal() == 0 ? 0xBE3DFF : hot, time, extension, glow);
+                    blade(.445f, 1.13f, .037f, rim, style.crystal() == 0 ? style.fine().color(0xBE3DFF, false) : hot, time, extension, glow);
                     ps.popPose();
                 }
             }
@@ -256,14 +267,11 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                            float extension, boolean glow) {
             if (extension <= 0) return;
             float r = radius * width * style.widthScale();
-            float end = base + length * extension;
+            float end = base + length * extension * style.fine().scale(length < .5f ? Dial.GUARDS : Dial.LENGTH);
+            float tip = end + .77f * r * style.fine().scale(Dial.TIP);
             if (!glow) {
-                int core = switch (style.get(SaberStyle.Setting.CORE)) {
-                    case 1 -> color;
-                    case 2 -> 0x100C21;
-                    case 3 -> edge;
-                    default -> 0xFFFFFF;
-                };
+                int core = style.core(color, edge);
+                r *= style.fine().scale(Dial.CORE_WIDTH);
                 for (int i = 0; i < 8; i++) {
                     point(r*X[i], base, r*Z[i], core, 255);
                     point(r*X[i], end, r*Z[i], core, 255);
@@ -272,11 +280,11 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                 }
                 for (int i = 0; i < 8; i++) {
                     point(r*X[i], end, r*Z[i], core, 255);
-                    point(.67f*r*X[i], end + .77f*r, .67f*r*Z[i], core, 255);
-                    point(.67f*r*X[i+1], end + .77f*r, .67f*r*Z[i+1], core, 255);
+                    point(.67f*r*X[i], tip, .67f*r*Z[i], core, 255);
+                    point(.67f*r*X[i+1], tip, .67f*r*Z[i+1], core, 255);
                     point(r*X[i+1], end, r*Z[i+1], core, 255);
                 }
-                cap(end + .77f*r, r*.67f, core);
+                cap(tip, r*.67f, core);
                 return;
             }
             // Orient the falloff along the screen-space normal of the blade, even through spinning attacks.
@@ -285,28 +293,31 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             Vector3f eye = width > 1 ? local.transformDirection(0, 0, 1, new Vector3f())
                                      : local.transformPosition(0, 0, 0, new Vector3f());
             ps.mulPose(Axis.YP.rotation((float) Math.atan2(eye.x, eye.z)));
-            float pulse = 1 + .045f * Mth.sin(time * 1.61f) + .29f * charge;
+            float pulse = 1 + .045f * style.fine().scale(Dial.PULSE) * Mth.sin(time * 1.61f) + .29f * charge;
             float flare = Math.max(0, 1 - extension) * 1.6f + 1 + charge * 2;
             float shell = r * pulse;
+            float intensity = style.fine().scale(Dial.GLOW);
+            float inner = Math.min(1.38f, .86f * style.fine().scale(Dial.CORE_WIDTH));
             float spread = switch (style.get(SaberStyle.Setting.HALO)) {
                 case 1 -> 3.1f;
                 case 2 -> 8.8f;
                 case 3 -> 6.2f + 2.4f * Mth.sin(time * .31f);
                 default -> 5.8f;
             };
+            spread = 2.4f + (spread - 2.4f) * style.fine().scale(Dial.HALO);
             for (int sign : new int[]{-1, 1}) {
                 float s = shell * sign;
-                strip(base, end, s * .86f, s * 1.52f, color, color, 255, 228);
-                strip(base, end, s * 1.52f, s * 2.4f, color, edge, 228, 95);
-                strip(base, end, s * 2.4f, s * spread, edge, edge, 95, 0);
+                strip(base, end, s * inner, s * 1.52f, color, color, (int)(255*intensity), (int)(228*intensity));
+                strip(base, end, s * 1.52f, s * 2.4f, color, edge, (int)(228*intensity), (int)(95*intensity));
+                strip(base, end, s * 2.4f, s * spread, edge, edge, (int)(95*intensity), 0);
             }
             float angle = (float) Math.atan2(-eye.y, Math.hypot(eye.x, eye.z));
-            corona(base, shell, color, edge, angle, -1);
-            corona(end, shell, color, edge, angle, 1);
+            corona(base, shell * intensity, color, edge, angle, -1);
+            corona(end, shell * intensity, color, edge, angle, 1);
             ps.pushPose();
             ps.translate(0, base + r, 0);
             ps.mulPose(Axis.XP.rotation(angle));
-            float ray = r * 5 * flare;
+            float ray = r * 5 * flare * style.fine().scale(Dial.FLARE);
             for (int i = 0; i < 4; i++) {
                 ps.mulPose(Axis.ZP.rotationDegrees(90));
                 point(0, 0, 0, 0xFFFFFF, 255);

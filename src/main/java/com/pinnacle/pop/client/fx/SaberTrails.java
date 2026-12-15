@@ -15,6 +15,7 @@ import team.lodestar.lodestone.systems.rendering.VFXBuilders;
 import team.lodestar.lodestone.systems.rendering.rendeertype.RenderTypeToken;
 
 import java.util.ArrayDeque;
+import com.pinnacle.pop.item.SaberTuning.Dial;
 
 /** Additive leading edges over Epic Fight's textured swing surfaces. */
 final class SaberTrails {
@@ -22,20 +23,22 @@ final class SaberTrails {
     private static final ArrayDeque<Segment> arcs = new ArrayDeque<>();
     private static int tick;
     record Tips(Vec3 front, Vec3 rear) {}
-    private record Segment(Vec3 a, Vec3 b, int color, float thickness, int start, float subTick, float duration) {}
+    private record Segment(Vec3 a, Vec3 b, int color, float thickness, int start, float subTick, float duration, int life) {}
 
     static void add(Design design, SaberStyle style, Tips from, Tips to, float subTick, float duration) {
-        float thickness = (design == Design.CINDERWAKE ? .065f : .045f) * style.widthScale();
-        arcs.addLast(new Segment(from.front, to.front, style.color(design), thickness, tick, subTick, duration));
+        float thickness = (design == Design.CINDERWAKE ? .065f : .045f) * style.widthScale() * style.fine().scale(Dial.TRAIL);
+        if (thickness == 0) return;
+        int life = style.fine().get(Dial.LINGER);
+        arcs.addLast(new Segment(from.front, to.front, style.color(design), thickness, tick, subTick, duration, life));
         if (design == Design.VESPER)
-            arcs.addLast(new Segment(from.rear, to.rear, style.edge(design), thickness, tick, subTick, duration));
+            arcs.addLast(new Segment(from.rear, to.rear, style.edge(design), thickness, tick, subTick, duration, life));
     }
 
     static void clear() { arcs.clear(); }
 
     static void tick() {
         tick++;
-        while (!arcs.isEmpty() && tick - arcs.getFirst().start > 3) arcs.removeFirst();
+        arcs.removeIf(arc -> tick - arc.start > arc.life);
     }
 
     static void render(PoseStack ps, MultiBufferSource.BufferSource buffers, float partial) {
@@ -45,11 +48,11 @@ final class SaberTrails {
         Matrix4f pose = ps.last().pose();
         for (Segment arc : arcs) {
             float age = tick - arc.start + partial - arc.subTick;
-            if (age <= -arc.duration || age >= 3) continue;
+            if (age <= -arc.duration || age >= arc.life) continue;
             Vec3 end = age < 0 ? arc.a.lerp(arc.b, 1 + age / arc.duration) : arc.b;
             double lengthSq = arc.a.distanceToSqr(end);
             if (lengthSq < .00001 || lengthSq > 2.25) continue;
-            float fade = 1 - Mth.clamp(age / 3, 0, 1);
+            float fade = 1 - Mth.clamp(age / arc.life, 0, 1);
             float width = arc.thickness * fade;
             float r = (arc.color >> 16 & 255) / 255f, g = (arc.color >> 8 & 255) / 255f, b = (arc.color & 255) / 255f;
             vfx.setColorRaw(r, g, b).setAlpha(.09f * fade).renderBeam(pose, arc.a, end, width * 3.6f);
