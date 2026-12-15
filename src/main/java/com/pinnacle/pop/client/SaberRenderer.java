@@ -112,6 +112,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
     private static final class Mesh {
         private final PoseStack ps;
         private final VertexConsumer out;
+        private boolean emissive;
         private final float width;
 
         private final SaberStyle style;
@@ -334,6 +335,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         }
 
         void blades(Design d, float time, float extension, boolean glow) {
+            emissive = glow;
             switch (d) {
                 case SOLSTICE -> blade(.245f, 1.30f, .038f, hot, rim, time, extension, glow);
                 case CINDERWAKE -> {
@@ -426,7 +428,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             float flare = Math.max(0, 1 - extension) * 1.6f + 1 + charge * 2;
             float shell = r * pulse;
             float intensity = style.fine().scale(Dial.GLOW);
-            float inner = Math.min(1.38f, .86f * style.fine().scale(Dial.CORE_WIDTH));
+            float inner = .82f * fine.scale(Dial.CORE_WIDTH);
             float spread = switch (style.get(SaberStyle.Setting.HALO)) {
                 case 1 -> 3.1f;
                 case 2 -> 8.8f;
@@ -436,13 +438,13 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             spread = 2.4f + (spread - 2.4f) * style.fine().scale(Dial.HALO);
             for (int sign = -1; sign <= 1; sign += 2) {
                 float s = shell * sign;
-                strip(base, end, s * inner, s * 1.52f, color, color, (int)(255*intensity), (int)(228*intensity));
-                strip(base, end, s * 1.52f, s * 2.4f, color, edge, (int)(228*intensity), (int)(95*intensity));
-                strip(base, end, s * 2.4f, s * spread, edge, edge, (int)(95*intensity), 0);
+                strip(base, end, s * inner, s * 1.43f, color, color, (int)(255*intensity), (int)(151*intensity));
+                strip(base, end, s * 1.43f, s * 2.4f, color, edge, (int)(151*intensity), (int)(52*intensity));
+                strip(base, end, s * 2.4f, s * spread, edge, edge, (int)(52*intensity), 0);
             }
             float angle = (float) Math.atan2(-eye.y, Math.hypot(eye.x, eye.z));
-            corona(base, shell * intensity, color, edge, angle, -1);
-            corona(end, shell * intensity * (steps == 1 ? 1 : profile(1)), color, edge, angle, 1);
+            corona(base, shell * profile(0), color, edge, angle, -1, spread, intensity);
+            corona(end, shell * profile(1), color, edge, angle, 1, spread, intensity);
             ps.pushPose();
             ps.translate(0, base + r, 0);
             ps.mulPose(Axis.XP.rotation(angle));
@@ -460,8 +462,8 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                     filaments(base, end, r, color, edge, time);
                 if (charge > 0 || extension < 1) {
                     float y = Mth.lerp(1 - charge, base, end);
-                    corona(y, r * 1.65f, 0xFFFFFF, color, angle, -1);
-                    corona(y, r * 1.65f, 0xFFFFFF, color, angle, 1);
+                    corona(y, r * 1.65f, 0xFFFFFF, color, angle, -1, 5.8f, 1);
+                    corona(y, r * 1.65f, 0xFFFFFF, color, angle, 1, 5.8f, 1);
                 }
             }
             if (length == 1.52f && style.energy() == 0) {
@@ -518,24 +520,28 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             }
         }
 
-        private void corona(float y, float r, int color, int edge, float angle, int sign) {
+        private void corona(float y, float r, int color, int edge, float angle, int sign, float spread, float intensity) {
+            if (r <= 0 || intensity <= 0) return;
+            int oldSteps = steps;
+            steps = 1; // The radius already includes the blade profile.
             ps.pushPose();
             ps.translate(0, y, 0);
             ps.mulPose(Axis.XP.rotation(angle));
             float x0 = 1, y0 = 0;
             for (int i = 1; i <= 12; i++) {
                 float x1 = Mth.cos(i * Mth.PI / 12), y1 = sign * Mth.sin(i * Mth.PI / 12);
-                point(0, 0, 0, color, 245);
-                point(x0*r*2.4f, y0*r*2.4f, 0, edge, 95);
-                point(x1*r*2.4f, y1*r*2.4f, 0, edge, 95);
-                point(0, 0, 0, color, 245);
-                point(x0*r*2.4f, y0*r*2.4f, 0, edge, 95);
-                point(x0*r*5.8f, y0*r*5.8f, 0, edge, 0);
-                point(x1*r*5.8f, y1*r*5.8f, 0, edge, 0);
-                point(x1*r*2.4f, y1*r*2.4f, 0, edge, 95);
+                point(0, 0, 0, color, (int)(248*intensity));
+                point(x0*r*2.4f, y0*r*2.4f, 0, edge, (int)(52*intensity));
+                point(x1*r*2.4f, y1*r*2.4f, 0, edge, (int)(52*intensity));
+                point(0, 0, 0, color, (int)(248*intensity));
+                point(x0*r*2.4f, y0*r*2.4f, 0, edge, (int)(52*intensity));
+                point(x0*r*spread, y0*r*spread, 0, edge, 0);
+                point(x1*r*spread, y1*r*spread, 0, edge, 0);
+                point(x1*r*2.4f, y1*r*2.4f, 0, edge, (int)(52*intensity));
                 x0 = x1;
                 y0 = y1;
             }
+            steps = oldSteps;
             ps.popPose();
         }
 
@@ -547,8 +553,11 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                 x = x*radius + offset*bendX;
                 z = z*radius + offset*bendZ;
             }
-            out.vertex(ps.last().pose(), x, y, z)
-                    .color(color >> 16 & 255, color >> 8 & 255, color & 255, alpha).endVertex();
+            var vertex = out.vertex(ps.last().pose(), x, y, z)
+                    .color(color >> 16 & 255, color >> 8 & 255, color & 255, alpha);
+            if (emissive) vertex.uv(.5f,.5f).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                    .uv2(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).normal(0,0,1);
+            vertex.endVertex();
         }
     }
 
@@ -566,10 +575,9 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         static final RenderType SOLID = create("pop_saber_core", DefaultVertexFormat.POSITION_COLOR,
                 VertexFormat.Mode.QUADS, 131072, false, false, CompositeState.builder()
                         .setShaderState(POSITION_COLOR_SHADER).setCullState(NO_CULL).createCompositeState(false));
-        static final RenderType GLOW = create("pop_saber_light", DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.QUADS, 32768, false, false, CompositeState.builder()
-                        .setShaderState(POSITION_COLOR_SHADER).setCullState(NO_CULL)
-                        .setWriteMaskState(COLOR_WRITE).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .createCompositeState(false));
+        // Complementary flat-shades POSITION_COLOR, turning gradients into opaque wedges.
+        // Keep the core depth-tested and let the emissive entity pass interpolate the aura.
+        static final RenderType GLOW = RenderType.entityTranslucentEmissive(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("pinnacleofpower","textures/fx/white.png"));
     }
 }
