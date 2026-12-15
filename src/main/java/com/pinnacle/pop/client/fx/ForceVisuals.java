@@ -127,6 +127,12 @@ public final class ForceVisuals {
         arcs.removeIf(a -> ++a.age >= LIFE[a.type] || a.type == 3 && a.facets == 0);
     }
 
+    public static int gripTicks(int owner) {
+        for(var a:arcs) if(a.type==ForceChoke.EFFECT && a.owner==owner)
+            return Math.max(0,80-(a.facets-1)*10-a.age);
+        return 0;
+    }
+
     static void clear() { arcs.clear(); DuelCamera.clear(); CombatHud.lock(false, 0); }
 
     static void art(ClientLevel level, int type, int caster, int target, Vec3 origin, Vec3 axis, int facets) {

@@ -65,9 +65,15 @@ public class ForceTests {
             var hand=net.minecraft.world.InteractionHand.MAIN_HAND;
             var chest=net.minecraft.world.entity.EquipmentSlot.CHEST;
             var cloak=com.pinnacle.pop.registry.Arsenal.CLOAK.get();
+            var armor=net.minecraft.world.item.Items.DIAMOND_CHESTPLATE.getDefaultInstance();
+            player.setItemSlot(chest,armor);
             player.setItemInHand(hand,cloak.getDefaultInstance());
             cloak.use(h.getLevel(),player,hand);
-            h.assertTrue(player.getItemBySlot(chest).is(cloak),"Cloak equips in chest slot");
+            h.assertTrue(player.getItemBySlot(chest)==armor && com.pinnacle.pop.item.JediCloak.worn(player).is(cloak),"Robe over armor");
+            com.pinnacle.pop.item.JediCloak.change(player,-2);
+            h.assertTrue(com.pinnacle.pop.item.JediCloak.appearance(player)==1024,"Hood up");
+            com.pinnacle.pop.item.JediCloak.change(player,-1);
+            h.assertTrue(com.pinnacle.pop.item.JediCloak.worn(player).isEmpty() && player.getInventory().countItem(cloak)==1,"Return one robe");
         } finally { remove(player); }
         h.succeed();
     }
@@ -189,6 +195,33 @@ public class ForceTests {
         h.runAfterDelay(26, () -> {
             h.assertTrue(enemy.getHealth() == 100 && pet.getHealth() == pet.getMaxHealth(), "Cover and pets protected");
             remove(p);
+            h.succeed();
+        });
+    }
+
+    @GameTest(batch = "grip", template = "arena")
+    public static void steerGrip(GameTestHelper h) {
+        var p=caster(h);
+        var grip=Powers.FORCE_CHOKE;
+        SkillTree.grant(p,grip);
+        PowerData.setSelected(p,Powers.indexOf(grip));
+        PowerData.setMana(p,100);
+        var enemy=h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,7);
+        h.setBlock(new BlockPos(5,2,7),Blocks.STONE);
+        PowerManager.channel(p,true);
+        h.assertTrue(grip.isHolding(p),"Acquire grip");
+        grip.adjust(p,true);
+        p.setYRot(15);
+        h.runAfterDelay(1,()->{
+            try {
+                grip.tick(p);
+                h.assertTrue(enemy.getDeltaMovement().x<0 && enemy.getDeltaMovement().z<0,"Aim and reel");
+                grip.fling(p);
+                h.assertTrue(!grip.isHolding(p) && enemy.getDeltaMovement().z>1,"Throw along view");
+                enemy.setDeltaMovement(Vec3.ZERO);
+                grip.fling(p);
+                h.assertTrue(enemy.getDeltaMovement().length()==0,"No repeated throws");
+            } finally { remove(p); }
             h.succeed();
         });
     }
@@ -409,7 +442,7 @@ public class ForceTests {
         });
     }
 
-    @GameTest(template = "arena")
+    @GameTest(batch = "disarm", template = "arena")
     public static void interruptedLock(GameTestHelper h) {
         var duel = closeDuel(h);
         var a = duel.first();

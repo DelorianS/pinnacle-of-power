@@ -9,6 +9,8 @@ import com.pinnacle.pop.net.CastPacket;
 import com.pinnacle.pop.net.ChannelPacket;
 import com.pinnacle.pop.net.CyclePacket;
 import com.pinnacle.pop.net.Network;
+import com.pinnacle.pop.net.Maneuver;
+import com.pinnacle.pop.client.fx.ForceVisuals;
 import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.power.Powers;
 import com.pinnacle.pop.registry.ModEntities;
@@ -18,6 +20,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.util.Mth;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
@@ -29,6 +32,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
 public class ClientEvents {
+    public static final KeyMapping HOOD = new KeyMapping("key.pinnacleofpower.hood", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, "key.categories.pinnacleofpower");
     public static final KeyMapping IGNITION = new KeyMapping("key.pinnacleofpower.ignition", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, "key.categories.pinnacleofpower");
     public static final KeyMapping WORKSHOP = new KeyMapping("key.pinnacleofpower.workshop", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.pinnacleofpower");
     public static final KeyMapping RIFT = new KeyMapping("key.pinnacleofpower.flourish", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.pinnacleofpower");
@@ -45,6 +49,7 @@ public class ClientEvents {
             e.register(WeaponMotion.GUARD);
             e.register(WeaponMotion.MODE);
             e.register(CAST);
+            e.register(HOOD);
             e.register(WORKSHOP);
             e.register(IGNITION);
             e.register(RIFT);
@@ -101,6 +106,43 @@ public class ClientEvents {
 
     @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static class ForgeBus {
+        private static int gripTicks(Minecraft mc) {
+            if(mc.player==null || mc.screen!=null || !ClientState.channelingSent ||
+                    Powers.get(ClientState.selected)!=Powers.FORCE_CHOKE) return 0;
+            return ForceVisuals.gripTicks(mc.player.getId());
+        }
+
+        @SubscribeEvent(priority=EventPriority.HIGHEST)
+        public static void gripDistance(InputEvent.MouseScrollingEvent e) {
+            if(gripTicks(Minecraft.getInstance())==0 || e.getScrollDelta()==0) return;
+            e.setCanceled(true);
+            Network.CH.sendToServer(e.getScrollDelta()>0?Maneuver.GRIP_NEAR:Maneuver.GRIP_FAR);
+        }
+
+        // Epic Fight consumes attack clicks before vanilla fires its interaction event.
+        @SubscribeEvent(priority=EventPriority.HIGHEST)
+        public static void gripMouse(InputEvent.MouseButton.Pre e) {
+            var mc=Minecraft.getInstance();
+            if(e.getAction()!=GLFW.GLFW_PRESS || !mc.options.keyAttack.matchesMouse(e.getButton()) || gripTicks(mc)==0) return;
+            e.setCanceled(true);
+            Network.CH.sendToServer(Maneuver.GRIP_THROW);
+        }
+
+        @SubscribeEvent(priority=EventPriority.HIGHEST)
+        public static void gripKey(TickEvent.ClientTickEvent e) {
+            var mc=Minecraft.getInstance();
+            if(e.phase==TickEvent.Phase.START && gripTicks(mc)>0 && mc.options.keyAttack.consumeClick())
+                Network.CH.sendToServer(Maneuver.GRIP_THROW);
+        }
+
+        @SubscribeEvent(priority=EventPriority.HIGHEST)
+        public static void gripThrow(InputEvent.InteractionKeyMappingTriggered e) {
+            if(!e.isAttack() || gripTicks(Minecraft.getInstance())==0) return;
+            e.setSwingHand(false);
+            e.setCanceled(true);
+            Network.CH.sendToServer(Maneuver.GRIP_THROW);
+        }
+
         @SubscribeEvent
         public static void tick(TickEvent.ClientTickEvent e) {
             if (e.phase == TickEvent.Phase.START) {
@@ -125,6 +167,7 @@ public class ClientEvents {
                 }
                 return;
             }
+            if (HOOD.consumeClick() && RobeScreen.control(mc)) return;
             while (IGNITION.consumeClick()) {
                 if (mc.player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem
                         || mc.player.getOffhandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem)
@@ -215,6 +258,14 @@ public class ClientEvents {
         if (mc.player == null || mc.options.hideGui || Powers.count() == 0) return;
         CombatHud.draw(mc, g, w, h);
         if (DuelCamera.inDuel(mc)) return;
+        int grip=ForgeBus.gripTicks(mc);
+        if(grip>0) {
+            int center=w/2,base=h/2+19;
+            g.fill(center-41,base-1,center+41,base+3,0xC00D0917);
+            g.fill(center-40,base,center-40+grip,base+2,0xFFFF608B);
+            g.drawCenteredString(mc.font, Component.translatable("force.pinnacleofpower.grip",
+                    mc.options.keyAttack.getTranslatedKeyMessage()),center,base+6,0xFFFFDCE6);
+        }
         int sel = Math.floorMod(ClientState.selected, Powers.count());
         Power power = Powers.get(sel);
         int cd = sel < ClientState.cooldowns.length ? ClientState.cooldowns[sel] : 0;

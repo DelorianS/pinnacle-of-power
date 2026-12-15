@@ -87,7 +87,11 @@ With mob spawning enabled, residents walk the promenade, service deck and underc
 
 ## Jedi cloaks
 
-Equip a cloak in the chest slot or use it in hand. It is cosmetic and replaces chest armor. Craft one with six matching wool blocks and a gold ingot. Brown makes the Jedi Cloak, black makes Ash and white makes Dawn.
+Right-click a Jedi cloak in hand to equip it over your armor. The robe has a separate cosmetic slot and gives no extra protection. Using another cloak swaps the two. Old chest-slot cloaks transfer automatically.
+
+Press **N** to raise or lower the hood. Hold **Sneak** and press **N** to open the robe atelier. Choose a fabric swatch, embroidery, hem length and cut. Turn around to inspect the other side. Apply saves the design on that item. Cancel or Escape restores the previous look. Remove robe returns the item to your inventory and requires one free slot.
+
+Craft one with six matching wool blocks and a gold ingot. Brown makes the Jedi Cloak, black makes Ash and white makes Dawn.
 
 ```
 W G W
@@ -135,7 +139,9 @@ Aim through a foe toward a wall. The launch has six ticks to carry the enemy thr
 
 ### Channeling and targeting
 
-Choke unlocks after Aegis. Each half-second pulse deals one more damage than the last, from 4 to 11 before modifiers. Losing sight, switching powers or running out of mana ends the grip. The cooldown starts when you acquire a target.
+Choke unlocks after Aegis. Hold **B** in Epic Fight to lift a visible target. Once the pink timer appears, aim to steer, scroll up to pull closer or down to push farther. Press **Attack** to throw along your view, or release the cast key to drop. Wheel and attack keep their usual behavior until a target is caught.
+
+Each half-second pulse deals one more damage than the last, from 4 to 11 before modifiers. Losing sight, switching powers or running out of mana ends the grip. The cooldown starts when you acquire a target.
 
 With Epic Fight battle mode active, hold **B** for Force Lightning. With a saber in your main hand, your free arm channels the arcs. With both hands occupied by sabers, the lead blade conducts the current from hilt to tip. Empty hands use the main palm. Release after one second for a discharge.
 
@@ -209,7 +215,7 @@ Pinnacle temporarily suspends Epic Fight's separate first-person renderer during
 
 **Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. The fine mixer controls combat cues separately.
 
-Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.21.0 on both the client and the server.
+Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.22.0 on both the client and the server.
 
 ### Fine tune
 

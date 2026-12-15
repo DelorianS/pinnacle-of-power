@@ -17,7 +17,20 @@ import java.util.WeakHashMap;
 
 public final class ForceChoke extends Power {
     public static final int EFFECT = 7;
-    private record Grip(LivingEntity target, Vec3 anchor, long start) {}
+    private static final class Grip {
+        final LivingEntity target;
+        final long start;
+        final Vec3 offset;
+        double range;
+        Grip(ServerPlayer p,LivingEntity victim) {
+            target=victim;
+            start=p.level().getGameTime();
+            Vec3 relative=victim.position().subtract(p.position());
+            range=net.minecraft.util.Mth.clamp(relative.dot(p.getLookAngle()),2.5,18);
+            // Keep the initial lift even when the player acquired the feet or shoulders.
+            offset=relative.subtract(p.getLookAngle().scale(range)).add(0,1.55,0);
+        }
+    }
     private final WeakHashMap<ServerPlayer, Grip> active = new WeakHashMap<>();
 
     public ForceChoke() { super("force_choke", 18, 200, 0xFFDB448B); }
@@ -35,7 +48,7 @@ public final class ForceChoke extends Power {
             p.displayClientMessage(Component.translatable("force.pinnacleofpower.aim"), true);
             return false;
         }
-        active.put(p, new Grip(victim, victim.position().add(0, 1.55, 0), level.getGameTime()));
+        active.put(p, new Grip(p,victim));
         pulse(p, victim, 1);
         return true;
     }
@@ -56,23 +69,50 @@ public final class ForceChoke extends Power {
         if (g.target.level() == p.level()) pulse(p, g.target, 0);
     }
 
+    public void adjust(ServerPlayer p,boolean closer) {
+        var grip=active.get(p);
+        if(grip!=null) grip.range=net.minecraft.util.Mth.clamp(grip.range+(closer?-1.25:1.25),2.5,18);
+    }
+
+    private boolean valid(ServerPlayer p, Grip g) {
+        var victim=g.target;
+        return p.level().getGameTime()-g.start<=80 && p.isAlive() && !p.isSpectator() && !p.hasDisconnected()
+                && victim.level()==p.level() && isValidTarget(p,victim) && !victim.isPassenger()
+                && p.distanceToSqr(victim)<=400 && p.hasLineOfSight(victim)
+                && Powers.get(PowerData.selected(p))==this && SkillTree.isUnlocked(p,this);
+    }
+
+    public void fling(ServerPlayer p) {
+        var g=active.get(p);
+        if(g==null) return;
+        boolean allowed=valid(p,g);
+        release(p);
+        if(!allowed) return;
+        var victim=g.target;
+        Vec3 direction=p.getLookAngle();
+        double power=1.55+.12*SkillTree.rank(p,this);
+        victim.setDeltaMovement(direction.scale(power).add(0,.21,0));
+        victim.hurtMarked=true;
+        Fx.soundVar(p.serverLevel(),victim.position(),ForceSounds.PUSH.get(),.92f,1.23f);
+        Vec3 at=victim.getEyePosition();
+        Fx.send(p.serverLevel(),at,64,FxKind.FORCE_ART,ForceArt.BREACH,p.getId(),victim.getId(),
+                at.x,at.y,at.z,direction.x,direction.y,direction.z,1);
+    }
+
     public void tick(ServerPlayer p) {
         Grip g = active.get(p);
         if (g == null) return;
         var victim = g.target;
         long age = p.level().getGameTime() - g.start;
-        if (age > 80 || !p.isAlive() || p.isSpectator() || p.hasDisconnected()
-                || victim.level() != p.level() || !isValidTarget(p, victim) || victim.isPassenger()
-                || p.distanceToSqr(victim) > 400 || !p.hasLineOfSight(victim)
-                || Powers.get(PowerData.selected(p)) != this || !SkillTree.isUnlocked(p, this)
-                || PowerData.mana(p) < .65f) {
+        if (!valid(p,g) || PowerData.mana(p) < .65f) {
             release(p);
             return;
         }
         if (age <= 0) return;
         PowerData.addMana(p, -.65f);
-        Vec3 delta = g.anchor.subtract(victim.position());
-        victim.setDeltaMovement(delta.scale(Math.min(.34, .42 / Math.max(.01, delta.length())))
+        Vec3 anchor=p.position().add(p.getLookAngle().scale(g.range)).add(g.offset);
+        Vec3 delta=anchor.subtract(victim.position());
+        victim.setDeltaMovement(delta.scale(Math.min(.34, .65 / Math.max(.01, delta.length())))
                 .add(0, (victim.isNoGravity() ? 0 : .08) + .024 * Math.sin(age * .63), 0));
         victim.hurtMarked = true;
         victim.fallDistance = 0;

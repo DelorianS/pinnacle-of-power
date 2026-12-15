@@ -7,12 +7,16 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public class Network {
     // Both peers need the same power indices, sounds and effect vocabulary.
-    private static final String V = "22";
+    private static final String V = "23";
     public static final SimpleChannel CH = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(PinnacleOfPower.MODID, "main"), () -> V, V::equals, V::equals);
 
     public static void register() {
         int id = 0;
+        CH.registerMessage(id++, RobePacket.class, RobePacket::encode, RobePacket::decode, RobePacket::handle,
+                java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER));
+        CH.registerMessage(id++, RobePacket.View.class, RobePacket.View::encode, RobePacket.View::decode, RobePacket.View::handle,
+                java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT));
         CH.registerMessage(id++, GuardInput.class, GuardInput::encode, GuardInput::decode, GuardInput::handle,
                 java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER));
         CH.registerMessage(id++, Maneuver.class, Maneuver::encode, Maneuver::decode, Maneuver::handle,

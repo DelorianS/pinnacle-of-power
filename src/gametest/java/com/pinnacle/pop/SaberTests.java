@@ -316,7 +316,7 @@ public class SaberTests {
         h.succeed();
     }
 
-    @GameTest(template = "arena", timeoutTicks = 150)
+    @GameTest(batch = "duelists", template = "arena", timeoutTicks = 150)
     public static void saberDuelists(GameTestHelper h) {
         var ash = h.spawn(ModEntities.ASH.get(), 2, 2, 3);
         var tide = h.spawn(ModEntities.TIDE.get(), 8, 2, 3);

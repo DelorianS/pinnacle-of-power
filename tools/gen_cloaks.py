@@ -6,11 +6,17 @@ from PIL import Image, ImageDraw
 
 root = Path(__file__).resolve().parents[1] / 'src/main/resources'
 assets = root / 'assets/pinnacleofpower'
-for suffix, wool, cloth, trim, gem in [
+for index, (suffix, wool, cloth, trim, gem) in enumerate([
     ('', 'brown', 0x925533, 0xffce73, 0x43ebeb),
     ('_ash', 'black', 0x393448, 0xcd6849, 0xff3734),
-    ('_dawn', 'white', 0xe8d6b5, 0xb58138, 0x53bcee)
-]:
+    ('_dawn', 'white', 0xe8d6b5, 0xb58138, 0x53bcee),
+    ('', None, 0x522441, 0xf9bd73, 0xff7377),
+    ('', None, 0x144549, 0x79e3d6, 0xdcffec),
+    ('', None, 0x273e69, 0xbdcdef, 0x7afeff),
+    ('', None, 0x672123, 0xe99e51, 0xffb53a),
+    ('', None, 0x262529, 0xaaa7b2, 0xd8acff),
+    ('', None, 0x576144, 0xe3d49e, 0xb2ff68)
+]):
     name = 'jedi_cloak' + suffix
 
     def shade(rgb, f):
@@ -27,12 +33,27 @@ for suffix, wool, cloth, trim, gem in [
             if d==0 or y>=78 or y==76:
                 f *= .55
             tex.putpixel((x,y), shade(color,f))
+    # Border-only and sunburst brocades use the same seam UVs as the original crest.
+    def robe(image,motif):
+        image.save(assets/f'textures/entity/robe_{index}_{motif}.png')
+    robe(tex,1)
+    star = tex.copy()
+    ink = ImageDraw.Draw(star)
+    for i in range(12):
+        angle=i*math.pi/6
+        r=17 if i%3==0 else 11
+        ink.line([(24+6*math.cos(angle),29+6*math.sin(angle)),(24+r*math.cos(angle),29+r*math.sin(angle))],fill=shade(trim,.96))
+    ink.ellipse((19,24,29,34),outline=shade(trim,1))
+    ink.polygon([(24,26),(26,29),(24,32),(22,29)],fill=shade(gem,1))
+    robe(star,2)
     draw = ImageDraw.Draw(tex)
     for sign in (-1,1):
         for i in range(3):
             draw.line([(24+sign*(11-i*3),22+i*4),(24+sign*(9-i*3),33+i),(24,41-i*2)],fill=shade(trim,.97),width=1)
     draw.polygon([(24,16),(26,29),(24,36),(22,29)],fill=shade(trim,1))
     draw.polygon([(24,23),(25,29),(24,32),(23,29)],fill=shade(gem,1))
+    robe(tex,0)
+    if not wool: continue
     tex.save(assets/f'textures/entity/{name}.png')
     icon = Image.new('RGBA',(16,16))
     draw = ImageDraw.Draw(icon)
