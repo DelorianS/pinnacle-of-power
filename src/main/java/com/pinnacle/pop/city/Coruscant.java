@@ -1,0 +1,67 @@
+package com.pinnacle.pop.city;
+
+import com.mojang.serialization.Codec;
+import com.pinnacle.pop.PinnacleOfPower;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class Coruscant {
+    private static final String ID = PinnacleOfPower.MODID;
+    public static final ResourceLocation CITY = ResourceLocation.fromNamespaceAndPath(ID,"coruscant");
+    public static final ResourceLocation ORBIT = ResourceLocation.fromNamespaceAndPath(ID,"coruscant_orbit");
+    public static final BlockPos PORT = new BlockPos(96,85,0);
+    private static final DeferredRegister<Codec<? extends ChunkGenerator>> GENERATORS =
+            DeferredRegister.create(Registries.CHUNK_GENERATOR, ID);
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, ID);
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, ID);
+
+    static final RegistryObject<Block> LIFT = BLOCKS.register("transit_pad", TransitPad::new);
+    static final RegistryObject<Block> TITANIUM = panel("titanium_panel", MapColor.METAL, 0);
+    static final RegistryObject<Block> DARK = panel("dark_panel", MapColor.COLOR_GRAY, 0);
+    static final RegistryObject<Block> GOLD = panel("gold_panel", MapColor.TERRACOTTA_YELLOW, 0);
+    static final RegistryObject<Block> AMBER = panel("amber_windows", MapColor.COLOR_ORANGE, 7);
+    static final RegistryObject<Block> ICE = panel("ice_windows", MapColor.COLOR_LIGHT_BLUE, 6);
+    static final RegistryObject<Block> NIGHT = panel("night_windows", MapColor.COLOR_BLUE, 0);
+    static final RegistryObject<Block> CYAN = panel("cyan_sign", MapColor.COLOR_CYAN, 12);
+    static final RegistryObject<Block> ROSE = panel("pink_sign", MapColor.COLOR_MAGENTA, 12);
+    static final RegistryObject<Block> EMBER = panel("orange_sign", MapColor.COLOR_ORANGE, 12);
+
+    private static RegistryObject<Block> panel(String name, MapColor color, int light) {
+        var block = BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.of().mapColor(color)
+                .strength(2.5f,6).sound(SoundType.METAL).requiresCorrectToolForDrops()
+                .lightLevel(s -> light).emissiveRendering((s, level, pos) -> light > 0)));
+        ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
+    public static void register(IEventBus bus) {
+        GENERATORS.register("ecumenopolis", () -> CapitalGenerator.CITY_CODEC);
+        GENERATORS.register(bus);
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
+    }
+
+    public static String districtName(int x, int y, int z) {
+        if (y < 27) return "depths";
+        if (Math.abs(z) < 72 && x >= -72 && x < 264)
+            return x < 72 ? "senate" : x < 120 ? "port" : "temple";
+        return switch (CityColumn.district(x,z)) {
+            case 0 -> "spire";
+            case 1 -> "terraces";
+            default -> "arcade";
+        };
+    }
+
+    private Coruscant() {}
+}

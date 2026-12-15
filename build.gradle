@@ -59,6 +59,9 @@ dependencies {
     // It is NOT bundled; mods.toml marks it optional and all calls are guarded by ModList checks.
     implementation fg.deobf("maven.modrinth:epic-fight:${epicfight_version}")
 
+    // Only the public API is used. DH remains optional and is never packaged.
+    compileOnly "maven.modrinth:distanthorizons:${dh_version}"
+
     // Ad Astra: compile-only API for starship life support. Optional at runtime, like Epic Fight.
     compileOnly fg.deobf("maven.modrinth:ad-astra:${adastra_version}")
 

@@ -1,0 +1,10 @@
+{
+  "dimension": "pinnacleofpower:coruscant",
+  "gravity": 9.807,
+  "oxygen": true,
+  "solar_power": 16,
+  "solar_system": "pinnacleofpower:core_worlds",
+  "temperature": 20,
+  "tier": 3,
+  "orbit": "pinnacleofpower:coruscant_orbit"
+}

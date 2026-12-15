@@ -2,6 +2,9 @@ package com.pinnacle.pop;
 
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.compat.AdAstraCompat;
+import com.pinnacle.pop.city.Coruscant;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.Heightmap;
 import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.net.ConsolePacket;
 import com.pinnacle.pop.registry.ModEntities;
@@ -95,6 +98,60 @@ public class SpaceTests {
         ConsolePacket.encode(packet, buf);
         h.assertTrue(ConsolePacket.decode(buf).equals(packet) && buf.readableBytes() == 0, "Console round trip");
         p.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "arena", batch = "capital", timeoutTicks = 400)
+    public static void coruscant(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var level = Galaxy.level(server, Coruscant.CITY);
+        var orbit = Galaxy.level(server, Coruscant.ORBIT);
+        h.assertTrue(level != null && orbit != null && Galaxy.boundary(level,352)==orbit
+                && Galaxy.boundary(orbit,48)==level, "Surface and orbit form a round trip");
+        h.assertTrue(Galaxy.reachable(server).contains(Galaxy.world(Coruscant.CITY))
+                && Galaxy.world(Coruscant.ORBIT)==null, "Single destination on map");
+        var player = pilot(h, "capital");
+        var shuttle = ship(h);
+        player.startRiding(shuttle,true);
+        var arrival = shuttle.travel(level);
+        h.assertTrue(player.getVehicle()==arrival && arrival.getBlockX()==96 && arrival.getBlockZ()==0
+                && level.noCollision(arrival), "Flight arrives above the port");
+        var gen = level.getChunkSource().getGenerator();
+        var height = Heightmap.Types.WORLD_SURFACE;
+        for (int x : new int[]{-96,-16,0,96,172,192,212,336}) {
+            level.getChunk(x >> 4,0);
+            int top = level.getHeight(height,x,0);
+            int base = gen.getBaseHeight(x,0,height,level,level.getChunkSource().randomState());
+            h.assertTrue(top == base, "Consistent surface for distant and live chunks at " + x + ": " + top + "/" + base);
+            if (x==96) h.assertTrue(top==85,"Open landing deck");
+            if (x==192) h.assertTrue(top>250,"Temple spire");
+            if (x==0) h.assertTrue(top>140 && top<150,"Senate dome");
+        }
+        for (int x = 6; x < 186; x++) {
+            var feet = new BlockPos(x,85,0);
+            h.assertTrue(!level.isEmptyBlock(feet.below()) && level.isEmptyBlock(feet)
+                    && level.isEmptyBlock(feet.above()), "Walkable ceremonial axis at " + x);
+        }
+        for (int z = 0; z <= 154; z++) {
+            var blocks = gen.getBaseColumn(96,z,level,level.getChunkSource().randomState());
+            h.assertTrue(!blocks.getBlock(84).isAir() && blocks.getBlock(85).isAir()
+                    && blocks.getBlock(86).isAir(), "Port to financial district on foot at " + z);
+        }
+        var up = arrival.travel(orbit);
+        h.assertTrue(up == player.getVehicle() && orbit.noCollision(up), "Climb to orbit");
+        var back = up.travel(level);
+        h.assertTrue(back == player.getVehicle() && level.noCollision(back), "Clear re-entry");
+        player.stopRiding();
+        player.connection.teleport(96.5,85,26.5,0,0);
+        for (int expected : new int[]{-14,-57,85}) {
+            BlockPos pad = player.blockPosition().below();
+            var hit = new net.minecraft.world.phys.BlockHitResult(pad.getCenter(),net.minecraft.core.Direction.UP,pad,false);
+            level.getBlockState(pad).use(level,player,InteractionHand.MAIN_HAND,hit);
+            h.assertTrue(player.getBlockY()==expected && level.noCollision(player),"Turbolift to "+expected);
+        }
+        player.startRiding(back,true);
+        back.travel(h.getLevel()).discard();
+        player.discard();
         h.succeed();
     }
 

@@ -25,6 +25,7 @@ public class PinnacleOfPower {
 
     public PinnacleOfPower() {
         var modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        com.pinnacle.pop.city.Coruscant.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         modBus.addListener(ModEntities::attributes);
         modBus.addListener(ModEntities::placements);
@@ -45,6 +46,13 @@ public class PinnacleOfPower {
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
             Network.register();
             com.pinnacle.pop.compat.AdAstraCompat.register();
+            if (net.minecraftforge.fml.ModList.get().isLoaded("distanthorizons")) {
+                try {
+                    com.pinnacle.pop.city.DistantCity.connect();
+                } catch (LinkageError | RuntimeException failure) {
+                    org.slf4j.LoggerFactory.getLogger(MODID).warn("Distant Horizons city generator unavailable", failure);
+                }
+            }
         }));
         MinecraftForge.EVENT_BUS.register(new PowerManager());
         MinecraftForge.EVENT_BUS.register(new PowerCommands());

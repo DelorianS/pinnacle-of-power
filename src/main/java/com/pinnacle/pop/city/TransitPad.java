@@ -1,0 +1,56 @@
+package com.pinnacle.pop.city;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.BlockHitResult;
+
+/** Public turbolifts share the same X/Z on all three decks. The next stop must still be intact. */
+final class TransitPad extends Block {
+    TransitPad() {
+        super(Properties.of().mapColor(MapColor.COLOR_CYAN).strength(4,8).sound(SoundType.METAL)
+                .lightLevel(s -> 13).emissiveRendering((s,l,p) -> true));
+    }
+
+    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos,
+            Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!level.dimension().location().equals(Coruscant.CITY) || player.isPassenger()) return InteractionResult.PASS;
+        if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
+        int to = switch (pos.getY()) {
+            case 84 -> -15;
+            case -15 -> -58;
+            case -58 -> 84;
+            default -> pos.getY();
+        };
+        BlockPos next = pos.atY(to);
+        var dest = net.minecraft.world.phys.Vec3.atBottomCenterOf(next.above());
+        if (to==pos.getY() || !level.getBlockState(next).is(this) || !level.getWorldBorder().isWithinBounds(next)
+                || !level.noCollision(p,p.getDimensions(p.getPose()).makeBoundingBox(dest))) {
+            p.displayClientMessage(Component.translatable("city.pinnacleofpower.closed"),true);
+            return InteractionResult.CONSUME;
+        }
+        flash(server,pos);
+        p.connection.teleport(dest.x,dest.y,dest.z,p.getYRot(),p.getXRot());
+        p.resetFallDistance();
+        flash(server,next);
+        p.displayClientMessage(Component.translatable("city.pinnacleofpower.floor",to+1),true);
+        return InteractionResult.CONSUME;
+    }
+
+    private static void flash(ServerLevel level, BlockPos pad) {
+        level.playSound(null,pad,SoundEvents.BEACON_ACTIVATE,SoundSource.BLOCKS,.62f,1.6f);
+        level.sendParticles(ParticleTypes.END_ROD,pad.getX()+.5,pad.getY()+1.2,pad.getZ()+.5,18,.4,.25,.4,.12);
+    }
+}

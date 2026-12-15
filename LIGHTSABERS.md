@@ -39,6 +39,21 @@ With Oculus installed, Force Lightning and chain lightning use emissive geometry
 
 In a starship, climb 32 blocks above the build limit (Y 352 in the Overworld) to enter the registered Ad Astra orbit with your crew. Fly freely there, use **M** to chart a jump, or descend to Y 48 to return to the surface. Travel between a world and its own orbit is free. Only worlds with an available orbit support the crossing.
 
+### Coruscant
+
+From the pilot seat press **M** and select **Coruscant** in **Core Worlds**. A jump from the Overworld costs 280 credits at the default fare and is free in Creative. You arrive facing the Senate above the circular landing pad. Descend to the deck at **96, 85, 0**.
+
+| From Republic Skyport | Where to go |
+| --- | --- |
+| West | Follow the silver avenue into the Senate chamber at **0, 85, 0**. |
+| East | Walk beneath the five spires to the Temple sanctuary at **192, 85, 0**. |
+| North or south | Visit the market arcades. Right-click the cyan turbolift pad at **96, 84, ±26** to cycle between the promenade, service deck and undercity. |
+| Up | Fly to Y 352 to enter Coruscant orbit. Look down to see the lights of Galactic City. Descend to Y 48 to re-enter over your current coordinates. |
+
+The office towers have public walkways at Y 85. Most upper floors are sealed. The air lanes are scenery, so you can fly through passing traffic.
+
+Distant Horizons is optional. With its version 7 API installed on the world host, Coruscant supplies the distant skyline directly from the city generator. Leave distant generation enabled and give the skyline time to fill in on your first visit. This integration leaves your global settings and other dimensions alone.
+
 ## Force branch
 
 Open **O** and follow the second row from Gravity Slam. Unlocking a power selects it. Use **V** or **C** to cycle and **B** to cast with Epic Fight installed. All six work without a saber.
@@ -150,7 +165,7 @@ Pinnacle temporarily suspends Epic Fight's separate first-person renderer during
 
 **Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. The fine mixer controls combat cues separately.
 
-Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.17.0 on both the client and the server.
+Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.18.0 on both the client and the server.
 
 ### Fine tune
 
@@ -225,4 +240,4 @@ For these two patterns, **R** is redstone dust, **P** is prismarine crystals, **
 
 Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, blade clashes, Force branch, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Use the same Pinnacle of Power version on the client and server.
 
-The generated assets are included. To regenerate the twenty-eight mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the twelve blade contact and Force branch sounds.
+The generated assets are included. To regenerate the twenty-eight mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the twelve blade contact and Force branch sounds. Run `python tools/gen_coruscant.py` with NumPy and Pillow to rebuild the city blocks and orbital texture.

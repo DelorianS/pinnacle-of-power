@@ -1,0 +1,598 @@
+package com.pinnacle.pop.city;
+
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.Arrays;
+
+/** Cross sections of Galactic City. All distances are in blocks, with Y 84 as the civic datum. */
+final class CityColumn {
+    static final int MIN = -64;
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    private static final BlockState DARK = Coruscant.DARK.get().defaultBlockState();
+    private static final BlockState SILVER = Coruscant.TITANIUM.get().defaultBlockState();
+    private static final BlockState GOLD = Coruscant.GOLD.get().defaultBlockState();
+    private static final BlockState AMBER = Coruscant.AMBER.get().defaultBlockState();
+    private static final BlockState ICE = Coruscant.ICE.get().defaultBlockState();
+    private static final BlockState NIGHT = Coruscant.NIGHT.get().defaultBlockState();
+    private static final BlockState CYAN = Coruscant.CYAN.get().defaultBlockState();
+    private static final BlockState ROSE = Coruscant.ROSE.get().defaultBlockState();
+    private static final BlockState EMBER = Coruscant.EMBER.get().defaultBlockState();
+    private static final BlockState WHITE = Blocks.SMOOTH_QUARTZ.defaultBlockState();
+    private static final BlockState SAND = Blocks.SMOOTH_SANDSTONE.defaultBlockState();
+    private static final BlockState BRONZE = Blocks.CUT_COPPER.defaultBlockState();
+    private static final BlockState SLATE = Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+    private static final BlockState SMOKE = Blocks.CYAN_TERRACOTTA.defaultBlockState();
+    private static final BlockState FOOT = Blocks.DEEPSLATE_TILES.defaultBlockState();
+    private static final BlockState LAMP = Blocks.SEA_LANTERN.defaultBlockState();
+    private static final BlockState RED = Blocks.RED_CONCRETE.defaultBlockState();
+    private static final BlockState STONE = Blocks.POLISHED_ANDESITE.defaultBlockState();
+    private static final BlockState GREEN = Blocks.MOSS_BLOCK.defaultBlockState();
+
+    private final BlockState[] blocks = new BlockState[384];
+    private int x, z;
+
+    private void set(int y, BlockState state) { blocks[y-MIN] = state; }
+
+    private void fill(int bottom, int top, BlockState state) {
+        if (top >= bottom) Arrays.fill(blocks,bottom-MIN,top-MIN+1,state);
+    }
+
+    static int hash(int a, int b) {
+        int v = a * 0x6a09e667 + b * 0x3c6ef373 + 0x510e527f;
+        v = (v ^ (v >>> 16)) * 0x7feb352d;
+        v = (v ^ (v >>> 15)) * 0x846ca68b;
+        return (v ^ (v >>> 16)) & 0x7fffffff;
+    }
+
+    static int district(int x, int z) { return hash(Math.floorDiv(x,192),Math.floorDiv(z,192)) % 3; }
+
+    private static int octagon(int a, int b) {
+        return Math.max(Math.max(a,b), (a+b)*7/10);
+    }
+
+    private static int radius(int a, int b) { return (int)Math.sqrt(a*a+b*b); }
+
+    BlockState[] build(int wx, int wz) {
+        Arrays.fill(blocks,AIR);
+        x = wx;
+        z = wz;
+        int i = Math.floorDiv(x+24,48), j = Math.floorDiv(z+24,48);
+        int u = x-i*48, v = z-j*48;
+        int a = Math.abs(u), b = Math.abs(v);
+        int edge = Math.max(a,b), line = Math.min(a,b);
+        int lot = hash(i,j);
+        boolean capitol = i >= -1 && i <= 5 && Math.abs(j) <= 1;
+        streets(edge,line,lot);
+        if (capitol) {
+            if (i <= 1) senate();
+            else if (i >= 3) temple();
+            else {
+                port();
+                lift(Math.abs(u), Math.abs(Math.abs(z)-26));
+            }
+        } else {
+            towers(i,j,u,v,lot);
+            lift(Math.abs(u-20),b);
+        }
+        return blocks;
+    }
+
+    private void lift(int a, int b) {
+        if (a>1 || b>1) return;
+        for (int y : new int[]{-58,-15,84}) {
+            set(y,a+b==0 ? Coruscant.LIFT.get().defaultBlockState() : GOLD);
+            fill(y+1,y+4,AIR);
+            if (a==1 && b==1) {
+                fill(y+1,y+3,DARK);
+                set(y+3,CYAN);
+            }
+        }
+    }
+
+    private void streets(int edge, int line, int lot) {
+        set(MIN,Blocks.BEDROCK.defaultBlockState());
+        fill(-63,-59,FOOT);
+        set(-58,edge == 20 ? GOLD : edge == 24 && line%6 < 3 ? STONE : edge < 19 ? SLATE : DARK);
+        int r = octagon(edge,line);
+        if (r <= 19) {
+            fill(-57,-15, r < 18 ? FOOT : DARK);
+            for (int y = -54; y < -19; y += 6) {
+                fill(y,y+1,line%6 == 0 ? SMOKE : (lot + y + line/3)%4 == 0 ? AMBER : NIGHT);
+                if (line%12 < 2 && r == 19) set(y+2,ROSE);
+            }
+            fill(-19,-17,SLATE);
+            set(-16,serviceDeck(edge,line));
+        }
+        if (r == 20 && line%6 == 0) {
+            fill(-57, -15, STONE);
+            set(-52,AMBER);
+        }
+        if (r <= 21) {
+            set(-51,line%9 == 1 ? AMBER : DARK);
+            fill(-18,-16,DARK);
+            set(-15,r == 21 ? GOLD : SLATE);
+        }
+        // Lower service decks, overhead rails and footbridges. Tall open slots between them
+        // allow a ship to descend from the daylight plazas to the street grid.
+        if (line <= 4 && edge >= 16) {
+            fill(-19,-17,line == 4 ? SMOKE : DARK);
+            set(-16,line == 3 ? AMBER : SLATE);
+            set(-15,line == 3 ? GOLD : STONE);
+            if (line == 4) set(-14, edge%6 == 0 ? LAMP : DARK);
+        }
+        if (line >= 20 && line <= 21 && edge >= 21) {
+            fill(-57,14,DARK);
+            for (int y = -53; y <= 14; y += 9) set(y,ICE);
+        }
+        if (edge == 21 || edge == 22) {
+            set(11,SLATE);
+            set(12,edge == 22 ? GOLD : DARK);
+            set(13,edge == 22 ? AMBER : STONE);
+        }
+    }
+
+    private BlockState serviceDeck(int edge, int line) { return line%5 == 0 || edge == 19 ? DARK : STONE; }
+
+    private void towers(int i, int j, int u, int v, int lot) {
+        int a = Math.abs(u), b = Math.abs(v), r = octagon(a,b);
+        int line = Math.min(a,b), edge = Math.max(a,b);
+        int region = district(i*48,j*48);
+        BlockState metal = switch (lot % 7) {
+            case 0 -> GOLD;
+            case 1,2 -> STONE;
+            case 3 -> SMOKE;
+            case 4 -> region == 1 ? BRONZE : WHITE;
+            default -> SILVER;
+        };
+        BlockState neon = switch ((lot/7)%3) { case 0 -> ROSE; case 1 -> CYAN; default -> EMBER; };
+        int podium = 31 + (lot>>9)%39;
+        if (r <= 18) {
+            fill(-14,podium,DARK);
+            if (r >= 17) {
+                for (int y=-12; y < podium-3; y+=5) {
+                    fill(y,y+2,line%6 < 2 ? metal : windows(lot,y,line));
+                    if (y % 3 == 0) set(y+3,SMOKE);
+                }
+                if (line == 7 || line == 8) fill(-14,podium,metal);
+            }
+            fill(podium-2,podium-1,metal);
+            set(podium,r > 16 || line%9 == 0 ? DARK : STONE);
+        }
+        if (r == 19 && edge == 19 && line < 11) {
+            fill(-14,podium,line%5 == 0 ? SMOKE : AIR);
+            for (int y = -8; y < podium; y+=15) {
+                set(y,line == 0 ? LAMP : metal);
+                set(y+1,DARK);
+            }
+            // Hanging signs on recessed retail fronts.
+            if (line >= 4 && line <= 6) {
+                fill(17,31,DARK);
+                if (line == 5) fill(18,30,neon);
+            }
+        }
+        if (r <= 20 && r > 18) {
+            set(podium-1,DARK);
+            set(podium,r == 20 && line%7 == 0 ? ICE : metal);
+        }
+
+        int form = (lot>>5)%8;
+        int height = 101 + (lot>>11)%101 + (region == 0 ? 30 : 0);
+        if (lot%9 == 0) height = 241 + (lot>>14)%31;
+        if (lot%7 == 0) height = 93 + (lot>>4)%29;
+        // Frame the ceremonial vista with paired needle towers beyond the two landmarks.
+        if (i >= -1 && i <= 5 && Math.abs(j) == 2) {
+            height = (i%2 == 0 ? 142 : 238) + (lot>>6)%24;
+            form = (i%2 == 0 ? 2 : 0);
+        }
+        if ((i == -2 || i == 6) && Math.abs(j) <= 1) {
+            height = j == 0 ? 157 : 259;
+            form = j == 0 ? 1 : 0;
+        }
+
+        int dx = u - ((lot>>7)%5 - 2), dz = v - ((lot>>15)%5 - 2);
+        if ((lot & 8) == 0) { int swap=dx; dx=dz; dz=swap; }
+        // Twin masts, tapered drums, chamfered slabs, fluted and stepped office blocks.
+        if (form == 3) {
+            tower(dx+(dx<0 ? 9 : -9),dz,podium,dx<0 ? height : height-17,7,1,lot,metal,neon);
+            if (Math.abs(dz) <= 2 && Math.abs(dx) <= 8) bridge(height-26,Math.abs(dz),dx);
+        } else {
+            int width = 10 + (lot>>2)%6;
+            tower(dx,dz,podium,height,width,form,lot,metal,neon);
+        }
+        // Outboard antenna stacks and lift shafts against the podium.
+        if (a >= 11 && a <= 14 && b >= 11 && b <= 14) {
+            int cap = podium+6+hash(i+Integer.signum(u),j+Integer.signum(v))%25;
+            fill(podium+1,cap, a == 11 || b == 11 ? DARK : metal);
+            set(cap-3,ICE);
+            set(cap,DARK);
+        }
+
+        // A lit public gallery runs through each otherwise closed office tower.
+        if (line <= 3) {
+            bridge(84,line,edge);
+            if (line < 3) fill(85,90,AIR);
+            if (edge<=12) {
+                if (line==3) {
+                    fill(85,90,edge%6<2 ? metal : NIGHT);
+                    if (edge==9) fill(86,89,neon);
+                }
+                set(91,line==1 && edge%4<2 ? ICE : DARK);
+                set(92,metal);
+            }
+            if (edge >= 9 && ((a>b ? j : i)&3) == 1 && line <= 2) {
+                bridge(121,line,edge);
+                if (edge == 10 && line == 2) fill(podium,118,SILVER);
+                if (edge >= 22 && (a>b ? i>=-2 && i<=6 && Math.abs(j)<=1 : Math.abs(j)<=2 && i>=-1 && i<=5)) {
+                    if (line==2) fill(85,118,DARK);
+                    if (edge==24 || edge==23) set(122,line==0 ? LAMP : SILVER);
+                }
+            }
+        }
+    }
+
+    private BlockState windows(int lot, int floor, int bay) {
+        int n = hash(lot + floor,bay/3);
+        if (n%5 < 2) return NIGHT;
+        return ((lot & 1) == 0) ^ (n%7 == 0) ? AMBER : ICE;
+    }
+
+    private void bridge(int y, int side, int along) {
+        int width = y == 84 ? 3 : 2;
+        fill(y-3,y-1,side == width ? SILVER : DARK);
+        set(y,side == width-1 ? GOLD : STONE);
+        if (side == width) {
+            set(y-2,along%8 < 2 ? AMBER : DARK);
+            set(y+1,along%7 == 0 ? LAMP : SMOKE);
+        }
+    }
+
+    private void tower(int dx, int dz, int base, int top, int width, int form, int lot,
+                       BlockState metal, BlockState neon) {
+        int a = Math.abs(dx), b = Math.abs(dz);
+        int r = switch (form) {
+            case 0,1 -> radius(a,b);
+            case 2 -> Math.max(a,b*3/2);
+            case 4 -> octagon(a*3/2,b);
+            case 5 -> Math.max(a,b);
+            case 6 -> octagon(a,b) + (Math.min(a,b)<3 ? 2 : 0);
+            default -> octagon(a,b);
+        };
+        int span = Math.max(a,b), bay = Math.min(a,b);
+        boolean rib = switch (form) {
+            case 0,1 -> bay <= 1 || Math.abs(a-b)<=1;
+            case 4,6 -> bay%4 == 0;
+            default -> bay == 0 || bay%7 == 4 || a == b;
+        };
+        int period = 4 + lot%3;
+        int rise = top-base;
+        for (int y = base+1; y<=top; y++) {
+            int t = y-base;
+            int w = switch (form) {
+                case 0 -> width - (width-3)*t*t/(rise*rise);
+                case 1 -> width - (t*3/rise) + (top-y<12 ? 2 : 0);
+                case 2,4 -> width - (t*3/rise)*2;
+                case 5 -> width - (t*4/rise);
+                case 6 -> width - (t*6/rise);
+                default -> width - (t*2/rise)*3;
+            };
+            int floor = t%period;
+            boolean terrace = t%(period*5) < 2 || top-y < 3;
+            if (terrace) w++;
+            if (r > w+1) continue;
+            if (r == w+1) {
+                if (rib && form!=1) set(y, t%23==0 ? GOLD : metal);
+                continue;
+            }
+            if (r < w-1) {
+                // Closed shells with structural floor plates.
+                if (floor == 0 || y==top || r < 2) set(y,SLATE);
+                continue;
+            }
+            BlockState wall = floor == 0 ? metal : DARK;
+            if (terrace) wall = t%5 == 0 ? GOLD : metal;
+            else if (rib) wall = metal;
+            else if (floor == 1 || floor == 2) wall = windows(lot,t/period,bay);
+            else if (floor == 3 && period>4) wall = SMOKE;
+            if (form == 0 && top-y<10) wall = rib ? GOLD : DARK;
+            if (r == w && (form == 5 || form == 4) && bay == 2 && top-y > 8 && t%29 < 20) wall = neon;
+            set(y,wall);
+        }
+        // Crown, navigation light and distinct communications arrays.
+        if (r <= 3) {
+            int cap = top + (form==0 ? 19 : 5);
+            fill(top+1,cap,r == 3 ? metal : DARK);
+            set(cap-2,AMBER);
+            set(cap,GOLD);
+            if (span <= 1) {
+                int antenna = cap + 3 + ((lot>>4)%17);
+                fill(cap+1,antenna,SMOKE);
+                if (span == 0) {
+                    fill(antenna+1,antenna+4,SILVER);
+                    set(antenna+5,EMBER);
+                }
+            }
+        }
+        if (form != 0 && a == 4 && b == 0) {
+            fill(top+1,top+7,metal);
+            set(top+8,ICE);
+        }
+    }
+
+    private void plaza(int a, int b, int r) {
+        int lane = Math.min(a,b);
+        int edge = Math.max(a,b);
+        if (r < 60 || lane <= 6 || edge <= 67) {
+            if (r <= 48 || lane <= 4 || (a%16 < 6 && b%16 < 6)) {
+                fill(-14,78,DARK);
+                for (int y = -10; y < 77; y+=7) set(y, lane%7 < 3 ? AMBER : NIGHT);
+            }
+            fill(79,82,SLATE);
+            set(80,lane%5 == 0 ? DARK : ICE);
+            set(83,GOLD);
+            set(84,lane==5 || r==61 || r==62 ? GOLD : lane==0 || r%12==0 ? SILVER :
+                    (lane/4 + edge/4)%2==0 ? STONE : SMOKE);
+            if (lane == 6 && edge%9 == 1) set(84,LAMP);
+            if (edge == 67 && lane>6) set(85,lane%9==0 ? ICE : DARK);
+        }
+        if (edge>67 && lane<=3) bridge(84,lane,edge);
+        if (edge>=67 && Math.abs(lane-48)<=3) {
+            bridge(84,Math.abs(lane-48),edge);
+            if (Math.abs(lane-48)<3) set(85,AIR);
+        }
+        // Satellite towers around the corners of each civic precinct.
+        int turret = radius(a-55,b-55);
+        if (turret <= 10) {
+            int h = 128+hash(Math.floorDiv(x+72,144), Integer.signum(z))%42;
+            fill(85,h-25,SMOKE);
+            for (int y = 90; y < h-26; y+=5) set(y,windows(a/3,y,b));
+            fill(h-25,h-22,SILVER);
+            if (turret <= 7) fill(h-21,h-9,DARK);
+            if (turret <= 4) fill(h-8,h,GOLD);
+            if (turret <= 1) {
+                fill(h+1,h+12,SILVER);
+                set(h+13,EMBER);
+            }
+        }
+    }
+
+    private void senate() {
+        int a = Math.abs(x), b = Math.abs(z), r = radius(a,b);
+        int lane = Math.min(a,b);
+        plaza(a,b,r);
+        if (r > 60) return;
+        double polar = Math.atan2(b,a);
+        double strut = Math.abs(Math.sin(16*polar));
+        boolean door = lane <= 5;
+        boolean rib = strut < .29;
+        boolean pier = Math.abs(Math.sin(8*polar)) < .22;
+        if (r>=45) {
+            // Stepped colonnade, four entrances and a cantilevered equatorial gallery.
+            if (r<=54 && !door) {
+                fill(85,109,rib ? SILVER : DARK);
+                if (!rib) {
+                    fill(88,95,NIGHT);
+                    set(97,AMBER);
+                }
+            }
+            if (r>=55 && r<=58 && rib && !door) {
+                fill(85,103,SILVER);
+                set(86,GOLD);
+                set(99,GOLD);
+            }
+            if (r<=58 && !door) fill(85,85+(58-r)/3,STONE);
+            fill(101,102,DARK);
+            fill(103,104,SILVER);
+            if (r<=57) {
+                fill(105,108,rib ? GOLD : NIGHT);
+                set(106,rib ? SILVER : AMBER);
+                set(109,DARK);
+            }
+            if (r<=58) set(110,SILVER);
+        } else {
+            // Senate floor. Cut aisles into the gallery steps and float delegate boxes above them.
+            int tier = Math.max(0,(r-10)/4);
+            int floor = 84 + tier*2;
+            if (lane<=4) floor = 84;
+            fill(84,floor,r%4 == 2 ? GOLD : DARK);
+            if (lane==5 && r>=10) set(floor,LAMP);
+            if (r>=14 && r%4==2 && lane>5) {
+                set(floor-1,AMBER);
+                set(floor,r%8==2 ? GOLD : SILVER);
+            }
+            if (r<10) set(84,r==8 || r==3 ? AMBER : SILVER);
+            if (r<=3) {
+                fill(85,88,DARK);
+                set(87,CYAN);
+                set(89,GOLD);
+            }
+            if (r>=14 && r%4<=1 && lane>5 && Math.abs(Math.cos(12*polar)) < .72) {
+                set(floor+1,RED);
+                if (r%4==1) set(floor+2,RED);
+            }
+            if (r>=41 && rib) fill(door ? 101 : floor+1,115,SILVER);
+            if (r>=37 && lane>5) {
+                for (int y=104; y<=119; y+=6) {
+                    if (Math.abs(Math.sin(16*polar))>.48 && r>=39+(int)(Math.abs(Math.cos(16*polar))*3)) {
+                        set(y,DARK);
+                        set(y+1,GOLD);
+                        set(y+2,r<=40 ? LAMP : RED);
+                    }
+                }
+            }
+        }
+        if (r <= 57) {
+            int roof = 111 + (int)(35 * Math.sqrt(1 - (a*a+b*b)/(58.0*58)));
+            // Concentric seams follow the curvature. Inset ribs taper into the oculus.
+            if (r==57) fill(110,roof-2,AMBER);
+            fill(roof-4,roof-3,DARK);
+            if (r%9==1 || r==7) set(roof-4,AMBER);
+            set(roof-2,pier ? AMBER : STONE);
+            fill(roof-1,roof, r%13==0 ? STONE : r%13==1 ? SILVER : WHITE);
+            if (r>15 && strut < .10) set(roof,SILVER);
+            if (r==48 || r==47 || r==20) set(roof,GOLD);
+            if (r<=11) {
+                fill(roof-4,146,r>=9 ? GOLD : r>=7 ? DARK : Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState());
+                if (r==8) set(147,ICE);
+            }
+        }
+        // Buttresses rise through the lower lip of the dome.
+        if (r>=48 && r<60 && pier && !door) {
+            int h = 126-(r-48)*2;
+            fill(98,h,strut < .24 ? SILVER : STONE);
+            set(h,GOLD);
+        }
+    }
+
+    private void temple() {
+        int a = Math.abs(x-192), b = Math.abs(z), edge = Math.max(a,b), lane = Math.min(a,b);
+        int r = octagon(a,b);
+        plaza(a,b,r);
+        if (r>61) return;
+        // Broad stairs interrupted by the open processional axis to the inner sanctuary.
+        if (r>49) {
+            if (lane>5) {
+                int stair = 85 + (61-r);
+                fill(85,stair,SAND);
+                set(stair,lane==7 || lane%12==0 ? GOLD : SILVER);
+            }
+            if (lane>=7 && lane<=9 && r<57) {
+                fill(85,106,STONE);
+                set(105,AMBER);
+                set(107,GOLD);
+            }
+            return;
+        }
+        int roof = 145;
+        int h = Math.min(roof, 103 + (49-r)*3);
+        if (lane>5 && r>=32) {
+            boolean rib = lane%7 <= 1 || Math.abs(a-b) < 2;
+            fill(85,h,rib ? GOLD : SAND);
+            for (int y=101; y<h-1; y+=6) {
+                set(y,rib ? BRONZE : DARK);
+                set(y+1,rib ? GOLD : AMBER);
+            }
+            if (rib) fill(h+1,h+3,STONE);
+        } else {
+            set(84,r%8==0 || lane==5 ? GOLD : WHITE);
+            if (lane==4 && edge%5==0) set(84,LAMP);
+            if (r<30 && r%10==8 && lane>6) set(84,AMBER);
+            if ((lane>=7 && lane<=9 && (edge%8 < 3 || r==49) && edge>11) || (r==30 && lane>6)) {
+                fill(85,Math.min(h,133),SAND);
+                set(88,GOLD);
+                set(100,AMBER);
+            }
+            if (r<=6) {
+                fill(85,85+(6-r)/2,GOLD);
+                if (r<=1) {
+                    fill(89,95,LAMP);
+                    set(96,Blocks.DIAMOND_BLOCK.defaultBlockState());
+                } else if (r==2) fill(88,94,Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState());
+            }
+            if (r>=32) {
+                fill(101,h,SAND);
+                if (lane==4) set(101,AMBER);
+                if (lane==0 && r%4==2) fill(103,h-2,GOLD);
+            }
+            else {
+                int vault = 134 - r/3;
+                fill(vault,h,STONE);
+                set(vault,r%8 == 2 || lane==0 ? AMBER : SAND);
+            }
+        }
+        set(h,r%6 == 0 ? GOLD : SAND);
+        if (r<=36) {
+            fill(143,145,DARK);
+            set(144,AMBER);
+            set(146,GOLD);
+            if (r<34) fill(147,149,SAND);
+            if (r<29) set(150,SILVER);
+        }
+        int corner = octagon(Math.abs(a-20),Math.abs(b-20));
+        if (corner<=8) pinnacle(corner,218, false);
+        if (r<=12) pinnacle(r,253,true);
+    }
+
+    private void pinnacle(int r, int tip, boolean central) {
+        int width = central ? 8 : 5;
+        fill(147,154,GOLD);
+        for (int y=155; y<=tip; y++) {
+            int w = width - (y-155)*(width-1)/(tip-155);
+            int band = tip-y;
+            if (band>=16 && band<=26) w+=2;
+            if (r>w) continue;
+            set(y,band<9 || band==16 || band==26 || band%22==3 ? GOLD
+                    : band>16 && band<26 ? (y%3==0 ? DARK : AMBER) : r==w ? STONE : SAND);
+        }
+        if (r==0) {
+            fill(tip+1,tip+6,GOLD);
+            set(tip+7,AMBER);
+        }
+    }
+
+    private void port() {
+        int a = Math.abs(x-96), b = Math.abs(z);
+        int r = radius(a,b);
+        if (r < 23 || (a>=18 && b<=6) || a<=6) {
+            if (r<=16) {
+                fill(-14,81,DARK);
+                for (int y=-8; y<=78; y+=8) set(y, a%3==0 ? SILVER : ICE);
+            }
+            fill(79,83,DARK);
+            set(81,AMBER);
+            set(84,r==15 || r==16 || r==21 ? GOLD : r==14 || r==20 ? DARK :
+                    (a==6 && b<10 || b==8 && a<6) ? WHITE : a%6==0 || b%6==0 ? SILVER : STONE);
+            if (r==18 && (a%5==1 || b%5==1)) set(84,LAMP);
+            if (r==22 && a>6 && b>6) set(85,SMOKE);
+        }
+        if (b<=6 && a>=17) set(84,b==5 ? GOLD : SILVER);
+        if (a<=6 && b>=19) {
+            bridge(84,Math.min(a,3),b);
+            set(85,a==6 ? DARK : AIR);
+        }
+        // Twin terminal arcades, planters and navigation beacons.
+        if (b>=27 && b<=65 && a<=19) {
+            fill(-14,82,SLATE);
+            for (int y=-10; y<80; y+=5) set(y,(a+b)%9<4 ? AMBER : NIGHT);
+            set(83,GOLD);
+            set(84,a==4 ? GOLD : STONE);
+            if (a >= 8 && b>=32 && b<=60) {
+                if (a>=14 || b%7==0) {
+                    fill(85,92,SMOKE);
+                    if (a==14 && b%7!=0) {
+                        fill(87,90,NIGHT);
+                        set(91,x<96 ? CYAN : ROSE);
+                    }
+                }
+                if (a<=9 && b%7==0) fill(85,92,SILVER);
+                set(93,DARK);
+                set(94,GOLD);
+                if (a>=13) fill(95,98,SILVER);
+                if (a==12 && b%7>=2 && b%7<=5) {
+                    fill(85,86,DARK);
+                    set(87,AMBER);
+                }
+            }
+            if (a>=5 && a<=6 && b%12>=4 && b%12<=8) {
+                set(85,GOLD);
+                set(86,GREEN);
+                if (b%12==6) set(87,Blocks.FLOWERING_AZALEA_LEAVES.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT,true));
+            }
+            if (a>=18) set(85,b%8==0 ? LAMP : SMOKE);
+            if (a==9 && b%7==1 && b>31 && b<60) {
+                fill(87,91,x<96 ? CYAN : EMBER);
+                set(92,GOLD);
+            }
+        }
+        if (a>=13 && a<=15 && b>=12 && b<=14) {
+            fill(85,88,DARK);
+            fill(89,94,SILVER);
+            set(95,AMBER);
+            if (a==14 && b==13) {
+                fill(96,101,GOLD);
+                set(102,EMBER);
+            }
+        }
+    }
+}

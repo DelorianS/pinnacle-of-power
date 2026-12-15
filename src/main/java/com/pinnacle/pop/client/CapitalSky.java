@@ -1,0 +1,257 @@
+package com.pinnacle.pop.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.city.Coruscant;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/** Air lanes are sampled from world time on the client. No mobs, chunk tickets or network updates. */
+@Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, value = Dist.CLIENT)
+public final class CapitalSky {
+    private static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(
+            PinnacleOfPower.MODID,"textures/fx/white.png");
+    private static final ResourceLocation PLANET = ResourceLocation.fromNamespaceAndPath(
+            PinnacleOfPower.MODID,"textures/environment/coruscant.png");
+    private static final int[] PAINT = {0xB8BCC2,0xAF4737,0xC49436,0x51778B,0x8F9290,0xE3D5BB};
+    private static final int[] HEIGHT = {41,68,99,130,148,172,193,215,236,263};
+    private static final int[] SPACING = {61,83,46,47,51,49,68,94,105,126};
+    private static final Vec3[] STARS = new Vec3[1450];
+    private static long lastPass;
+
+    static {
+        var random = new java.util.Random(0xc0115ca7L);
+        for (int i=0; i<STARS.length; i++) {
+            double y = random.nextDouble()*2-1, angle = random.nextDouble()*Math.PI*2;
+            double r = Math.sqrt(1-y*y);
+            STARS[i] = new Vec3(r*Math.cos(angle),y,r*Math.sin(angle));
+        }
+    }
+
+    @SubscribeEvent
+    public static void view(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES
+                && event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        var mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        var world = mc.level.dimension().location();
+        boolean orbit = world.equals(Coruscant.ORBIT);
+        if (!orbit && !world.equals(Coruscant.CITY)) return;
+        // Complementary treats custom worlds like the Overworld. Composite the orbital sky
+        // after its cloud pass, retaining depth testing so the ship remains in front.
+        if (orbit != (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL)) return;
+        var buffers = mc.renderBuffers().bufferSource();
+        if (orbit) {
+            float fogStart = RenderSystem.getShaderFogStart(), fogEnd = RenderSystem.getShaderFogEnd();
+            try {
+                RenderSystem.setShaderFogStart(Float.MAX_VALUE);
+                RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
+                orbit(event, buffers, mc.gameRenderer.getDepthFar());
+            } finally {
+                RenderSystem.setShaderFogStart(fogStart);
+                RenderSystem.setShaderFogEnd(fogEnd);
+            }
+            return;
+        }
+
+        var type = RenderType.entityTranslucentEmissive(WHITE);
+        var out = buffers.getBuffer(type);
+        var ps = event.getPoseStack();
+        var cam = event.getCamera().getPosition();
+        double time = mc.level.getGameTime() + (double)event.getPartialTick();
+        int range = Math.min(196, mc.options.getEffectiveRenderDistance()*16);
+        lanes(ps,out,cam,time,range,true);
+        lanes(ps,out,cam,time,range,false);
+        buffers.endBatch(type);
+    }
+
+    private static void orbit(RenderLevelStageEvent event, MultiBufferSource.BufferSource buffers, float far) {
+        // Forge supplies the projection stack at AFTER_LEVEL. Rebuild only the view rotation.
+        var ps = new PoseStack();
+        // Leave the full normal render distance in front of the planet for orbital builds.
+        var stars = RenderType.entityTranslucentEmissive(WHITE);
+        float distance = far * .92f;
+        ps.pushPose();
+        ps.scale(distance,distance,distance);
+        var sky = buffers.getBuffer(stars);
+        var backdrop = ps.last().pose();
+        vertex(sky,backdrop,-8,4,-1,0,0,0x050718);
+        vertex(sky,backdrop,-8,-4,-1,0,1,0x01020a);
+        vertex(sky,backdrop,8,-4,-1,1,1,0x020416);
+        vertex(sky,backdrop,8,4,-1,1,0,0x050718);
+        ps.popPose();
+        buffers.endBatch(stars);
+        // In 1.20.1 Camera looks along local +Z. The render projection looks down -Z.
+        ps.mulPose(Axis.YP.rotationDegrees(180));
+        ps.mulPose(new org.joml.Quaternionf(event.getCamera().rotation()).conjugate());
+        starfield(event, ps.last().pose(), buffers.getBuffer(stars), distance*.90f);
+        buffers.endBatch(stars);
+
+        var type = RenderType.entityTranslucentEmissive(PLANET);
+        var out = buffers.getBuffer(type);
+        // A sky object follows the observer. Grow the disc during atmospheric descent.
+        float depth = far * .40f;
+        float radius = depth*Mth.clamp(1.05f - ((float)event.getCamera().getPosition().y-48)/270, .35f,1.35f);
+        var mat = ps.last().pose();
+        vertex(out,mat,-radius,-depth,-radius,0,0,0xFFFFFF);
+        vertex(out,mat,-radius,-depth,radius,0,1,0xFFFFFF);
+        vertex(out,mat,radius,-depth,radius,1,1,0xFFFFFF);
+        vertex(out,mat,radius,-depth,-radius,1,0,0xFFFFFF);
+        buffers.endBatch(type);
+    }
+
+    private static void starfield(RenderLevelStageEvent event, Matrix4f mat, VertexConsumer out, float depth) {
+        var rot = event.getCamera().rotation();
+        var right = new Vector3f(-1,0,0).rotate(rot);
+        var up = new Vector3f(0,1,0).rotate(rot);
+        var forward = new Vector3f(0,0,1).rotate(rot);
+        for (int i=0; i<STARS.length; i++) {
+            Vec3 s = STARS[i];
+            if (forward.dot((float)s.x,(float)s.y,(float)s.z) <= 0) continue;
+            int color = i%17==0 ? 0xfff3dc : i%4==0 ? 0xb4d3ff : 0x7786ad;
+            float size = depth*(i%17==0 ? .0022f : .00115f);
+            float x = depth*(float)s.x, y = depth*(float)s.y, z = depth*(float)s.z;
+            for (int j=0; j<4; j++) {
+                float dx = j<2 ? -size : size, dy = j==0 || j==3 ? size : -size;
+                vertex(out,mat,x+right.x*dx+up.x*dy,y+right.y*dx+up.y*dy,z+right.z*dx+up.z*dy,
+                        j<2 ? 0 : 1,dy>0 ? 0 : 1,color);
+            }
+        }
+    }
+
+    private static void lanes(PoseStack ps, VertexConsumer out, Vec3 cam, double time, int range, boolean east) {
+        double along = east ? cam.x : cam.z, across = east ? cam.z : cam.x;
+        for (int road = Math.floorDiv(Mth.floor(across)-range-24,48); road*48+24 < across+range; road++) {
+            int center = road*48+24;
+            for (int lane = 0; lane < HEIGHT.length; lane++) {
+                int seed = road * 71 + lane*37 + (east ? 41 : 0);
+                int sign = (seed & 1) == 0 ? 1 : -1;
+                double height = HEIGHT[lane] + (east ? 0 : 9) + Math.floorMod(seed,5);
+                // Reserve the big ceremonial precincts. Traffic crosses above the roofs.
+                if (east && Math.abs(center)<72 && height<225) continue;
+                if (!east && center>-72 && center<264) {
+                    if (Math.abs(center-96)==24 ? height<100 : height<225) continue;
+                }
+                double dy = height-cam.y, cross = center+sign*1.4-across;
+                double distanceSq = dy*dy + cross*cross;
+                if (distanceSq >= range*range) continue;
+                int spacing = SPACING[lane];
+                double offset = time*sign*(.46 + .09*Math.floorMod(seed,7)) + seed*11.0;
+                long first = (long)Math.floor((along-offset-range)/spacing);
+                for (long n = first; n <= first + 2*range/spacing + 2; n++) {
+                    int id = (int)(n*739+seed*271) & 0x7fffffff;
+                    double dx = n*spacing + offset - along + id%23;
+                    double d2 = distanceSq+dx*dx;
+                    if (d2 > range*range || d2 < 2) continue;
+                    double y = dy+.32*Math.sin(time*.052+id);
+                    ps.pushPose();
+                    ps.translate(east?dx:cross,y,east?cross:dx);
+                    ps.mulPose(Axis.YP.rotationDegrees(east ? sign*90 : sign==1 ? 0 : 180));
+                    float size = id%5==0 ? 1.21f : .85f;
+                    size *= Math.min(1,(range-(float)Math.sqrt(d2))*.055f);
+                    ps.scale(size,size,size);
+                    taxi(out,ps.last().pose(),id,d2<6800);
+                    ps.popPose();
+                    if (d2<85 && time-lastPass>32 && !Minecraft.getInstance().isPaused()) {
+                        lastPass=(long)time;
+                        Minecraft.getInstance().level.playLocalSound(cam.x+(east?dx:cross),cam.y+y,
+                                cam.z+(east?cross:dx), SoundEvents.ELYTRA_FLYING,SoundSource.AMBIENT,.17f,1.55f,false);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void taxi(VertexConsumer out, Matrix4f pose, int id, boolean near) {
+        int color = PAINT[id%PAINT.length];
+        boolean liner = id%5==0;
+        float tail = liner ? -3.3f : -1.8f;
+        box(out,pose,-.82f,.82f,-.32f,.23f,tail,1.65f,color);
+        box(out,pose,-.55f,.55f,.23f,liner ? 1.05f : .69f,tail+.38f,.83f,0x263442);
+        box(out,pose,-.59f,.59f,-.22f,.12f,1.65f,2.3f,color);
+        box(out,pose,-.7f,.7f,-.14f,.10f,tail-.13f,tail,0x73EBFF);
+        if (near) {
+            for (int side=-1;side<=1;side+=2) {
+                float x = .81f*side;
+                box(out,pose,x-.23f,x+.23f,-.24f,.19f,tail-.26f,tail+1.36f,0x343944);
+                box(out,pose,x-.17f,x+.17f,-.14f,.1f,tail-.40f,tail-.26f,0xFF8A43);
+                box(out,pose,x*.54f-.10f,x*.54f+.10f,-.05f,.08f,2.3f,2.34f,0xFFFFEC);
+                if (liner) for (int k=0; k<6; k++) {
+                    float s = side*.55f;
+                    box(out,pose,s-.024f,s+.024f,.48f,.82f,k*.58f-2.75f,k*.58f-2.39f,0xFFD58B);
+                }
+            }
+        }
+    }
+
+    private static void box(VertexConsumer v, Matrix4f m, float l, float r, float d, float u,
+                            float back, float front, int color) {
+        int dark = (color & 0xFEFEFE) >> 1;
+        int side = dark + ((color & 0xFCFCFC) >> 2);
+        vertex(v,m,l,u,back,0,0,color); vertex(v,m,l,u,front,0,1,color);
+        vertex(v,m,r,u,front,1,1,color); vertex(v,m,r,u,back,1,0,color);
+        vertex(v,m,l,d,back,0,0,dark); vertex(v,m,r,d,back,0,1,dark);
+        vertex(v,m,r,d,front,1,1,dark); vertex(v,m,l,d,front,1,0,dark);
+        vertex(v,m,l,u,front,0,0,color); vertex(v,m,l,d,front,0,1,color);
+        vertex(v,m,r,d,front,1,1,color); vertex(v,m,r,u,front,1,0,color);
+        vertex(v,m,l,u,back,0,0,color); vertex(v,m,r,u,back,0,1,color);
+        vertex(v,m,r,d,back,1,1,color); vertex(v,m,l,d,back,1,0,color);
+        vertex(v,m,l,u,back,0,0,side); vertex(v,m,l,d,back,0,1,side);
+        vertex(v,m,l,d,front,1,1,side); vertex(v,m,l,u,front,1,0,side);
+        vertex(v,m,r,u,back,0,0,side); vertex(v,m,r,u,front,0,1,side);
+        vertex(v,m,r,d,front,1,1,side); vertex(v,m,r,d,back,1,0,side);
+    }
+
+    private static void vertex(VertexConsumer v, Matrix4f m, float x, float y, float z, int s, int t, int rgb) {
+        v.vertex(m,x,y,z).color(rgb>>16 & 255,rgb>>8 & 255,rgb & 255,255).uv(s,t)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0,1,0).endVertex();
+    }
+
+    private static String lastDistrict;
+    private static int nextNotice;
+
+    @SubscribeEvent
+    public static void ambience(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        var mc = Minecraft.getInstance();
+        var p = mc.player;
+        if (p == null || !p.level().dimension().location().equals(Coruscant.CITY)) {
+            lastDistrict = null;
+            nextNotice = 0;
+            lastPass = -100;
+            return;
+        }
+        if (mc.isPaused() || p.tickCount%20 != 0) return;
+        String district = Coruscant.districtName(p.getBlockX(),p.getBlockY(),p.getBlockZ());
+        if (!district.equals(lastDistrict) && p.tickCount >= nextNotice) {
+            lastDistrict = district;
+            nextNotice = p.tickCount+120;
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("city.pinnacleofpower."+district)
+                    .withStyle(net.minecraft.ChatFormatting.GOLD),true);
+        }
+        if (p.tickCount%180==0) {
+            mc.level.playLocalSound(p.getX(),p.getY(),p.getZ(), SoundEvents.BEACON_AMBIENT,
+                    SoundSource.AMBIENT,.18f,p.getY()<45 ? .55f : .84f,false);
+        }
+    }
+
+    private CapitalSky() {}
+}
