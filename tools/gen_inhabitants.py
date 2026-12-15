@@ -4,6 +4,7 @@ import json
 import numpy as np
 from PIL import Image
 import soundfile as sf
+from gen_citizens import colors as uniforms, paint
 
 root = Path(__file__).resolve().parents[1]/'src/main/resources/assets/pinnacleofpower'
 rng = np.random.default_rng(819)
@@ -130,16 +131,13 @@ lang = json.loads(language.read_text(encoding='utf-8'))
 sounds = json.loads(definitions.read_text(encoding='utf-8'))
 (root/'sounds/life').mkdir(exist_ok=True,parents=True)
 for name,(colors,base,notes,verb) in kinds.items():
-    texture(name,colors)
-    uniforms = {
-        'veli_guide': [('17646b','395851','37a295'),('416784','5b2840','ac445b')],
-        'orri_broker': [('9964ac','283050','6557a3'),('b35c48','365751','359680')],
-        'kesh_courier': [('d3a557','503579','894372'),('b86848','294a5f','4c927c')],
-    }
-    for i,(skin,coat,trim) in enumerate(uniforms.get(name,[]),1):
-        palette = colors.split()
-        palette[0],palette[2],palette[8] = skin,coat,trim
-        texture(name+'_'+str(i),' '.join(palette))
+    if name in uniforms:
+        # Preserve the seeded voice and wildlife sequence from the three original 10-tile skins.
+        rng.standard_normal((3, 10, 32, 64))
+        for variant,palette in enumerate(uniforms[name]):
+            paint(name,variant,palette)
+    else:
+        texture(name,colors)
     label = name.replace('_',' ').title()
     lang['entity.pinnacleofpower.'+name] = label
     lang[f'item.pinnacleofpower.{name}_spawn_egg'] = label+' Spawn Egg'
@@ -162,7 +160,7 @@ for who,lines in {
         'The cyan pads on either side of the skyport take you down two decks. A third ride brings you home.',
         'Need a pilot? Try Republic Skyport at X 96, Z 0. The deck is at Y 85.'],
     'kesh_courier': [
-        'The Orris can trade without a datapad. Look for four bright eyes and a gold sash.',
+        'Need credits? Look for an Orri with a gold clasp. They know the rates before the boards do.',
         'Last delivery to Tatooine, an entire herd followed my wheat shipment.',
         'Keep your berries packed on Endor unless you want a little green shadow.',
         'A crate of iron nuggets came back from the Moon with six extra legs.']}.items():

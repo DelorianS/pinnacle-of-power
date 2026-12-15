@@ -56,9 +56,9 @@ Distant Horizons is optional. With its version 7 API installed on the world host
 
 ### Meeting the locals
 
-Right-click a pedestrian with an empty hand. Veli guides offer directions, Kesh couriers share wildlife tips and four-eyed Orri brokers open the credit exchange. Stay within six blocks and in sight of your broker while trading.
+Right-click a pedestrian with an empty hand. Veli guides offer directions, Kesh couriers share wildlife tips and dome-headed Orri brokers open the credit exchange. Stay within six blocks and in sight of your broker while trading.
 
-With mob spawning enabled, residents walk the promenade, service deck and undercity. Small groups of animals appear near players on the following planetary surfaces. Hold the listed item to attract them. All ten species have spawn eggs in Creative.
+With mob spawning enabled, residents walk the promenade, service deck and undercity. They pause to greet each other and turn to you if you interrupt. Small groups of animals appear near players on the following planetary surfaces. Hold the listed item to attract them. All ten species have spawn eggs in Creative.
 
 | Planet | Native species | Attracted to |
 | --- | --- | --- |
@@ -181,7 +181,7 @@ Pinnacle temporarily suspends Epic Fight's separate first-person renderer during
 
 **Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. The fine mixer controls combat cues separately.
 
-Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.19.0 on both the client and the server.
+Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.19.1 on both the client and the server.
 
 ### Fine tune
 
@@ -256,4 +256,4 @@ For these two patterns, **R** is redstone dust, **P** is prismarine crystals, **
 
 Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, blade clashes, Force branch, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Use the same Pinnacle of Power version on the client and server.
 
-The generated assets are included. To regenerate the twenty-eight mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the twelve blade contact and Force branch sounds. Run `python tools/gen_coruscant.py` with NumPy and Pillow to rebuild the city blocks and orbital texture. Run `python tools/gen_inhabitants.py` with NumPy, Pillow and SoundFile to regenerate the local species, voices and spawn egg assets.
+The generated assets are included. To regenerate the twenty-eight mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the twelve blade contact and Force branch sounds. Run `python tools/gen_coruscant.py` with NumPy and Pillow to rebuild the city blocks and orbital texture. Run `python tools/gen_inhabitants.py` with NumPy, Pillow and SoundFile to regenerate the local species, voices and spawn egg assets. Run `python tools/gen_citizens.py` to regenerate only the nine pedestrian skins.

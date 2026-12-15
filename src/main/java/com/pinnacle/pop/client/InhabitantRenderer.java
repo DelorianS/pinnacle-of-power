@@ -19,7 +19,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid=PinnacleOfPower.MODID, bus=Mod.EventBusSubscriber.Bus.MOD, value=Dist.CLIENT)
-public final class InhabitantRenderer extends MobRenderer<Inhabitant,InhabitantRenderer.Rig> {
+public final class InhabitantRenderer extends MobRenderer<Inhabitant,EntityModel<Inhabitant>> {
     private final ResourceLocation[] skins;
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
@@ -27,7 +27,7 @@ public final class InhabitantRenderer extends MobRenderer<Inhabitant,InhabitantR
     }
 
     private InhabitantRenderer(EntityRendererProvider.Context context, Species k) {
-        super(context,new Rig(k),k.width*.58f);
+        super(context,k.citizen() ? new CitizenModel(k) : new Rig(k),k.width*.58f);
         skins = new ResourceLocation[k.citizen()?3:1];
         for (int i=0;i<skins.length;i++) skins[i] = ResourceLocation.fromNamespaceAndPath(
                 PinnacleOfPower.MODID,"textures/entity/"+k.id+(i==0?"":"_"+i)+".png");
@@ -52,51 +52,6 @@ public final class InhabitantRenderer extends MobRenderer<Inhabitant,InhabitantR
         }
         PartDefinition attach(PartDefinition parent,String key,float x,float y,float z) {
             return parent.addOrReplaceChild(key,cubes,PartPose.offset(x,y,z));
-        }
-    }
-
-    private static void citizen(PartDefinition body, Species k) {
-        boolean guide = k == Species.VELI_GUIDE, broker = k == Species.ORRI_BROKER;
-        var torso = new Form().box(COAT,-4,0,-2,8,12,4).box(TRIM,-4.5f,0,-2.5f,9,2,5)
-                .box(DARK,-4.5f,8,-2.5f,9,2,5).box(METAL,-1,8,-3,2,2,1)
-                .box(STRIPE,-3,2,-2.2f,2,6,1);
-        if (guide) torso.box(COAT,-4.5f,10,1,9,9,2).box(TRIM,-4.5f,19,1,9,1,2)
-                .box(IVORY,1,3,-2.4f,2,1,1);
-        if (broker) torso.box(STRIPE,-4.5f,10,-2.5f,9,4,5).box(TRIM,-4.5f,14,-2.5f,9,1,5)
-                .box(METAL,2,5,-3,2,3,2);
-        if (!guide && !broker) torso.box(DARK,-4,1,2,8,9,4).box(TRIM,-4,2,5.5f,8,2,1)
-                .box(METAL,-2,4,5.5f,4,4,1).box(EYE,-1,5,6,2,1,1);
-        torso.attach(body,"coat",0,0,0);
-
-        Form skull = new Form().box(SKIN,-4,-8,-4,8,8,8);
-        if (guide) {
-            skull.box(LIGHT,-1,-10,-2,2,3,8).box(SKIN,-1,-9,6,2,2,3)
-                    .box(TRIM,-4.5f,-7,-4.2f,9,1,8).box(LIGHT,-1,-4,-4.4f,2,2,1);
-        } else if (broker) {
-            skull.box(LIGHT,-4.5f,-9,-3.5f,9,4,7).box(METAL,-4,-9,-4,8,1,8);
-        } else {
-            skull.box(DARK,-4.5f,-7,-4.4f,9,4,9).box(LIGHT,-2,-3,-6,4,3,3)
-                    .box(BLACK,-1,-3,-6.3f,2,1,1).box(TRIM,-4.5f,-1,-4.5f,9,2,9);
-        }
-        for (int i : new int[]{-1,1}) {
-            float x=i*2.45f;
-            skull.box(BLACK,x-1.5f,-5.5f,-4.75f,3,2,1).box(EYE,x-1,-5.55f,-4.95f,2,2,1)
-                    .box(IVORY,x-.7f,-5.65f,-5.05f,1,1,1);
-            if (broker) skull.box(BLACK,x-1,-7.8f,-4.4f,2,2,1).box(EYE,x-.5f,-7.4f,-4.6f,1,1,1);
-        }
-        var head = skull.attach(body,"head",0,0,0);
-        new Form().box(DARK,-1,-.3f,-.3f,2,1,1).attach(head,"jaw",0,-1.45f,guide || broker ? -4 : -6);
-        for (int s : new int[]{-1,1}) {
-            var ear = new Form();
-            if (guide) ear.box(SKIN,-1,-1,0,2,3,7).box(LIGHT,-1,-1,7,2,2,3).box(TRIM,-1.1f,-1.1f,5,2,3,1);
-            else if (broker) ear.box(DARK,-.5f,-3,0,1,4,1).box(EYE,-1,-4,-.5f,2,2,2);
-            else ear.box(SKIN,-1.5f,-5,-1,3,6,2).box(LIGHT,-1,-4,-1.2f,2,4,1).box(DARK,-1,-6,-1,2,1,2);
-            ear.attach(head,"ear"+s,s*(broker?2.6f:4),guide?-5:broker?-8:-6,guide?1:0);
-            new Form().box(COAT,-1.5f,0,-1.5f,3,7,3).box(STRIPE,-2,-1.5f,-2,4,3,4)
-                    .box(TRIM,-1.5f,7,-1.5f,3,2,3).box(SKIN,-1.5f,9,-1.5f,3,3,3)
-                    .attach(body,"arm"+s,s*5.5f,1.5f,0);
-            new Form().box(DARK,-1.5f,0,-1.5f,3,8,3).box(METAL,-1.5f,8,-1.5f,3,2,3)
-                    .box(BLACK,-1.5f,10,-2.5f,3,2,4).attach(body,"leg"+s,s*1.9f,12,0);
         }
     }
 
@@ -193,11 +148,11 @@ public final class InhabitantRenderer extends MobRenderer<Inhabitant,InhabitantR
         Rig(Species k) {
             var mesh = new MeshDefinition();
             var root = mesh.getRoot();
-            if (k.citizen()) citizen(root,k); else animal(root,k);
+            animal(root,k);
             body = LayerDefinition.create(mesh,256,96).bakeRoot();
             head = body.getChild("head");
             jaw = head.getChild("jaw");
-            tail = k.citizen() ? null : body.getChild("tail");
+            tail = body.getChild("tail");
             for (int i=0;i<2;i++) {
                 int s=i*2-1;
                 arms[i]=body.getChild("arm"+s);
@@ -208,32 +163,38 @@ public final class InhabitantRenderer extends MobRenderer<Inhabitant,InhabitantR
         }
 
         @Override public void setupAnim(Inhabitant e,float stride,float amount,float age,float yaw,float pitch) {
-            float t=age+e.getId()*3, beat=Mth.cos(stride*.68f)*amount;
-            float talk=e.speaking()?1:0;
-            boolean citizen=e.kind.citizen();
-            body.y=-.15f*Mth.sin(t*.10f)-Math.abs(beat)*.7f;
-            head.yRot=yaw*Mth.DEG_TO_RAD*(citizen?.85f:.65f);
-            head.xRot=pitch*Mth.DEG_TO_RAD*.7f+.045f*Mth.sin(t*.11f)+talk*.12f*Mth.sin(t*.49f);
-            jaw.xRot=talk*(.26f+.23f*Mth.sin(t*.92f));
-            if (tail!=null) {
-                tail.yRot=Mth.sin(t*.13f)*.27f+beat*.24f;
-                tail.xRot=(e.kind==Species.CANOPY_VIX?.75f:-.06f)+Mth.cos(t*.09f)*.1f;
-            }
+            float t=age+(e.getUUID().hashCode() & 1023);
+            float talk=e.voiceEnvelope(age);
+            boolean small=e.kind==Species.CANOPY_VIX;
+            boolean heavy=e.kind==Species.DUNE_BELLOW || e.kind==Species.IRON_TUSK;
+            boolean low=e.kind==Species.CRATER_MITE || e.kind==Species.CINDER_NEWT;
+            float phase=stride*(small?.94f:heavy?.55f:low?1.06f:.72f);
+            float weight=Mth.clamp(amount*1.4f,0,1);
+            float beat=Mth.cos(phase)*weight;
+            float breath=Mth.sin(t*(small?.21f:.105f));
+            float idle=Math.max(0,Mth.sin(t*.074f)-.53f)*(1-weight)*(1-talk);
+            body.y=-.08f*breath-Math.abs(beat)*(low?.14f:heavy?.27f:.49f);
+            body.yRot=beat*(low?.105f:.046f);
+            head.yRot=Mth.clamp(yaw*Mth.DEG_TO_RAD,-.85f,.85f)*.7f-body.yRot+.16f*idle;
+            head.zRot=idle*(small?.66f:.16f);
+            head.xRot=pitch*Mth.DEG_TO_RAD*.58f+.045f*breath-talk*.18f
+                    +idle*(heavy?.93f:.28f)+.09f*beat;
+            jaw.xRot=talk*(.31f+.24f*Mth.sin(t*.92f));
+            tail.yRot=Mth.sin(t*(small?.24f:.13f))*(heavy?.19f:.36f)+beat*.27f;
+            tail.xRot=(small?.75f:-.06f)+Mth.cos(t*.09f)*.1f-.15f*beat;
             for (int i=0;i<2;i++) {
                 int s=i*2-1;
-                legs[i].xRot=s*beat*1.1f;
-                arms[i].xRot=-s*beat*(citizen?.83f:1.1f);
-                if (middle[i]!=null) middle[i].xRot=s*beat;
-                if (citizen) {
-                    arms[i].zRot=s*(.07f+Mth.sin(t*.08f)*.04f);
-                    if (i==0 && talk>0) {
-                        arms[i].xRot=-1.9f;
-                        arms[i].zRot=-.45f-.25f*Mth.sin(t*.38f);
-                    }
+                float step=s*beat*(low?.48f:heavy?.68f:.9f);
+                legs[i].xRot=step;
+                arms[i].xRot=-step;
+                if (middle[i]!=null) {
+                    middle[i].xRot=step;
+                    legs[i].xRot=-step;
                 }
-                ears[i].zRot=s*((e.kind==Species.KESH_COURIER||e.kind==Species.CANOPY_VIX?.65f:.14f)
-                        +Mth.sin(t*.12f+s)*.06f+talk*.13f*Mth.sin(t*.57f));
-                ears[i].xRot=e.kind==Species.VELI_GUIDE ? -.46f+.12f*Mth.sin(t*.11f+s) : .04f*beat;
+                float flick=Math.max(0,Mth.sin(t*.27f+i*2)-.72f);
+                ears[i].zRot=s*((small?.65f:.14f)+Mth.sin(t*.12f+s)*.05f
+                        +(small||low?flick*.86f:0)+talk*.13f*Mth.sin(t*.57f));
+                ears[i].xRot=.07f*beat;
             }
         }
 

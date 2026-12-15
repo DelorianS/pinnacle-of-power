@@ -11,6 +11,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
@@ -22,9 +23,10 @@ import net.minecraft.world.phys.Vec3;
 public final class Inhabitant extends PathfinderMob {
     private static final byte SPEAK = 62;
     public final Species kind;
-    private Player listener;
-    private int until, lastGreeting = -40;
-    private int talking;
+    private LivingEntity listener;
+    private int until, lastGreeting = -40, nextChat, replyAt;
+    private static final byte GREET = -53;
+    private int spokeAt = -100, greetedAt = -100;
 
     public Inhabitant(EntityType<Inhabitant> type, Level level, Species kind) {
         super(type,level);
@@ -62,12 +64,44 @@ public final class Inhabitant extends PathfinderMob {
 
     @Override public void aiStep() {
         super.aiStep();
+        if (!level().isClientSide && kind.citizen() && isEffectiveAi()) socialize();
         if (kind == Species.CINDER_NEWT && isInLava()) {
             // Flowing lava has a lower surface than a full source block.
             if (getFluidTypeHeight(net.minecraftforge.common.ForgeMod.LAVA_TYPE.get()) > .18)
                 setDeltaMovement(getDeltaMovement().multiply(.86,.5,.86).add(0,.055,0));
             else setOnGround(true);
         }
+    }
+
+    // Stagger the local search. Player conversations always take priority over street chatter.
+    private void socialize() {
+        if (replyAt == tickCount && listener instanceof Inhabitant other && other.listener == this && inRange())
+            sayHello();
+        if (listener != null || tickCount < nextChat || (tickCount+getId())%97 != 0
+                || getLastHurtByMob()!=null || !onGround()) return;
+        for (var other : level().getEntitiesOfClass(Inhabitant.class,getBoundingBox().inflate(4,1,4))) {
+            if (other == this || !other.kind.citizen() || !other.isEffectiveAi() || !other.onGround()
+                    || other.listener != null || other.tickCount < other.nextChat || other.getLastHurtByMob()!=null
+                    || !other.isAlive() || distanceToSqr(other)<2.25 || distanceToSqr(other)>16
+                    || !hasLineOfSight(other)) continue;
+            startChat(other);
+            other.startChat(this);
+            other.replyAt = other.tickCount+29;
+            sayHello();
+            break;
+        }
+    }
+
+    private void startChat(Inhabitant other) {
+        listener = other;
+        until = tickCount+63;
+        nextChat = tickCount+600+random.nextInt(360);
+        getNavigation().stop();
+    }
+
+    private void sayHello() {
+        playSound(kind.call(),.39f,getVoicePitch());
+        level().broadcastEntityEvent(this,GREET);
     }
 
     @Override public boolean removeWhenFarAway(double distance) { return true; }
@@ -89,21 +123,32 @@ public final class Inhabitant extends PathfinderMob {
     }
 
     @Override public void handleEntityEvent(byte event) {
-        if (event == SPEAK) talking = tickCount+22;
+        if (event == SPEAK || event == GREET) {
+            spokeAt = tickCount;
+            if (event == GREET) greetedAt = tickCount;
+        }
         else super.handleEntityEvent(event);
     }
 
-    public boolean speaking() { return talking > tickCount; }
+    private static float envelope(float elapsed, int duration) {
+        if (elapsed<0 || elapsed>duration) return 0;
+        float x=Math.min(1,Math.min(elapsed/5,(duration-elapsed)/7));
+        return x*x*(3-2*x);
+    }
+
+    public float voiceEnvelope(float age) { return envelope(age-spokeAt,kind.citizen()?18:22); }
+    public float greetingEnvelope(float age) { return envelope(age-greetedAt,31); }
 
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!kind.citizen() || !player.getItemInHand(hand).isEmpty()) return super.mobInteract(player,hand);
         if (player instanceof ServerPlayer visitor && tickCount-lastGreeting >= 20) {
+            if (listener instanceof Inhabitant other && other.listener==this) other.listener=null;
             listener = visitor;
             until = tickCount + (kind == Species.ORRI_BROKER ? 600 : 70);
             lastGreeting = tickCount;
             getNavigation().stop();
             playSound(kind.call(),.85f,getVoicePitch());
-            level().broadcastEntityEvent(this,SPEAK);
+            level().broadcastEntityEvent(this,GREET);
             if (kind == Species.ORRI_BROKER) {
                 ConsolePacket.send(visitor, ConsolePacket.Page.EXCHANGE, true);
             } else {
@@ -130,7 +175,10 @@ public final class Inhabitant extends PathfinderMob {
             return false;
         }
         @Override public void tick() { if (listener != null) getLookControl().setLookAt(listener,40,30); }
-        @Override public void stop() { listener = null; }
+        @Override public void stop() {
+            if (listener instanceof Inhabitant other && other.listener==Inhabitant.this) other.listener=null;
+            listener = null;
+        }
     }
 
     /** Prefer long, straight walks along public galleries to short, aimless turns on the spot. */
