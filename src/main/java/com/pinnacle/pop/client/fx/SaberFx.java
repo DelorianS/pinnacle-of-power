@@ -330,6 +330,7 @@ public final class SaberFx {
                     6 + R.nextInt(6), design == Design.CINDERWAKE ? 1.2f : .3f);
         }
         if (!finisher) return;
+        com.pinnacle.pop.client.DuelCamera.finisher(owner);
         PowerFx.shake(at, design == Design.CINDERWAKE ? .43f : .24f, 9, .045f);
         var floor = Debris.surface(level, at.x, at.y, at.z);
         if (floor == null) return;

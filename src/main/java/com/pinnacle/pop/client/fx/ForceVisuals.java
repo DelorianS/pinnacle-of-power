@@ -3,6 +3,7 @@ package com.pinnacle.pop.client.fx;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.client.CombatHud;
 import com.pinnacle.pop.combat.BladeLock;
+import com.pinnacle.pop.client.DuelCamera;
 import com.pinnacle.pop.compat.ChannelPose;
 import com.pinnacle.pop.power.impl.ForceChoke;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -63,7 +64,9 @@ public final class ForceVisuals {
         for (var arc : arcs) {
             if (arc.type != STRAIN || arc.facets != 0) continue;
             for (int id : new int[]{arc.owner, arc.target}) {
-                if (!(mc.level.getEntity(id) instanceof LivingEntity fighter) || fighter.getMainHandItem() != stack) continue;
+                if (!(mc.level.getEntity(id) instanceof LivingEntity fighter)) continue;
+                boolean offhand = fighter.getOffhandItem() == stack;
+                if (!offhand && fighter.getMainHandItem() != stack) continue;
                 var contact = lockContact(fighter, partial);
                 if (contact == null) return 0;
                 var local = contact.subtract(mc.gameRenderer.getMainCamera().getPosition());
@@ -73,7 +76,11 @@ public final class ForceVisuals {
                 float reach = dir.length() + .31f;
                 dir.normalize();
                 var aim = new org.joml.Quaternionf().rotationTo(0, 1, 0, dir.x, dir.y, dir.z);
-                float weight = Mth.clamp(Math.min(arc.age / 3f, (BladeLock.DURATION - arc.age) / 3f), 0, 1);
+                // The paired blade sweeps up from below to catch the rival at the timing beat.
+                float age = arc.age + partial;
+                float enter = offhand ? (age - 4) / 10 : age / 3;
+                float exit = (BladeLock.DURATION - age) / (offhand ? 6 : 3);
+                float weight = (float)Mth.smoothstep(Mth.clamp(Math.min(enter, exit), 0, 1));
                 pose.mulPose(new org.joml.Quaternionf().slerp(aim, weight));
                 return reach * weight;
             }
@@ -89,9 +96,14 @@ public final class ForceVisuals {
             if (arc.owner != id && arc.target != id) continue;
             var other = fighter.level().getEntity(id == arc.owner ? arc.target : arc.owner);
             if (other == null) continue;
-            double heave = .046 * Math.sin((arc.age + partial) * .59);
-            return fighter.getPosition(partial).lerp(other.getPosition(partial), .5)
-                    .add(0, (fighter.getEyeHeight() + other.getEyeHeight()) * .5 + heave - .13, 0);
+            float age = arc.age + partial;
+            double pressure = Math.sin(Math.PI * age / BladeLock.DURATION);
+            double beat = Math.max(0, 1 - Math.abs(age - BladeLock.BEAT) / 5);
+            double heave = .052 * Math.sin(age * .59) + .15 * pressure - .18 * beat;
+            // Both weapons use the same world-space axis, independent of render order.
+            Vec3 slide = arc.axis.cross(UP).scale(.19 * Math.sin(age * .29) * pressure);
+            return fighter.getPosition(partial).lerp(other.getPosition(partial), .5).add(slide)
+                    .add(0, (fighter.getEyeHeight() + other.getEyeHeight()) * .5 + heave - .16, 0);
         }
         return null;
     }
@@ -115,7 +127,7 @@ public final class ForceVisuals {
         arcs.removeIf(a -> ++a.age >= LIFE[a.type] || a.type == 3 && a.facets == 0);
     }
 
-    static void clear() { arcs.clear(); }
+    static void clear() { arcs.clear(); DuelCamera.clear(); CombatHud.lock(false, 0); }
 
     static void art(ClientLevel level, int type, int caster, int target, Vec3 origin, Vec3 axis, int facets) {
         if (type == ForceChoke.EFFECT) {
@@ -182,6 +194,7 @@ public final class ForceVisuals {
 
     static void clash(ClientLevel level, double[] d, Vec3 pos, Vec3 axis) {
         int a = (int)d[0], b = (int)d[1], kind = (int)d[4];
+        DuelCamera.contact(a, b, kind, d.length > 11 ? (long)d[11] : level.getGameTime(), d.length > 12 ? (int)d[12] : -1);
         if (kind == BladeLock.LOCK || kind == BladeLock.BREAK || kind == BladeLock.CANCEL) {
             arcs.removeIf(arc -> arc.type == STRAIN && arc.owner == a && arc.target == b);
             var local = Minecraft.getInstance().player;
@@ -200,7 +213,11 @@ public final class ForceVisuals {
             int tint = (int)d[2+i];
             Color color = new Color(tint);
             Vec3 fan = side.scale(i == 0 ? 1 : -1).add(0, .38, 0);
-            if (kind == BladeLock.LOCK) arcs.add(new Arc(STRAIN, a, b, pos, axis, tint, i));
+            if (kind == BladeLock.LOCK) {
+                var strain = new Arc(STRAIN, a, b, pos, axis, tint, i);
+                strain.age = (int)Mth.clamp(level.getGameTime() - (long)d[11], 0L, BladeLock.DURATION-1L);
+                arcs.add(strain);
+            }
             if (heavy || kind == BladeLock.SCISSOR)
                 arcs.add(new Arc(SUNDER, a, b, at, kind == BladeLock.PLUNGE ? UP : axis, tint, i));
             arcs.add(new Arc(CLASH, a, b, at, axis.add(fan.scale(.48)).normalize(), tint, i));
@@ -315,9 +332,19 @@ public final class ForceVisuals {
                     }
                 }
                 case STRAIN -> {
-                    Vec3 core = a.contact;
+                    Vec3 contact = caster instanceof LivingEntity fighter ? lockContact(fighter, partial) : null;
+                    Vec3 core = contact != null ? contact : a.contact;
                     double phase = a.facets * Math.PI + age * .36;
                     double radius = .13 + .29 * Math.min(1, Math.abs(age - BladeLock.BEAT) / 12);
+                    float crest = Math.max(0, 1 - Math.abs(age - BladeLock.BEAT) / 3);
+                    if (crest > 0) {
+                        Vec3 cut = axis.cross(UP).normalize().add(0, a.facets == 0 ? .23 : -.23, 0);
+                        for (int side : new int[]{-1, 1}) {
+                            Vec3 end = cut.scale(side * crest * 1.26);
+                            pen.line(core, core.add(end.scale(.36)), .037f * crest);
+                            pen.line(core.add(end.scale(.36)), core.add(end), .011f * crest);
+                        }
+                    }
                     pen.ring(core, axis, radius, phase, 2.75, .027f * fade);
                     pen.ring(core, axis, radius * 1.23, -phase, 1.45, .014f * fade);
                 }

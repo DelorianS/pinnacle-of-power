@@ -176,6 +176,7 @@ public class ClientEvents {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || Powers.count() == 0) return;
         CombatHud.draw(mc, g, w, h);
+        if (DuelCamera.inDuel(mc)) return;
         int sel = Math.floorMod(ClientState.selected, Powers.count());
         Power power = Powers.get(sel);
         int cd = sel < ClientState.cooldowns.length ? ClientState.cooldowns[sel] : 0;

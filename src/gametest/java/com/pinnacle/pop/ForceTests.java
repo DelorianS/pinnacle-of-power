@@ -267,6 +267,24 @@ public class ForceTests {
     }
 
     @GameTest(template = "arena")
+    public static void solsticeAgainstVesper(GameTestHelper h) {
+        var duel = closeDuel(h);
+        var a = duel.first();
+        var b = duel.second();
+        a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(
+                com.pinnacle.pop.registry.Sabers.Design.SOLSTICE.item.get()));
+        b.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(
+                com.pinnacle.pop.registry.Sabers.Design.VESPER.item.get()));
+        h.runAfterDelay(7, () -> h.assertTrue(SaberClash.locked(a) && SaberClash.locked(b), "Native openers lock at windup"));
+        h.runAfterDelay(23, () -> h.assertTrue(SaberClash.locked(a) && SaberClash.locked(b), "Both held at beat"));
+        h.runAfterDelay(44, () -> {
+            h.assertFalse(SaberClash.locked(a) || SaberClash.locked(b), "Native lock released");
+            h.assertTrue(a.getHealth() == a.getMaxHealth() && b.getHealth() == b.getMaxHealth(), "No stray hit");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "arena")
     public static void bladeLock(GameTestHelper h) {
         var duel = closeDuel(h);
         var a = duel.first();

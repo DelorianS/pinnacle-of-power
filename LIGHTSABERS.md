@@ -19,9 +19,13 @@ In Epic Fight battle mode, face another saber wielder and time a cut so that bot
 
 ### Blade locks
 
+Solstice, paired Solstice and Vesper can catch an opposing saber as soon as both fighters commit to a close ground swing within two ticks of each other. Solstice reaches forward behind the lead wrist, paired blades sweep into a cross, and Vesper pivots around the staff and rolls the rear blade through the release. Fast Solstice openers allow a short windup before the first hit. Sprint and aerial attacks still use their original contact windows.
+
 When both fighters are grounded, facing each other squarely and within 2.6 blocks at the start and contact of a swing, the blades lock for **1.4 seconds**. Press **H** once as the marker crosses the gold band and the pitch peaks. Use the key bound to Rift Cut if you remapped it. No sneak key is needed. The server scores the first press from each fighter. A press inside the gold band beats an NPC. Against a player, the closer press wins.
 
 The winner recovers **25% stamina** and gains **32 Resonance** while the opponent is knocked down. A draw sends both fighters back with **21 Resonance** each. Damage from a third party, separation, losing sight or putting the saber away breaks the hold. The sound changes from a short crackle on a guard to a rising ring on a timed parry or a sustained tearing sound on a clash.
+
+In rear third person the camera slides to one side to frame both fighters and moves in as pressure builds. The power meter briefly gives way to the lock prompt. Watch for the crossing flash on the timing beat. The view widens again when the blades separate. A short result above the crosshair shows whether you broke the opponent’s guard, tied or lost. Finishers and parries have shorter camera beats. These effects stay local to combatants. First person has reduced zoom and no added roll. Minecraft’s **FOV Effects** controls zoom and letterboxing, and **Damage Tilt** controls the added roll. Set either to zero to disable that effect.
 
 The server checks the combat animations, facing, range and line of sight. The client samples the two animated main-hand blades to place the flash in third person. In first person the impact sits between the fighters. A clash works without the Parrying skill. Timed parries still need that skill.
 
@@ -128,7 +132,7 @@ Pinnacle temporarily suspends Epic Fight's separate first-person renderer during
 
 **Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. The fine mixer controls combat cues separately.
 
-Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.13.0 on both the client and the server.
+Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.14.0 on both the client and the server.
 
 ### Fine tune
 

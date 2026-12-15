@@ -28,14 +28,14 @@ public final class SaberClash {
     private static final WeakHashMap<LivingEntity, Bind> binds = new WeakHashMap<>();
 
     // Epic Fight lunges can close a full block before contact. Preserve spacing at the start of the cut.
-    private record Windup(Vec3 origin, long tick) {}
+    private record Windup(Vec3 origin, long tick, boolean grounded) {}
     private static final WeakHashMap<LivingEntity, Windup> windups = new WeakHashMap<>();
 
     static void windup(LivingEntity fighter) {
         if (!(fighter.level() instanceof ServerLevel level) || recovering(fighter)
                 || !(fighter.getMainHandItem().getItem() instanceof SaberItem) || fighter.isSpectator()) return;
         long now = level.getGameTime();
-        windups.put(fighter, new Windup(fighter.position(), now));
+        windups.put(fighter, new Windup(fighter.position(), now, fighter.onGround()));
         // At point blank, two lunges can pass through each other before the hitboxes open.
         // Catch simultaneous commitments here, then replace the clips at the end of the tick.
         for (var other : level.getEntitiesOfClass(LivingEntity.class, fighter.getBoundingBox().inflate(2.6))) {
@@ -108,12 +108,21 @@ public final class SaberClash {
                 && (!(a instanceof ServerPlayer p) || !(b instanceof ServerPlayer other) || p.canHarmPlayer(other));
     }
 
+    private static boolean grounded(LivingEntity fighter, boolean windup) {
+        if (fighter.onGround()) return true;
+        // Epic Fight root motion clears onGround during horizontal travel, even on a flat floor.
+        Windup cut = windups.get(fighter);
+        return windup && cut != null && cut.grounded && fighter.level().getGameTime() - cut.tick <= 2
+                && Math.abs(fighter.getY() - cut.origin.y) < .08 && fighter.getDeltaMovement().y < .1
+                && !fighter.level().noCollision(fighter, fighter.getBoundingBox().move(0, -.09, 0));
+    }
+
     private static boolean bind(LivingEntity attacker, LivingEntity defender, boolean windup) {
         Vec3 line = attacker.position().subtract(defender.position()).normalize();
         if (line.dot(defender.getLookAngle()) < .25 || line.dot(attacker.getLookAngle()) > -.05
                 || !defender.hasLineOfSight(attacker)) return false;
         boolean plunge = attacker.fallDistance > .45f || defender.fallDistance > .45f;
-        if (!plunge && attacker.onGround() && defender.onGround() && attacker.distanceToSqr(defender) < 6.76
+        if (!plunge && grounded(attacker, windup) && grounded(defender, windup) && attacker.distanceToSqr(defender) < 6.76
                 && start(attacker).distanceToSqr(start(defender)) < 6.76
                 && attacker.hurtTime == 0 && defender.hurtTime == 0
                 && Math.abs(line.y) < .34 && line.dot(defender.getLookAngle()) > .62
@@ -165,7 +174,8 @@ public final class SaberClash {
                         a.getId(), b.getId(), 0, 0, CANCEL, 0, 0, 0, 0, 0, 0);
                 return true;
             }
-            touch(a, b, BREAK);
+            int winnerId = first.miss == second.miss ? -1 : first.miss < second.miss ? a.getId() : b.getId();
+            touch(a, b, BREAK, winnerId);
             Vec3 axis = a.position().subtract(b.position()).multiply(1, 0, 1).normalize();
             if (first.miss == second.miss) {
                 recoil(a, b, axis.scale(1.45));
@@ -173,6 +183,8 @@ public final class SaberClash {
             } else {
                 boolean won = first.miss < second.miss;
                 LivingEntity winner = won ? a : b, loser = won ? b : a;
+                var patch = EpicFightCapabilities.getEntityPatch(winner, LivingEntityPatch.class);
+                if (patch != null) patch.playAnimationSynchronized(LockPose.release, 0);
                 if (winner instanceof ServerPlayer p) {
                     Momentum.parry(p);
                     Compat.restoreStamina(p, .25f);
@@ -248,11 +260,15 @@ public final class SaberClash {
     }
 
     private static void touch(LivingEntity a, LivingEntity b, int kind) {
+        touch(a, b, kind, -1);
+    }
+
+    private static void touch(LivingEntity a, LivingEntity b, int kind, int winnerId) {
         ServerLevel level = (ServerLevel) b.level();
         Vec3 at = a.getEyePosition().lerp(b.getEyePosition(), .5).add(0, -.34, 0);
         Vec3 axis = a.position().subtract(b.position()).normalize();
         Fx.send(level, at, 56, FxKind.BLADE_CLASH, a.getId(), b.getId(), color(a), color(b), kind,
-                at.x, at.y, at.z, axis.x, axis.y, axis.z, level.getGameTime());
+                at.x, at.y, at.z, axis.x, axis.y, axis.z, level.getGameTime(), winnerId);
         var sound = switch (kind) {
             case LOCK -> ForceSounds.LOCK;
             case BREAK -> ForceSounds.SUNDER;

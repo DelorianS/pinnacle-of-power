@@ -54,6 +54,9 @@ public final class SaberCombat {
     static AnimationAccessor<FormStrike> hammer, scythe, rupture, draw, spiral, point,
             cleave, rake, crush, flick, wheel, needle;
 
+    static AnimationAccessor<FormStrike> sunrise, sunset, arc, zenith, cross, rising, reverse,
+            sweep, flourish, lance, orbitCut, returnCut, eclipse, tower;
+
     public static void register(IEventBus bus) {
         bus.addListener(DuelistPatch::register);
         bus.addListener(DuelistPatch::attributes);
@@ -69,6 +72,7 @@ public final class SaberCombat {
     private static void animations(AnimationManager.AnimationRegistryEvent event) {
         event.newBuilder(PinnacleOfPower.MODID, builder -> {
             LockPose.pose = builder.nextAccessor("saber/lock", LockPose::new);
+            LockPose.release = builder.nextAccessor("saber/lock_release", a -> new LockPose(a, true));
             ClashRebound.single = builder.nextAccessor("saber/rebound", a -> new ClashRebound(a, false));
             ClashRebound.paired = builder.nextAccessor("saber/rebound_paired", a -> new ClashRebound(a, true));
             ChannelPose.lightning = builder.nextAccessor("force/lightning", a -> new ChannelPose(a, false));
@@ -87,6 +91,21 @@ public final class SaberCombat {
             water = builder.nextAccessor("saber/water", a -> new SaberStance(a, SaberStance.Form.STILLWATER));
             fang = builder.nextAccessor("saber/fang", a -> new SaberStance(a, SaberStance.Form.TWIN_FANG));
             halo = builder.nextAccessor("saber/halo", a -> new SaberStance(a, SaberStance.Form.TWIN_HALO));
+            // Use the same windup and keyed poses for native chains and form variants.
+            sunrise = builder.nextAccessor("saber/sunrise", a -> new FormStrike(a, Animations.SWORD_AUTO1, false, false, 1, false));
+            sunset = builder.nextAccessor("saber/sunset", a -> new FormStrike(a, Animations.SWORD_AUTO2, false, false, -1, false));
+            arc = builder.nextAccessor("saber/arc", a -> new FormStrike(a, Animations.UCHIGATANA_AUTO2, false, false, -1, false));
+            zenith = builder.nextAccessor("saber/zenith", a -> new FormStrike(a, Animations.TACHI_AUTO3, false, false, 1, true));
+            cross = builder.nextAccessor("saber/cross", a -> new FormStrike(a, Animations.DAGGER_DUAL_AUTO3, false, true, 1, false));
+            rising = builder.nextAccessor("saber/rising", a -> new FormStrike(a, Animations.DAGGER_DUAL_AUTO4, false, true, -1, false));
+            reverse = builder.nextAccessor("saber/reverse", a -> new FormStrike(a, Animations.TACHI_AUTO1, false, false, -1, false));
+            sweep = builder.nextAccessor("saber/sweep", a -> new FormStrike(a, Animations.TACHI_AUTO2, false, false, -1, false));
+            flourish = builder.nextAccessor("saber/flourish", a -> new FormStrike(a, Animations.SPEAR_TWOHAND_AUTO2, false, false, 1, false));
+            lance = builder.nextAccessor("saber/lance", a -> new FormStrike(a, Animations.SPEAR_TWOHAND_AUTO1, false, false, 1, false));
+            orbitCut = builder.nextAccessor("saber/orbit_cut", a -> new FormStrike(a, Animations.LONGSWORD_LIECHTENAUER_AUTO1, false, false, -1, false));
+            returnCut = builder.nextAccessor("saber/return_cut", a -> new FormStrike(a, Animations.LONGSWORD_LIECHTENAUER_AUTO2, false, false, 1, false));
+            eclipse = builder.nextAccessor("saber/eclipse", a -> new FormStrike(a, Animations.LONGSWORD_LIECHTENAUER_AUTO3, false, false, -1, true));
+            tower = builder.nextAccessor("saber/tower", a -> new FormStrike(a, Animations.GREATSWORD_AUTO2, true, false, 1, false));
             hammer = builder.nextAccessor("saber/hammer", a -> new FormStrike(a, Animations.GREATSWORD_AUTO1, true, false, 1, false));
             scythe = builder.nextAccessor("saber/scythe", a -> new FormStrike(a, Animations.TACHI_AUTO2, true, false, -1, false));
             rupture = builder.nextAccessor("saber/rupture", a -> new FormStrike(a, Animations.LONGSWORD_AUTO3, true, false, 1, true));
@@ -119,13 +138,13 @@ public final class SaberCombat {
         var air = moves.get(moves.size() - 1);
         builder.livingMotionModifier(style, LivingMotions.IDLE, heavy ? dominion : water)
                 .livingMotionModifier(style, LivingMotions.KNEEL, heavy ? dominion : water);
-        if (heavy) builder.newStyleCombo(style, hammer, scythe, Animations.GREATSWORD_AUTO2, rupture, dash, air);
-        else builder.newStyleCombo(style, draw, spiral, Animations.TACHI_AUTO1, Animations.UCHIGATANA_AUTO2, point, dash, air);
+        if (heavy) builder.newStyleCombo(style, hammer, scythe, tower, rupture, dash, air);
+        else builder.newStyleCombo(style, draw, spiral, reverse, arc, point, dash, air);
         if (design == Design.SOLSTICE) {
             builder.livingMotionModifier(TWO_HAND, LivingMotions.IDLE, heavy ? fang : halo);
-            if (heavy) builder.newStyleCombo(TWO_HAND, cleave, rake, Animations.DAGGER_DUAL_AUTO3, crush,
+            if (heavy) builder.newStyleCombo(TWO_HAND, cleave, rake, cross, crush,
                     Animations.SWORD_DUAL_DASH, Animations.SWORD_DUAL_AIR_SLASH);
-            else builder.newStyleCombo(TWO_HAND, flick, wheel, Animations.DAGGER_DUAL_AUTO3, rake, needle,
+            else builder.newStyleCombo(TWO_HAND, flick, wheel, cross, rake, needle,
                     Animations.DAGGER_DUAL_DASH, Animations.DAGGER_DUAL_AIR_SLASH);
         }
         return builder;
@@ -152,11 +171,8 @@ public final class SaberCombat {
             case SOLSTICE -> ((WeaponCapability.Builder) WeaponCapabilityPresets.SWORD.apply(item))
                     .collider(new MultiOBBCollider(4, .21, .24, .78, 0, 0, -.89))
                     .reach(.62f)
-                    .newStyleCombo(ONE_HAND, Animations.SWORD_AUTO1, Animations.SWORD_AUTO2,
-                            Animations.UCHIGATANA_AUTO1, Animations.UCHIGATANA_AUTO2,
-                            Animations.TACHI_AUTO3, Animations.SWORD_DASH, Animations.SWORD_AIR_SLASH)
-                    .newStyleCombo(TWO_HAND, Animations.SWORD_DUAL_AUTO1, Animations.SWORD_DUAL_AUTO2,
-                            Animations.DAGGER_DUAL_AUTO3, Animations.DAGGER_DUAL_AUTO4, Animations.SWORD_DUAL_AUTO3,
+                    .newStyleCombo(ONE_HAND, sunrise, sunset, draw, arc, zenith, Animations.SWORD_DASH, Animations.SWORD_AIR_SLASH)
+                    .newStyleCombo(TWO_HAND, cleave, rake, cross, rising, crush,
                             Animations.SWORD_DUAL_DASH, Animations.SWORD_DUAL_AIR_SLASH)
                     .innateSkill(ONE_HAND, stack -> EpicFightSkills.RUSHING_TEMPO)
                     .livingMotionModifier(ONE_HAND, LivingMotions.IDLE, duelist)
@@ -175,9 +191,7 @@ public final class SaberCombat {
                     .styleProvider(patch -> TWO_HAND)
                     .collider(new MultiOBBCollider(6, .22, .25, 1.57, 0, 0, -.14))
                     .reach(.85f)
-                    .newStyleCombo(TWO_HAND, Animations.SPEAR_TWOHAND_AUTO1, Animations.TACHI_AUTO2,
-                            Animations.SPEAR_TWOHAND_AUTO2, Animations.LONGSWORD_LIECHTENAUER_AUTO1,
-                            Animations.LONGSWORD_LIECHTENAUER_AUTO2, Animations.LONGSWORD_LIECHTENAUER_AUTO3,
+                    .newStyleCombo(TWO_HAND, lance, sweep, flourish, orbitCut, returnCut, eclipse,
                             Animations.SPEAR_DASH, Animations.SPEAR_TWOHAND_AIR_SLASH)
                     .livingMotionModifier(TWO_HAND, LivingMotions.IDLE, orbit)
                     .livingMotionModifier(TWO_HAND, LivingMotions.KNEEL, Animations.BIPED_HOLD_SPEAR);
@@ -248,7 +262,7 @@ public final class SaberCombat {
             counter = elapsed >= 0 && elapsed <= 25;
             if (counter) event.setAmount(event.getAmount() * 1.55f);
         }
-        boolean end = animation == rupture || animation == point || animation == crush || animation == needle || switch (saber.design) {
+        boolean end = animation == zenith || animation == eclipse || animation == rupture || animation == point || animation == crush || animation == needle || switch (saber.design) {
             case SOLSTICE -> animation == Animations.TACHI_AUTO3 || animation == Animations.SWORD_DUAL_AUTO3;
             case CINDERWAKE -> animation == Animations.LONGSWORD_AUTO3;
             case VESPER -> animation == Animations.LONGSWORD_LIECHTENAUER_AUTO3;

@@ -66,10 +66,12 @@ public final class CombatHud {
     static void draw(Minecraft mc, GuiGraphics g, int w, int h) {
         var p = mc.player;
         if (p.isSpectator() || mc.screen != null) return;
+        DuelCamera.draw(mc, g, w, h);
+        if (!locking && DuelCamera.inDuel(mc)) return;
         var held = p.getMainHandItem();
         int x = w / 2, y = h / 2 + 21;
         if (locking && held.getItem() instanceof SaberItem) {
-            y = h / 2 - 43;
+            y = h / 6;
             float age = pressed < 0 ? lockAge(p) + mc.getFrameTime() : pressed;
             int marker = x + Math.round(3 * (Mth.clamp(age, 0, DURATION) - BEAT));
             int color = Math.abs(age - BEAT) <= WINDOW ? 0xFFFFE28C : 0xFFEDF7FF;

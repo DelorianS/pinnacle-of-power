@@ -66,6 +66,25 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
     public static void strike(SaberDuelist mob, int step) {
         var patch = EpicFightCapabilities.getEntityPatch(mob, DuelistPatch.class);
         if (patch == null) return;
+        var held = mob.getMainHandItem().getItem();
+        if (held instanceof com.pinnacle.pop.item.SaberItem saber) {
+            if (saber.design == com.pinnacle.pop.registry.Sabers.Design.VESPER) {
+                patch.playAnimationSynchronized(switch (step) {
+                    case 0 -> SaberCombat.lance;
+                    case 1 -> SaberCombat.sweep;
+                    default -> SaberCombat.eclipse;
+                }, 0);
+                return;
+            }
+            if (saber.design == com.pinnacle.pop.registry.Sabers.Design.SOLSTICE && mob.getOffhandItem().isEmpty()) {
+                patch.playAnimationSynchronized(switch (step) {
+                    case 0 -> SaberCombat.sunrise;
+                    case 1 -> SaberCombat.sunset;
+                    default -> SaberCombat.zenith;
+                }, 0);
+                return;
+            }
+        }
         var clip = switch (step) {
             case 0 -> mob.heavy() ? SaberCombat.hammer : SaberCombat.flick;
             case 1 -> mob.heavy() ? SaberCombat.scythe : SaberCombat.wheel;
