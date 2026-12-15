@@ -33,6 +33,7 @@ public class PinnacleOfPower {
         InstinctSounds.SOUNDS.register(modBus);
         ForceSounds.SOUNDS.register(modBus);
         Sabers.register(modBus);
+        com.pinnacle.pop.registry.Helmets.register(modBus);
         com.pinnacle.pop.registry.Arsenal.register(modBus);
         MinecraftForge.EVENT_BUS.register(new com.pinnacle.pop.combat.Momentum());
         ManaItems.register(modBus);
@@ -40,8 +41,10 @@ public class PinnacleOfPower {
         MinecraftForge.EVENT_BUS.register(new com.pinnacle.pop.space.Credits());
         if (Compat.epicFight()) {
             SaberCombat.register(modBus);
-            if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient())
+            if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) {
                 com.pinnacle.pop.client.DuelistRenderCompat.register(modBus);
+                com.pinnacle.pop.client.helmet.EpicFightHelmetCompat.register();
+            }
         }
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
