@@ -71,6 +71,29 @@ public class ClientEvents {
         }
 
         @SubscribeEvent
+        @SuppressWarnings({"rawtypes", "unchecked"})
+        public static void addLayers(EntityRenderersEvent.AddLayers e) {
+            for (String skin : new String[]{"default", "slim"}) {
+                var living = e.getSkin(skin);
+                if (living != null && living.getModel() instanceof net.minecraft.client.model.HumanoidModel<?>) {
+                    ((net.minecraft.client.renderer.entity.LivingEntityRenderer) living).addLayer(
+                            new com.pinnacle.pop.client.helmet.HelmetLayer((net.minecraft.client.renderer.entity.LivingEntityRenderer) living));
+                }
+            }
+            for (var type : java.util.List.of(
+                    net.minecraft.world.entity.EntityType.ARMOR_STAND,
+                    net.minecraft.world.entity.EntityType.ZOMBIE,
+                    net.minecraft.world.entity.EntityType.SKELETON,
+                    ModEntities.ASH.get(), ModEntities.TIDE.get(), ModEntities.SCOUT.get())) {
+                var renderer = e.getRenderer((net.minecraft.world.entity.EntityType) type);
+                if (renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> living
+                        && living.getModel() instanceof net.minecraft.client.model.HumanoidModel<?>) {
+                    living.addLayer(new com.pinnacle.pop.client.helmet.HelmetLayer(living));
+                }
+            }
+        }
+
+        @SubscribeEvent
         public static void overlays(RegisterGuiOverlaysEvent e) {
             e.registerAboveAll("power_hud", ClientEvents::renderHud);
         }
@@ -107,7 +130,7 @@ public class ClientEvents {
                         || mc.player.getOffhandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem)
                     Network.CH.sendToServer(com.pinnacle.pop.net.Maneuver.TOGGLE);
             }
-            if (WORKSHOP.consumeClick() && SaberWorkshop.open(mc)) return;
+            if (WORKSHOP.consumeClick() && (SaberWorkshop.open(mc) || com.pinnacle.pop.client.helmet.HelmetWorkshopScreen.open(mc))) return;
             if (SKILLS.consumeClick()) { mc.setScreen(new SkillTreeScreen()); return; }
             if (RIFT.consumeClick()) {
                 if (!CombatHud.press(mc.player) && mc.player.isShiftKeyDown() && mc.player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem)
