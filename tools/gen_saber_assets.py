@@ -148,6 +148,33 @@ for design, base, width, roughness in [
         swings.append(save(name, signal, .77))
     event(f"{design}_swing", swings, "saber_swing")
 
+# Workshop banks. Integer cycle counts keep both carriers and modulation periodic.
+rng = np.random.default_rng(711)
+for bank, base, grit, chime in [('forge', 49, .34, .06), ('prism', 98, .07, .44), ('storm', 69, .88, .15)]:
+    t = time(4)
+    p = tau * base * t + .12 * np.sin(tau * 3 * t)
+    load = .54 + .4 * np.sin(tau * 5.25 * t)
+    buzz = np.sin(p * 6 + 1.7 * np.sin(p * 7)) * load
+    carrier = motor(p, grit * load) + .42 * motor(p + tau * 1.5 * t)
+    hum = carrier + chime * np.sin(4 * p + tau * .5 * t) + grit * (.33 * buzz + .13 * band_noise(t, 350, 1450))
+    event('saber_hum_' + bank, [save('hum_' + bank, hum, .48, loop=True)], 'saber_hum')
+    for on in (True, False):
+        t = time(.88 if on else .63)
+        sweep = np.exp(-t * (7 if on else 10))
+        hz = base * (1 + 6 * sweep if on else .42 + 2.9 * sweep)
+        rise = np.sin(phase(base * (2 + 12 * (1 - sweep)))) * np.exp(-t * 6)
+        snap = band_noise(t, 850, 7400) * np.exp(-t * 48)
+        arc = band_noise(t, 200, 2400) * (.18 + grit * .52) * sweep
+        body = motor(phase(hz), grit) * np.exp(-t * (4 if on else 7))
+        overtone = np.sin(phase(hz * 3.02)) * np.exp(-t * 5)
+        x = body + arc + .62 * snap + chime * overtone + (.38 * rise if on else 0)
+        if bank == 'storm':
+            x += .43 * np.roll(snap, int(rate * .089))
+        if bank == 'forge':
+            x += .81 * np.sin(phase(43 + 128 * sweep)) * np.exp(-t * 7)
+        cue = 'ignite' if on else 'extinguish'
+        event('saber_' + cue + '_' + bank, [save(cue + '_' + bank, x, .82)], 'saber_' + cue)
+
 (root / "sounds.json").write_text(json.dumps(events, indent=2) + "\n", encoding="utf-8")
 
 # Analytic alpha masks for Epic Fight's swept blade surface.

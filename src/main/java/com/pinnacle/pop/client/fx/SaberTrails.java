@@ -25,7 +25,7 @@ final class SaberTrails {
     private record Segment(Vec3 a, Vec3 b, int color, float thickness, int start, float subTick, float duration) {}
 
     static void add(Design design, SaberStyle style, Tips from, Tips to, float subTick, float duration) {
-        float thickness = design == Design.CINDERWAKE ? .065f : .045f;
+        float thickness = (design == Design.CINDERWAKE ? .065f : .045f) * style.widthScale();
         arcs.addLast(new Segment(from.front, to.front, style.color(design), thickness, tick, subTick, duration));
         if (design == Design.VESPER)
             arcs.addLast(new Segment(from.rear, to.rear, style.edge(design), thickness, tick, subTick, duration));

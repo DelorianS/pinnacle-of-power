@@ -46,9 +46,13 @@ public final class SaberFx {
             boolean left = player.isRemoved() || !player.isAlive() || player.level() != level
                     || player.isSpectator() || player.distanceToSqr(mc.player) > 32 * 32;
             Draw draw = entry.getValue();
-            if (!left && player.getItemInHand(hand.slot).getItem() instanceof SaberItem item && item.design == draw.design) return false;
+            if (!left && player.getItemInHand(hand.slot).getItem() instanceof SaberItem item && item.design == draw.design) {
+                var next = SaberStyle.read(player.getItemInHand(hand.slot));
+                if (next.get(SaberStyle.Setting.HUM) == draw.hum.style.get(SaberStyle.Setting.HUM)
+                        && next.get(SaberStyle.Setting.SWITCH) == draw.hum.style.get(SaberStyle.Setting.SWITCH)) return false;
+            }
             draw.hum.finish();
-            if (!left) sound(level, player, false, draw.design);
+            if (!left) sound(level, player, false, draw.design, draw.hum.style);
             return true;
         });
         for (LivingEntity player : level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(32),
@@ -59,8 +63,8 @@ public final class SaberFx {
                 if (!(stack.getItem() instanceof SaberItem saber)) continue;
                 Hand hand = new Hand(player, slot);
                 Draw draw = active.computeIfAbsent(hand, key -> {
-                    sound(level, player, true, saber.design);
-                    return new Draw(player, saber.design);
+                    sound(level, player, true, saber.design, SaberStyle.read(stack));
+                    return new Draw(player, saber.design, SaberStyle.read(stack));
                 });
                 held.put(stack, draw);
                 draw.tick(level, hand, SaberStyle.read(stack));
@@ -75,10 +79,10 @@ public final class SaberFx {
         held.clear();
     }
 
-    private static void sound(ClientLevel level, LivingEntity player, boolean on, Design design) {
+    private static void sound(ClientLevel level, LivingEntity player, boolean on, Design design, SaberStyle style) {
         level.playLocalSound(player.getX(), player.getY(0.6), player.getZ(),
-                (on ? Sabers.IGNITE : Sabers.EXTINGUISH).get(), SoundSource.PLAYERS,
-                on ? .87f : .62f, design.pitch, false);
+                Sabers.activation(style, on), SoundSource.PLAYERS,
+                on ? .87f : .62f, style.pitch(design), false);
     }
 
     private static final class Draw {
@@ -88,11 +92,11 @@ public final class SaberFx {
         float prevYaw, prevPitch;
         SaberTrails.Tips last;
 
-        Draw(LivingEntity player, Design design) {
+        Draw(LivingEntity player, Design design, SaberStyle style) {
             this.design = design;
             this.prevYaw = player.getYRot();
             this.prevPitch = player.getXRot();
-            this.hum = new Hum(player, design);
+            this.hum = new Hum(player, design, style);
             Minecraft.getInstance().getSoundManager().play(hum);
         }
 
@@ -103,6 +107,7 @@ public final class SaberFx {
 
         void tick(ClientLevel level, Hand hand, SaberStyle style) {
             age++;
+            hum.style = style;
             LivingEntity player = hand.player;
             var mc = Minecraft.getInstance();
             float dyaw = Mth.wrapDegrees(player.getYRot() - prevYaw);
@@ -118,7 +123,7 @@ public final class SaberFx {
             if (!Compat.epicFight() && player == mc.player && player.swinging && player.swingTime == 0
                     && player.swingingArm == hand.slot) {
                 level.playLocalSound(player.getX(), player.getY(0.6), player.getZ(),
-                        design.swing.get(), SoundSource.PLAYERS, 0.72f, design.pitch * range(0.95f, 1.05f), false);
+                        design.swing.get(), SoundSource.PLAYERS, 0.72f, style.pitch(design) * range(0.95f, 1.05f), false);
             }
 
             if (!Compat.epicFight() || player.isInvisible() || VoxelSwarms.isPlayerHidden(player.getId())
@@ -167,8 +172,11 @@ public final class SaberFx {
         private final Design design;
         float speed;
 
-        Hum(LivingEntity player, Design design) {
-            super(Sabers.HUM.get(), SoundSource.PLAYERS, RandomSource.create());
+        SaberStyle style;
+
+        Hum(LivingEntity player, Design design, SaberStyle style) {
+            super(Sabers.hum(style), SoundSource.PLAYERS, RandomSource.create());
+            this.style = style;
             this.player = player;
             this.design = design;
             looping = true;
@@ -180,10 +188,13 @@ public final class SaberFx {
             x = player.getX();
             y = player.getY(.55);
             z = player.getZ();
-            pitch = design.pitch * (1 + speed * .28f + .016f * Mth.sin(player.tickCount * .23f));
-            volume = .21f + speed * .19f;
+            pitch = style.pitch(design) * (1 + speed * .28f + .016f * Mth.sin(player.tickCount * .23f));
+            volume = Minecraft.getInstance().screen instanceof com.pinnacle.pop.client.SaberWorkshop shop && shop.auditioning()
+                    ? 0 : (.21f + speed * .19f) * style.humGain();
             if (player.isRemoved() || !player.isAlive()) stop();
         }
+
+        @Override public boolean canStartSilent() { return true; }
 
         void finish() { stop(); }
     }

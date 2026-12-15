@@ -11,14 +11,14 @@ import java.util.function.Supplier;
 
 public record SaberStylePacket(InteractionHand hand, int slot, int design, int previous, int next, SaberForm from, SaberForm to) {
     static void encode(SaberStylePacket packet, FriendlyByteBuf buf) {
-        buf.writeEnum(packet.hand).writeByte(packet.slot).writeByte(packet.design)
-                .writeShort(packet.previous).writeShort(packet.next);
+        buf.writeEnum(packet.hand).writeByte(packet.slot).writeByte(packet.design);
+        buf.writeVarInt(packet.previous).writeVarInt(packet.next);
         buf.writeEnum(packet.from).writeEnum(packet.to);
     }
 
     static SaberStylePacket decode(FriendlyByteBuf buf) {
         return new SaberStylePacket(buf.readEnum(InteractionHand.class), buf.readByte(), buf.readByte(),
-                buf.readUnsignedShort(), buf.readUnsignedShort(), buf.readEnum(SaberForm.class), buf.readEnum(SaberForm.class));
+                buf.readVarInt(), buf.readVarInt(), buf.readEnum(SaberForm.class), buf.readEnum(SaberForm.class));
     }
 
     static void handle(SaberStylePacket packet, Supplier<NetworkEvent.Context> supplier) {

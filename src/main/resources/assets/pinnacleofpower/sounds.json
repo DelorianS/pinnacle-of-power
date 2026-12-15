@@ -236,5 +236,14 @@
     "sounds": [
       "pinnacleofpower:force/force_mirror"
     ]
-  }
+  },
+  "saber_hum_forge": {"subtitle": "subtitles.pinnacleofpower.saber_hum", "sounds": ["pinnacleofpower:saber/hum_forge"]},
+  "saber_ignite_forge": {"subtitle": "subtitles.pinnacleofpower.saber_ignite", "sounds": ["pinnacleofpower:saber/ignite_forge"]},
+  "saber_extinguish_forge": {"subtitle": "subtitles.pinnacleofpower.saber_extinguish", "sounds": ["pinnacleofpower:saber/extinguish_forge"]},
+  "saber_hum_prism": {"subtitle": "subtitles.pinnacleofpower.saber_hum", "sounds": ["pinnacleofpower:saber/hum_prism"]},
+  "saber_ignite_prism": {"subtitle": "subtitles.pinnacleofpower.saber_ignite", "sounds": ["pinnacleofpower:saber/ignite_prism"]},
+  "saber_extinguish_prism": {"subtitle": "subtitles.pinnacleofpower.saber_extinguish", "sounds": ["pinnacleofpower:saber/extinguish_prism"]},
+  "saber_hum_storm": {"subtitle": "subtitles.pinnacleofpower.saber_hum", "sounds": ["pinnacleofpower:saber/hum_storm"]},
+  "saber_ignite_storm": {"subtitle": "subtitles.pinnacleofpower.saber_ignite", "sounds": ["pinnacleofpower:saber/ignite_storm"]},
+  "saber_extinguish_storm": {"subtitle": "subtitles.pinnacleofpower.saber_extinguish", "sounds": ["pinnacleofpower:saber/extinguish_storm"]}
 }

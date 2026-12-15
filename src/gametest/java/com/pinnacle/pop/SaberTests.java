@@ -66,7 +66,17 @@ public class SaberTests {
         h.assertTrue(SaberStyle.read(right).equals(SaberStyle.DEFAULT), "Independent hands");
         SaberStyle.DEFAULT.apply(restored);
         h.assertTrue(ItemStack.isSameItemSameTags(restored, right), "Reset preserves durability and other tags");
-        for (int bad : new int[]{-1, 9, 0x40, 0x400, 0x4000, 0xffff})
+        var legacy = new SaberStyle(5, 2, 3, 1);
+        h.assertTrue(SaberStyle.decode(0x1325).equals(legacy), "Legacy style");
+        var tuned = legacy;
+        for (var option : SaberStyle.Setting.values()) {
+            tuned = tuned.with(option, 3);
+            tuned.apply(left);
+            h.assertTrue(SaberStyle.read(left).equals(tuned), "Saved " + option);
+        }
+        h.assertTrue(tuned.humGain() == 0 && tuned.crystal() == 5, "Muted motor with original crystal");
+        h.assertTrue(SaberStyle.read(right).equals(SaberStyle.DEFAULT), "Independent audio");
+        for (int bad : new int[]{-1, 0x40000000, 9, 0x40, 0x400, 0x4000, 0xffff})
             h.assertFalse(SaberStyle.valid(bad), "Invalid style rejected");
         h.succeed();
     }

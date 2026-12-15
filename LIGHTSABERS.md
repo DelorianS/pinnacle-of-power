@@ -122,7 +122,13 @@ Pinnacle temporarily suspends Epic Fight's separate first-person renderer during
 
 ## Saber workshop
 
-**J** opens the saber workshop while holding a saber. Pick a crystal, hilt finish and blade effect. When wielding two sabers, click the hand selector to switch between them. **Apply** saves both designs on their items. **Reset** restores the current hand's defaults. **Cancel** or Escape discards the preview. The world keeps running while you customize.
+**J** opens the saber workshop while holding a saber. Pick a crystal, hilt finish and blade effect. When wielding two sabers, click the hand selector to switch between them. **Apply** saves both designs on their items. **Reset** restores only the open page for the selected hand. **Cancel** or Escape discards the preview. The world keeps running while you customize.
+
+**Optics** changes the core, width and glow. Try Eclipse with a Radiant halo for a dark center and bright outline, or Needle with Focused glow for a thin dueling blade. Width also changes the trail. Reach and damage stay the same.
+
+**Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. Epic Fight attack and parry cues stay audible.
+
+Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Both client and server need version 0.11.0 for the new settings.
 
 Crystal, finish and blade effects also show up on the item in third person. These settings are cosmetic. Epic Fight still controls damage, reach and hit timing. Without Epic Fight, the sabers use normal sword attacks.
 
@@ -162,4 +168,4 @@ For these two patterns, **R** is redstone dust, **P** is prismarine crystals, **
 
 Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, blade clashes, Force branch, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Use the same Pinnacle of Power version on the client and server.
 
-The generated assets are included. To regenerate the nineteen mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the twelve blade contact and Force branch sounds.
+The generated assets are included. To regenerate the twenty-eight mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the twelve blade contact and Force branch sounds.

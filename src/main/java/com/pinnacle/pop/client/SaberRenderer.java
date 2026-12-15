@@ -255,23 +255,28 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         private void blade(float base, float length, float radius, int color, int edge, float time,
                            float extension, boolean glow) {
             if (extension <= 0) return;
-            float r = radius * width;
+            float r = radius * width * style.widthScale();
             float end = base + length * extension;
             if (!glow) {
-                // White-hot round core is depth-tested even when viewed along its axis.
+                int core = switch (style.get(SaberStyle.Setting.CORE)) {
+                    case 1 -> color;
+                    case 2 -> 0x100C21;
+                    case 3 -> edge;
+                    default -> 0xFFFFFF;
+                };
                 for (int i = 0; i < 8; i++) {
-                    point(r*X[i], base, r*Z[i], 0xFFFFFF, 255);
-                    point(r*X[i], end, r*Z[i], 0xFFFFFF, 255);
-                    point(r*X[i+1], end, r*Z[i+1], 0xFFFFFF, 255);
-                    point(r*X[i+1], base, r*Z[i+1], 0xFFFFFF, 255);
+                    point(r*X[i], base, r*Z[i], core, 255);
+                    point(r*X[i], end, r*Z[i], core, 255);
+                    point(r*X[i+1], end, r*Z[i+1], core, 255);
+                    point(r*X[i+1], base, r*Z[i+1], core, 255);
                 }
                 for (int i = 0; i < 8; i++) {
-                    point(r*X[i], end, r*Z[i], 0xFFFFFF, 255);
-                    point(.67f*r*X[i], end + .77f*r, .67f*r*Z[i], 0xFFFFFF, 255);
-                    point(.67f*r*X[i+1], end + .77f*r, .67f*r*Z[i+1], 0xFFFFFF, 255);
-                    point(r*X[i+1], end, r*Z[i+1], 0xFFFFFF, 255);
+                    point(r*X[i], end, r*Z[i], core, 255);
+                    point(.67f*r*X[i], end + .77f*r, .67f*r*Z[i], core, 255);
+                    point(.67f*r*X[i+1], end + .77f*r, .67f*r*Z[i+1], core, 255);
+                    point(r*X[i+1], end, r*Z[i+1], core, 255);
                 }
-                cap(end + .77f*r, r*.67f, 0xFFFFFF);
+                cap(end + .77f*r, r*.67f, core);
                 return;
             }
             // Orient the falloff along the screen-space normal of the blade, even through spinning attacks.
@@ -283,11 +288,17 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             float pulse = 1 + .045f * Mth.sin(time * 1.61f) + .29f * charge;
             float flare = Math.max(0, 1 - extension) * 1.6f + 1 + charge * 2;
             float shell = r * pulse;
+            float spread = switch (style.get(SaberStyle.Setting.HALO)) {
+                case 1 -> 3.1f;
+                case 2 -> 8.8f;
+                case 3 -> 6.2f + 2.4f * Mth.sin(time * .31f);
+                default -> 5.8f;
+            };
             for (int sign : new int[]{-1, 1}) {
                 float s = shell * sign;
                 strip(base, end, s * .86f, s * 1.52f, color, color, 255, 228);
                 strip(base, end, s * 1.52f, s * 2.4f, color, edge, 228, 95);
-                strip(base, end, s * 2.4f, s * 5.8f, edge, edge, 95, 0);
+                strip(base, end, s * 2.4f, s * spread, edge, edge, 95, 0);
             }
             float angle = (float) Math.atan2(-eye.y, Math.hypot(eye.x, eye.z));
             corona(base, shell, color, edge, angle, -1);

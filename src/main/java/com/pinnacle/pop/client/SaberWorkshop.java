@@ -7,6 +7,9 @@ import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.net.SaberStylePacket;
 import com.pinnacle.pop.registry.Sabers.Design;
+import com.pinnacle.pop.registry.Sabers;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -27,7 +30,43 @@ public final class SaberWorkshop extends Screen {
     private final EnumMap<InteractionHand, ItemStack> originals = new EnumMap<>(InteractionHand.class);
     private final EnumMap<InteractionHand, SaberStyle> drafts = new EnumMap<>(InteractionHand.class);
     private final EnumMap<InteractionHand, SaberForm> forms = new EnumMap<>(InteractionHand.class);
-    private boolean combat;
+    private enum Page {
+        BLADE, OPTICS(Setting.CORE, Setting.WIDTH, Setting.HALO),
+        SOUND(Setting.HUM, Setting.SWITCH, Setting.PITCH, Setting.VOLUME), FORMS;
+
+        final Setting[] options;
+        Page(Setting... options) { this.options = options; }
+    }
+    private Page page = Page.BLADE;
+    private SimpleSoundInstance cue, motor;
+    private int previewTicks;
+
+    public boolean auditioning() { return previewTicks > 0; }
+
+    private void stopPreview() {
+        var manager = minecraft.getSoundManager();
+        if (cue != null) manager.stop(cue);
+        if (motor != null) manager.stop(motor);
+        cue = motor = null;
+        previewTicks = 0;
+    }
+
+    private void preview() {
+        stopPreview();
+        var style = current();
+        var manager = minecraft.getSoundManager();
+        cue = SimpleSoundInstance.forUI(Sabers.activation(style, true), style.pitch(design()), .82f);
+        manager.play(cue);
+        if (style.humGain() > 0) {
+            motor = SimpleSoundInstance.forUI(Sabers.hum(style), style.pitch(design()), .28f * style.humGain());
+            manager.play(motor);
+        }
+        previewTicks = 38;
+    }
+
+    @Override public void removed() { stopPreview(); }
+
+    private static String key(Setting option) { return option.name().toLowerCase(Locale.ROOT); }
     private final int slot;
     private InteractionHand hand;
     private int left, top;
@@ -67,19 +106,40 @@ public final class SaberWorkshop extends Screen {
         top = (height - H) / 2;
         if (drafts.size() == 2) {
             button(188, 6, 108, 17, hand == MAIN_HAND ? "main" : "off", () -> {
+                stopPreview();
                 hand = hand == MAIN_HAND ? OFF_HAND : MAIN_HAND;
                 rebuildWidgets();
             });
         }
-        button(90, 178, 48, 20, combat ? "blade" : "forms", () -> { combat = !combat; rebuildWidgets(); });
-        button(12, 178, 70, 20, "reset", () -> {
-            if (combat) forms.put(hand, SaberForm.NATIVE);
-            else drafts.put(hand, DEFAULT);
+        for (var tab : Page.values()) {
+            button(10 + tab.ordinal() * 41, 178, 40, 20, tab.name().toLowerCase(Locale.ROOT), () -> {
+                stopPreview();
+                page = tab;
+                rebuildWidgets();
+            });
+        }
+        button(178, 178, 36, 20, "reset", () -> {
+            stopPreview();
+            if (page == Page.FORMS) forms.put(hand, SaberForm.NATIVE);
+            else if (page == Page.BLADE) drafts.put(hand, new SaberStyle(0, 0, 0, 0, current().tuning()));
+            else for (var option : page.options) drafts.put(hand, current().with(option, 0));
             rebuildWidgets();
         });
-        button(145, 178, 67, 20, "cancel", this::onClose);
-        button(218, 178, 78, 20, "apply", this::save);
-        if (combat) {
+        button(216, 178, 42, 20, "cancel", this::onClose);
+        button(260, 178, 38, 20, "apply", this::save);
+        if (page == Page.SOUND) button(22, 146, 101, 19, "listen", this::preview);
+        if (page.options.length > 0) {
+            for (int i = 0; i < page.options.length; i++) {
+                var option = page.options[i];
+                row(44 + i * 34, key(option), () -> current().get(option), 4, v -> {
+                    drafts.put(hand, current().with(option, v));
+                    rebuildWidgets();
+                    if (page == Page.SOUND) preview();
+                });
+            }
+            return;
+        }
+        if (page == Page.FORMS) {
             for (var form : SaberForm.values()) {
                 button(12, 43 + form.ordinal() * 32, 107, 24, "form." + form.ordinal(),
                         () -> forms.put(hand, form));
@@ -108,7 +168,7 @@ public final class SaberWorkshop extends Screen {
     }
 
     private void choose(int crystal, int finish, int energy, int grip) {
-        drafts.put(hand, new SaberStyle(crystal, finish, energy, grip));
+        drafts.put(hand, new SaberStyle(crystal, finish, energy, grip, current().tuning()));
         rebuildWidgets();
     }
 
@@ -126,6 +186,11 @@ public final class SaberWorkshop extends Screen {
     @Override public boolean isPauseScreen() { return false; }
 
     @Override public void tick() {
+        if (previewTicks > 0 && --previewTicks == 0) {
+            stopPreview();
+            cue = SimpleSoundInstance.forUI(Sabers.activation(current(), false), current().pitch(design()), .62f);
+            minecraft.getSoundManager().play(cue);
+        }
         var player = minecraft.player;
         if (player == null || !player.isAlive() || player.getInventory().selected != slot
                 || originals.entrySet().stream().anyMatch(e -> !ItemStack.isSameItemSameTags(e.getValue(), player.getItemInHand(e.getKey()))))
@@ -140,7 +205,8 @@ public final class SaberWorkshop extends Screen {
         g.fill(x, y, x + W, y + 2, accent());
         g.drawString(font, title, x + 12, y + 11, 0xFFF0F8FF);
         g.fill(x + 12, y + 28, x + 296, y + 29, 0xFF38445D);
-        if (combat) {
+        g.fill(x + 10 + page.ordinal() * 41, y + 175, x + 50 + page.ordinal() * 41, y + 177, accent());
+        if (page == Page.FORMS) {
             var form = forms.get(hand);
             int cy = y + 43 + form.ordinal() * 32;
             g.fill(x + 8, cy, x + 11, cy + 24, form.tint);
@@ -164,18 +230,26 @@ public final class SaberWorkshop extends Screen {
             g.fill(x + 72 + i * 12, y + 42, x + 73 + i * 12, y + 151, 0x142F6685);
             g.fill(x + 18, y + 96 + i * 12, x + 127, y + 97 + i * 12, 0x142F6685);
         }
-        g.drawCenteredString(font, originals.get(hand).getItem().getDescription(), x + 72, y + 155, accent());
-        g.drawString(font, label("crystal"), x + 144, y + 37, 0xFFAABBD1);
-        Component name = label("crystal." + current().crystal());
-        g.drawString(font, name, x + 296 - font.width(name), y + 37, accent());
-        g.drawString(font, label("finish"), x + 144, y + 82, 0xFFAABBD1);
-        g.drawString(font, label("energy"), x + 144, y + 126, 0xFFAABBD1);
+        if (page != Page.SOUND)
+            g.drawCenteredString(font, originals.get(hand).getItem().getDescription(), x + 72, y + 155, accent());
+        if (page == Page.BLADE) {
+            g.drawString(font, label("crystal"), x + 144, y + 37, 0xFFAABBD1);
+            Component name = label("crystal." + current().crystal());
+            g.drawString(font, name, x + 296 - font.width(name), y + 37, accent());
+            g.drawString(font, label("finish"), x + 144, y + 82, 0xFFAABBD1);
+            g.drawString(font, label("energy"), x + 144, y + 126, 0xFFAABBD1);
+        } else {
+            for (int i = 0; i < page.options.length; i++)
+                g.drawString(font, label(key(page.options[i])), x + 144, y + 37 + i * 34, 0xFFAABBD1);
+            if (previewTicks > 0) g.fill(x + 22, y + 143, x + 22 + 101 * (38 - previewTicks) / 38, y + 145, accent());
+        }
         g.flush();
         var pose = g.pose();
         float time = minecraft.player.tickCount + partial;
         float size = design() == Design.VESPER ? 38 : design() == Design.SOLSTICE ? 65 : 52;
+        if (page == Page.SOUND) size *= .86f;
         pose.pushPose();
-        pose.translate(x + 72, y + 95 + Mth.sin(time * .08f) * 2, 80);
+        pose.translate(x + 72, y + (page == Page.SOUND ? 87 : 95) + Mth.sin(time * .08f) * 2, 80);
         pose.scale(size, -size, size);
         pose.mulPose(Axis.ZP.rotationDegrees(-40));
         pose.mulPose(Axis.YP.rotationDegrees(24 * Mth.sin(time * .06f)));
