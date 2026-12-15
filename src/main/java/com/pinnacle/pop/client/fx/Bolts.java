@@ -55,6 +55,8 @@ public final class Bolts {
 
     public static void add(Vec3 a, Vec3 b, float power, int life) { BOLTS.add(new Bolt(a, b, power, life)); }
 
+    static boolean hasActive() { return !BOLTS.isEmpty(); }
+
     static void tick() {
         for (int i = BOLTS.size() - 1; i >= 0; i--) {
             Bolt bolt = BOLTS.get(i);

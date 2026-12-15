@@ -139,12 +139,16 @@ public class PowerManager {
         float max = PowerData.maxMana(p);
         Powers.FORCE_CHOKE.tick(p);
         float mana = PowerData.mana(p);
-        float baseRegen = Powers.FORCE_LIGHTNING.isChanneling(p) || Powers.FORCE_CHOKE.isHolding(p)
-                || Powers.FORCE_SLING.isHolding(p) ? 0f : PowerData.manaRegen(p);
+        boolean channeling = Powers.FORCE_LIGHTNING.isChanneling(p) || Powers.FORCE_CHOKE.isHolding(p)
+                || Powers.FORCE_SLING.isHolding(p);
+        float baseRegen = channeling ? 0f : PowerData.manaRegen(p);
         float regen = baseRegen + (p.level().getGameTime() < PowerData.manaSurgeUntil(p) ? 0.25f : 0f);
-        if (mana < max && regen > 0f) PowerData.setMana(p, Math.min(max, mana + regen));
+        boolean regenning = mana < max && regen > 0f;
+        if (regenning) PowerData.setMana(p, Math.min(max, mana + regen));
         SkillTree.tickLevels(p);
-        if (p.tickCount % 5 == 0) sync(p);
+        if (p.tickCount % 5 == 0 && (regenning || channeling || PowerData.hasAnyCooldown(p) || p.tickCount % 40 == 0)) {
+            sync(p);
+        }
     }
 
     @SubscribeEvent

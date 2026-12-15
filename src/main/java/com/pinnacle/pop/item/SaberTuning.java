@@ -8,7 +8,7 @@ import java.util.Arrays;
 
 /** Immutable, per-stack fine adjustments. Append controls to keep the saved array stable. */
 public final class SaberTuning {
-    private static final String TAG = "PinnacleSaberDials";
+    static final String TAG = "PinnacleSaberDials";
 
     public enum Dial {
         RED(-1,255,-1), GREEN(-1,255,-1), BLUE(-1,255,-1),
@@ -70,7 +70,10 @@ public final class SaberTuning {
 
     static SaberTuning read(ItemStack stack) {
         if (!stack.hasTag() || !stack.getTag().contains(TAG, 11)) return DEFAULT;
-        int[] raw = stack.getTag().getIntArray(TAG);
+        return fromRaw(stack.getTag().getIntArray(TAG));
+    }
+
+    static SaberTuning fromRaw(int[] raw) {
         int[] copy = DEFAULT.values.clone();
         for (int i = 0; i < Math.min(raw.length, copy.length); i++)
             if (DIALS[i].accepts(raw[i])) copy[i] = raw[i];

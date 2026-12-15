@@ -43,8 +43,12 @@ final class ForceLightningFx {
     private static final Color FORCE_ARC = new Color(186, 128, 255);
     private static final Color FORCE_DEEP = new Color(110, 38, 255);
 
+    private static final Vector3f[] QUAD = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
     private static final Map<Integer, Stream> STREAMS = new HashMap<>();
     private static final List<ReleaseArc> RELEASE_ARCS = new ArrayList<>();
+
+    static boolean hasHalos() { return !STREAMS.isEmpty(); }
+    static boolean hasEmissive() { return !STREAMS.isEmpty() || !RELEASE_ARCS.isEmpty(); }
 
     private static final class Stream {
         final int casterId;
@@ -267,11 +271,13 @@ final class ForceLightningFx {
                 Entity caster = level.getEntity(s.casterId);
                 if (caster == null) continue;
                 boolean selfFp = caster == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
-                s.blade = null;
-                s.emitter = handOrigin(caster, partial, selfFp);
-                if (Compat.epicFight() && caster instanceof Player player) {
-                    Vec3 origin = selfFp ? FirstPersonCompat.modelOrigin(ps) : player.getPosition(partial);
-                    if (origin != null) sample(s, player, origin, partial);
+                if (s.emitter == null) {
+                    s.blade = null;
+                    s.emitter = handOrigin(caster, partial, selfFp);
+                    if (Compat.epicFight() && caster instanceof Player player) {
+                        Vec3 origin = selfFp ? FirstPersonCompat.modelOrigin(ps) : player.getPosition(partial);
+                        if (origin != null) sample(s, player, origin, partial);
+                    }
                 }
                 Vec3 handRel = s.emitter.subtract(camera);
                 if (caster.isInvisible() || handRel.lengthSqr() < .035) continue;
@@ -280,17 +286,13 @@ final class ForceLightningFx {
                 ps.translate(handRel.x, handRel.y, handRel.z);
                 ps.mulPose(mc.gameRenderer.getMainCamera().rotation());
                 Matrix4f pose = ps.last().pose();
-                glow.setColorRaw(0.75f, 0.45f, 1.0f).setAlpha(0.75f + 0.2f * s.intensity)
-                        .renderQuad(pose, new Vector3f[]{
-                                new Vector3f(-r, -r, 0f), new Vector3f(r, -r, 0f),
-                                new Vector3f(r, r, 0f), new Vector3f(-r, r, 0f)
-                        });
+                QUAD[0].set(-r, -r, 0f); QUAD[1].set(r, -r, 0f);
+                QUAD[2].set(r, r, 0f); QUAD[3].set(-r, r, 0f);
+                glow.setColorRaw(0.75f, 0.45f, 1.0f).setAlpha(0.75f + 0.2f * s.intensity).renderQuad(pose, QUAD);
                 float inner = r * 0.48f;
-                glow.setColorRaw(0.98f, 0.94f, 1.0f).setAlpha(0.95f)
-                        .renderQuad(pose, new Vector3f[]{
-                                new Vector3f(-inner, -inner, 0f), new Vector3f(inner, -inner, 0f),
-                                new Vector3f(inner, inner, 0f), new Vector3f(-inner, inner, 0f)
-                        });
+                QUAD[0].set(-inner, -inner, 0f); QUAD[1].set(inner, -inner, 0f);
+                QUAD[2].set(inner, inner, 0f); QUAD[3].set(-inner, inner, 0f);
+                glow.setColorRaw(0.98f, 0.94f, 1.0f).setAlpha(0.95f).renderQuad(pose, QUAD);
                 ps.popPose();
             }
             buffers.endBatch(glowType);
