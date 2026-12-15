@@ -140,7 +140,7 @@ Pinnacle temporarily suspends Epic Fight's separate first-person renderer during
 
 **Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. The fine mixer controls combat cues separately.
 
-Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.15.0 on both the client and the server.
+Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.16.0 on both the client and the server.
 
 ### Fine tune
 

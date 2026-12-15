@@ -34,13 +34,18 @@ public class PinnacleOfPower {
         com.pinnacle.pop.registry.Arsenal.register(modBus);
         MinecraftForge.EVENT_BUS.register(new com.pinnacle.pop.combat.Momentum());
         ManaItems.register(modBus);
+        com.pinnacle.pop.registry.SpaceRegistry.register(modBus);
+        MinecraftForge.EVENT_BUS.register(new com.pinnacle.pop.space.Credits());
         if (Compat.epicFight()) {
             SaberCombat.register(modBus);
             if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient())
                 com.pinnacle.pop.client.DuelistRenderCompat.register(modBus);
         }
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
-        modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(Network::register));
+        modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
+            Network.register();
+            com.pinnacle.pop.compat.AdAstraCompat.register();
+        }));
         MinecraftForge.EVENT_BUS.register(new PowerManager());
         MinecraftForge.EVENT_BUS.register(new PowerCommands());
         MinecraftForge.EVENT_BUS.register(Powers.SILVER_INSTINCT);
