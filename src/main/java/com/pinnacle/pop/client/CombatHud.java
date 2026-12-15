@@ -85,6 +85,7 @@ public final class CombatHud {
             return;
         }
         if (com.pinnacle.pop.client.fx.SlingFx.hud(mc, g, w, h)) return;
+        if (WeaponMotion.draw(mc,g,x,h/2)) return;
         if (held.getItem() instanceof BlasterItem gun) {
             int heat = BlasterItem.heat(held, p.level());
             boolean charging = gun.charged && p.getUseItem() == held;
@@ -114,7 +115,7 @@ public final class CombatHud {
         }
     }
 
-    private static void meter(GuiGraphics g, int x, int y, int percent, int tint) {
+    static void meter(GuiGraphics g, int x, int y, int percent, int tint) {
         for (int i = 0; i < 5; i++) {
             int start = x - 29 + 12 * i;
             g.fill(start - 1, y - 1, start + 11, y + 3, 0x98070E18);

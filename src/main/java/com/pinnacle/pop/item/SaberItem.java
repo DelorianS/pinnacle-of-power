@@ -87,6 +87,11 @@ public final class SaberItem extends SwordItem {
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(new IClientItemExtensions() {
+            @Override public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(LivingEntity entity,
+                    net.minecraft.world.InteractionHand hand, ItemStack stack) {
+                return com.pinnacle.pop.client.VanillaWeaponPose.pose(entity,hand,stack);
+            }
+
             @Override public boolean applyForgeHandTransform(com.mojang.blaze3d.vertex.PoseStack pose,
                     net.minecraft.client.player.LocalPlayer player, net.minecraft.world.entity.HumanoidArm arm,
                     ItemStack held, float partial, float equip, float swing) {
@@ -117,6 +122,8 @@ public final class SaberItem extends SwordItem {
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable(getDescriptionId() + ".style").withStyle(s -> s.withColor(SaberStyle.read(stack).color(design))));
+        lines.add(Component.translatable("tooltip.pinnacleofpower.guard", Component.keybind("key.pinnacleofpower.guard"),
+                Component.keybind("key.pinnacleofpower.precision")).withStyle(ChatFormatting.AQUA));
         lines.add(form.title().copy().withStyle(s -> s.withColor(form.tint & 0xFFFFFF)));
         if (level != null && level.isClientSide)
             lines.add(Component.translatable("tooltip.pinnacleofpower.workshop", ClientEvents.WORKSHOP.getTranslatedKeyMessage()).withStyle(ChatFormatting.AQUA));

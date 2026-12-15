@@ -221,6 +221,12 @@ public final class SaberCombat {
         }, -1);
     }
 
+    public static boolean canGuard(ServerPlayer player) {
+        var patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        return patch != null && patch.getHoldingSkill() == null && !SaberClash.locked(player)
+                && !patch.getEntityState().inaction() && !patch.getEntityState().hurt();
+    }
+
     public static boolean mobile(ServerPlayer player) {
         if (SaberClash.locked(player)) return false;
         var patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
@@ -241,7 +247,7 @@ public final class SaberCombat {
         }, 0);
     }
 
-    static void parry(ServerPlayer player, SaberItem saber) {
+    public static void parry(ServerPlayer player, SaberItem saber) {
         Momentum.parry(player);
         Compat.restoreStamina(player, .15f);
         if (saber.form == SaberForm.STILLWATER)

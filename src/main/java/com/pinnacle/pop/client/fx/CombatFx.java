@@ -13,11 +13,16 @@ final class CombatFx {
         boolean impact = shooter == -1;
         boolean local = !impact && mc.player != null && mc.player.getId() == shooter;
         if (local) CombatHud.shot(power);
+        if (!impact && level.getEntity(shooter) instanceof net.minecraft.world.entity.player.Player player)
+            com.pinnacle.pop.client.WeaponMotion.fired(player,power);
         if (!impact) {
             pos = pos.add(dir.scale(.92));
             if (local && mc.options.getCameraType().isFirstPerson()) {
                 double hand = mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
                 pos = pos.add(dir.cross(new Vec3(0,1,0)).normalize().scale(hand * (.27 - power * .13))).add(0,-.08,0);
+            } else if (com.pinnacle.pop.compat.Compat.epicFight()
+                    && level.getEntity(shooter) instanceof net.minecraft.world.entity.player.Player player) {
+                pos = SaberSockets.muzzle(player,mc.getFrameTime(),pos);
             }
         }
         Color color = new Color(rgb);

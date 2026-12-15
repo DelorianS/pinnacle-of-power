@@ -21,7 +21,7 @@ minecraft {
             property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
             mods { "${mod_id}" { source sourceSets.main } }
         }
-        client { property 'forge.enabledGameTestNamespaces', mod_id }
+        client { property 'forge.enabledGameTestNamespaces', mod_id; args '--mixin.config', 'pinnacleofpower.mixins.json' }
         server { property 'forge.enabledGameTestNamespaces', mod_id; args '--nogui' }
         gameTestServer {
             workingDirectory project.file('build/instinctTestWorld')
@@ -81,5 +81,8 @@ tasks.named('processResources', ProcessResources).configure {
     filesMatching(['META-INF/mods.toml']) { expand props }
 }
 
-tasks.named('jar', Jar).configure { finalizedBy 'reobfJar' }
+tasks.named('jar', Jar).configure {
+    manifest.attributes('MixinConfigs': 'pinnacleofpower.mixins.json')
+    finalizedBy 'reobfJar'
+}
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

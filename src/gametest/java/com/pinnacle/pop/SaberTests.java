@@ -3,6 +3,8 @@ package com.pinnacle.pop;
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.combat.Momentum;
+import com.pinnacle.pop.combat.BladeGuard;
+import com.pinnacle.pop.net.GuardInput;
 import com.pinnacle.pop.entity.PlasmaBolt;
 import com.pinnacle.pop.registry.Arsenal;
 import net.minecraft.core.BlockPos;
@@ -134,6 +136,82 @@ public class SaberTests {
         check(h, Design.CINDERWAKE, false, 5, EpicFightSkills.STEEL_WHIRLWIND);
         check(h, Design.VESPER, false, 6, EpicFightSkills.GRASPING_SPIRE);
         h.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void directionalGuard(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "GuardTest"));
+        player.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player) {
+            @Override public void send(Packet<?> packet) {}
+        };
+        player.setPos(h.absoluteVec(new Vec3(5.5, 3, 4.5)));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Design.SOLSTICE.item.get()));
+        level.addNewPlayer(player);
+        try {
+            var enemy = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 5, 3, 7);
+            var source = level.damageSources().mobAttack(enemy);
+            var standard = new GuardInput(true,false,0,0,0);
+            var right = new GuardInput(true,true,100,0,0);
+            var left = new GuardInput(true,true,-100,0,0);
+            player.tickCount=120;
+            BladeGuard.input(player,standard);
+            var arrow = new Arrow(level,enemy);
+            Vec3 contact = player.position().add(0,1.2,.6);
+            arrow.setPos(contact);
+            arrow.setDeltaMovement(0,0,-2);
+            var hit = new EntityHitResult(player,contact);
+            h.assertTrue(ForgeEventFactory.onProjectileImpact(arrow,hit) && arrow.isRemoved(),"Perfect guard");
+            h.assertTrue(level.getEntitiesOfClass(Arrow.class,player.getBoundingBox().inflate(2))
+                    .stream().anyMatch(a->a.getOwner()==player),"Perfect guard returns arrow");
+            player.tickCount+=6;
+            var shot = PlasmaBolt.fire(enemy,new Vec3(0,0,-1),0);
+            shot.setPos(contact);
+            h.assertTrue(ForgeEventFactory.onProjectileImpact(shot,hit) && shot.isRemoved(),"Sustained bolt block");
+            h.assertTrue(level.getEntitiesOfClass(PlasmaBolt.class,player.getBoundingBox().inflate(2))
+                    .stream().noneMatch(b->b.getOwner()==player),"Held guard must not reflect");
+            player.setYRot(180);
+            h.assertFalse(blocked(player,source,4),"Rear is exposed");
+            player.setYRot(0);
+            h.assertFalse(blocked(player,level.damageSources().fall(),4),"Fall damage bypasses guard");
+            enemy.setPos(player.position().add(-2,0,1.2));
+            BladeGuard.input(player,left);
+            h.assertFalse(blocked(player,source,5),"Wrong side is exposed");
+            player.tickCount++;
+            BladeGuard.input(player,right);
+            h.assertTrue(blocked(player,source,5),"Right-hand intercept");
+            enemy.setPos(player.position().add(0,0,2));
+            player.tickCount++;
+            BladeGuard.input(player,standard);
+            h.assertTrue(blocked(player,source,30),"Heavy block");
+            h.assertFalse(blocked(player,source,30),"Guard breaks under pressure");
+            player.tickCount++;
+            BladeGuard.input(player,standard);
+            h.assertFalse(blocked(player,source,2),"Cannot immediately rearm");
+            for (int i=0; i<50; i++) {
+                player.tickCount++;
+                BladeGuard.tick(new net.minecraftforge.event.TickEvent.PlayerTickEvent(
+                        net.minecraftforge.event.TickEvent.Phase.END,player));
+            }
+            BladeGuard.input(player,standard);
+            h.assertTrue(blocked(player,source,5),"Guard recovers");
+            SaberItem.toggle(player);
+            h.assertFalse(blocked(player,source,5),"Retracted saber cannot guard");
+            SaberItem.toggle(player);
+            player.tickCount+=15;
+            h.assertFalse(blocked(player,source,5),"Lost input times out");
+            BladeGuard.input(player,standard);
+            BladeGuard.input(player,GuardInput.DOWN);
+            h.assertFalse(blocked(player,source,5),"Release lowers blade immediately");
+            h.succeed();
+        } finally {
+            level.removePlayerImmediately(player,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        }
+    }
+
+    private static boolean blocked(ServerPlayer p,net.minecraft.world.damagesource.DamageSource source,float damage) {
+        return net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new net.minecraftforge.event.entity.living.LivingAttackEvent(p,source,damage));
     }
 
     @GameTest(template = "arena")

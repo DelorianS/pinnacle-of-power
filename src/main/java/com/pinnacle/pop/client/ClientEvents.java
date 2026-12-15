@@ -42,6 +42,8 @@ public class ClientEvents {
     public static class ModBus {
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent e) {
+            e.register(WeaponMotion.GUARD);
+            e.register(WeaponMotion.MODE);
             e.register(CAST);
             e.register(WORKSHOP);
             e.register(IGNITION);

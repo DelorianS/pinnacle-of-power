@@ -106,6 +106,12 @@ public final class DuelCamera {
     @SubscribeEvent
     public static void roll(ViewportEvent.ComputeCameraAngles event) {
         var mc = Minecraft.getInstance();
+        if (mc.player!=null && mc.getCameraEntity()==mc.player && mc.screen==null
+                && mc.options.getCameraType()==CameraType.THIRD_PERSON_BACK
+                && mc.player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.BlasterItem) {
+            aim(mc,event);
+            return;
+        }
         float t = frame(mc, event.getPartialTick());
         if (t < 0 || mc.options.getCameraType().isFirstPerson()) return;
         if ((cue == LOCK || cue == BREAK) && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
@@ -143,6 +149,37 @@ public final class DuelCamera {
         boolean staff = direction < 0;
         Vec3 offset = view.normalize().cross(new Vec3(0,1,0)).scale(staff ? -2.85 : -3.56)
                 .add(view.scale(staff ? .31 : .58)).add(0, .31, 0).scale(blend);
+        move(mc,event,blend,eye,offset,focus);
+    }
+
+    private static void aim(Minecraft mc, ViewportEvent.ComputeCameraAngles event) {
+        var motion = WeaponMotion.get(mc.player);
+        Camera camera = event.getCamera();
+        if (motion==null || !camera.isDetached() || unavailable || camera.getPosition()==lastPosition) return;
+        float frame = (float)event.getPartialTick();
+        float blend = ease(motion.aim(frame))*mc.options.fovEffectScale().get().floatValue();
+        if (blend<.001f) return;
+        Vec3 eye = mc.player.getEyePosition(frame);
+        Vec3 forward = mc.player.getViewVector(frame);
+        Vec3 view = eye.subtract(camera.getPosition());
+        // Leave an existing shoulder camera or a tight space alone.
+        if (view.lengthSqr()<2.25 || view.normalize().dot(forward)<.995) return;
+        Vec3 right = Vec3.directionFromRotation(0,mc.player.getViewYRot(frame)+90);
+        Vec3 offset = right.scale(.83).add(view.scale(.34)).add(0,.08,0).scale(blend);
+        Vec3 origin = eye.add(0,-.14,0);
+        Vec3 focus = mc.level.clip(new ClipContext(origin,origin.add(forward.scale(48)),ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,mc.player)).getLocation();
+        var area = mc.player.getBoundingBox().expandTowards(focus.subtract(origin)).inflate(.6);
+        var target = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(mc.player,origin,focus,
+                area,e->e.isPickable() && !e.isSpectator(),origin.distanceToSqr(focus));
+        if (target!=null) focus = target.getLocation();
+        move(mc,event,blend,eye,offset,focus);
+    }
+
+    private static void move(Minecraft mc, ViewportEvent.ComputeCameraAngles event,float blend,
+                             Vec3 eye,Vec3 offset,Vec3 focus) {
+        Camera camera = event.getCamera();
+        Vec3 original = camera.getPosition();
         Vec3 desired = original.add(offset);
         var hit = mc.level.clip(new ClipContext(original, desired, ClipContext.Block.VISUAL,
                 ClipContext.Fluid.NONE, mc.player));

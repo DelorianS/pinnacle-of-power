@@ -24,6 +24,17 @@ final class SaberSockets {
         return transform == null ? null : tips(player.getPosition(partial), transform, design, extension);
     }
 
+    static Vec3 muzzle(LivingEntity player, float partial, Vec3 fallback) {
+        var hand = player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.BlasterItem
+                ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        if (!(player.getItemInHand(hand).getItem() instanceof com.pinnacle.pop.item.BlasterItem item)) return fallback;
+        var transform = wrist(player,hand,partial);
+        if (transform == null) return fallback;
+        // Model display translation plus Epic Fight's -90 degree item correction.
+        var tip = new Vec3(0,item.charged ? -.955 : -.855,-.17);
+        return player.getPosition(partial).add(OpenMatrix4f.transform(transform,tip));
+    }
+
     static OpenMatrix4f wrist(LivingEntity player, InteractionHand hand, float partial) {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
         if (patch == null || (patch instanceof PlayerPatch<?> pp && !pp.isEpicFightMode()) || !(patch.getArmature() instanceof ToolHolderArmature rig))

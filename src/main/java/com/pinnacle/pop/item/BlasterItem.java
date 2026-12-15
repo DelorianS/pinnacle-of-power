@@ -65,6 +65,15 @@ public final class BlasterItem extends Item {
         }
     }
 
+    @Override public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
+            @Override public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(LivingEntity entity,
+                    net.minecraft.world.InteractionHand hand, ItemStack stack) {
+                return com.pinnacle.pop.client.VanillaWeaponPose.pose(entity,hand,stack);
+            }
+        });
+    }
+
     @Override public int getUseDuration(ItemStack stack) { return 72000; }
     @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.NONE; }
     @Override public boolean shouldCauseReequipAnimation(ItemStack before, ItemStack after, boolean slotChanged) {
@@ -73,6 +82,8 @@ public final class BlasterItem extends Item {
 
     @Override public void appendHoverText(ItemStack stack, Level level, List<Component> text, TooltipFlag flag) {
         text.add(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.AQUA));
+        text.add(Component.translatable("tooltip.pinnacleofpower.aim", Component.keybind("key.pinnacleofpower.guard"))
+                .withStyle(ChatFormatting.GRAY));
         text.add(Component.translatable("tooltip.pinnacleofpower.heat").withStyle(ChatFormatting.GOLD));
     }
 }

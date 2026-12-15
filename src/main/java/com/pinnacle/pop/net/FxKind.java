@@ -48,5 +48,7 @@ public final class FxKind {
 
     public static final int SLING = 41; // caster, cast tick, capacity, aimed entity, holding, [slot, state, phase, xyz]...
 
+    public static final int GUARD_POSE = 42; // player, state (2/-1 aim, 1/0 guard), [manual, x, y, roll, reserve, break ticks, contact]
+
     private FxKind() {}
 }

@@ -89,7 +89,7 @@ def model(name, long, palette):
                     ground=transform([0,0,0], [0,3,0], .45), fixed=transform([0,90,0], [0,0,0], .5))
     for arm in ("righthand", "lefthand"):
         displays["firstperson_"+arm] = transform([0,0,0], [0,0,0], .64 if long else .75)
-        displays["thirdperson_"+arm] = transform([0,0,0], [0,2,-1], .73 if long else .81)
+        displays["thirdperson_"+arm] = transform([0,0,0], [0,0.5,-1], .73 if long else .81)
     tex = "pinnacleofpower:item/"+name
     data = dict(textures=dict(metal=tex, particle=tex), elements=parts, display=displays)
     (assets / f"models/item/{name}.json").write_text(json.dumps(data, separators=(",",":"))+"\n")

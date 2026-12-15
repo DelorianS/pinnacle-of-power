@@ -11,7 +11,22 @@ Find all three in the **Combat** creative tab, or pick up a netherite ingot to u
 
 Use Epic Fight's normal attack, sprint attack, aerial attack and innate skill controls. Land the last hit of a ground combo to send rings across the ground and recover 12% of maximum stamina per target. Cinderwake also kicks up a wave of debris.
 
-Equip a compatible guard skill to block. A timed parry with a parry skill produces a brighter ring of sparks, a higher clash tone and a 15% stamina refund. The sabers use Epic Fight's own guard checks.
+## Saber guard
+
+Hold **Z** with an ignited main-hand saber to guard. This works with all four loadouts, including fresh characters without a guard skill. Face the incoming strike. Each ordinary block costs guard strength. Lower the blade between volleys to refill the five segments. Emptying them lets that hit through and breaks guard for 1.5 seconds. Attacking, using an item or switching the blade off drops the guard. Rear hits, explosions and shield-bypassing damage still get through.
+
+Raise the blade in the last **five ticks** before contact for a perfect block. The first hit costs no guard strength, awards 32 Resonance and repels a melee attacker or returns a supported projectile. Allow 14 ticks between raises to rearm that window. Holding blocks subsequent shots without returning them. Epic Fight's regular skill input still uses its own guard and parry rules.
+
+Press **Y** with a lit saber to switch between standard and advanced guard. In advanced mode, hold **Z** and move the view to steer the hilt. The small line in the reticle shows blade direction. Hold **Sneak** to keep the current position as you turn.
+
+| While guarding in advanced mode | Adjustment |
+| --- | --- |
+| Scroll | Tilt the blade |
+| Sneak + scroll | Raise or lower the grip |
+| Sprint key + scroll | Slide the grip sideways |
+| Switch back to standard with Y | Reset the offsets |
+
+Advanced guard narrows coverage and shifts it toward your hand and blade angle. An accurately aligned block costs half as much. A bad read leaves the opposite side open. Adjust the two bindings under Pinnacle of Power in Controls.
 
 ## Blade clashes
 
@@ -163,7 +178,7 @@ To practice in a test world, use any of these commands with cheats enabled.
 
 ## Projectile returns
 
-Equip Epic Fight’s **Parrying** skill and raise guard just before a shot hits from the front. All four loadouts can send blaster bolts, arrows (including tipped and spectral), fireballs, wither skulls, thrown potions, snowballs and llama spit back toward a living shooter. A white flash, twin streams in your crystal colors and a descending ricochet mark a return. Time a fresh parry for the next shot. Holding guard does not keep reflecting shots.
+Time a **Z** guard or use Epic Fight’s **Parrying** skill just before a shot hits from the front. All four loadouts can send blaster bolts, arrows (including tipped and spectral), fireballs, wither skulls, thrown potions, snowballs and llama spit back toward a living shooter. A white flash, twin streams in your crystal colors and a descending ricochet mark a return. Time a fresh parry for the next shot. Holding guard does not keep reflecting shots.
 
 Ownerless shots, allied shooters and tridents are excluded. Silver Instinct’s automatic arrow dodge takes priority while active.
 
@@ -181,7 +196,7 @@ Pinnacle temporarily suspends Epic Fight's separate first-person renderer during
 
 **Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. The fine mixer controls combat cues separately.
 
-Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.19.1 on both the client and the server.
+Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.20.0 on both the client and the server.
 
 ### Fine tune
 
@@ -223,6 +238,8 @@ Crystal, finish and blade effects also show up on the item in third person. Thes
 ## Blasters
 
 Find both in the Combat tab or craft them below. They use a rechargeable heat system. Let the red or green meter cool between shots. A full heat meter forces a 2.2-second vent.
+
+Hold **Z** to aim before firing. Using either blaster also raises it automatically. Epic Fight animates the hands and shoulders as you track a target. The zoom follows Minecraft’s FOV Effects setting.
 
 - **Kestrel Repeater** fires a red bolt on Use. Hold to repeat every half second.
 - **Aurora Lance** charges a green bolt while you hold Use. Release after at least four ticks to fire. The reticle closes as it charges. The white bar signals maximum power at 1.1 seconds, for 29 damage and extra knockback.
