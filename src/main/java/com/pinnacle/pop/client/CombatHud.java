@@ -84,6 +84,7 @@ public final class CombatHud {
                     ClientEvents.RIFT.getTranslatedKeyMessage()), x, y + 10, color);
             return;
         }
+        if (com.pinnacle.pop.client.fx.SlingFx.hud(mc, g, w, h)) return;
         if (held.getItem() instanceof BlasterItem gun) {
             int heat = BlasterItem.heat(held, p.level());
             boolean charging = gun.charged && p.getUseItem() == held;

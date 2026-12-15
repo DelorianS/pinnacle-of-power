@@ -31,7 +31,7 @@ The server checks the combat animations, facing, range and line of sight. The cl
 
 ## Force branch
 
-Open **O** and follow the second row from Gravity Slam. Unlocking a power selects it. Use **V** or **C** to cycle and **B** to cast with Epic Fight installed. All five work without a saber.
+Open **O** and follow the second row from Gravity Slam. Unlocking a power selects it. Use **V** or **C** to cycle and **B** to cast with Epic Fight installed. All six work without a saber.
 
 | Power | Skill points | Mana | Base cooldown | Effect |
 | --- | ---: | ---: | ---: | --- |
@@ -40,6 +40,13 @@ Open **O** and follow the second row from Gravity Slam. Unlocking a power select
 | Force Crush | 6 | 35 | 8s | Lift a target within 18 blocks, then slam it down and knock nearby foes away. |
 | Force Aegis | 12 | 45 | 16s | Four orbiting shields reflect hostile arrows and plasma bolts as energy shots for six seconds. |
 | Force Choke | 20 | 18 + 13/s | 10s | Hold a target within 18 blocks aloft for up to four seconds. Release to drop it. |
+| Force Sling | 6 | 16 | 1.2s | Tap to throw one object or hold to gather a volley. |
+
+### Force Sling
+
+Unlock Sling after **Force Pull**. Tap **B** with Epic Fight or use the normal cast key (**R** by default). Hold to gather one more object every 0.2 seconds while moving or swinging your saber. The pips under your crosshair turn gold when a visible target is in focus. Release to fire in quick succession, leading the target as it moves. Without a target, the volley travels toward your crosshair. Switch powers to cancel. A four-second hold fires automatically. The cooldown starts when you fire.
+
+Sling first looks for nearby stacks you dropped within five blocks. They land as ordinary items and can be picked up again. Empty slots fill with temporary fragments sampled from the ground, leaving the terrain intact. Walls stop each shot individually. The first hit on each target deals 12 base damage and subsequent hits deal 5 each.
 
 ### Force ranks
 
@@ -51,6 +58,7 @@ Right-click an unlocked Force power in **O** to buy the next rank. The gold pip 
 | Pull | 1 block of reach and 5 percentage points of stamina | 28 blocks, 38% recovery |
 | Crush | 6 direct and 2 shockwave damage | 58 direct, 21 splash |
 | Aegis | 1 extra reflection | 8 shots |
+| Sling | 1 more object and 2 blocks of targeting range | 7 objects, 32 blocks |
 | Choke | 1 damage per pulse | 8 to 15 damage per pulse |
 | Lightning | 0.2 seconds faster buildup | Full power in 1.2 seconds |
 
@@ -132,7 +140,7 @@ Pinnacle temporarily suspends Epic Fight's separate first-person renderer during
 
 **Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. The fine mixer controls combat cues separately.
 
-Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.14.0 on both the client and the server.
+Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.15.0 on both the client and the server.
 
 ### Fine tune
 

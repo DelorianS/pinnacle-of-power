@@ -16,6 +16,7 @@ public class Powers {
     public static final ForceArt FORCE_CRUSH = new ForceArt(ForceArt.Move.CRUSH, 35, 160, 0xFFFF487A);
     public static final ForceArt FORCE_AEGIS = new ForceArt(ForceArt.Move.AEGIS, 45, 320, 0xFFFFC565);
 
+    public static final ForceSling FORCE_SLING = new ForceSling();
     public static final ForceChoke FORCE_CHOKE = new ForceChoke();
 
     static {
@@ -39,6 +40,7 @@ public class Powers {
         add(FORCE_CRUSH, Tier.ASCENDANT, 1, "force_pull");
         add(FORCE_AEGIS, Tier.COSMIC, 1, "force_crush");
         add(FORCE_CHOKE, Tier.GOD, 1, "force_aegis");
+        add(FORCE_SLING, Tier.ASCENDANT, 3, "force_pull");
     }
 
     private static Power add(Power p, Tier tier, int row, String... requires) {

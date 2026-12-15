@@ -231,7 +231,7 @@ public final class ForceVisuals {
         }
     }
 
-    private record Pen(VFXBuilders.WorldVFXBuilder beam, Matrix4f pose, int rgb, float alpha) {
+    record Pen(VFXBuilders.WorldVFXBuilder beam, Matrix4f pose, int rgb, float alpha) {
         void line(Vec3 a, Vec3 b, float w) {
             if (a.distanceToSqr(b) < .00001) return;
             beam.setColorRaw((rgb >> 16 & 255)/255f, (rgb >> 8 & 255)/255f, (rgb & 255)/255f);

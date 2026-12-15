@@ -76,6 +76,7 @@ public final class SaberCombat {
             ClashRebound.single = builder.nextAccessor("saber/rebound", a -> new ClashRebound(a, false));
             ClashRebound.paired = builder.nextAccessor("saber/rebound_paired", a -> new ClashRebound(a, true));
             ChannelPose.lightning = builder.nextAccessor("force/lightning", a -> new ChannelPose(a, false));
+            ChannelPose.sling = builder.nextAccessor("force/sling", a -> new ChannelPose(a, true, true));
             ChannelPose.choke = builder.nextAccessor("force/choke", a -> new ChannelPose(a, true));
             ForcePose.push = builder.nextAccessor("force/push", a -> new ForcePose(a, com.pinnacle.pop.power.impl.ForceArt.Move.PUSH));
             ForcePose.pull = builder.nextAccessor("force/pull", a -> new ForcePose(a, com.pinnacle.pop.power.impl.ForceArt.Move.PULL));

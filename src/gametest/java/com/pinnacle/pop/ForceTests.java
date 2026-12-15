@@ -55,10 +55,11 @@ public class ForceTests {
         var player = caster(h);
         try {
             h.assertTrue(Powers.get(12).id.equals("event_horizon"), "Keep saved power indices");
-            PowerData.setSkillPoints(player, 42);
+            PowerData.setSkillPoints(player, 48);
             if (SkillTree.enabled()) {
                 h.assertTrue(SkillTree.tryUnlock(player, Powers.FORCE_PULL) == SkillTree.Result.PREREQUISITES, "Push required");
-                for (var skill : new Power[]{Powers.FORCE_PUSH, Powers.FORCE_PULL, Powers.FORCE_CRUSH, Powers.FORCE_AEGIS, Powers.FORCE_CHOKE})
+                h.assertTrue(SkillTree.tryUnlock(player, Powers.FORCE_SLING) == SkillTree.Result.PREREQUISITES, "Pull required");
+                for (var skill : new Power[]{Powers.FORCE_PUSH, Powers.FORCE_PULL, Powers.FORCE_SLING, Powers.FORCE_CRUSH, Powers.FORCE_AEGIS, Powers.FORCE_CHOKE})
                     h.assertTrue(SkillTree.tryUnlock(player, skill) == SkillTree.Result.OK, "Unlock " + skill.id);
                 h.assertTrue(PowerData.skillPoints(player) == 0, "Correct branch cost");
             }
@@ -85,6 +86,89 @@ public class ForceTests {
             h.assertTrue(bolts.size() == 4 && bolts.stream().allMatch(b -> b.getOwner() == player), "Return ownership");
             h.succeed();
         } finally { remove(player); }
+    }
+
+    private static ServerPlayer slinger(GameTestHelper h) {
+        var p = caster(h);
+        SkillTree.grant(p, Powers.FORCE_SLING);
+        PowerData.setSelected(p, Powers.indexOf(Powers.FORCE_SLING));
+        PowerData.setMana(p, 100);
+        for (int x = 2; x < 9; x++) for (int z = 0; z < 11; z++)
+            h.setBlock(new BlockPos(x, 2, z), Blocks.STONE);
+        return p;
+    }
+
+    @GameTest(template = "arena", batch = "sling")
+    public static void quickSling(GameTestHelper h) {
+        var p = slinger(h);
+        var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 8);
+        PowerManager.cast(p);
+        h.assertTrue(!Powers.FORCE_SLING.isHolding(p) && PowerData.mana(p) == 84, "Tap launches for one cost");
+        h.runAfterDelay(12, () -> {
+            h.assertTrue(enemy.getHealth() == 88, "One fragment hit " + enemy.getHealth());
+            h.assertTrue(h.getBlockState(new BlockPos(7,2,2)).is(Blocks.STONE), "Source remains intact");
+            remove(p);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "arena", batch = "sling")
+    public static void slingVolley(GameTestHelper h) {
+        var p = slinger(h);
+        var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 8);
+        var item = new net.minecraft.world.entity.item.ItemEntity(h.getLevel(), p.getX()+2, p.getY()+.2, p.getZ(),
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 3));
+        item.setThrower(p.getUUID());
+        h.getLevel().addFreshEntity(item);
+        PowerManager.channel(p, true);
+        h.runAfterDelay(13, () -> {
+            h.assertTrue(Powers.FORCE_SLING.isHolding(p) && item.getY() > p.getY()+1, "Dropped stack lifted");
+            h.assertTrue(PowerData.cooldownLeft(p, Powers.FORCE_SLING) == 0, "No recovery during lift");
+            PowerManager.channel(p, false);
+            PowerManager.channel(p, false);
+            h.assertTrue(PowerData.cooldownLeft(p, Powers.FORCE_SLING) > 0, "Recovery begins at launch");
+        });
+        h.runAfterDelay(29, () -> {
+            h.assertTrue(enemy.getHealth() == 78, "Three hits on one target " + enemy.getHealth());
+            h.assertTrue(item.isAlive() && item.getItem().getCount() == 3 && item.distanceTo(enemy) < 4,
+                    "Recoverable stack arrives intact " + item.position());
+            remove(p);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "arena", batch = "sling")
+    public static void cancelSling(GameTestHelper h) {
+        var p = slinger(h);
+        var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 8);
+        PowerManager.channel(p, true);
+        h.runAfterDelay(9, () -> {
+            PowerManager.cycle(p, 1);
+            PowerManager.channel(p, false);
+            h.assertFalse(Powers.FORCE_SLING.isHolding(p), "Changing powers cancels the lift");
+        });
+        h.runAfterDelay(22, () -> {
+            h.assertTrue(enemy.getHealth() == 100, "Late key release cannot launch a cancelled volley");
+            remove(p);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "arena", batch = "sling")
+    public static void slingCover(GameTestHelper h) {
+        var p = slinger(h);
+        var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 8);
+        var pet = h.spawnWithNoFreeWill(EntityType.WOLF, 5, 3, 3);
+        pet.tame(p);
+        for (int x = 2; x < 9; x++) for (int y = 3; y < 8; y++)
+            h.setBlock(new BlockPos(x,y,5), Blocks.STONE);
+        PowerManager.channel(p, true);
+        h.runAfterDelay(10, () -> PowerManager.channel(p, false));
+        h.runAfterDelay(26, () -> {
+            h.assertTrue(enemy.getHealth() == 100 && pet.getHealth() == pet.getMaxHealth(), "Cover and pets protected");
+            remove(p);
+            h.succeed();
+        });
     }
 
     @GameTest(template = "arena")
@@ -127,7 +211,7 @@ public class ForceTests {
             SkillTree.grant(p, Powers.FORCE_PUSH);
             PowerData.setSkillPoints(p, 0);
             h.assertFalse(SkillTree.upgrade(p, push, 1), "No points");
-            PowerData.setSkillPoints(p, 60);
+            PowerData.setSkillPoints(p, 70);
             h.assertFalse(SkillTree.upgrade(p, 0, 1), "Non-Force skill");
             for (Power power : Powers.all()) {
                 if (!SkillTree.canRank(power)) continue;
@@ -139,7 +223,7 @@ public class ForceTests {
                 }
                 h.assertTrue(SkillTree.rank(p, power) == 5 && !SkillTree.upgrade(p, index, 5), "Rank cap");
             }
-            h.assertTrue(PowerData.skillPoints(p) == 0, "Six powers cost 60 SP in total");
+            h.assertTrue(PowerData.skillPoints(p) == 0, "Seven powers cost 70 SP in total");
             var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 7);
             Powers.FORCE_AEGIS.cast(p, h.getLevel());
             for (int shot = 1; shot <= 9; shot++) {

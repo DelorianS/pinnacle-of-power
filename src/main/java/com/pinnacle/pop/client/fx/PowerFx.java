@@ -36,6 +36,7 @@ public final class PowerFx {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         switch (kind) {
+            case FxKind.SLING -> SlingFx.receive(level, d);
             case FxKind.BLADE_CLASH -> ForceVisuals.clash(level, d, v(d, 5), v(d, 8));
             case FxKind.FORCE_ART -> ForceVisuals.art(level, (int)d[0], (int)d[1], (int)d[2], v(d, 3), v(d, 6), (int)d[9]);
             case FxKind.RESONANCE -> com.pinnacle.pop.client.CombatHud.sync((int)d[0], (int)d[1]);
