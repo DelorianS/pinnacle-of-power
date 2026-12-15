@@ -8,7 +8,8 @@ import net.minecraft.world.item.ItemStack;
 public enum SaberForm {
     NATIVE("", 0, 0, 0, 0, 0xFF78DFEE),
     DOMINION("_dominion", 45, 6, 32, 4, 0xFFFF805C),
-    STILLWATER("_stillwater", 16, 24, 8, 18, 0xFF70BDFF);
+    STILLWATER("_stillwater", 16, 24, 8, 18, 0xFF70BDFF),
+    MERIDIAN("_meridian", 34, 12, 24, 9, 0xFFFFCE70);
 
     public final String suffix;
     public final int poise, speed, strength, agility, tint;

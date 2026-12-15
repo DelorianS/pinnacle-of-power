@@ -49,6 +49,8 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
     public void renderByItem(ItemStack stack, ItemDisplayContext view, PoseStack ps,
                              MultiBufferSource buffers, int light, int overlay) {
         if (!(stack.getItem() instanceof SaberItem saber)) return;
+        if (com.pinnacle.pop.entity.ReturningSaber.away(stack) && (view.firstPerson()
+                || view==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || view==ItemDisplayContext.THIRD_PERSON_LEFT_HAND)) return;
         Design design = saber.design;
         SaberStyle style = SaberStyle.read(stack);
         Minecraft mc = Minecraft.getInstance();
@@ -89,16 +91,24 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             }
         }
         float thickness = gui ? (staff ? 2.35f : 1.85f) : 1;
-        renderSaber(ps, buffers, design, style, time, thickness, extension, 0);
+        renderSaber(ps, buffers, design, style, time, thickness, extension, 0,saber.form==com.pinnacle.pop.item.SaberForm.MERIDIAN);
         ps.popPose();
     }
 
     static void renderSaber(PoseStack ps, MultiBufferSource buffers, Design design, SaberStyle style, float time,
-                            float thickness, float extension, float charge) {
+                            float thickness, float extension, float charge,boolean meridian) {
         time *= style.fine().scale(Dial.RATE);
         var body = new Mesh(ps, buffers.getBuffer(Layers.SOLID), thickness, design, style, charge);
         switch (design) {
-            case SOLSTICE -> body.solstice();
+            case SOLSTICE -> {
+                body.solstice();
+                if(meridian) {
+                    body.tube(-.445f,-.239f,.062f,.068f,0x12334B);
+                    for(int i=0;i<4;i++) body.band(-.42f+i*.038f,.071f,.015f,STEEL);
+                    body.band(-.458f,.079f,.034f,GOLD);
+                    body.tube(-.49f,-.458f,.035f,.079f,IVORY);
+                }
+            }
             case CINDERWAKE -> body.cinderwake();
             case VESPER -> body.vesper(time);
         }

@@ -301,7 +301,7 @@ public final class SaberWorkshop extends Screen {
         }
         if (page == Page.FORMS) {
             for (var form : SaberForm.values()) {
-                button(12, 43 + form.ordinal() * 32, 107, 24, "form." + form.ordinal(),
+                button(12, 35 + form.ordinal() * 27, 107, 24, "form." + form.ordinal(),
                         () -> forms.put(hand, form));
             }
             return;
@@ -369,7 +369,7 @@ public final class SaberWorkshop extends Screen {
         g.fill(x + 10 + tab * 41, y + 175, x + 50 + tab * 41, y + 177, accent());
         if (panel == null && page == Page.FORMS) {
             var form = forms.get(hand);
-            int cy = y + 43 + form.ordinal() * 32;
+            int cy = y + 35 + form.ordinal() * 27;
             g.fill(x + 8, cy, x + 11, cy + 24, form.tint);
             g.fillGradient(x + 127, y + 35, x + 296, y + 142, 0xFF060C18, 0xFF152337);
             g.drawString(font, form.title(), x + 134, y + 41, form.tint);
@@ -426,7 +426,7 @@ public final class SaberWorkshop extends Screen {
         pose.mulPose(Axis.YP.rotationDegrees(spin + 24 * Mth.sin(time * .06f)));
         pose.translate(0, design() == Design.VESPER || panel != null && panel.group == Group.HILT ? 0 : -.65 * current().fine().scale(LENGTH), 0);
         float t = Mth.clamp((ignitionAge + partial) / current().fine().get(IGNITION), 0, 1);
-        SaberRenderer.renderSaber(pose, g.bufferSource(), design(), current(), time, 1.38f, t*t*(3-2*t), 0);
+        SaberRenderer.renderSaber(pose, g.bufferSource(), design(), current(), time, 1.38f, t*t*(3-2*t), 0,forms.get(hand)==SaberForm.MERIDIAN);
         g.flush();
         pose.popPose();
         g.disableScissor();

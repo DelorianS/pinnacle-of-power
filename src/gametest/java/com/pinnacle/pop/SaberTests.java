@@ -288,7 +288,7 @@ public class SaberTests {
             var original = new ItemStack(design.item.get());
             original.setDamageValue(32);
             new SaberStyle(1, 2, 3, 1).apply(original);
-            for (var form : new SaberForm[]{SaberForm.DOMINION, SaberForm.STILLWATER}) {
+            for (var form : new SaberForm[]{SaberForm.DOMINION, SaberForm.STILLWATER, SaberForm.MERIDIAN}) {
                 var stack = form.equip(original);
                 h.assertTrue(ItemStack.matches(original, SaberForm.NATIVE.equip(stack)), "Form preserves hilt data");
                 var stats = stack.getAttributeModifiers(net.minecraft.world.entity.EquipmentSlot.MAINHAND);
@@ -307,6 +307,10 @@ public class SaberTests {
                     };
                     var combo = weapon.getAutoAttackMotion(patch);
                     h.assertTrue(combo.size() == (form == SaberForm.DOMINION ? 6 : 7), design.id + " " + form + " chain");
+                    if(form==SaberForm.MERIDIAN && !paired) {
+                        String[] cuts={"slope","ascent","horizon","thrust","sundown"};
+                        for(int i=0;i<cuts.length;i++) h.assertTrue(combo.get(i).get().getRegistryName().getPath().endsWith(cuts[i]),"Meridian step "+i);
+                    }
                     for (var move : combo)
                         h.assertTrue(move.get().getTotalTime() > .15f, "Strike clip loaded " + move.get().getRegistryName());
                     h.assertTrue(combo.get(0).get().getRegistryName().getNamespace().equals(PinnacleOfPower.MODID), "Custom strike");

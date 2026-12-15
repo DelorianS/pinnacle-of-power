@@ -7,7 +7,7 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 public enum Maneuver {
-    KICK, RIFT, LOCK, CANCEL_SLING, TOGGLE, GRIP_NEAR, GRIP_FAR, GRIP_THROW;
+    KICK, RIFT, LOCK, CANCEL_SLING, TOGGLE, GRIP_NEAR, GRIP_FAR, GRIP_THROW, SABER_THROW;
 
     static void encode(Maneuver action, FriendlyByteBuf buf) { buf.writeEnum(action); }
     static Maneuver decode(FriendlyByteBuf buf) { return buf.readEnum(Maneuver.class); }
@@ -17,7 +17,8 @@ public enum Maneuver {
         ctx.enqueueWork(() -> {
             var player = ctx.getSender();
             if (player != null && player.isAlive() && !player.isSpectator()) {
-                if (action == GRIP_THROW) com.pinnacle.pop.power.Powers.FORCE_CHOKE.fling(player);
+                if (action == SABER_THROW) com.pinnacle.pop.entity.ReturningSaber.press(player);
+                else if (action == GRIP_THROW) com.pinnacle.pop.power.Powers.FORCE_CHOKE.fling(player);
                 else if (action == GRIP_NEAR || action == GRIP_FAR) com.pinnacle.pop.power.Powers.FORCE_CHOKE.adjust(player,action == GRIP_NEAR);
                 else if (action == TOGGLE) com.pinnacle.pop.item.SaberItem.toggle(player);
                 else if (action == CANCEL_SLING) com.pinnacle.pop.power.Powers.FORCE_SLING.cancel(player);

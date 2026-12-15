@@ -43,6 +43,8 @@ public final class WeaponMotion {
         float power, horizontal, vertical, angle, oldX, oldY, oldRoll, oldAim, oldGuard, aim, guard;
         float targetX, targetY, targetRoll;
         boolean precise;
+        int releaseAt=-100,catchAt=-100;
+        boolean thrown;
         float aim(float frame) { return Mth.lerp(frame,oldAim,aim); }
         float guard(float frame) { return Mth.lerp(frame,oldGuard,guard); }
         float kick(float time) {
@@ -89,8 +91,14 @@ public final class WeaponMotion {
         Player p = event.player;
         boolean blaster = p.getMainHandItem().getItem() instanceof BlasterItem
                 || p.getOffhandItem().getItem() instanceof BlasterItem;
-        if (!blaster && !players.containsKey(p)) return;
+        boolean thrown=com.pinnacle.pop.entity.ReturningSaber.away(p.getMainHandItem());
+        if (!blaster && !thrown && !players.containsKey(p)) return;
         var m = state(p);
+        if(thrown!=m.thrown) {
+            if(thrown) m.releaseAt=p.tickCount;
+            else m.catchAt=SaberItem.lit(p.getMainHandItem())?p.tickCount:-100;
+            m.thrown=thrown;
+        }
         m.oldAim = m.aim;
         m.oldGuard = m.guard;
         m.oldX = m.horizontal;

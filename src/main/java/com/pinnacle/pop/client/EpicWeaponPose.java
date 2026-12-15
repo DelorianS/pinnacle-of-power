@@ -2,12 +2,14 @@ package com.pinnacle.pop.client;
 
 import com.pinnacle.pop.item.BlasterItem;
 import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.item.SaberForm;
+import com.pinnacle.pop.compat.Meridian;
 import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import yesman.epicfight.api.animation.JointTransform;
+import static com.pinnacle.pop.compat.GripSolver.*;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.client.animation.ClientAnimator;
 import yesman.epicfight.api.model.Armature;
@@ -23,24 +25,45 @@ public final class EpicWeaponPose {
         if (!(((ClientAnimator)animator).getOwner() instanceof PlayerPatch<?> patch)) return;
         Player p = patch.getOriginal();
         var m = WeaponMotion.get(p);
-        if (m==null || !p.isAlive() || p.isSwimming() || p.isFallFlying() || p.isSleeping()
+        if (!p.isAlive() || p.isSwimming() || p.isFallFlying() || p.isSleeping()
                 || patch.getEntityState().hurt() || patch.getEntityState().inaction()) return;
         var main = p.getMainHandItem();
         boolean off = !(main.getItem() instanceof BlasterItem) && p.getOffhandItem().getItem() instanceof BlasterItem;
         var item = off ? p.getOffhandItem().getItem() : main.getItem();
-        boolean block = SaberItem.lit(main) && m.guard(partial)>0;
-        if (!block && (!(item instanceof BlasterItem) || main.getItem() instanceof SaberItem)) return;
+        boolean block = m!=null && SaberItem.lit(main) && m.guard(partial)>0;
+        boolean throwing = m!=null && (m.thrown || p.tickCount-m.catchAt<6 && SaberItem.lit(main));
+        boolean brace = item instanceof SaberItem saber && saber.form==SaberForm.MERIDIAN
+                && SaberItem.lit(main) && patch.isEpicFightMode() && p.getOffhandItem().isEmpty()
+                && !p.isUsingItem() && !p.swinging
+                && !(ClientState.channelingSent && p==net.minecraft.client.Minecraft.getInstance().player);
+        if (!throwing && !block && !brace && (m==null || !(item instanceof BlasterItem) || main.getItem() instanceof SaberItem)) return;
         var rig = patch.getArmature();
         if (!rig.hasJoint("Tool_R") || !rig.hasJoint("Tool_L") || !rig.hasJoint("Arm_R") || !rig.hasJoint("Arm_L")
                 || !rig.hasJoint("Chest") || !rig.hasJoint("Hand_R") || !rig.hasJoint("Hand_L")) return;
         Pose pose = (Pose)composed;
+        // Locomotion layers can move the shoulders after the stance has been sampled.
+        if (brace && !throwing && !block) {
+            Meridian.ready(patch,pose,Mth.sin((p.tickCount+partial)*.087f));
+            return;
+        }
         // Remove the interpolated body yaw, including Epic Fight lock-on and strafing twist.
         var world = new OpenMatrix4f().rotateDeg(180, Vec3f.Y_AXIS).mulBack(patch.getModelMatrix(partial));
         var view = world.toQuaternion().normalize()
                 .rotateY(Mth.PI-p.getViewYRot(partial)*Mth.DEG_TO_RAD)
                 .rotateX(-p.getViewXRot(partial)*Mth.DEG_TO_RAD);
         float age = p.tickCount+partial;
-        if (block) {
+        if (throwing) {
+            float launch=Mth.clamp((age-m.releaseAt)/5,0,1);
+            float catchTime=m.thrown?0:Mth.clamp((age-m.catchAt)/6,0,1);
+            float recoil=Mth.sin(catchTime*Mth.PI);
+            float whip=Mth.sin(launch*Mth.PI);
+            var hand=view.transform(new Vector3f(.17f+.23f*(1-launch)-.16f*whip,
+                    -.1f+.18f*whip-.19f*recoil,-.53f+.24f*(1-launch)+.25f*recoil));
+            var axis=new Quaternionf(view).rotateZ(.47f-.92f*whip).rotateX(.8f+.62f*recoil);
+            arm(rig,pose,1,hand,axis,1-catchTime*catchTime);
+            if(p.getOffhandItem().isEmpty())
+                arm(rig,pose,-1,view.transform(new Vector3f(-.42f,-.49f,.12f*whip)),axis,1-catchTime);
+        } else if (block) {
             guard(rig,pose,p,view,m,partial,age);
         } else if (!p.swinging && (!p.isUsingItem() || p.getUseItem().getItem() instanceof BlasterItem)) {
             blaster(rig,pose,p,view,m,partial,age,off,(BlasterItem)item);
@@ -87,7 +110,8 @@ public final class EpicWeaponPose {
         var axis = new Quaternionf(view).rotateZ(-angle).rotateX(1.32f+breath+recoil*.18f);
         var hand = view.transform(new Vector3f((paired?.305f:staff?.075f:.17f)+x*.285f,
                 (staff?-.09f:-.24f)+y*.315f+breath,-.40f+recoil*.2f));
-        if (design!=Design.SOLSTICE) {
+        if (design!=Design.SOLSTICE || !paired && p.getOffhandItem().isEmpty()
+                && ((SaberItem)p.getMainHandItem().getItem()).form==com.pinnacle.pop.item.SaberForm.MERIDIAN) {
             // Fit one rigid hilt into both arms' reach. Clamping the wrists independently
             // makes the support hand float off the pommel during heavy stance twists.
             var spacing = axis.transform(new Vector3f(0,0,staff?-.21f:.19f));
@@ -105,52 +129,5 @@ public final class EpicWeaponPose {
             var left = view.transform(new Vector3f(-.32f+x*.22f,-.21f+y*.27f,-.32f+recoil*.16f));
             arm(rig,pose,-1,left,new Quaternionf(view).rotateZ(angle).rotateX(1.15f-breath),weight);
         }
-    }
-
-    private static Vector3f shoulder(Armature rig,Pose pose,OpenMatrix4f chest,String name) {
-        var joint = rig.getBoundTransformFor(pose,rig.searchJointByName(name));
-        return new Vector3f(joint.m30-chest.m30,joint.m31-chest.m31-.29f,joint.m32-chest.m32);
-    }
-
-    private static void constrain(Vector3f hand,Vector3f center) {
-        float distance = hand.distance(center);
-        if (distance>.56f) hand.lerp(center,1-.56f/distance);
-    }
-
-    // Solve Epic Fight's 0.30 + 0.273 block arm with an outward, lowered elbow.
-    private static void arm(Armature rig, Pose pose, int side, Vector3f target, Quaternionf axis, float weight) {
-        String suffix=side>0?"_R":"_L";
-        String upper="Arm"+suffix, fore="Hand"+suffix, wrist="Tool"+suffix;
-        var shoulder=rig.getBoundTransformFor(pose,rig.searchJointByName(upper));
-        var chest=rig.getBoundTransformFor(pose,rig.searchJointByName("Chest"));
-        var reach = new Vector3f(target).add(chest.m30,chest.m31+.29f,chest.m32)
-                .sub(shoulder.m30,shoulder.m31,shoulder.m32);
-        float length=Mth.clamp(reach.length(),.14f,.569f);
-        if (reach.lengthSquared()<.0001f) return;
-        reach.normalize();
-        var pole=new Vector3f(.53f*side,-1,.26f);
-        pole.fma(-pole.dot(reach),reach);
-        if (pole.lengthSquared()<.0001f) pole.set(0,0,1).cross(reach);
-        float along=(.30f*.30f-.273f*.273f+length*length)/(2*length);
-        var elbow=new Vector3f(reach).mul(along).fma(Mth.sqrt(.09f-along*along),pole.normalize());
-        var lower=reach.mul(length).sub(elbow).normalize();
-        var upperRot=direction(elbow.normalize());
-        var lowerRot=direction(lower);
-        var base=shoulder.toQuaternion().normalize().conjugate().mul(pose.orElseEmpty(upper).rotation());
-        orient(pose,upper,base,upperRot,weight);
-        orient(pose,fore,new Quaternionf(upperRot).mul(rig.searchJointByName(fore).getLocalTransform().toQuaternion().conjugate()),
-                lowerRot,weight);
-        orient(pose,wrist,new Quaternionf(lowerRot).mul(rig.searchJointByName(wrist).getLocalTransform().toQuaternion().conjugate()),
-                axis,weight);
-    }
-
-    private static Quaternionf direction(Vector3f dir) {
-        return new Quaternionf().rotationTo(0,-1,0,dir.x,dir.y,dir.z).rotateX(Mth.PI);
-    }
-
-    private static void orient(Pose pose,String joint,Quaternionf base,Quaternionf desired,float weight) {
-        // Epic Fight stores joint quaternions conjugate to JOML column-vector rotations.
-        var rotation=JointTransform.rotation(base.invert().mul(desired).normalize().conjugate());
-        pose.putJointData(joint,weight>=1 ? rotation : JointTransform.interpolate(pose.orElseEmpty(joint),rotation,weight));
     }
 }

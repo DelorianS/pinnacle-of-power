@@ -4,6 +4,7 @@ import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.entity.ReturningSaber;
 import com.pinnacle.pop.client.SaberAudio.Cue;
 import com.pinnacle.pop.item.SaberTuning.Dial;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -62,6 +63,10 @@ public final class SaberFx {
             boolean left = player.isRemoved() || !player.isAlive() || player.level() != level
                     || player.isSpectator() || player.distanceToSqr(mc.player) > 32 * 32;
             Draw draw = entry.getValue();
+            if (!left && ReturningSaber.away(player.getItemInHand(hand.slot))) {
+                draw.last=null;
+                return false;
+            }
             if (!left && SaberItem.lit(player.getItemInHand(hand.slot)) && player.getItemInHand(hand.slot).getItem() instanceof SaberItem item && item.design == draw.design) {
                 var next = SaberStyle.read(player.getItemInHand(hand.slot));
                 if (next.fine().get(Dial.HUM_FILE) == draw.hum.style.fine().get(Dial.HUM_FILE)
@@ -119,7 +124,7 @@ public final class SaberFx {
         var mc = Minecraft.getInstance();
         active.forEach((hand, draw) -> {
             var p = hand.player;
-            if (p.isInvisible() || p.isRemoved() || p == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return;
+            if (ReturningSaber.away(p.getItemInHand(hand.slot)) || p.isInvisible() || p.isRemoved() || p == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return;
             var style = draw.hum.style;
             float extension = draw.progress(partial);
             var tips = SaberSockets.sampleScaled(p, hand.slot, draw.design, style.fine().scale(Dial.LENGTH) * extension, partial);

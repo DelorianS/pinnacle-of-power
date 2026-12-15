@@ -1,5 +1,6 @@
 package com.pinnacle.pop.item;
 
+import com.pinnacle.pop.entity.ReturningSaber;
 import com.pinnacle.pop.client.SaberRenderer;
 import com.pinnacle.pop.client.ClientEvents;
 import com.pinnacle.pop.compat.Compat;
@@ -38,10 +39,16 @@ public final class SaberItem extends SwordItem {
     private static final Multimap<Attribute, AttributeModifier> EMPTY = ImmutableMultimap.of();
 
     public static boolean lit(ItemStack stack) {
-        return stack.getItem() instanceof SaberItem && (stack.getTag() == null || !stack.getTag().getBoolean(OFF));
+        return stack.getItem() instanceof SaberItem && !ReturningSaber.away(stack) && (stack.getTag() == null || !stack.getTag().getBoolean(OFF));
+    }
+
+    @Override public void inventoryTick(ItemStack stack,Level level,net.minecraft.world.entity.Entity holder,int slot,boolean selected) {
+        super.inventoryTick(stack,level,holder,slot,selected);
+        if(level instanceof ServerLevel server && ReturningSaber.away(stack)) ReturningSaber.validate(server,stack);
     }
 
     public static void toggle(LivingEntity player) {
+        if(ReturningSaber.away(player.getMainHandItem())) return;
         ItemStack main = player.getMainHandItem();
         boolean shutDown = lit(main.getItem() instanceof SaberItem ? main : player.getOffhandItem());
         for (ItemStack stack : player.getHandSlots()) {
@@ -124,6 +131,7 @@ public final class SaberItem extends SwordItem {
         lines.add(Component.translatable(getDescriptionId() + ".style").withStyle(s -> s.withColor(SaberStyle.read(stack).color(design))));
         lines.add(Component.translatable("tooltip.pinnacleofpower.guard", Component.keybind("key.pinnacleofpower.guard"),
                 Component.keybind("key.pinnacleofpower.precision")).withStyle(ChatFormatting.AQUA));
+        lines.add(Component.translatable("tooltip.pinnacleofpower.throw", Component.keybind("key.pinnacleofpower.throw")).withStyle(ChatFormatting.GOLD));
         lines.add(form.title().copy().withStyle(s -> s.withColor(form.tint & 0xFFFFFF)));
         if (level != null && level.isClientSide)
             lines.add(Component.translatable("tooltip.pinnacleofpower.workshop", ClientEvents.WORKSHOP.getTranslatedKeyMessage()).withStyle(ChatFormatting.AQUA));

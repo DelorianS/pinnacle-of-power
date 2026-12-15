@@ -7,6 +7,10 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 0.23.0
+
+Press **X** to throw an ignited saber, then press again to recall it early. Select **J → Forms → Meridian → Apply** with an empty offhand for the five-step two-handed combo. Both client and server need this version.
+
 ## 0.22.0
 
 Use a Jedi cloak to wear it over armor. **N** toggles the hood. **Sneak + N** opens the robe atelier. Choose between full robes, sleeveless robes and the original cape cut. The merged Forged Helmet workshop opens with **J** when holding the helmet or wearing it without a saber in hand. Use **Sneak + Use** on a held Forged Helmet to open its workshop directly.

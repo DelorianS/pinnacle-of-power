@@ -11,7 +11,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /** Rest poses layered on the installed Epic Fight rig. Attack and guard clips take over normally. */
 final class SaberStance extends StaticAnimation {
-    enum Form { DUELIST, PAIRED, HIGH_GUARD, ORBIT, DOMINION, STILLWATER, TWIN_FANG, TWIN_HALO, KICK_LEFT, KICK_RIGHT }
+    enum Form { MERIDIAN, DUELIST, PAIRED, HIGH_GUARD, ORBIT, DOMINION, STILLWATER, TWIN_FANG, TWIN_HALO, KICK_LEFT, KICK_RIGHT }
     private final Form form;
 
     SaberStance(AnimationAccessor<StaticAnimation> id, Form form) {
@@ -25,7 +25,7 @@ final class SaberStance extends StaticAnimation {
     public void loadAnimation() {
         var base = switch (form) {
             case PAIRED, DUELIST, TWIN_FANG, TWIN_HALO -> Animations.BIPED_HOLD_DUAL_WEAPON;
-            case HIGH_GUARD, DOMINION -> Animations.BIPED_HOLD_LIECHTENAUER;
+            case MERIDIAN, HIGH_GUARD, DOMINION -> Animations.BIPED_HOLD_LIECHTENAUER;
             case STILLWATER -> Animations.LONGSWORD_GUARD;
             case ORBIT -> Animations.SPEAR_GUARD;
             case KICK_LEFT, KICK_RIGHT -> Animations.BIPED_JUMP;
@@ -56,6 +56,14 @@ final class SaberStance extends StaticAnimation {
                 rotate(pose, "Leg" + far, -1.68f * tuck, 0, 0);
                 rotate(pose, "Arm" + near, 1.17f * push, 0, -.63f * side);
                 rotate(pose, "Arm" + far, 1.34f * push, 0, .35f * side);
+            }
+            case MERIDIAN -> {
+                rotate(pose,"Torso",.045f,-.18f,.04f);
+                rotate(pose,"Chest",-.06f+.025f*breath,.35f,-.09f);
+                rotate(pose,"Head",.01f,-.17f,.05f);
+                rotate(pose,"Thigh_R",-.18f,.14f,.08f);
+                rotate(pose,"Leg_R",.24f,0,0);
+                Meridian.ready(patch,pose,breath);
             }
             case DOMINION, TWIN_FANG -> {
                 rotate(pose, "Chest", -.19f + .035f * breath, .57f, .24f);

@@ -39,7 +39,7 @@ public record SaberStylePacket(InteractionHand hand, int slot, int design, Saber
             var held = player.getItemInHand(packet.hand);
             if (!(held.getItem() instanceof SaberItem saber) || saber.design.ordinal() != packet.design
                     || !SaberStyle.read(held).equals(packet.previous)) return;
-            if (saber.form != packet.from) return;
+            if (saber.form != packet.from || com.pinnacle.pop.entity.ReturningSaber.away(held)) return;
             var updated = packet.to.equip(held);
             packet.next.apply(updated);
             if (updated != held) player.setItemInHand(packet.hand, updated);

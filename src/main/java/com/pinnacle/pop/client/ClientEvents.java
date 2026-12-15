@@ -32,6 +32,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
 public class ClientEvents {
+    public static final KeyMapping THROW = new KeyMapping("key.pinnacleofpower.throw", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, "key.categories.pinnacleofpower");
     public static final KeyMapping HOOD = new KeyMapping("key.pinnacleofpower.hood", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, "key.categories.pinnacleofpower");
     public static final KeyMapping IGNITION = new KeyMapping("key.pinnacleofpower.ignition", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, "key.categories.pinnacleofpower");
     public static final KeyMapping WORKSHOP = new KeyMapping("key.pinnacleofpower.workshop", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.pinnacleofpower");
@@ -50,6 +51,7 @@ public class ClientEvents {
             e.register(WeaponMotion.MODE);
             e.register(CAST);
             e.register(HOOD);
+            e.register(THROW);
             e.register(WORKSHOP);
             e.register(IGNITION);
             e.register(RIFT);
@@ -63,6 +65,7 @@ public class ClientEvents {
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(ModEntities.METEOR.get(), MeteorRenderer::new);
+            e.registerEntityRenderer(ModEntities.RETURNING_SABER.get(), ReturningSaberRenderer::new);
             e.registerEntityRenderer(ModEntities.BOLT.get(), BoltRenderer::new);
             e.registerEntityRenderer(ModEntities.SCOUT.get(), DuelistRenderer::new);
             e.registerEntityRenderer(ModEntities.ASH.get(), DuelistRenderer::new);
@@ -137,7 +140,14 @@ public class ClientEvents {
 
         @SubscribeEvent(priority=EventPriority.HIGHEST)
         public static void gripThrow(InputEvent.InteractionKeyMappingTriggered e) {
-            if(!e.isAttack() || gripTicks(Minecraft.getInstance())==0) return;
+            var mc=Minecraft.getInstance();
+            if(!e.isAttack() || mc.player==null) return;
+            if(com.pinnacle.pop.entity.ReturningSaber.away(mc.player.getMainHandItem()) && gripTicks(mc)==0) {
+                e.setSwingHand(false);
+                e.setCanceled(true);
+                return;
+            }
+            if(gripTicks(mc)==0) return;
             e.setSwingHand(false);
             e.setCanceled(true);
             Network.CH.sendToServer(Maneuver.GRIP_THROW);
@@ -166,6 +176,10 @@ public class ClientEvents {
                     ClientState.channelingSent = false;
                 }
                 return;
+            }
+            while (THROW.consumeClick()) {
+                if (mc.player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem)
+                    Network.CH.sendToServer(Maneuver.SABER_THROW);
             }
             if (HOOD.consumeClick() && RobeScreen.control(mc)) return;
             while (IGNITION.consumeClick()) {

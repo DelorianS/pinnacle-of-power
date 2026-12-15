@@ -147,15 +147,24 @@ With Epic Fight battle mode active, hold **B** for Force Lightning. With a saber
 
 Pull and Crush require a clear target and spend no mana on a miss. Breaking line of sight releases the target. A timed blade return takes priority over Aegis and saves the shield charge.
 
+## Returning saber
+
+Press **X** with an ignited saber in your main hand. It banks out about 19 blocks and homes back to your hand. Press **X** again to recall early. Strafe after release to sweep the return across a second group. Each target can be struck once on each pass, with 25% extra damage on the return. Normal damage immunity still applies. The throw recharges in 1.8 seconds.
+
+Walls turn the blade back. If the return is obstructed or you switch items, the flight ends immediately. Your original saber stays in its slot throughout. The thrown blade cannot be used to guard or strike in hand. The throw key can be rebound in Controls.
+
 ## Combat forms
 
-Hold a saber and choose **J → Forms → Dominion or Stillwater → Apply**. Each hilt remembers its own selection. With **two Solstice sabers**, the main hand controls the paired stance, combo and bonuses. Try setting Dominion on one and Stillwater on the other, then swap hands to switch fighting styles mid-duel. The bonuses apply once.
+Hold a saber and choose **J → Forms → choose a form → Apply**. Each hilt remembers its own selection. With **two Solstice sabers**, the main hand controls the paired stance, combo and bonuses. Try setting Dominion on one and Stillwater on the other, then swap hands to switch fighting styles mid-duel. The bonuses apply once.
 
 | Form | Poise | Speed | Strength | Agility | Epic Fight ground combo |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Signature | — | — | — | — | Original moves for each loadout above |
+| Meridian | +34% | +12% | +24% | +9% | Two-handed diagonal, rising cut, sweep, thrust and overhead finish |
 | Dominion | +45% | +6% | +32% | +4% | Four heavy blows ending in a knockdown against susceptible targets |
 | Stillwater | +16% | +24% | +8% | +18% | Five quick strikes with a piercing finish |
+
+For **Meridian**, keep your offhand empty. The support hand grips the extended Solstice pommel, Cinderwake handle or Vesper staff. Equipping a second Solstice brings back the paired signature combo.
 
 Poise adds knockback resistance. Speed increases attack speed, Strength raises attack damage and Agility improves movement speed. In Stillwater, time a parry and land a saber hit within 1.25 seconds for **55% extra damage** on that hit. Returning a projectile also opens this window.
 
@@ -176,6 +185,7 @@ At full charge, aim and press **Sneak + H** between attacks. Keep the saber out 
 | Main-hand form | Rift Cut |
 | --- | --- |
 | Signature | Broad sweep, 26 damage over roughly 15 blocks |
+| Meridian | Overhead finish that launches the same broad wave as Signature |
 | Dominion | Steep, narrow cut, 32 damage and knockdown |
 | Stillwater | Longer diagonal cut, 21 damage over roughly 20 blocks and 18% stamina restored per hit |
 
@@ -215,7 +225,7 @@ Pinnacle temporarily suspends Epic Fight's separate first-person renderer during
 
 **Sound** lets you mix the idle hum with a separate ignition and retraction pair. Signature keeps the original recordings. Forge has a low growl, Prism rings out and Storm crackles. Pitch affects these sounds. Hum volume can be muted independently. The fine mixer controls combat cues separately.
 
-Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.22.0 on both the client and the server.
+Changing a sound setting plays a local sample. **Play sample** repeats the ignition, hum and shutdown sequence. Switch hands to give two blades different voices. **Apply** saves the sound settings alongside the appearance and form. Use 0.23.0 on both the client and the server.
 
 ### Fine tune
 

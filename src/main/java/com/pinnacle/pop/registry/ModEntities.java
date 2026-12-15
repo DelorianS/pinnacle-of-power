@@ -2,6 +2,7 @@ package com.pinnacle.pop.registry;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.MeteorEntity;
+import com.pinnacle.pop.entity.ReturningSaber;
 import com.pinnacle.pop.entity.SaberDuelist;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.monster.Monster;
@@ -16,6 +17,10 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, PinnacleOfPower.MODID);
+
+    public static final RegistryObject<EntityType<ReturningSaber>> RETURNING_SABER = ENTITIES.register("returning_saber", () ->
+            EntityType.Builder.of(ReturningSaber::new,MobCategory.MISC).sized(.36f,.36f)
+                    .noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("returning_saber"));
 
     public static final RegistryObject<EntityType<com.pinnacle.pop.entity.PlasmaBolt>> BOLT = ENTITIES.register("plasma_bolt", () ->
             EntityType.Builder.<com.pinnacle.pop.entity.PlasmaBolt>of(com.pinnacle.pop.entity.PlasmaBolt::new, MobCategory.MISC)

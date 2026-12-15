@@ -4,6 +4,12 @@ import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.compat.DuelistPatch;
 import com.pinnacle.pop.compat.SaberClash;
 import com.pinnacle.pop.entity.PlasmaBolt;
+import com.pinnacle.pop.entity.ReturningSaber;
+import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.item.SaberForm;
+import com.pinnacle.pop.item.SaberStyle;
+import com.pinnacle.pop.registry.Sabers.Design;
+import net.minecraft.world.InteractionHand;
 import com.pinnacle.pop.power.*;
 import com.pinnacle.pop.registry.ModEntities;
 import net.minecraft.core.BlockPos;
@@ -195,6 +201,74 @@ public class ForceTests {
         h.runAfterDelay(26, () -> {
             h.assertTrue(enemy.getHealth() == 100 && pet.getHealth() == pet.getMaxHealth(), "Cover and pets protected");
             remove(p);
+            h.succeed();
+        });
+    }
+
+    @GameTest(batch="flight",template="arena")
+    public static void saberFlight(GameTestHelper h) {
+        var p=caster(h);
+        var stack=Design.SOLSTICE.variant(SaberForm.MERIDIAN).get().getDefaultInstance();
+        stack.setDamageValue(37);
+        new SaberStyle(2,1,1,1).apply(stack);
+        var original=stack.copy();
+        p.setItemInHand(InteractionHand.MAIN_HAND,stack);
+        var target=h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,5);
+        var behind=h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,9);
+        for(int z=0;z<11;z++) h.setBlock(new BlockPos(5,2,z),Blocks.STONE);
+        for(int y=3;y<=6;y++) h.setBlock(new BlockPos(5,y,7),Blocks.STONE);
+        SaberItem.toggle(p);
+        ReturningSaber.press(p);
+        h.assertFalse(ReturningSaber.away(stack),"Extinguished blade stays put");
+        SaberItem.toggle(p);
+        ReturningSaber.press(p);
+        h.assertTrue(ReturningSaber.away(stack) && !SaberItem.lit(stack),"No hand blade during flight");
+        h.runAfterDelay(12,()->{
+            try {
+                h.assertTrue(target.getHealth()<100 && behind.getHealth()==100,"Outbound hit, no damage beyond wall");
+                h.assertTrue(p.getMainHandItem()==stack && net.minecraft.world.item.ItemStack.matches(stack,original),"Wall recall restores original saber");
+                ReturningSaber.press(p);
+                h.assertFalse(ReturningSaber.away(stack),"Throw cooldown enforced");
+            } finally {remove(p);}
+            h.succeed();
+        });
+    }
+
+    @GameTest(batch="returnCut",template="arena")
+    public static void returningCut(GameTestHelper h) {
+        var p=caster(h);
+        var stack=Design.CINDERWAKE.item.get().getDefaultInstance();
+        p.setItemInHand(InteractionHand.MAIN_HAND,stack);
+        var target=h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,4);
+        h.setBlock(new BlockPos(5,2,4),Blocks.STONE);
+        ReturningSaber.press(p);
+        h.runAfterDelay(7,()->h.assertTrue(target.getHealth()==85,"One outbound hit per target"));
+        h.runAfterDelay(28,()->{
+            try {
+                h.assertTrue(target.getHealth()<70 && target.getHealth()>63,"Stronger return hit");
+                h.assertTrue(SaberItem.lit(stack),"Returned to hand");
+            } finally {remove(p);}
+            h.succeed();
+        });
+    }
+
+    @GameTest(batch="flight",template="arena")
+    public static void saberRecall(GameTestHelper h) {
+        var p=caster(h);
+        var stack=Design.VESPER.item.get().getDefaultInstance();
+        p.setItemInHand(InteractionHand.MAIN_HAND,stack);
+        ReturningSaber.press(p);
+        var flight=ReturningSaber.validate(h.getLevel(),stack);
+        h.assertTrue(flight!=null && flight.model().is(stack.getItem()),"Staff model sent");
+        var duplicate=stack.copy();
+        ReturningSaber.validate(h.getLevel(),duplicate);
+        h.assertFalse(ReturningSaber.away(duplicate),"Orphan markers cleared");
+        ReturningSaber.press(p);
+        h.assertTrue(flight.returning(),"Second press recalls immediately");
+        h.runAfterDelay(4,()->{
+            try {
+                h.assertTrue(flight.isRemoved() && SaberItem.lit(stack),"Caught recalled staff");
+            } finally {remove(p);}
             h.succeed();
         });
     }

@@ -22,6 +22,12 @@ final class FormStrike extends BasicAttackAnimation {
     private final boolean heavy, twin;
     private final float side;
     private final boolean finisher;
+    private Meridian.Cut cut;
+
+    FormStrike(AnimationAccessor<FormStrike> id, AnimationAccessor<? extends AttackAnimation> base, Meridian.Cut cut) {
+        this(id,base,true,false,1,cut==Meridian.Cut.SUNDOWN);
+        this.cut=cut;
+    }
 
     FormStrike(AnimationAccessor<FormStrike> id, AnimationAccessor<? extends AttackAnimation> base,
                boolean heavy, boolean twin, float side, boolean finisher) {
@@ -72,6 +78,10 @@ final class FormStrike extends BasicAttackAnimation {
         float reset = smooth(time, phase.contact, end);
         float load = wind * (1 - drive);
         float follow = drive * (1 - reset);
+        if (cut!=null) {
+            Meridian.strike(patch,pose,cut,wind,drive,reset);
+            return;
+        }
         float turn = side * (load - follow) * (heavy ? .41f : .23f);
         float bend = heavy ? .21f * load - .18f * follow : .08f * (follow - load);
         float roll = (finisher ? .29f : .14f) * side * (load + follow);
