@@ -3,6 +3,7 @@ package com.pinnacle.pop.registry;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.net.ConsolePacket;
+import com.pinnacle.pop.net.PlayerIdPacket;
 import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.space.Exchange;
 import net.minecraft.ChatFormatting;
@@ -13,6 +14,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.UseOnContext;
@@ -42,7 +44,9 @@ public final class SpaceRegistry {
                                 Component.translatable("starship.pinnacleofpower.no_room").withStyle(ChatFormatting.RED), true);
                         return InteractionResult.FAIL;
                     }
+                    if (c.getItemInHand().hasCustomHoverName()) ship.setCustomName(c.getItemInHand().getHoverName());
                     c.getLevel().addFreshEntity(ship);
+                    if (c.getPlayer() instanceof ServerPlayer sp) ship.claim(sp);
                     if (c.getPlayer() == null || !c.getPlayer().getAbilities().instabuild) c.getItemInHand().shrink(1);
                     return InteractionResult.CONSUME;
                 }
@@ -73,6 +77,20 @@ public final class SpaceRegistry {
                 }
             });
 
+    public static final RegistryObject<Item> PLAYER_ID = ITEMS.register("player_id", () ->
+            new Hinted(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)) {
+                @Override public InteractionResultHolder<ItemStack> use(Level level, Player p, InteractionHand hand) {
+                    if (p instanceof ServerPlayer sp) PlayerIdPacket.send(sp, sp);
+                    return InteractionResultHolder.sidedSuccess(p.getItemInHand(hand), level.isClientSide);
+                }
+
+                @Override public InteractionResult interactLivingEntity(ItemStack stack, Player p, LivingEntity target, InteractionHand hand) {
+                    if (!(target instanceof ServerPlayer other) || other.isSpectator()) return InteractionResult.PASS;
+                    if (p instanceof ServerPlayer sp) PlayerIdPacket.send(sp, other);
+                    return InteractionResult.sidedSuccess(p.level().isClientSide);
+                }
+            });
+
     private static class Hinted extends Item {
         Hinted(Properties properties) { super(properties); }
         @Override public void appendHoverText(ItemStack stack, Level level, List<Component> text, TooltipFlag flag) {
@@ -87,6 +105,7 @@ public final class SpaceRegistry {
             e.accept(STARSHIP.get());
             e.accept(DATAPAD.get());
             e.accept(CHIP.get());
+            e.accept(PLAYER_ID.get());
         });
     }
 

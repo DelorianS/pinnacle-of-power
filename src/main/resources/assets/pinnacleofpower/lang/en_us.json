@@ -489,5 +489,19 @@
   "dialogue.pinnacleofpower.kesh_courier.0": "Need credits? Look for an Orri with a gold clasp. They know the rates before the boards do.",
   "dialogue.pinnacleofpower.kesh_courier.1": "Last delivery to Tatooine, an entire herd followed my wheat shipment.",
   "dialogue.pinnacleofpower.kesh_courier.2": "Keep your berries packed on Endor unless you want a little green shadow.",
-  "dialogue.pinnacleofpower.kesh_courier.3": "A crate of iron nuggets came back from the Moon with six extra legs."
+  "dialogue.pinnacleofpower.kesh_courier.3": "A crate of iron nuggets came back from the Moon with six extra legs.",
+  "item.pinnacleofpower.player_id": "Player ID",
+  "item.pinnacleofpower.player_id.hint": "Use to view your holographic chain code. Use on a player to inspect theirs",
+  "key.pinnacleofpower.player_id": "Open Player ID",
+  "screen.pinnacleofpower.player_id": "Galactic ID",
+  "screen.pinnacleofpower.player_id.header": "GALACTIC ID",
+  "screen.pinnacleofpower.player_id.verified": "VERIFIED",
+  "screen.pinnacleofpower.player_id.species": "SPECIES",
+  "screen.pinnacleofpower.player_id.affiliation": "AFFILIATION",
+  "screen.pinnacleofpower.player_id.rank": "RANK",
+  "screen.pinnacleofpower.player_id.ships": "OWNED SHIPS",
+  "screen.pinnacleofpower.player_id.crimes": "CRIMES",
+  "screen.pinnacleofpower.player_id.stowed": "Stowed",
+  "screen.pinnacleofpower.player_id.more": "+%s more",
+  "screen.pinnacleofpower.player_id.close": "[%s] or [ESC] to close"
 }
