@@ -4,8 +4,8 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.fml.ModList;
 
 /**
- * Optional Ad Astra layer. Ad Astra is not a compile dependency: the integration is data plus
- * dimension checks, so nothing here touches Ad Astra classes.
+ * Optional Ad Astra layer. Mostly data plus dimension checks. The few direct API calls live in
+ * {@link AdAstraLifeSupport}, which only loads when Ad Astra is installed.
  *
  * <ul>
  *   <li>{@code data/ad_astra/tags/entity_types/*}: battle droids need no oxygen and ignore space,
@@ -27,6 +27,30 @@ public final class AdAstraCompat {
     /** True in any Ad Astra dimension (planets, moons and orbits). */
     public static boolean offWorld(Level level) {
         return loaded() && MODID.equals(level.dimension().location().getNamespace());
+    }
+
+    /** Keeps starship crews alive in hazardous atmospheres. */
+    public static void register() {
+        if (!loaded()) return;
+        try { AdAstraLifeSupport.register(); }
+        catch (LinkageError ex) { warn("cabin life support", ex); }
+    }
+
+    /** Dimension ids switched off in Ad Astra's own config. */
+    public static java.util.Set<String> hiddenWorlds() {
+        if (!loaded()) return java.util.Set.of();
+        try {
+            String list = AdAstraLifeSupport.hidden();
+            if (list == null || list.isBlank()) return java.util.Set.of();
+            return java.util.Arrays.stream(list.split(",")).map(String::trim).collect(java.util.stream.Collectors.toSet());
+        } catch (LinkageError ex) {
+            warn("planet filter", ex);
+            return java.util.Set.of();
+        }
+    }
+
+    private static void warn(String what, Throwable ex) {
+        org.slf4j.LoggerFactory.getLogger("pinnacleofpower").warn("Ad Astra {} disabled", what, ex);
     }
 
     private AdAstraCompat() {}

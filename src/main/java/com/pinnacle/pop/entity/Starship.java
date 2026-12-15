@@ -1,0 +1,279 @@
+package com.pinnacle.pop.entity;
+
+import com.pinnacle.pop.power.PowerData;
+import com.pinnacle.pop.registry.ModEntities;
+import com.pinnacle.pop.registry.SpaceRegistry;
+import com.pinnacle.pop.space.Credits;
+import com.pinnacle.pop.space.Galaxy;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * The Wayfarer: a three-seat courier with an arch drive. The pilot's client flies it, as with boats, and the server
+ * owns boarding, hull damage, the jump countdown and the trip between worlds.
+ */
+public final class Starship extends Entity {
+    public static final int SEATS = 3, JUMP_TICKS = 70;
+    private static final float HULL = 50;
+    private static final EntityDataAccessor<Integer> JUMP = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.FLOAT);
+
+    private ResourceLocation course;
+    private boolean jumping;
+    private int lerpSteps;
+    private double lerpX, lerpY, lerpZ, lerpYaw, lerpPitch;
+    /** Client visuals: bank angle and engine output. */
+    public float roll, rollO, power, powerO;
+
+    public Starship(EntityType<? extends Starship> type, Level level) {
+        super(type, level);
+        blocksBuilding = true;
+        // Also tells the vanilla floating-vehicle check that this vehicle is meant to fly.
+        setNoGravity(true);
+    }
+
+    @Override protected void defineSynchedData() {
+        entityData.define(JUMP, 0);
+        entityData.define(DAMAGE, 0f);
+    }
+
+    @Override protected void addAdditionalSaveData(CompoundTag tag) { tag.putFloat("HullDamage", damage()); }
+    @Override protected void readAdditionalSaveData(CompoundTag tag) { entityData.set(DAMAGE, tag.getFloat("HullDamage")); }
+
+    /** Ticks left before the jump, or 0 when no jump is charging. */
+    public int jumpTicks() { return entityData.get(JUMP); }
+    public float damage() { return entityData.get(DAMAGE); }
+    public float hull() { return 1 - Mth.clamp(damage() / HULL, 0, 1); }
+
+    // ------------------------------------------------------------------ crew
+
+    @Override public InteractionResult interact(Player p, InteractionHand hand) {
+        if (p.isSecondaryUseActive()) return InteractionResult.PASS;
+        if (!canAddPassenger(p)) return InteractionResult.PASS;
+        if (level().isClientSide) return InteractionResult.SUCCESS;
+        return p.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
+    }
+
+    @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size() < SEATS; }
+    @Override public LivingEntity getControllingPassenger() { return getFirstPassenger() instanceof Player p ? p : null; }
+
+    @Override protected void positionRider(Entity rider, MoveFunction move) {
+        int seat = getPassengers().indexOf(rider);
+        if (seat < 0) return;
+        Vec3 at = local(seat == 0 ? new Vec3(0, .38, .75) : new Vec3(seat == 1 ? .48 : -.48, .42, -.55));
+        move.accept(rider, at.x, at.y + rider.getMyRidingOffset() + .35, at.z);
+    }
+
+    /** Converts ship space (x left, y up, z forward) into a world position. */
+    public Vec3 local(Vec3 v) {
+        return v.xRot(-getXRot() * Mth.DEG_TO_RAD).yRot(-getYRot() * Mth.DEG_TO_RAD).add(position());
+    }
+
+    @Override protected void removePassenger(Entity e) {
+        super.removePassenger(e);
+        if (jumping || level().isClientSide || onGround() || !(e instanceof ServerPlayer p)) return;
+        // Bailing out in flight should not be fatal.
+        PowerData.setNoFallUntil(p, level().getGameTime() + 900);
+        p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 300, 0, false, false));
+    }
+
+    @Override public Vec3 getDismountLocationForPassenger(LivingEntity e) {
+        for (double side : new double[]{2.4, -2.4}) {
+            Vec3 at = position().add(new Vec3(side, .1, 0).yRot(-getYRot() * Mth.DEG_TO_RAD));
+            if (level().noCollision(e, e.getDimensions(Pose.STANDING).makeBoundingBox(at))) return at;
+        }
+        return new Vec3(getX(), getBoundingBox().maxY + .1, getZ());
+    }
+
+    // ------------------------------------------------------------------ flight
+
+    @Override public void tick() {
+        super.tick();
+        lerp();
+        if (isControlledByLocalInstance()) {
+            if (level().isClientSide) client(true);
+            else drift();
+            move(MoverType.SELF, getDeltaMovement());
+        } else {
+            setDeltaMovement(Vec3.ZERO);
+            if (level().isClientSide) client(false);
+        }
+        checkInsideBlocks();
+        if (level() instanceof ServerLevel server) {
+            if (damage() > 0 && tickCount % 40 == 0) entityData.set(DAMAGE, Math.max(0, damage() - 1));
+            if (jumpTicks() > 0) charge(server);
+        }
+    }
+
+    private void client(boolean piloting) {
+        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                () -> () -> com.pinnacle.pop.client.ShipControls.tick(this, piloting));
+    }
+
+    /** An empty ship settles on the ground, or holds position above the void. */
+    private void drift() {
+        Vec3 v = getDeltaMovement().scale(.9);
+        boolean ground = level().getHeight(Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()) > level().getMinBuildHeight();
+        setDeltaMovement(v.x, onGround() || !ground ? 0 : Math.max(-.3, v.y - .03), v.z);
+        setXRot(getXRot() * .85f);
+    }
+
+    private void lerp() {
+        if (isControlledByLocalInstance()) {
+            lerpSteps = 0;
+            syncPacketPositionCodec(getX(), getY(), getZ());
+        }
+        if (lerpSteps <= 0) return;
+        setPos(getX() + (lerpX - getX()) / lerpSteps, getY() + (lerpY - getY()) / lerpSteps, getZ() + (lerpZ - getZ()) / lerpSteps);
+        setYRot(getYRot() + (float) Mth.wrapDegrees(lerpYaw - getYRot()) / lerpSteps);
+        setXRot(getXRot() + (float) (lerpPitch - getXRot()) / lerpSteps);
+        lerpSteps--;
+    }
+
+    @Override public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
+        lerpX = x; lerpY = y; lerpZ = z; lerpYaw = yaw; lerpPitch = pitch; lerpSteps = steps;
+    }
+
+    // ------------------------------------------------------------------ travel
+
+    /** Starts the jump countdown, or returns the reason it cannot start. */
+    public Component plot(ServerPlayer pilot, ResourceLocation to) {
+        if (getControllingPassenger() != pilot) return Component.translatable("starship.pinnacleofpower.not_pilot");
+        if (jumpTicks() > 0) return Component.translatable("starship.pinnacleofpower.busy");
+        var world = Galaxy.world(to);
+        if (world == null || !Galaxy.reachable(pilot.server).contains(world)) return Component.translatable("starship.pinnacleofpower.unknown");
+        if (level().dimension().location().equals(to)) return Component.translatable("starship.pinnacleofpower.here");
+        if (!pilot.getAbilities().instabuild && Credits.get(pilot) < Galaxy.fare(level(), world))
+            return Component.translatable("starship.pinnacleofpower.poor");
+        if (level().getHeight(Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()) > getY() + 2)
+            return Component.translatable("starship.pinnacleofpower.roof");
+        course = to;
+        entityData.set(JUMP, JUMP_TICKS);
+        level().playSound(null, this, SoundEvents.BEACON_ACTIVATE, getSoundSource(), 1.6f, .7f);
+        return null;
+    }
+
+    private void charge(ServerLevel level) {
+        if (course == null || !(getControllingPassenger() instanceof ServerPlayer pilot)) {
+            abort();
+            return;
+        }
+        int left = jumpTicks() - 1;
+        Vec3 tail = local(new Vec3(0, .8, -3.3));
+        level.sendParticles(ParticleTypes.END_ROD, tail.x, tail.y, tail.z, 4, .5, .4, .5, .06);
+        entityData.set(JUMP, left);
+        if (left > 0) return;
+        var to = Galaxy.world(course);
+        ServerLevel target = Galaxy.level(level.getServer(), course);
+        course = null;
+        if (to == null || target == null || target == level) return;
+        // Fare is taken at departure, so an aborted countdown costs nothing.
+        if (!pilot.getAbilities().instabuild && !Credits.spend(pilot, Galaxy.fare(level, to))) {
+            pilot.displayClientMessage(Component.translatable("starship.pinnacleofpower.poor"), true);
+            return;
+        }
+        travel(target);
+    }
+
+    private void abort() {
+        course = null;
+        entityData.set(JUMP, 0);
+    }
+
+    /** Moves the ship and everyone aboard, arriving in open air above the surface. */
+    public Starship travel(ServerLevel target) {
+        Starship next = ModEntities.STARSHIP.get().create(target);
+        if (next == null) return null;
+        var border = target.getWorldBorder();
+        double x = Mth.clamp(getX(), border.getMinX() + 32, border.getMaxX() - 32);
+        double z = Mth.clamp(getZ(), border.getMinZ() + 32, border.getMaxZ() - 32);
+        target.getChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4);
+        int surface = target.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
+        double y = Math.min(Math.max(surface, target.getMinBuildHeight() + 64) + 56, Math.max(surface + 4, target.getMaxBuildHeight() - 8));
+
+        level().playSound(null, this, SoundEvents.FIREWORK_ROCKET_BLAST_FAR, getSoundSource(), 3, .55f);
+        List<Entity> crew = List.copyOf(getPassengers());
+        jumping = true;
+        ejectPassengers();
+        next.restoreFrom(this);
+        next.entityData.set(JUMP, 0);
+        next.setDeltaMovement(Vec3.ZERO);
+        next.moveTo(x, y, z, getYRot(), 0);
+        setRemoved(RemovalReason.CHANGED_DIMENSION);
+        target.addDuringTeleport(next);
+        for (Entity e : crew) {
+            if (!(e instanceof ServerPlayer p)) continue;
+            p.teleportTo(target, x, y, z, p.getYRot(), 0);
+            if (p.level() != target) continue;
+            p.startRiding(next, true);
+            p.resetFallDistance();
+            arrive(p, target);
+        }
+        target.playSound(null, next, SoundEvents.BEACON_DEACTIVATE, next.getSoundSource(), 1.6f, 1.3f);
+        return next;
+    }
+
+    private static void arrive(ServerPlayer p, ServerLevel level) {
+        var world = Galaxy.world(level.dimension().location());
+        if (world == null || !Credits.chart(p, world.dimension())) return;
+        int paid = Credits.add(p, Galaxy.reward(world));
+        if (paid > 0) p.sendSystemMessage(Component.translatable("starship.pinnacleofpower.charted", Credits.amount(paid)));
+    }
+
+    // ------------------------------------------------------------------ hull
+
+    @Override public boolean hurt(DamageSource source, float amount) {
+        if (isInvulnerableTo(source) || source.getEntity() != null && hasPassenger(source.getEntity())) return false;
+        if (level().isClientSide || isRemoved()) return true;
+        boolean creative = source.getEntity() instanceof Player p && p.getAbilities().instabuild;
+        entityData.set(DAMAGE, damage() + amount * 2);
+        markHurt();
+        if (creative || damage() >= HULL) {
+            // A wrecked ship folds back into its item. It is too expensive to lose outright.
+            if (!creative) spawnAtLocation(new ItemStack(SpaceRegistry.STARSHIP.get()), .5f);
+            level().playSound(null, this, SoundEvents.ANVIL_LAND, getSoundSource(), .7f, .7f);
+            discard();
+        } else level().playSound(null, this, SoundEvents.IRON_GOLEM_HURT, getSoundSource(), .8f, .7f);
+        return true;
+    }
+
+    /** Never lose a ship to the void: it stops at the bottom of the world. */
+    @Override protected void onBelowWorld() { setPos(getX(), level().getMinBuildHeight() - 40, getZ()); setDeltaMovement(Vec3.ZERO); }
+
+    @Override public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
+    @Override public boolean fireImmune() { return true; }
+    @Override public boolean isPickable() { return !isRemoved(); }
+    @Override public boolean isPushable() { return false; }
+    @Override public boolean canBeCollidedWith() { return true; }
+    @Override public boolean canCollideWith(Entity e) { return !(e instanceof LivingEntity) && super.canCollideWith(e); }
+    @Override public ItemStack getPickResult() { return new ItemStack(SpaceRegistry.STARSHIP.get()); }
+    @Override protected MovementEmission getMovementEmission() { return MovementEmission.NONE; }
+    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(3); }
+    @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 192 * 192; }
+    @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this); }
+}

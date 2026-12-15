@@ -28,6 +28,10 @@ public class ModEntities {
             EntityType.Builder.of(com.pinnacle.pop.entity.BattleDroid::new, MobCategory.MONSTER)
                     .sized(.6f, 1.95f).clientTrackingRange(10).build("b1_battle_droid"));
 
+    public static final RegistryObject<EntityType<com.pinnacle.pop.entity.Starship>> STARSHIP = ENTITIES.register("starship", () ->
+            EntityType.Builder.<com.pinnacle.pop.entity.Starship>of(com.pinnacle.pop.entity.Starship::new, MobCategory.MISC)
+                    .sized(3.2f, 2.2f).clientTrackingRange(12).updateInterval(1).fireImmune().build("starship"));
+
     private static RegistryObject<EntityType<SaberDuelist>> duelist(String id) {
         return ENTITIES.register(id, () -> EntityType.Builder.of(SaberDuelist::new, MobCategory.MONSTER)
                 .sized(.63f, 1.95f).clientTrackingRange(10).build(id));
