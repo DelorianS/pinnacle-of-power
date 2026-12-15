@@ -1,6 +1,7 @@
 package com.pinnacle.pop.entity;
 
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.identity.PlayerIdentity;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.registry.SpaceRegistry;
@@ -33,6 +34,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The Wayfarer: a three-seat courier with an arch drive. The pilot's client flies it, as with boats, and the server
@@ -45,6 +47,7 @@ public final class Starship extends Entity {
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.FLOAT);
 
     private ResourceLocation course;
+    private UUID owner, vesselId;
     private boolean jumping;
     private int lerpSteps;
     private double lerpX, lerpY, lerpZ, lerpYaw, lerpPitch;
@@ -63,8 +66,26 @@ public final class Starship extends Entity {
         entityData.define(DAMAGE, 0f);
     }
 
-    @Override protected void addAdditionalSaveData(CompoundTag tag) { tag.putFloat("HullDamage", damage()); }
-    @Override protected void readAdditionalSaveData(CompoundTag tag) { entityData.set(DAMAGE, tag.getFloat("HullDamage")); }
+    @Override protected void addAdditionalSaveData(CompoundTag tag) {
+        tag.putFloat("HullDamage", damage());
+        if (owner != null) tag.putUUID("Owner", owner);
+        if (vesselId != null) tag.putUUID("VesselId", vesselId);
+    }
+
+    @Override protected void readAdditionalSaveData(CompoundTag tag) {
+        entityData.set(DAMAGE, tag.getFloat("HullDamage"));
+        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        vesselId = tag.hasUUID("VesselId") ? tag.getUUID("VesselId") : null;
+    }
+
+    public UUID owner() { return owner; }
+    public UUID vesselId() { return vesselId; }
+
+    public void claim(ServerPlayer player) {
+        this.owner = player.getUUID();
+        if (this.vesselId == null) this.vesselId = UUID.randomUUID();
+        PlayerIdentity.registerShip(player, this);
+    }
 
     /** Ticks left before the jump, or 0 when no jump is charging. */
     public int jumpTicks() { return entityData.get(JUMP); }
@@ -77,7 +98,9 @@ public final class Starship extends Entity {
         if (p.isSecondaryUseActive()) return InteractionResult.PASS;
         if (!canAddPassenger(p)) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
-        return p.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
+        if (!p.startRiding(this)) return InteractionResult.PASS;
+        if (owner == null && p instanceof ServerPlayer sp && getControllingPassenger() == sp) claim(sp);
+        return InteractionResult.CONSUME;
     }
 
     @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size() < SEATS; }
@@ -250,6 +273,7 @@ public final class Starship extends Entity {
         next.moveTo(x, y, z, capital ? 90 : getYRot(), 0);
         setRemoved(RemovalReason.CHANGED_DIMENSION);
         target.addDuringTeleport(next);
+        PlayerIdentity.updateShipLocation(target.getServer(), next);
         for (Entity e : crew) {
             if (!(e instanceof ServerPlayer p)) continue;
             p.teleportTo(target, x, y, z, capital ? 90 : p.getYRot(), capital ? 19 : 0);
@@ -285,6 +309,14 @@ public final class Starship extends Entity {
             discard();
         } else level().playSound(null, this, SoundEvents.IRON_GOLEM_HURT, getSoundSource(), .8f, .7f);
         return true;
+    }
+
+    @Override public void remove(RemovalReason reason) {
+        super.remove(reason);
+        if (!level().isClientSide && (reason == RemovalReason.KILLED || reason == RemovalReason.DISCARDED)
+                && owner != null && vesselId != null) {
+            PlayerIdentity.unregisterShip(level().getServer(), owner, vesselId);
+        }
     }
 
     /** Never lose a ship to the void: it stops at the bottom of the world. */
