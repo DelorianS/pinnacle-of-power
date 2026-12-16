@@ -91,6 +91,8 @@ public class ClientEvents {
                             new com.pinnacle.pop.client.helmet.HelmetLayer((net.minecraft.client.renderer.entity.LivingEntityRenderer) living));
                     ((net.minecraft.client.renderer.entity.LivingEntityRenderer) living).addLayer(
                             new com.pinnacle.pop.client.jetpack.JetpackLayer((net.minecraft.client.renderer.entity.LivingEntityRenderer) living));
+                    ((net.minecraft.client.renderer.entity.LivingEntityRenderer) living).addLayer(
+                            new com.pinnacle.pop.client.DualBlasterLayer((net.minecraft.client.renderer.entity.LivingEntityRenderer) living));
                 }
             }
             for (var type : java.util.List.of(

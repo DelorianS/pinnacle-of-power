@@ -23,6 +23,8 @@ public final class Arsenal {
     public static final RegistryObject<BlasterItem> AURORA = ITEMS.register("aurora", () -> new BlasterItem(true));
     public static final RegistryObject<BlasterItem> E11_BLASTER = ITEMS.register("e11_blaster", () -> new BlasterItem(BlasterItem.Profile.E11));
     public static final RegistryObject<BlasterItem> DL44_BLASTER = ITEMS.register("dl44_blaster", () -> new BlasterItem(BlasterItem.Profile.DL44));
+    public static final RegistryObject<BlasterItem> WESTAR34_BLASTER = ITEMS.register("westar34_blaster", () -> new BlasterItem(BlasterItem.Profile.WESTAR34));
+    public static final RegistryObject<BlasterItem> DUAL_WESTAR34 = ITEMS.register("dual_westar34", () -> new BlasterItem(BlasterItem.Profile.DUAL_WESTAR34));
     public static final RegistryObject<JetpackItem> JT12_JETPACK = ITEMS.register("jt12_jetpack", () -> new JetpackItem(JetpackItem.Variant.JT12));
     public static final RegistryObject<JetpackItem> Z6_JETPACK = ITEMS.register("z6_jetpack", () -> new JetpackItem(JetpackItem.Variant.Z6));
     private static final RegistryObject<Item> SCOUT = ITEMS.register("rift_scout_spawn_egg", () ->
@@ -30,7 +32,7 @@ public final class Arsenal {
     private static final RegistryObject<Item> B1 = ITEMS.register("b1_battle_droid_spawn_egg", () ->
             new ForgeSpawnEggItem(ModEntities.B1, 0xC9B68A, 0x6E5B3A, new Item.Properties()));
     public static final RegistryObject<SoundEvent> PULSE = sound("pulse"), LANCE = sound("lance"),
-            E11_SHOT = sound("e11_shot"), DL44_SHOT = sound("dl44_shot"),
+            E11_SHOT = sound("e11_shot"), DL44_SHOT = sound("dl44_shot"), WESTAR34_SHOT = sound("westar34_shot"),
             CHARGE = sound("charge"), VENT = sound("vent"), BURST = sound("plasma_hit"),
             KICK = sound("wall_kick"), READY = sound("resonance"), RIFT = sound("rift_cut");
 
@@ -60,6 +62,8 @@ public final class Arsenal {
             event.accept(AURORA.get());
             event.accept(E11_BLASTER.get());
             event.accept(DL44_BLASTER.get());
+            event.accept(WESTAR34_BLASTER.get());
+            event.accept(DUAL_WESTAR34.get());
             event.accept(JT12_JETPACK.get());
             event.accept(Z6_JETPACK.get());
         }

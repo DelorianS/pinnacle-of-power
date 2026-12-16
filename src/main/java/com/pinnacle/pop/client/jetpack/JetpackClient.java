@@ -120,6 +120,9 @@ public final class JetpackClient {
             }
 
             JetpackAudio.update(mc, thrust, hover);
+            if (thrust || hover || EpicJetpackPose.isFlying(player)) {
+                player.walkAnimation.setSpeed(0f);
+            }
             if (thrust || hover) emitLocalExhaust(player, thrust);
             spawnRemoteExhaust(mc);
         }
@@ -150,6 +153,7 @@ public final class JetpackClient {
             if (p == mc.player || p.distanceToSqr(mc.player) > 48 * 48) continue;
             var st = JetpackClientState.get(p.getId());
             if (st != null && (st.thrusting || st.hovering)) {
+                p.walkAnimation.setSpeed(0f);
                 emitLocalExhaust(p, st.thrusting);
             }
         }

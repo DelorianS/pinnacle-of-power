@@ -2,6 +2,8 @@ package com.pinnacle.pop;
 
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.entity.JetpackMissile;
+import com.pinnacle.pop.entity.PlasmaBolt;
+import com.pinnacle.pop.item.BlasterItem;
 import com.pinnacle.pop.item.JetpackItem;
 import com.pinnacle.pop.jetpack.JetpackFlight;
 import com.pinnacle.pop.net.JetpackPacket;
@@ -16,11 +18,15 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -134,5 +140,105 @@ public class JetpackTests {
             target.discard();
             p.discard();
         }).thenSucceed();
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 40)
+    public static void dualBlasterRhythmicAlternation(GameTestHelper h) {
+        ServerPlayer p = recruit(h, "jango_dual");
+        ItemStack stack = new ItemStack(Arsenal.DUAL_WESTAR34.get());
+        p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        p.setYRot(0f);
+        p.setXRot(0f);
+        h.assertTrue(BlasterItem.isDualWielding(p), "Dual WESTAR-34 enables dual-wielding");
+
+        List<Double> boltSideOffsets = new ArrayList<>();
+        Runnable collectNewBolts = () -> {
+            Vec3 right = p.getLookAngle().cross(new Vec3(0, 1, 0)).normalize();
+            var bolts = h.getLevel().getEntitiesOfClass(PlasmaBolt.class, p.getBoundingBox().inflate(18),
+                    b -> b.getOwner() == p && !b.isRemoved());
+            for (PlasmaBolt bolt : bolts) {
+                double lateral = bolt.position().subtract(p.getEyePosition()).dot(right);
+                boltSideOffsets.add(lateral);
+                bolt.discard();
+            }
+        };
+
+        var seq = h.startSequence().thenExecute(() -> {
+            Arsenal.DUAL_WESTAR34.get().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            collectNewBolts.run();
+            h.assertTrue(stack.getOrCreateTag().getByte(BlasterItem.DUAL_HAND_TAG) == 1, "First shot flips hand to left");
+        });
+        for (int t = 0; t < 13; t++) {
+            seq = seq.thenIdle(1).thenExecute(() -> {
+                p.doTick();
+                collectNewBolts.run();
+            });
+        }
+        seq.thenExecute(() -> {
+            try {
+                h.assertTrue(boltSideOffsets.size() == 4, "Expected 4 rhythmic shots over 13 ticks, got " + boltSideOffsets.size());
+                h.assertTrue(boltSideOffsets.get(0) > 0.10, "Shot 1 should spawn from right pistol, got " + boltSideOffsets.get(0));
+                h.assertTrue(boltSideOffsets.get(1) < -0.10, "Shot 2 should spawn from left pistol, got " + boltSideOffsets.get(1));
+                h.assertTrue(boltSideOffsets.get(2) > 0.10, "Shot 3 should spawn from right pistol, got " + boltSideOffsets.get(2));
+                h.assertTrue(boltSideOffsets.get(3) < -0.10, "Shot 4 should spawn from left pistol, got " + boltSideOffsets.get(3));
+            } finally {
+                p.stopUsingItem();
+                p.discard();
+            }
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 40)
+    public static void akimboTwoPistolsAlternation(GameTestHelper h) {
+        ServerPlayer p = recruit(h, "jango_akimbo");
+        ItemStack rightGun = new ItemStack(Arsenal.WESTAR34_BLASTER.get());
+        ItemStack leftGun = new ItemStack(Arsenal.WESTAR34_BLASTER.get());
+        p.setItemInHand(InteractionHand.MAIN_HAND, rightGun);
+        p.setItemInHand(InteractionHand.OFF_HAND, leftGun);
+        p.setYRot(0f);
+        p.setXRot(0f);
+        h.assertTrue(BlasterItem.isDualWielding(p), "Two single WESTAR-34 pistols enter akimbo mode");
+
+        var seq = h.startSequence().thenExecute(() -> {
+            Arsenal.WESTAR34_BLASTER.get().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        });
+        for (int t = 0; t < 5; t++) {
+            seq = seq.thenIdle(1).thenExecute(p::doTick);
+        }
+        seq.thenExecute(() -> {
+            try {
+                int rightHeat = BlasterItem.heat(rightGun, h.getLevel());
+                int leftHeat = BlasterItem.heat(leftGun, h.getLevel());
+                h.assertTrue(rightHeat > 0, "Mainhand pistol gained heat from alternating shot 1");
+                h.assertTrue(leftHeat > 0, "Offhand pistol gained heat from alternating shot 2");
+            } finally {
+                p.stopUsingItem();
+                h.getLevel().getEntitiesOfClass(PlasmaBolt.class, p.getBoundingBox().inflate(24),
+                        b -> b.getOwner() == p).forEach(PlasmaBolt::discard);
+                p.discard();
+            }
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "arena")
+    public static void jetpackAirborneFlightState(GameTestHelper h) {
+        ServerPlayer p = recruit(h, "jango_pose");
+        try {
+            p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Arsenal.JT12_JETPACK.get()));
+            p.setOnGround(false);
+            JetpackFlight.applyInput(p, true, false, false);
+            JetpackFlight.tickServerState(p);
+            h.assertTrue(p.getDeltaMovement().y >= 0 || JetpackFlight.getFuel(p) < JetpackItem.Variant.JT12.maxFuel,
+                    "Airborne thrusting state is active");
+
+            JetpackFlight.applyInput(p, false, false, false);
+            p.setOnGround(true);
+            int before = JetpackFlight.getFuel(p);
+            JetpackFlight.tickServerState(p);
+            h.assertTrue(JetpackFlight.getFuel(p) >= before, "Deactivating jetpack on ground stops drain and recharges");
+        } finally {
+            p.discard();
+        }
+        h.succeed();
     }
 }

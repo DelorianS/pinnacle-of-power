@@ -39,6 +39,12 @@ public final class PlasmaBolt extends ThrowableProjectile {
 
     public static PlasmaBolt fire(LivingEntity owner, Vec3 aim, float power, int color, float damage,
                                   float speed, float spread, SoundEvent shotSound, float knockback) {
+        return fire(owner, aim, power, color, damage, speed, spread, shotSound, knockback, 0, 1.0f);
+    }
+
+    public static PlasmaBolt fire(LivingEntity owner, Vec3 aim, float power, int color, float damage,
+                                  float speed, float spread, SoundEvent shotSound, float knockback,
+                                  int handSide, float pitchBias) {
         ServerLevel level = (ServerLevel) owner.level();
         PlasmaBolt bolt = new PlasmaBolt(ModEntities.BOLT.get(), level);
         boolean npc = !(owner instanceof Player);
@@ -48,12 +54,17 @@ public final class PlasmaBolt extends ThrowableProjectile {
         bolt.entityData.set(POWER, power);
         bolt.entityData.set(COLOR, color);
         Vec3 start = owner.getEyePosition().add(0, -.14, 0);
+        if (handSide != 0) {
+            Vec3 right = aim.cross(new Vec3(0, 1, 0));
+            if (right.lengthSqr() < 1.0E-4) right = new Vec3(1, 0, 0);
+            start = start.add(right.normalize().scale(handSide * 0.28));
+        }
         bolt.setPos(start);
         bolt.shoot(aim.x, aim.y, aim.z, speed, spread);
         level.addFreshEntity(bolt);
-        Fx.soundVar(level, start, shotSound, .95f, npc ? .8f : 1.04f - power * .22f);
+        Fx.soundVar(level, start, shotSound, .95f, pitchBias * (npc ? .8f : 1.04f - power * .22f));
         Fx.send(level, start, 64, FxKind.PLASMA, start.x, start.y, start.z, aim.x, aim.y, aim.z,
-                bolt.color(), power, owner.getId());
+                bolt.color(), power, owner.getId(), handSide);
         return bolt;
     }
 

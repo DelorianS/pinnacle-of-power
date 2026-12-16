@@ -16,6 +16,9 @@ public final class VanillaWeaponPose {
         if (!(living instanceof Player p) || p.isSwimming() || p.isFallFlying()) return null;
         var m = WeaponMotion.get(p);
         if (m == null) return null;
+        if (BlasterItem.isDualWielding(p) && (m.aim > 0 || m.oldAim > 0)) {
+            return ArmPose.BOW_AND_ARROW;
+        }
         if (stack.getItem() instanceof BlasterItem gun && (m.aim>0 || m.oldAim>0))
             return gun.twoHanded && hand==InteractionHand.MAIN_HAND && p.getOffhandItem().isEmpty() ? ArmPose.CROSSBOW_HOLD : ArmPose.BOW_AND_ARROW;
         return SaberItem.lit(stack) && (m.guard>0 || m.oldGuard>0) ? ArmPose.BLOCK : null;

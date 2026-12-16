@@ -29,16 +29,25 @@ final class SaberSockets {
         return tips;
     }
 
-    static Vec3 muzzle(LivingEntity player, float partial, Vec3 fallback) {
-        var hand = player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.BlasterItem
-                ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
-        if (!(player.getItemInHand(hand).getItem() instanceof com.pinnacle.pop.item.BlasterItem item)) return fallback;
-        var transform = wrist(player,hand,partial);
+    static Vec3 muzzle(LivingEntity player, float partial, Vec3 fallback, int handSide) {
+        var hand = handSide < 0 ? InteractionHand.OFF_HAND
+                : handSide > 0 ? InteractionHand.MAIN_HAND
+                : (player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.BlasterItem
+                ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
+        var stack = player.getItemInHand(hand);
+        boolean pairedDual = hand == InteractionHand.OFF_HAND && stack.isEmpty()
+                && player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.BlasterItem mainB && mainB.dual;
+        com.pinnacle.pop.item.BlasterItem item = stack.getItem() instanceof com.pinnacle.pop.item.BlasterItem b
+                ? b : (pairedDual ? (com.pinnacle.pop.item.BlasterItem) player.getMainHandItem().getItem() : null);
+        if (item == null) return fallback;
+        var transform = wrist(player, hand, partial);
         if (transform == null) return fallback;
         // Model display translation plus Epic Fight's -90 degree item correction.
         var tip = item == com.pinnacle.pop.registry.Arsenal.DL44_BLASTER.get() ? new Vec3(0,-.615,-.10)
+                : (item == com.pinnacle.pop.registry.Arsenal.WESTAR34_BLASTER.get()
+                || item == com.pinnacle.pop.registry.Arsenal.DUAL_WESTAR34.get()) ? new Vec3(0,-.665,-.12)
                 : new Vec3(0,item.charged ? -.955 : -.855,-.17);
-        return player.getPosition(partial).add(OpenMatrix4f.transform(transform,tip));
+        return player.getPosition(partial).add(OpenMatrix4f.transform(transform, tip));
     }
 
     static OpenMatrix4f wrist(LivingEntity player, InteractionHand hand, float partial) {
