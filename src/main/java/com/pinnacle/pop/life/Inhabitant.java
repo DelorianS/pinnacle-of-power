@@ -1,6 +1,7 @@
 package com.pinnacle.pop.life;
 
 import com.pinnacle.pop.net.ConsolePacket;
+import com.pinnacle.pop.planet.TatooineTowns;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -151,6 +152,11 @@ public final class Inhabitant extends PathfinderMob {
             level().broadcastEntityEvent(this,GREET);
             if (kind == Species.ORRI_BROKER) {
                 ConsolePacket.send(visitor, ConsolePacket.Page.EXCHANGE, true);
+            } else if (kind == Species.VELI_GUIDE && level().dimension().location().equals(TatooineTowns.WORLD)) {
+                boolean port = Math.abs(getBlockX()-TatooineTowns.EISLEY) < Math.abs(getBlockX()-TatooineTowns.ESPA);
+                visitor.displayClientMessage(Component.translatable(port ? "tatooine.pinnacleofpower.guide.port"
+                        : "tatooine.pinnacleofpower.guide.market", port ? TatooineTowns.ESPA : TatooineTowns.EISLEY,
+                        TatooineTowns.LATITUDE), false);
             } else {
                 visitor.displayClientMessage(Component.translatable("dialogue.pinnacleofpower."+kind.id+"."+random.nextInt(4)),false);
             }

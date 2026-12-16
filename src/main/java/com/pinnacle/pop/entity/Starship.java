@@ -3,6 +3,7 @@ package com.pinnacle.pop.entity;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.smuggling.FalconCabin;
 import com.pinnacle.pop.naboo.Naboo;
+import com.pinnacle.pop.planet.TatooineTowns;
 import com.pinnacle.pop.identity.PlayerIdentity;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.registry.ModEntities;
@@ -317,6 +318,13 @@ public final class Starship extends Entity {
             x = Naboo.PORT.getX() + .5;
             z = Naboo.PORT.getZ() + .5;
         } else naboo = false;
+        boolean tatooine = target.dimension().location().equals(TatooineTowns.WORLD)
+                && !level().dimension().location().equals(TatooineTowns.ORBIT)
+                && border.isWithinBounds(TatooineTowns.APPROACH);
+        if (tatooine) {
+            x = TatooineTowns.APPROACH.getX() + .5;
+            z = TatooineTowns.APPROACH.getZ() + .5;
+        }
         if (isFalcon()) next.setFalcon();
         target.getChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4);
         int surface = target.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
@@ -336,7 +344,9 @@ public final class Starship extends Entity {
         next.restoreFrom(this);
         next.entityData.set(JUMP, 0);
         next.setDeltaMovement(Vec3.ZERO);
-        float arriveYaw = capital ? 90 : naboo ? 180 : getYRot();
+        boolean faceNorth = naboo || tatooine;
+        float arriveYaw = capital ? 90 : faceNorth ? 180 : getYRot();
+        float arrivePitch = capital ? 19 : naboo ? 14 : tatooine ? 31 : 0;
         next.moveTo(x, y, z, arriveYaw, 0);
         setRemoved(RemovalReason.CHANGED_DIMENSION);
         target.addDuringTeleport(next);
@@ -344,7 +354,7 @@ public final class Starship extends Entity {
         PlayerIdentity.updateShipLocation(target.getServer(), next);
         for (Entity e : crew) {
             if (!(e instanceof ServerPlayer p)) continue;
-            p.teleportTo(target, x, y, z, capital ? 90 : naboo ? 180 : p.getYRot(), capital ? 19 : naboo ? 14 : 0);
+            p.teleportTo(target, x, y, z, capital || faceNorth ? arriveYaw : p.getYRot(), arrivePitch);
             if (p.level() != target) continue;
             p.startRiding(next, true);
             p.resetFallDistance();
@@ -352,6 +362,8 @@ public final class Starship extends Entity {
             com.pinnacle.pop.smuggling.Smuggling.arrive(p);
             if (capital) p.displayClientMessage(Component.translatable("city.pinnacleofpower.arrive"), false);
             else if (naboo) p.displayClientMessage(Component.translatable("naboo.pinnacleofpower.arrive"), false);
+            else if (tatooine) p.displayClientMessage(Component.translatable("tatooine.pinnacleofpower.arrive",
+                    TatooineTowns.ESPA, TatooineTowns.LATITUDE), false);
         }
         target.playSound(null, next, SoundEvents.BEACON_DEACTIVATE, next.getSoundSource(), 1.6f, 1.3f);
         return next;

@@ -47,6 +47,7 @@ public final class PlanetLandmark extends Feature<PlanetLandmark.Config> {
         if (base < level.getMinBuildHeight()+24 || base > level.getMaxBuildHeight()-32) return false;
         // Draw once from the world random whatever happens next, so a rejected site cannot shift its neighbours.
         long seed = c.random().nextLong();
+        if (TatooineTowns.reserved(at, kind.radius) && level.getLevel().dimension().location().equals(TatooineTowns.WORLD)) return false;
         if (!fits(level,kind,at.getX(),base,at.getZ())) return false;
 
         // Shapes overlap their own strokes. Collect first so each block is written once.
@@ -155,7 +156,7 @@ public final class PlanetLandmark extends Feature<PlanetLandmark.Config> {
                 var id = ResourceLocation.fromNamespaceAndPath("swplanets","tatooine_stone");
                 yield (BuiltInRegistries.BLOCK.containsKey(id) ? BuiltInRegistries.BLOCK.get(id) : Blocks.SMOOTH_SANDSTONE).defaultBlockState();
             }
-            case ROCK_BAND -> Blocks.SANDSTONE.defaultBlockState();
+            case ROCK_BAND -> PlanetMaterials.OCHRE.defaultBlockState();
             case SAND -> Blocks.SANDSTONE.defaultBlockState();
             case BONE_X -> pillar(Blocks.BONE_BLOCK,Direction.Axis.X);
             case BONE_Y -> pillar(Blocks.BONE_BLOCK,Direction.Axis.Y);
@@ -178,7 +179,7 @@ public final class PlanetLandmark extends Feature<PlanetLandmark.Config> {
             case SUNSPINE -> PlanetRegistry.SUNSPINE.get().defaultBlockState();
             case ICE -> Blocks.PACKED_ICE.defaultBlockState();
             case DEEP_ICE -> Blocks.BLUE_ICE.defaultBlockState();
-            case SNOW -> Blocks.SNOW_BLOCK.defaultBlockState();
+            case SNOW -> PlanetMaterials.SNOW.defaultBlockState();
             case GLIMMER -> Blocks.SEA_LANTERN.defaultBlockState();
             case PANE -> own("ice_windows");
             case BEACON -> own("orange_sign");
@@ -192,9 +193,9 @@ public final class PlanetLandmark extends Feature<PlanetLandmark.Config> {
             case MAGMA -> Blocks.MAGMA_BLOCK.defaultBlockState();
             case CORE -> Blocks.SHROOMLIGHT.defaultBlockState();
             case CRUST -> Blocks.SMOOTH_BASALT.defaultBlockState();
-            case LOG_X -> pillar(Blocks.SPRUCE_LOG,Direction.Axis.X);
-            case LOG_Y -> pillar(Blocks.SPRUCE_LOG,Direction.Axis.Y);
-            case LOG_Z -> pillar(Blocks.SPRUCE_LOG,Direction.Axis.Z);
+            case LOG_X -> pillar(PlanetMaterials.REDWOOD,Direction.Axis.X);
+            case LOG_Y -> pillar(PlanetMaterials.REDWOOD,Direction.Axis.Y);
+            case LOG_Z -> pillar(PlanetMaterials.REDWOOD,Direction.Axis.Z);
             case WOOD -> Blocks.SPRUCE_WOOD.defaultBlockState();
             case MOSS -> Blocks.MOSS_BLOCK.defaultBlockState();
             case MOSS_CARPET -> Blocks.MOSS_CARPET.defaultBlockState();

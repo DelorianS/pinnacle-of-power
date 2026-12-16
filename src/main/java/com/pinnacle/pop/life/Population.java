@@ -2,6 +2,8 @@ package com.pinnacle.pop.life;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.planet.TatooineTowns;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -10,6 +12,9 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -18,12 +23,22 @@ import net.minecraftforge.fml.common.Mod;
 public final class Population {
     private static final Species[] RESIDENTS = {Species.VELI_GUIDE, Species.ORRI_BROKER, Species.KESH_COURIER};
 
+    private static final ResourceLocation BANTHA = ResourceLocation.fromNamespaceAndPath("swplanets","bantha");
+
+    // The planet pack also spawns its own herds, including on top of market canopies.
+    @SubscribeEvent public static void bantha(MobSpawnEvent.SpawnPlacementCheck event) {
+        if (event.getSpawnType() != MobSpawnType.NATURAL && event.getSpawnType() != MobSpawnType.CHUNK_GENERATION) return;
+        if (TatooineTowns.inTown(event.getPos()) && TatooineTowns.WORLD.equals(event.getLevel().getLevel().dimension().location())
+                && BANTHA.equals(ForgeRegistries.ENTITY_TYPES.getKey(event.getEntityType()))) event.setResult(Event.Result.DENY);
+    }
+
     @SubscribeEvent public static void tick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)
                 || level.getGameTime()%40 != 0 || level.players().isEmpty()
                 || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return;
         var id = level.dimension().location();
         boolean city = Coruscant.CITY.equals(id);
+        boolean desert = TatooineTowns.WORLD.equals(id);
         Species nativeKind = Species.HABITATS.get(id.toString());
         if (!city && nativeKind == null) return;
 
@@ -48,10 +63,12 @@ public final class Population {
                     if (Math.abs(player.getY()-at.getY())>42) continue;
                 }
                 if (!level.isPositionEntityTicking(at) || level.hasNearbyAlivePlayer(at.getX(),at.getY(),at.getZ(),13)) continue;
-                Species kind = city ? RESIDENTS[(nearby.size()+i)%RESIDENTS.length] : nativeKind;
+                boolean town = desert && TatooineTowns.inTown(at);
+                if (town && !TatooineTowns.street(level, at.below())) continue;
+                Species kind = city || town ? RESIDENTS[(nearby.size()+i)%RESIDENTS.length] : nativeKind;
                 if (place(level,at,kind) != null) {
                     remaining--;
-                    if (!city) herd = at;
+                    if (!city && !town) herd = at;
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.pinnacle.pop.naboo;
 
+import com.pinnacle.pop.planet.PlanetMaterials;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
@@ -80,7 +81,7 @@ final class Theed {
         }
         if (a>edge) return;
         boolean wall = a==12 || a==edge || z==166 || z==88;
-        fill(ground+1,63,wall ? ASHLAR : STONE);
+        fill(ground+1,63,wall ? PlanetMaterials.QUAY.defaultBlockState() : STONE);
         put(64,wall ? CARVED : ASHLAR);
         boolean line = z==130 || z==134 || a==84 || a==92 || a==15 || z==157 || z==163;
         put(65,wall ? MARBLE : line ? TEAL : (a%6==0 || z%6==0) ? ASHLAR : STONE);
@@ -181,7 +182,7 @@ final class Theed {
         // Pier at each landing, with arched openings under the stair flights.
         int bay=Math.floorMod(n,15);
         int under = bay>=12 || n<0 ? ground+1 : y-4-(int)(8*Math.pow((bay-6)/6.0,2));
-        fill(Math.max(ground+1,under),y-1,side==4 ? ASHLAR : STONE);
+        fill(Math.max(ground+1,under),y-1,side==4 ? PlanetMaterials.QUAY.defaultBlockState() : STONE);
         if (stair) put(y-1,Blocks.SMOOTH_SANDSTONE_STAIRS.defaultBlockState()
                 .setValue(StairBlock.FACING,x>0 ? Direction.WEST : Direction.EAST));
         else put(y,side==3 ? TEAL : MARBLE);

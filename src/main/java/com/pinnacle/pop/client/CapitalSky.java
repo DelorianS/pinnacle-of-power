@@ -7,6 +7,7 @@ import com.mojang.math.Axis;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.naboo.Naboo;
+import com.pinnacle.pop.planet.TatooineTowns;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -273,7 +274,8 @@ public final class CapitalSky {
         var dim = p != null ? p.level().dimension().location() : null;
         boolean onCoruscant = Coruscant.CITY.equals(dim);
         boolean onNaboo = Naboo.WORLD.equals(dim);
-        if (p == null || (!onCoruscant && !onNaboo)) {
+        boolean onTatooine = TatooineTowns.WORLD.equals(dim);
+        if (p == null || (!onCoruscant && !onNaboo && !onTatooine)) {
             lastDistrict = null;
             nextNotice = 0;
             SpeederHum.silence();
@@ -283,16 +285,14 @@ public final class CapitalSky {
         if (onCoruscant) SpeederHum.update(mc);
         else SpeederHum.silence();
         if (p.tickCount%20 != 0) return;
-        String district = onNaboo
-                ? "naboo:" + Naboo.districtName(p.getBlockX(),p.getBlockY(),p.getBlockZ())
-                : "city:" + Coruscant.districtName(p.getBlockX(),p.getBlockY(),p.getBlockZ());
+        String district = onTatooine
+                ? "tatooine.pinnacleofpower." + TatooineTowns.districtName(p.getBlockX(),p.getBlockZ())
+                : onNaboo ? "naboo.pinnacleofpower." + Naboo.districtName(p.getBlockX(),p.getBlockY(),p.getBlockZ())
+                : "city.pinnacleofpower." + Coruscant.districtName(p.getBlockX(),p.getBlockY(),p.getBlockZ());
         if (!district.equals(lastDistrict) && p.tickCount >= nextNotice) {
             lastDistrict = district;
             nextNotice = p.tickCount+120;
-            String key = onNaboo
-                    ? "naboo.pinnacleofpower." + district.substring(6)
-                    : "city.pinnacleofpower." + district.substring(5);
-            p.displayClientMessage(net.minecraft.network.chat.Component.translatable(key)
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable(district)
                     .withStyle(net.minecraft.ChatFormatting.GOLD),true);
         }
         if (onCoruscant && p.tickCount%180==0) {

@@ -65,6 +65,7 @@ public final class PlanetRegistry {
 
     public static void register(IEventBus bus) {
         FEATURES.register("planet_landmark",PlanetLandmark::new);
+        FEATURES.register("tatooine_towns", TatooineTowns::new);
         BLOCKS.register(bus);
         ITEMS.register(bus);
         FEATURES.register(bus);
