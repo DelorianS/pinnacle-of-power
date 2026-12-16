@@ -31,7 +31,8 @@ final class SaberSockets {
         var transform = wrist(player,hand,partial);
         if (transform == null) return fallback;
         // Model display translation plus Epic Fight's -90 degree item correction.
-        var tip = new Vec3(0,item.charged ? -.955 : -.855,-.17);
+        var tip = item == com.pinnacle.pop.registry.Arsenal.DL44_BLASTER.get() ? new Vec3(0,-.615,-.10)
+                : new Vec3(0,item.charged ? -.955 : -.855,-.17);
         return player.getPosition(partial).add(OpenMatrix4f.transform(transform,tip));
     }
 
