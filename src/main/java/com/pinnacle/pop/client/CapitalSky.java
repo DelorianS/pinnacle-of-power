@@ -12,6 +12,8 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -91,8 +93,8 @@ public final class CapitalSky {
         var cam = event.getCamera().getPosition();
         double time = mc.level.getGameTime() + (double)event.getPartialTick();
         int range = Math.min(196, mc.options.getEffectiveRenderDistance()*16);
-        lanes(ps,out,cam,time,range,true);
-        lanes(ps,out,cam,time,range,false);
+        lanes(ps,out,event.getFrustum(),cam,time,range,true);
+        lanes(ps,out,event.getFrustum(),cam,time,range,false);
         buffers.endBatch(type);
     }
 
@@ -181,7 +183,7 @@ public final class CapitalSky {
         }
     }
 
-    private static void lanes(PoseStack ps, VertexConsumer out, Vec3 cam, double time, int range, boolean east) {
+    private static void lanes(PoseStack ps, VertexConsumer out, Frustum frustum, Vec3 cam, double time, int range, boolean east) {
         double along = east ? cam.x : cam.z, across = east ? cam.z : cam.x;
         for (int road = Math.floorDiv(Mth.floor(across)-range-24,48); road*48+24 < across+range; road++) {
             for (int i = 0; i < AirLane.COUNT; i++) {
@@ -198,8 +200,12 @@ public final class CapitalSky {
                     double d2 = distanceSq+dx*dx;
                     if (d2 > range*range || d2 < 2) continue;
                     double y = dy+.32*Math.sin(time*.052+id);
+                    // Reject off-screen traffic before building and sorting its translucent quads.
+                    double x = east ? dx : cross, z = east ? cross : dx;
+                    double wx=cam.x+x, wy=cam.y+y, wz=cam.z+z;
+                    if (!frustum.isVisible(new AABB(wx-5,wy-2,wz-5,wx+5,wy+2,wz+5))) continue;
                     ps.pushPose();
-                    ps.translate(east?dx:cross,y,east?cross:dx);
+                    ps.translate(x,y,z);
                     ps.mulPose(Axis.YP.rotationDegrees(east ? sign*90 : sign==1 ? 0 : 180));
                     float size = id%5==0 ? 1.21f : .85f;
                     size *= Math.min(1,(range-(float)Math.sqrt(d2))*.055f);

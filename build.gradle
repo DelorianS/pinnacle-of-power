@@ -15,13 +15,14 @@ minecraft {
     runs {
         configureEach {
             workingDirectory project.file('run')
+            args '--mixin.config', 'pinnacleofpower.mixins.json'
             property 'forge.logging.console.level', 'debug'
             // Needed so mixins in Lodestone / GeckoLib / Epic Fight work in the deobfuscated dev environment.
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
             mods { "${mod_id}" { source sourceSets.main } }
         }
-        client { property 'forge.enabledGameTestNamespaces', mod_id; args '--mixin.config', 'pinnacleofpower.mixins.json' }
+        client { property 'forge.enabledGameTestNamespaces', mod_id }
         server { property 'forge.enabledGameTestNamespaces', mod_id; args '--nogui' }
         gameTestServer {
             workingDirectory project.file('build/instinctTestWorld')

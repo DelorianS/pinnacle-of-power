@@ -8,7 +8,7 @@ import java.util.Arrays;
 
 /** Cross sections of Galactic City. All distances are in blocks, with Y 84 as the civic datum. */
 final class CityColumn {
-    static final int MIN = -64;
+    static final int MIN = -64, DEPTH = 384;
     static final int PORTAL_X = 96;
     static final int PORTAL_Z = -240;
     static final int PORTAL_RADIUS = 114;
@@ -42,7 +42,7 @@ final class CityColumn {
     CityColumn() { this(false); }
     CityColumn(boolean legacy) { this.legacy = legacy; }
 
-    private final BlockState[] blocks = new BlockState[384];
+    private final BlockState[] blocks = new BlockState[DEPTH];
     private int x, z;
 
     private void set(int y, BlockState state) {
@@ -89,9 +89,10 @@ final class CityColumn {
         int edge = Math.max(a,b), line = Math.min(a,b);
         int lot = hash(i,j);
         boolean capitol = i >= -1 && i <= 5 && Math.abs(j) <= 1;
-        double portalDist = Math.hypot(x - PORTAL_X, z - PORTAL_Z);
-        if (portalDist <= PORTAL_RADIUS) {
-            portal(x - PORTAL_X, z - PORTAL_Z, portalDist);
+        int px = x - PORTAL_X, pz = z - PORTAL_Z;
+        if (Math.abs(px)<=PORTAL_RADIUS && Math.abs(pz)<=PORTAL_RADIUS
+                && px*px+pz*pz<=PORTAL_RADIUS*PORTAL_RADIUS) {
+            portal(px, pz, Math.hypot(px,pz));
             return blocks;
         }
         streets(edge,line,lot);
@@ -261,6 +262,28 @@ final class CityColumn {
 
     private BlockState serviceDeck(int edge, int line) { return line%5 == 0 || edge == 19 ? DARK : STONE; }
 
+    // The district and height bonus are constant across a 48 x 48 lot.
+    private int lastLotX = Integer.MIN_VALUE, lastLotZ, lastHeight;
+
+    private int towerHeight(int i,int j,int region,int lot) {
+        if (i==lastLotX && j==lastLotZ) return lastHeight;
+        int height = 101 + (lot>>11)%101 + (region == 0 ? 30 : 0);
+        if (lot%9 == 0) height = 241 + (lot>>14)%31;
+        if (lot%7 == 0) height = 93 + (lot>>4)%29;
+        double coreDist = Math.hypot(i * 48 - 96, j * 48);
+        double portalDistLot = Math.hypot(i * 48 - PORTAL_X, j * 48 - PORTAL_Z);
+        if (coreDist >= 240.0 && portalDistLot >= 155.0) {
+            int distBoost = (int) Math.min(92.0, (coreDist - 220.0) * 0.22);
+            height += distBoost;
+            if (lot % 5 == 0) height += 28;
+            if (lot % 11 == 0) height = Math.max(height, 274 + (lot >> 13) % 24);
+        }
+        lastLotX=i;
+        lastLotZ=j;
+        lastHeight=Math.min(height,294);
+        return lastHeight;
+    }
+
     private void towers(int i, int j, int u, int v, int lot) {
         int a = Math.abs(u), b = Math.abs(v), r = octagon(a,b);
         int line = Math.min(a,b), edge = Math.max(a,b);
@@ -304,18 +327,7 @@ final class CityColumn {
         }
 
         int form = (lot>>5)%8;
-        int height = 101 + (lot>>11)%101 + (region == 0 ? 30 : 0);
-        if (lot%9 == 0) height = 241 + (lot>>14)%31;
-        if (lot%7 == 0) height = 93 + (lot>>4)%29;
-        double coreDist = Math.hypot(i * 48 - 96, j * 48);
-        double portalDistLot = Math.hypot(i * 48 - PORTAL_X, j * 48 - PORTAL_Z);
-        if (coreDist >= 240.0 && portalDistLot >= 155.0) {
-            int distBoost = (int) Math.min(92.0, (coreDist - 220.0) * 0.22);
-            height += distBoost;
-            if (lot % 5 == 0) height += 28;
-            if (lot % 11 == 0) height = Math.max(height, 274 + (lot >> 13) % 24);
-        }
-        height = Math.min(height, 294);
+        int height = towerHeight(i,j,region,lot);
         // Frame the ceremonial vista with paired needle towers beyond the two landmarks.
         if (i >= -1 && i <= 5 && Math.abs(j) == 2) {
             height = (i%2 == 0 ? 142 : 238) + (lot>>6)%24;
@@ -385,6 +397,34 @@ final class CityColumn {
         }
     }
 
+    // Reuse a cross section for adjacent columns in the same tower. Each chunk
+    // or DH task owns its own builder, so the cache never crosses worker threads.
+    private final byte[] widths = new byte[DEPTH];
+    private final boolean[] terraces = new boolean[DEPTH];
+    private int lastRise, lastWidth, lastForm, lastPeriod;
+
+    private void prepareTower(int rise, int width, int form, int period) {
+        if (lastRise==rise && lastWidth==width && lastForm==form && lastPeriod==period) return;
+        lastRise=rise;
+        lastWidth=width;
+        lastForm=form;
+        lastPeriod=period;
+        for (int t=1; t<=rise; t++) {
+            int w = switch (form) {
+                case 0 -> width - (width-3)*t*t/(rise*rise);
+                case 1 -> width - (t*3/rise) + (rise-t<12 ? 2 : 0);
+                case 2,4 -> width - (t*3/rise)*2;
+                case 5 -> width - (t*4/rise);
+                case 6 -> width - (t*6/rise);
+                default -> width - (t*2/rise)*3;
+            };
+            boolean terrace = t%(period*5) < 2 || rise-t < 3;
+            if (terrace) w++;
+            widths[t]=(byte)w;
+            terraces[t]=terrace;
+        }
+    }
+
     private void tower(int dx, int dz, int base, int top, int width, int form, int lot,
                        BlockState metal, BlockState neon) {
         int a = Math.abs(dx), b = Math.abs(dz);
@@ -396,6 +436,8 @@ final class CityColumn {
             case 6 -> octagon(a,b) + (Math.min(a,b)<3 ? 2 : 0);
             default -> octagon(a,b);
         };
+        // Include the extra terrace/rib block and the projecting crown of round towers.
+        if (r > width + (form==1 ? 3 : 2)) return;
         int span = Math.max(a,b), bay = Math.min(a,b);
         boolean rib = switch (form) {
             case 0,1 -> bay <= 1 || Math.abs(a-b)<=1;
@@ -404,19 +446,12 @@ final class CityColumn {
         };
         int period = 4 + lot%3;
         int rise = top-base;
+        prepareTower(rise,width,form,period);
         for (int y = base+1; y<=top; y++) {
             int t = y-base;
-            int w = switch (form) {
-                case 0 -> width - (width-3)*t*t/(rise*rise);
-                case 1 -> width - (t*3/rise) + (top-y<12 ? 2 : 0);
-                case 2,4 -> width - (t*3/rise)*2;
-                case 5 -> width - (t*4/rise);
-                case 6 -> width - (t*6/rise);
-                default -> width - (t*2/rise)*3;
-            };
+            int w = widths[t];
             int floor = t%period;
-            boolean terrace = t%(period*5) < 2 || top-y < 3;
-            if (terrace) w++;
+            boolean terrace = terraces[t];
             if (r > w+1) continue;
             if (r == w+1) {
                 if (rib && form!=1) set(y, t%23==0 ? GOLD : metal);

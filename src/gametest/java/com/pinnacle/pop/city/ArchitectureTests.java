@@ -14,6 +14,17 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class ArchitectureTests {
     @GameTest(template="arena", batch="architecture")
+    public static void towerCacheIsolation(GameTestHelper h) {
+        var shared = new CityColumn();
+        for (int lot=-16; lot<=16; lot++) for (int dz=-17; dz<=17; dz+=2) {
+            int x = lot*48+7, z = 720+dz;
+            h.assertTrue(java.util.Arrays.equals(shared.build(x,z),new CityColumn().build(x,z)),
+                    "Tower geometry depends on column order at "+x+","+z);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="arena", batch="architecture")
     public static void temple(GameTestHelper h) {
         var city = new CityColumn();
         int lights = 0;

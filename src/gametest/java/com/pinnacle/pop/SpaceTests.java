@@ -23,6 +23,8 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
+import net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -41,9 +43,13 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public class SpaceTests {
     private static ServerPlayer pilot(GameTestHelper h, String name) {
+        return pilot(h,name,packet -> {});
+    }
+
+    private static ServerPlayer pilot(GameTestHelper h, String name, java.util.function.Consumer<Packet<?>> sink) {
         var p = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), new GameProfile(UUID.randomUUID(), name));
         p.connection = new ServerGamePacketListenerImpl(p.server, new Connection(PacketFlow.SERVERBOUND) {
-            @Override public void send(Packet<?> packet, net.minecraft.network.PacketSendListener listener) {}
+            @Override public void send(Packet<?> packet, net.minecraft.network.PacketSendListener listener) { sink.accept(packet); }
         }, p);
         p.setGameMode(GameType.SURVIVAL);
         p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(3, 2, 3)));
@@ -161,12 +167,30 @@ public class SpaceTests {
                 && Galaxy.boundary(orbit,48)==level, "Surface and orbit form a round trip");
         h.assertTrue(Galaxy.reachable(server).contains(Galaxy.world(Coruscant.CITY))
                 && Galaxy.world(Coruscant.ORBIT)==null, "Single destination on map");
-        var player = pilot(h, "capital");
+        var corrections = new java.util.ArrayList<ClientboundMoveVehiclePacket>();
+        var player = pilot(h, "capital", packet -> {
+            if (packet instanceof ClientboundMoveVehiclePacket correction) corrections.add(correction);
+        });
         var shuttle = ship(h);
+        var departed = ModEntities.STARSHIP.get().create(h.getLevel());
+        departed.moveTo(5540,232,-3240,0,0);
+        var stale = new ServerboundMoveVehiclePacket(departed);
         player.startRiding(shuttle,true);
         var arrival = shuttle.travel(level);
         h.assertTrue(player.getVehicle()==arrival && arrival.getBlockX()==96 && arrival.getBlockZ()==0
                 && level.noCollision(arrival), "Flight arrives above the port");
+        // An old-world backlog must produce one correction and no collision sweep,
+        // even before the listener's next tick has recorded the new vehicle.
+        var start = arrival.position();
+        corrections.clear();
+        for (int i=0; i<64; i++) player.connection.handleMoveVehicle(stale);
+        h.assertTrue(arrival.position().equals(start) && corrections.size()==1
+                && corrections.get(0).getX()==start.x && corrections.get(0).getZ()==start.z,
+                "Stale flight updates corrected once at the new port");
+        player.connection.tick();
+        departed.moveTo(start.x+1,start.y,start.z,0,0);
+        player.connection.handleMoveVehicle(new ServerboundMoveVehiclePacket(departed));
+        h.assertTrue(arrival.getX()==start.x+1, "Normal flight resumes after a correction");
         var gen = level.getChunkSource().getGenerator();
         var height = Heightmap.Types.WORLD_SURFACE;
         for (int x : new int[]{-96,-16,0,96,172,192,212,336}) {

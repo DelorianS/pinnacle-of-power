@@ -73,6 +73,10 @@ public final class DistantCity extends DhApiLevelLoadEvent {
                 var cityColumn = naboo ? null : new CityColumn();
                 var nabooColumn = naboo ? new NabooColumn() : null;
                 var runs = new ArrayList<DhApiTerrainDataPoint>(64);
+                // Consecutive city columns share floors and window bands. Reuse immutable
+                // data points by top height, bounded to one column per task and biome.
+                var previous = naboo ? null : new DhApiTerrainDataPoint[CityColumn.DEPTH];
+                var materials = naboo ? null : new BlockState[previous.length];
                 int width = data.getWidthInDataColumns();
                 for (int i = 0; i < width; i++) {
                     if (Thread.currentThread().isInterrupted()) return;
@@ -86,10 +90,20 @@ public final class DistantCity extends DhApiLevelLoadEvent {
                             BlockState state = states[top-1];
                             int base = top-1;
                             while (base > 0 && states[base-1] == state) base--;
-                            var material = palette.get(state);
-                            if (material == null) material = palette.computeIfAbsent(state, this::material);
-                            runs.add(DhApiTerrainDataPoint.create((byte)0,state.getLightEmission(),sky,
-                                    base,top,material,biome));
+                            int index = top-1;
+                            var point = naboo ? null : previous[index];
+                            if (point == null || materials[index] != state
+                                    || point.bottomYBlockPos != base || point.skyLightLevel != sky) {
+                                var material = palette.get(state);
+                                if (material == null) material = palette.computeIfAbsent(state, this::material);
+                                point = DhApiTerrainDataPoint.create((byte)0,state.getLightEmission(),sky,
+                                        base,top,material,biome);
+                                if (!naboo) {
+                                    previous[index] = point;
+                                    materials[index] = state;
+                                }
+                            }
+                            runs.add(point);
                             if (!state.isAir()) sky = 9;
                             top = base;
                         }
