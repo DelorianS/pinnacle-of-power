@@ -165,6 +165,18 @@
       "pinnacleofpower:combat/lance"
     ]
   },
+  "e11_shot": {
+    "subtitle": "subtitles.pinnacleofpower.e11_shot",
+    "sounds": [
+      "pinnacleofpower:combat/e11_shot"
+    ]
+  },
+  "dl44_shot": {
+    "subtitle": "subtitles.pinnacleofpower.dl44_shot",
+    "sounds": [
+      "pinnacleofpower:combat/dl44_shot"
+    ]
+  },
   "charge": {
     "subtitle": "subtitles.pinnacleofpower.charge",
     "sounds": [

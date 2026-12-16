@@ -20,11 +20,14 @@ public final class Arsenal {
     public static final RegistryObject<JediCloak> DAWN = ITEMS.register("jedi_cloak_dawn", () -> new JediCloak("jedi_cloak_dawn"));
     public static final RegistryObject<BlasterItem> KESTREL = ITEMS.register("kestrel", () -> new BlasterItem(false));
     public static final RegistryObject<BlasterItem> AURORA = ITEMS.register("aurora", () -> new BlasterItem(true));
+    public static final RegistryObject<BlasterItem> E11_BLASTER = ITEMS.register("e11_blaster", () -> new BlasterItem(BlasterItem.Profile.E11));
+    public static final RegistryObject<BlasterItem> DL44_BLASTER = ITEMS.register("dl44_blaster", () -> new BlasterItem(BlasterItem.Profile.DL44));
     private static final RegistryObject<Item> SCOUT = ITEMS.register("rift_scout_spawn_egg", () ->
             new ForgeSpawnEggItem(ModEntities.SCOUT, 0x342C44, 0xFF9B40, new Item.Properties()));
     private static final RegistryObject<Item> B1 = ITEMS.register("b1_battle_droid_spawn_egg", () ->
             new ForgeSpawnEggItem(ModEntities.B1, 0xC9B68A, 0x6E5B3A, new Item.Properties()));
     public static final RegistryObject<SoundEvent> PULSE = sound("pulse"), LANCE = sound("lance"),
+            E11_SHOT = sound("e11_shot"), DL44_SHOT = sound("dl44_shot"),
             CHARGE = sound("charge"), VENT = sound("vent"), BURST = sound("plasma_hit"),
             KICK = sound("wall_kick"), READY = sound("resonance"), RIFT = sound("rift_cut");
 
@@ -48,6 +51,8 @@ public final class Arsenal {
             event.accept(DAWN.get());
             event.accept(KESTREL.get());
             event.accept(AURORA.get());
+            event.accept(E11_BLASTER.get());
+            event.accept(DL44_BLASTER.get());
         }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(SCOUT.get());

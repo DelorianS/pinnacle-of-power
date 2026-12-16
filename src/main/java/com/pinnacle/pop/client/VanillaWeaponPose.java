@@ -17,7 +17,7 @@ public final class VanillaWeaponPose {
         var m = WeaponMotion.get(p);
         if (m == null) return null;
         if (stack.getItem() instanceof BlasterItem gun && (m.aim>0 || m.oldAim>0))
-            return gun.charged && hand==InteractionHand.MAIN_HAND && p.getOffhandItem().isEmpty() ? ArmPose.CROSSBOW_HOLD : ArmPose.BOW_AND_ARROW;
+            return gun.twoHanded && hand==InteractionHand.MAIN_HAND && p.getOffhandItem().isEmpty() ? ArmPose.CROSSBOW_HOLD : ArmPose.BOW_AND_ARROW;
         return SaberItem.lit(stack) && (m.guard>0 || m.oldGuard>0) ? ArmPose.BLOCK : null;
     }
 }
