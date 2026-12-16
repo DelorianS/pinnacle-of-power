@@ -87,7 +87,7 @@ public final class SpaceClient {
             var camera = e.getCamera();
             if (!camera.isDetached() || !(camera.getEntity().getVehicle() instanceof Starship ship)) return;
             try {
-                MOVE.invoke(camera, -(double) ZOOM.invoke(camera, ship.isFalcon() ? 10d : 6d), 0d, 0d);
+                MOVE.invoke(camera, -(double) ZOOM.invoke(camera, ship.isFalcon() ? 23d : 6d), 0d, 0d);
             } catch (ReflectiveOperationException ex) {
                 throw new IllegalStateException("Camera access", ex);
             }

@@ -1,6 +1,7 @@
 package com.pinnacle.pop.entity;
 
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.smuggling.FalconCabin;
 import com.pinnacle.pop.naboo.Naboo;
 import com.pinnacle.pop.identity.PlayerIdentity;
 import com.pinnacle.pop.power.PowerData;
@@ -47,7 +48,7 @@ public final class Starship extends Entity {
     public static final int SEATS = 3, JUMP_TICKS = 70;
     private static final float HULL = 50;
     private static final EntityDataAccessor<Boolean> FALCON = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDimensions FREIGHTER = EntityDimensions.fixed(6.6f,2.7f);
+    private static final EntityDimensions FREIGHTER = EntityDimensions.fixed(13.2f,5.4f);
     private static final EntityDataAccessor<Integer> JUMP = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.FLOAT);
 
@@ -125,6 +126,10 @@ public final class Starship extends Entity {
     // ------------------------------------------------------------------ crew
 
     @Override public InteractionResult interact(Player p, InteractionHand hand) {
+        if (isFalcon() && p.isSecondaryUseActive()) {
+            if (p instanceof ServerPlayer sp) FalconCabin.enter(sp,this);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (p.isSecondaryUseActive()) return InteractionResult.PASS;
         if (!canAddPassenger(p)) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
@@ -161,7 +166,7 @@ public final class Starship extends Entity {
     }
 
     @Override public Vec3 getDismountLocationForPassenger(LivingEntity e) {
-        double exit = isFalcon() ? 5.3 : 2.4;
+        double exit = isFalcon() ? 10.6 : 2.4;
         for (double side : new double[]{exit, -exit}) {
             Vec3 at = position().add(new Vec3(side, .1, 0).yRot(-getYRot() * Mth.DEG_TO_RAD));
             if (level().noCollision(e, e.getDimensions(Pose.STANDING).makeBoundingBox(at))) return at;
@@ -184,6 +189,7 @@ public final class Starship extends Entity {
         }
         checkInsideBlocks();
         if (level() instanceof ServerLevel server) {
+            if (isFalcon() && tickCount%20==0) FalconCabin.track(this);
             if (damage() > 0 && tickCount % 40 == 0) entityData.set(DAMAGE, Math.max(0, damage() - 1));
             if (jumpTicks() > 0) charge(server);
             else if (getControllingPassenger() instanceof ServerPlayer pilot && tickCount % 4 == 0) {
@@ -241,6 +247,7 @@ public final class Starship extends Entity {
         next.setDeltaMovement(Vec3.ZERO);
         if (!target.noCollision(next) || !target.addFreshEntity(next)) return null;
         setRemoved(RemovalReason.CHANGED_DIMENSION);
+        if (next.isFalcon()) FalconCabin.track(next);
         PlayerIdentity.updateShipLocation(target.getServer(), next);
         return next;
     }
@@ -270,7 +277,7 @@ public final class Starship extends Entity {
             return;
         }
         int left = jumpTicks() - 1;
-        Vec3 tail = local(isFalcon() ? new Vec3(0,1.4,-5.45) : new Vec3(0, .8, -3.3));
+        Vec3 tail = local(isFalcon() ? new Vec3(0,2.8,-10.9) : new Vec3(0, .8, -3.3));
         level.sendParticles(ParticleTypes.END_ROD, tail.x, tail.y, tail.z, 4, .5, .4, .5, .06);
         entityData.set(JUMP, left);
         if (left > 0) return;
@@ -333,6 +340,7 @@ public final class Starship extends Entity {
         next.moveTo(x, y, z, arriveYaw, 0);
         setRemoved(RemovalReason.CHANGED_DIMENSION);
         target.addDuringTeleport(next);
+        if (next.isFalcon()) FalconCabin.track(next);
         PlayerIdentity.updateShipLocation(target.getServer(), next);
         for (Entity e : crew) {
             if (!(e instanceof ServerPlayer p)) continue;
@@ -392,7 +400,7 @@ public final class Starship extends Entity {
     @Override public boolean canCollideWith(Entity e) { return !(e instanceof LivingEntity) && super.canCollideWith(e); }
     @Override public ItemStack getPickResult() { return hullItem(); }
     @Override protected MovementEmission getMovementEmission() { return MovementEmission.NONE; }
-    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(isFalcon() ? 4 : 3); }
+    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(isFalcon() ? 8 : 3); }
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 192 * 192; }
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this); }
 }

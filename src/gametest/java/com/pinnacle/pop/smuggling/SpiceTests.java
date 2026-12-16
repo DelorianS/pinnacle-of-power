@@ -66,6 +66,36 @@ public class SpiceTests {
         return s;
     }
 
+    private static void stow(GameTestHelper h,ServerPlayer p,Starship s,int index) {
+        press(p,Action.PACK,Stash.FALCON.ordinal());
+        h.assertTrue(!cargo(p).contains("locker") && !cargo(p).hasUUID("hull"),"No remote packing");
+        p.stopRiding();
+        FalconCabin.enter(p,s);
+        h.assertTrue(s.vesselId().equals(FalconCabin.hull(p)),"Entered correct Falcon");
+        var origin=p.blockPosition().offset(10,-1,0);
+        var level=p.serverLevel();
+        for(var off:FalconDeck.PANELS) {
+            var hatch=origin.offset(off);
+            h.assertTrue(level.getBlockState(hatch).is(net.minecraft.world.level.block.Blocks.IRON_TRAPDOOR)
+                    && level.isEmptyBlock(hatch.above()) && level.isEmptyBlock(hatch.above(2)),"Accessible hatch");
+        }
+        var panel=origin.offset(FalconDeck.PANELS[index]);
+        p.moveTo(panel.getX()+.5,panel.getY()+1,panel.getZ()+1.5);
+        FalconCabin.locker(p,index);
+        h.assertTrue(!cargo(p).contains("locker"),"Closed hatch blocks insertion");
+        var lid=level.getBlockState(panel);
+        level.setBlock(panel,lid.cycle(net.minecraft.world.level.block.TrapDoorBlock.OPEN),18);
+        FalconCabin.locker(p,index);
+        h.assertTrue(level.getBlockState(panel.below()).is(SmugglingRegistry.SPICE_CASE.get())
+                && cargo(p).getInt("locker")==index,"Physical shipment in recess");
+        FalconCabin.locker(p,index);
+        h.assertTrue(!cargo(p).contains("locker") && !cargo(p).hasUUID("hull"),"Retrieved at correct hatch");
+        FalconCabin.locker(p,index);
+        level.setBlock(panel,lid,18);
+        FalconCabin.leave(p,true);
+        h.assertTrue(p.getVehicle()==s,"Helm reconnects to ship");
+    }
+
     private static CompoundTag cargo(ServerPlayer p) {
         return PowerData.root(p).getCompound("spice_runner").getCompound("consignment");
     }
@@ -118,12 +148,36 @@ public class SpiceTests {
         h.assertTrue(Smuggling.view(p,"").stash()==Stash.BOTANICAL && p.getInventory().countItem(Items.FLOWERING_AZALEA)==0,
                 "Nursery crate consumes the ingredient");
         var s=mount(p,true);
-        press(p,Action.PACK,Stash.FALCON.ordinal());
+        stow(h,p,s,0);
         var manifest=Smuggling.view(p,"");
         h.assertTrue(manifest.stash()==Stash.FALCON && manifest.risks().get(3)<manifest.risks().get(1)
                 && manifest.risks().get(1)<manifest.risks().get(2),"Judicial checks favor botanical covers and hull");
+        var passenger=runner(port,"Deckhand");
+        press(passenger,Action.ACCEPT,2);
+        FalconCabin.enter(passenger,s);
+        var deck=passenger.serverLevel();
+        var center=passenger.blockPosition().offset(10,-1,0);
+        var occupied=center.offset(FalconDeck.PANELS[0]);
+        position(passenger,occupied.south());
+        var lid=deck.getBlockState(occupied);
+        deck.setBlock(occupied,lid.cycle(net.minecraft.world.level.block.TrapDoorBlock.OPEN),18);
+        FalconCabin.locker(passenger,0);
+        h.assertTrue(!cargo(passenger).hasUUID("hull"),"Another crew member cannot take a sealed consignment");
+        deck.setBlock(occupied,lid,18);
+        var free=center.offset(FalconDeck.PANELS[1]);
+        position(passenger,free.south());
+        deck.setBlock(free,lid.cycle(net.minecraft.world.level.block.TrapDoorBlock.OPEN),18);
+        FalconCabin.locker(passenger,1);
+        deck.setBlock(free,lid,18);
         var arrival=s.travel(Galaxy.level(server,Coruscant.CITY));
-        h.assertTrue(arrival.isFalcon() && arrival.getBbWidth()>6 && arrival.vesselId().equals(s.vesselId())
+        Smuggling.advance(passenger);
+        h.assertTrue(cargo(passenger).contains("inspect") && Smuggling.view(passenger,"").stash()==Stash.FALCON,
+                "Crew below deck arrive and receive customs inspections");
+        finishScan(passenger,0);
+        h.assertTrue(deck.getBlockState(free.below()).is(net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE)
+                && deck.getBlockState(occupied.below()).is(SmugglingRegistry.SPICE_CASE.get()),"Only seized cargo removed");
+        passenger.discard();
+        h.assertTrue(arrival.isFalcon() && arrival.getBbWidth()>13 && arrival.vesselId().equals(s.vesselId())
                 && arrival.getPickResult().is(SpaceRegistry.FALCON.get()) && cargo(p).contains("inspect")
                 && Smuggling.view(p,"").stash()==Stash.FALCON,"Falcon and cargo binding survive transfer");
         h.assertTrue(PlayerIdentity.snapshot(p).ships().stream().anyMatch(ship -> ship.name().equals("Fillennium Falcon")),
@@ -212,7 +266,7 @@ public class SpiceTests {
                 && Credits.get(p)==SpicePacket.FALCON_COST,"Hangar issues one ship per purchase");
         press(p,Action.ACCEPT,1);
         var original=mount(p,true);
-        press(p,Action.PACK,Stash.FALCON.ordinal());
+        stow(h,p,original,2);
         h.assertTrue(cargo(p).hasUUID("hull"),"First hull sealed");
         p.stopRiding();
         original.discard();

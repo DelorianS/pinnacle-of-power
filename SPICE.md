@@ -12,8 +12,14 @@ To take a contract, visit a Freight Fixer. Right-click the attendant or the cons
 
 1. Pick a contract. Each port offers three jobs with 15, 10 or 5 minutes to deliver. Larger loads pay more and carry more risk. The server records the shipment against your character. It takes no inventory space and cannot be transferred.
 2. Choose how to pack the cargo under **Contracts**. The percentage beside each option is the chance of seizure. Loose cargo costs nothing. A plant crate consumes one flowering azalea. Droid parts consume one redstone dust. Judicial Customs on Coruscant scrutinizes droid parts, while Royal Customs on Naboo scrutinizes plants.
-3. For the lowest risk, board a **Fillennium Falcon**, select **Falcon hold** and fly that same ship. Switching ships after packing leaves the cargo exposed. A fixer sells the Falcon for 3,200 credits under **Hangar**. You can also craft it from a Wayfarer. Deploy it on open ground and use **M** from the pilot seat to plot the jump.
+3. For the lowest risk, sneak and right-click a **Fillennium Falcon** to walk its deck. Lift an iron floor hatch near the lounge, freight stacks or reactor, then right-click the dark recess. The sealed spice case appears under the floor. Close the hatch and arrive aboard the same ship. Use that recess again before arrival to retrieve the spice. Switching ships after packing leaves the cargo exposed. A fixer sells the Falcon for 3,200 credits under **Hangar**. You can also craft it from a Wayfarer. Deploy it on open ground and use **M** from the pilot seat to plot the jump.
 4. On arrival, watch the five-second inspection. The shipment is sealed during the scan, and reconnecting resumes the same inspection. Once cleared, reach the destination fixer and hand over the shipment before time runs out.
+
+## Walking the Falcon
+
+Right-click the hull normally to ride, or sneak and right-click to enter the shared interior. Follow the forward passage around to the starboard cockpit and use the central cyan light to take the pilot seat. Crew on deck travel with the pilot. Use the orange airlock or `/falconexit` to disembark. Land first for a safe exit.
+
+Each ship has its own deck instance. Each hatch can hold one runner’s sealed consignment. Only that runner can retrieve it. Delivery, expiry, seizure or abandonment releases the compartment. Switching ships forfeits its protection at customs.
 
 ## Shared contracts and charges
 

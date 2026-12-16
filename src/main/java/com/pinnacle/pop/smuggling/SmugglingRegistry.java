@@ -23,6 +23,10 @@ public final class SmugglingRegistry {
     public static final RegistryObject<Block> CUSTOMS=BLOCKS.register("customs_console",Terminal::new);
     public static final RegistryObject<Block> BROKER=BLOCKS.register("freight_console",Terminal::new);
 
+    public static final RegistryObject<Block> SPICE_CASE=BLOCKS.register("spice_case",() ->
+            new Block(BlockBehaviour.Properties.of().strength(-1,3600000).sound(SoundType.METAL)
+                    .lightLevel(s -> 6).noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+
     public static void register(IEventBus bus) { BLOCKS.register(bus); }
 
     private static final class Terminal extends Block {

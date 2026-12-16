@@ -157,11 +157,12 @@ public final class StarshipRenderer extends EntityRenderer<Starship> {
         var mc=Minecraft.getInstance();
         boolean inside=mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity()!=null
                 && mc.getCameraEntity().getVehicle()==ship;
-        shadowRadius=falcon ? 3.55f : 1.6f;
+        shadowRadius=falcon ? 7.1f : 1.6f;
         if (falcon && inside) return;
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, ship.yRotO, ship.getYRot())));
         pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partial, ship.xRotO, ship.getXRot())));
+        if (falcon) pose.scale(2,2,2);
         double bankAxis=falcon ? 1.4 : .8;
         pose.translate(0, bankAxis, 0);
         pose.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partial, ship.rollO, ship.roll)));

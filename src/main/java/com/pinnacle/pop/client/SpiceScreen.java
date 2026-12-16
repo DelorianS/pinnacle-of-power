@@ -226,7 +226,7 @@ public final class SpiceScreen extends Screen {
         var pack=button(split+8,171,w-split-18,20,label(packed ? "packed" : "pack"),
                 Style.PRIMARY,()->send(Action.PACK,selection));
         if (view.scanTicks()>0) pack.disable(label("scanning"));
-        else if (packed || selected==Stash.FALCON && !view.falcon()) pack.disable(stashDetail(selected));
+        else if (packed || selected==Stash.FALCON) pack.disable(stashDetail(selected));
     }
 
     private Control choice(int index,int y,int h,String label) {

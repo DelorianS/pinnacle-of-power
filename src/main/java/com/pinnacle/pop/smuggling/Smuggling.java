@@ -50,7 +50,7 @@ public final class Smuggling {
 
     private static long now(ServerPlayer p) { return p.server.overworld().getGameTime(); }
     private static int seconds(long ticks) { return (int)Math.max(0,(ticks+19)/20); }
-    private static ResourceLocation here(ServerPlayer p) { return p.level().dimension().location(); }
+    private static ResourceLocation here(ServerPlayer p) { return FalconCabin.location(p); }
     private static ResourceLocation destination(CompoundTag job) {
         return job.getBoolean("capital") ? Coruscant.CITY : Naboo.WORLD;
     }
@@ -65,7 +65,10 @@ public final class Smuggling {
         return pos==null ? "Coruscant / Naboo" : pos.getX()+", "+pos.getY()+", "+pos.getZ();
     }
 
+    static CompoundTag cargo(ServerPlayer p) { return data(p).getCompound(JOB); }
+
     private static Place place(ServerPlayer p) {
+        if (FalconCabin.inside(p.level())) return Place.REMOTE;
         var id=here(p);
         var broker=Ports.broker(id);
         if (broker==null) return Place.REMOTE;
@@ -189,7 +192,7 @@ public final class Smuggling {
         if (m.action()==Action.ABANDON || m.action()==Action.PACK) {
             if (!player.contains(JOB)) return "No active shipment.";
             if (m.action()==Action.ABANDON) {
-                player.remove(JOB);
+                removeJob(p,player);
                 return "Freight recalled. Booking forfeited.";
             }
             if (job.getBoolean("cleared") || here(p).equals(destination(job))) return "Packing is closed at destination.";
@@ -223,7 +226,7 @@ public final class Smuggling {
                     yield "Deliver to the destination fixer after customs.";
                 int pay=job.getInt("pay");
                 if (Credits.MAX-Credits.get(p)<pay) yield "Make room in your account first.";
-                player.remove(JOB);
+                removeJob(p,player);
                 player.putInt("completed",player.getInt("completed")+1);
                 Credits.add(p,pay);
                 sound(p,true);
@@ -250,25 +253,26 @@ public final class Smuggling {
         };
     }
 
+    private static void removeJob(ServerPlayer p,CompoundTag player) {
+        FalconCabin.release(p,player.getCompound(JOB));
+        player.remove(JOB);
+    }
+
     private static String pack(ServerPlayer p,CompoundTag job,int index) {
         if (index<0 || index>=Stash.values().length) return "Unknown compartment.";
         var cover=Stash.values()[index];
-        if (cover==Stash.FALCON) {
-            if (!(p.getVehicle() instanceof Starship s) || !s.isFalcon() || s.vesselId()==null)
-                return "Board a registered Fillennium Falcon first.";
-            job.putUUID("hull",s.vesselId());
-        } else {
-            if (cover==stash(job)) return "Already packed there.";
-            if (cover!=Stash.LOOSE) {
-                var part=cover==Stash.DROID ? Items.REDSTONE : Items.FLOWERING_AZALEA;
-                if (p.getInventory().clearOrCountMatchingItems(stack -> stack.is(part) && !stack.hasTag(),1,
-                        p.inventoryMenu.getCraftSlots())!=1) return "Missing one "+part.getDescription().getString()+".";
-                p.containerMenu.broadcastChanges();
-            }
-            job.remove("hull");
+        if (job.contains("locker")) return "Retrieve your spice at its floor hatch first.";
+        if (cover==Stash.FALCON) return "Sneak-use the Falcon, open a floor hatch and use the recess.";
+        if (cover==stash(job)) return "Already packed there.";
+        if (cover!=Stash.LOOSE) {
+            var part=cover==Stash.DROID ? Items.REDSTONE : Items.FLOWERING_AZALEA;
+            if (p.getInventory().clearOrCountMatchingItems(stack -> stack.is(part) && !stack.hasTag(),1,
+                    p.inventoryMenu.getCraftSlots())!=1) return "Missing one "+part.getDescription().getString()+".";
+            p.containerMenu.broadcastChanges();
         }
+        job.remove("hull");
         job.putInt("stash",index);
-        return (cover==Stash.FALCON ? "Fly this Falcon." : "Cargo packed.")+" Detection risk "+risk(job,cover)+"%.";
+        return "Cargo packed. Detection risk "+risk(job,cover)+"%.";
     }
 
     /** Called after remount, and on the first server tick for arrivals through another transport. */
@@ -279,8 +283,9 @@ public final class Smuggling {
     // A single persisted draw. Inspection starts before the client can change the loadout.
     private static void inspect(ServerPlayer p, CompoundTag job, long clock) {
         var cover=stash(job);
-        if (cover==Stash.FALCON && (!(p.getVehicle() instanceof Starship s) || !s.isFalcon()
+        if (cover==Stash.FALCON && !(job.hasUUID("hull") && job.getUUID("hull").equals(FalconCabin.hull(p))) && (!(p.getVehicle() instanceof Starship s) || !s.isFalcon()
                 || !job.hasUUID("hull") || !job.getUUID("hull").equals(s.vesselId()))) {
+            FalconCabin.release(p,job);
             job.putInt("stash",Stash.LOOSE.ordinal());
             p.sendSystemMessage(Component.translatable("smuggling.pinnacleofpower.hull").withStyle(ChatFormatting.RED));
         }
@@ -309,7 +314,7 @@ public final class Smuggling {
         sound(p,!caught);
         String result;
         if (caught) {
-            player.remove(JOB);
+            removeJob(p,player);
             player.remove("aliasEnd");
             PlayerIdentity.chargeSpice(p,city(to));
             FreightBoard.get(p.server,clock).alert(job.getBoolean("capital"));
@@ -325,7 +330,7 @@ public final class Smuggling {
             }
         } else {
             if (clock>=job.getLong("deadline")) {
-                player.remove(JOB);
+                removeJob(p,player);
                 p.sendSystemMessage(Component.translatable("smuggling.pinnacleofpower.expired",job.getString("name")));
                 new Reply(false,view(p,"Contract expired. Freight recalled.")).send(p);
                 return;
@@ -353,7 +358,7 @@ public final class Smuggling {
             return;
         }
         if (clock>=job.getLong("deadline")) {
-            player.remove(JOB);
+            removeJob(p,player);
             p.sendSystemMessage(Component.translatable("smuggling.pinnacleofpower.expired",job.getString("name"))
                     .withStyle(ChatFormatting.RED));
         } else if (!here(p).equals(destination(job))) job.remove("cleared");
@@ -390,6 +395,7 @@ public final class Smuggling {
 
     @SubscribeEvent public static void changed(PlayerEvent.PlayerChangedDimensionEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        if (e.getFrom().location().equals(FalconCabin.DECK) || e.getTo().location().equals(FalconCabin.DECK)) return;
         var player=PowerData.root(p).getCompound(KEY);
         if (player.contains(JOB)) player.getCompound(JOB).remove("cleared");
         if (Ports.broker(here(p))!=null)
