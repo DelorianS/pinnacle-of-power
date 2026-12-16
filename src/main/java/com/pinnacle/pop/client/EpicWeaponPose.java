@@ -24,6 +24,10 @@ public final class EpicWeaponPose {
     public static void apply(Object animator, Object composed, float partial) {
         if (!(((ClientAnimator)animator).getOwner() instanceof PlayerPatch<?> patch)) return;
         Player p = patch.getOriginal();
+        if (p.isAlive() && Meridian.striking(patch)) {
+            Meridian.couple(patch,(Pose)composed);
+            return;
+        }
         var m = WeaponMotion.get(p);
         if (!p.isAlive() || p.isSwimming() || p.isFallFlying() || p.isSleeping()
                 || patch.getEntityState().hurt() || patch.getEntityState().inaction()) return;
@@ -43,7 +47,7 @@ public final class EpicWeaponPose {
         Pose pose = (Pose)composed;
         // Locomotion layers can move the shoulders after the stance has been sampled.
         if (brace && !throwing && !block) {
-            Meridian.ready(patch,pose,Mth.sin((p.tickCount+partial)*.087f));
+            Meridian.settle(patch,pose,Mth.sin((p.tickCount+partial)*.087f),partial);
             return;
         }
         // Remove the interpolated body yaw, including Epic Fight lock-on and strafing twist.
