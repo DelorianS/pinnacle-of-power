@@ -271,12 +271,13 @@ def build_dl44():
 
     displays = dict(
         gui=t([18, 55, -18], [-0.4, 0.4, 0], 0.72),
-        ground=t([0, 0, 0], [0, 3, 0], 0.46),
-        fixed=t([0, 90, 0], [0, 0, 0], 0.54),
+        ground=t([0, 0, 0], [0, 3, 0], 0.35),
+        fixed=t([0, 90, 0], [0, 0, 0], 0.41),
     )
     for arm in ("righthand", "lefthand"):
-        displays["firstperson_" + arm] = t([0, 0, 0], [0, 0, 0], 0.74)
-        displays["thirdperson_" + arm] = t([0, 0, 0], [0, 0.5, -1], 0.80)
+        # Offsets keep the grip in the hand at this scale. SaberSockets.muzzle follows the barrel.
+        displays["firstperson_" + arm] = t([0, 0, 0], [0, -0.81, 0.27], 0.56)
+        displays["thirdperson_" + arm] = t([0, 0, 0], [0, -0.4, -0.7], 0.60)
     save_model("dl44_blaster", parts, displays)
 
 
