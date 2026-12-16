@@ -159,6 +159,64 @@ public class FleetTests {
     }
 
     @GameTest(template="arena")
+    public static void bridgeEngagement(GameTestHelper h) {
+        var battle=new FleetBattle(START,0);
+        battle.step(0,ENGAGE,-1,0,0);
+        var initial=battle.snapshot();
+        h.assertTrue(initial.ships().stream().filter(c->c.kind()==ESCORT).count()==4 &&
+                initial.ships().stream().filter(c->hostile(c.kind())).count()==18,"Opening battle groups");
+        var eye=initial.find(0).local(18,69,-139);
+        for(var ship:initial.ships()) {
+            if(ship.kind()==FLAGSHIP) continue;
+            var d=ship.pos().subtract(eye);
+            h.assertTrue(d.z>0 && Math.abs(d.x)<1.73*d.z && d.y>-.087*d.z && d.y<.65*d.z,
+                    "Opening contact visible from the bridge: "+ship.id());
+        }
+        advance(battle,38,0);
+        var passenger=battle.snapshot();
+        var pilot=battle.frame();
+        h.assertTrue(passenger.ships().equals(pilot.ships()) && passenger.flashes().isEmpty(),
+                "Joining the deck shares positions without consuming the pilot's contact effects");
+        h.assertTrue(pilot.shield()<2000 && pilot.flashes().stream().anyMatch(e->e.kind()==IMPACT &&
+                e.to().distanceTo(START)<170 && e.from().distanceTo(e.to())>150),
+                "Enemy salvo reaches the local shield and produces a directional impact");
+        h.assertTrue(pilot.flashes().stream().anyMatch(e->e.kind()==BLUE),"Escorts return fire");
+        h.succeed();
+    }
+
+    @GameTest(template="arena")
+    public static void fleetOrders(GameTestHelper h) {
+        var battle=new FleetBattle(START,0);
+        battle.step(0,ENGAGE,-1,0,0);
+        var original=battle.frame();
+        var escort=original.ships().stream().filter(c->c.kind()==ESCORT).findFirst().orElseThrow();
+        battle.step(0,0,escort.id(),0,0);
+        h.assertTrue(battle.snapshot().target()==original.target(),"An escort cannot be selected as hostile");
+        for(int i=0;i<original.ships().size();i++) {
+            battle.step(0,CYCLE,-1,0,0);
+            var frame=battle.frame();
+            h.assertTrue(hostile(frame.find(frame.target()).kind()),"Cycle excludes allied ships");
+        }
+        int mark=original.target();
+        battle.step(0,ORDER,mark,0,0);
+        int hp=battle.snapshot().find(mark).health();
+        advance(battle,28,0);
+        var focused=battle.frame();
+        h.assertTrue(focused.order()==FOCUS && focused.find(mark).health()<=hp-100,
+                "All four escorts focus on the lock without pilot fire");
+        var other=FleetBattle.load(battle.save());
+        battle.step(0,ORDER,-1,0,0);
+        advance(battle,110,0);
+        advance(other,111,0);
+        var flanking=battle.snapshot();
+        h.assertTrue(flanking.order()==FLANK && flanking.find(escort.id()).pos()
+                .distanceTo(other.snapshot().find(escort.id()).pos())>100,"Flank splits off from the focus line");
+        battle.step(0,ORDER,-1,0,0);
+        h.assertTrue(battle.snapshot().order()==SCREEN,"Order cycle returns to screening");
+        h.succeed();
+    }
+
+    @GameTest(template="arena")
     public static void fleetVictory(GameTestHelper h) {
         var battle=new FleetBattle(START,0);
         battle.step(0,ENGAGE|WING,-1,0,0);
@@ -169,12 +227,12 @@ public class FleetTests {
             if (command!=0) surges++;
             // The bridge prioritizes cruisers. Fire only while targets are present.
             int mark=-1;
-            for (var s:state.ships()) if (s.kind()>=CRUISER) {mark=s.id();break;}
+            for (var s:state.ships()) if (hostile(s.kind())) {mark=s.id();break;}
             battle.step(mark<0?0:FIRE,command,mark,0,0);
             state=battle.frame();
         }
         h.assertTrue(surges>0 && state.wave()==3 && state.phase()==WON,"Shield bursts and coordinated fire clear the third wave");
-        h.assertTrue(state.ships().stream().noneMatch(s->s.kind()>=CRUISER) && state.find(0).health()>0,"Flagship survives");
+        h.assertTrue(state.ships().stream().noneMatch(s->hostile(s.kind())) && state.find(0).health()>0,"Flagship survives");
         h.succeed();
     }
 
@@ -189,7 +247,7 @@ public class FleetTests {
         battle.step(0,ENGAGE,-1,0,0);
         var reset=battle.frame();
         h.assertTrue(reset.phase()==ACTIVE && reset.wave()==1 && reset.find(0).health()==5000 &&
-                reset.shield()==2000 && reset.ships().size()==13,"Fresh engagement resets the fleet");
+                reset.shield()==2000 && reset.ships().size()==23,"Fresh engagement resets the fleet");
         h.succeed();
     }
 
@@ -198,10 +256,19 @@ public class FleetTests {
         var original=new FleetBattle(START,12);
         original.step(FORWARD,ENGAGE|WING,-1,0,0);
         advance(original,23,FORWARD);
-        original.step(FIRE,CYCLE|SURGE,-1,0,0);
+        original.step(FIRE,CYCLE|SURGE|ORDER,-1,0,0);
         var saved=original.save().copy();
         var restored=FleetBattle.load(saved);
-        h.assertTrue(saved.equals(restored.save()),"Active fleet, launch countdowns and cooldowns round-trip");
+        h.assertTrue(saved.equals(restored.save()) && restored.snapshot().order()==FOCUS,
+                "Active fleet, orders, launch countdowns and cooldowns round-trip");
+        var prior=saved.copy();
+        prior.getList("Craft",10).removeIf(t->((net.minecraft.nbt.CompoundTag)t).getInt("Kind")==ESCORT);
+        h.assertTrue(FleetBattle.load(prior).snapshot().ships().stream().noneMatch(c->c.kind()==ESCORT),
+                "Destroyed escorts stay destroyed on reload");
+        prior.remove("Order");
+        var legacy=FleetBattle.load(prior).snapshot();
+        h.assertTrue(legacy.ships().stream().filter(c->c.kind()==ESCORT).count()==4 && legacy.order()==SCREEN,
+                "Earlier saves gain a defensive formation on their first load");
         advance(original,90,FIRE);
         advance(restored,90,FIRE);
         h.assertTrue(original.save().equals(restored.save()),"Restored battle continues from the same launch sequence");
@@ -211,7 +278,7 @@ public class FleetTests {
     @GameTest(template="arena")
     public static void fleetTelemetry(GameTestHelper h) {
         var battle=new FleetBattle(new Vec3(18524312.25,540.5,-21345000.75),-73.25f);
-        battle.step(FIRE|RIGHT,ENGAGE|SURGE|WING,-1,-.5f,.4f);
+        battle.step(FIRE|RIGHT,ENGAGE|SURGE|WING|ORDER,-1,-.5f,.4f);
         advance(battle,20,FORWARD|AFTERBURNER);
         var sent=battle.frame();
         var buf=new FriendlyByteBuf(Unpooled.buffer());
@@ -221,7 +288,7 @@ public class FleetTests {
             h.assertTrue(buf.readableBytes()==0 && got.time()==sent.time() && got.wave()==sent.wave() &&
                     got.phase()==sent.phase() && got.seat()==sent.seat() && got.target()==sent.target() &&
                     got.shield()==sent.shield() && got.heat()==sent.heat() && got.boost()==sent.boost() && got.drive()==sent.drive() &&
-                    got.doors()==sent.doors() && got.launching()==sent.launching(),"Command status round-trips");
+                    got.doors()==sent.doors() && got.launching()==sent.launching() && got.order()==FOCUS,"Command status round-trips");
             h.assertTrue(got.ships().size()==sent.ships().size() && !got.flashes().isEmpty() &&
                     got.flashes().size()==sent.flashes().size(),"Preserve all craft and effects");
             for (var a:sent.ships()) {

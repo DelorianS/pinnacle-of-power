@@ -13,12 +13,14 @@ import static com.pinnacle.pop.fleet.FleetFrame.*;
 
 /** An orbital encounter ticks on the server even where no terrain chunks are loaded. */
 public final class FleetBattle {
-    private static final int[] MAX={5000,280,1750,95};
+    private static final int[] MAX={5000,280,1750,95,1600};
+    // Keep the old 0..8 berths and every legacy hostile ID valid.
+    private static final int FIRST_CRUISER=9, FIRST_DRONE=14, FIRST_ESCORT=39, ESCORTS=4;
     private static final int LAUNCH=46;
-    private final Craft[] fleet=new Craft[36];
+    private final Craft[] fleet=new Craft[FIRST_ESCORT+ESCORTS];
     private final ArrayList<Flash> flashes=new ArrayList<>();
     private final int[] repairs=new int[9];
-    private int tick, wave, phase, wait, helm, target=-1, heat, shield=2000, surge, doors, lastDamage, nextGun;
+    private int tick, wave, order, phase, wait, helm, target=-1, heat, shield=2000, surge, doors, lastDamage, nextGun;
     private boolean wing;
     private float turn;
     private final Craft carrier;
@@ -46,8 +48,8 @@ public final class FleetBattle {
             speed=Mth.lerp(.12f,speed,velocity);
             pos=pos.add(forward().scale(speed));
         }
-        void offset(double x,double y,double z) {pos=view().local(x,y,z);}
-        boolean enemy(){return kind>=CRUISER;}
+        boolean enemy(){return hostile(kind);}
+        boolean capital(){return kind==FLAGSHIP || kind==CRUISER || kind==ESCORT;}
     }
 
     public Vec3 position(){return carrier.pos;}
@@ -85,17 +87,37 @@ public final class FleetBattle {
     private void wave() {
         phase=ACTIVE;
         wave++;
+        if(wave==1) deployEscorts();
         var v=carrier.view();
-        for(int i=0;i<wave+1;i++) {
-            double side=(i%2==0?1:-1)*(340+(i/2)*420);
-            var c=fleet[9+i]=new Craft(9+i,CRUISER,v.local(side,45+70*(i%2),890+(i/2)*285),carrier.yaw+180);
-            c.yaw=Mth.wrapDegrees(c.yaw);
+        // A staggered line of battle above the bow. All spawn offsets, including the
+        // forward fighter screens, follow the carrier through a bank or pitch.
+        for(int i=0;i<wave+2;i++) {
+            int column=column(i);
+            int id=FIRST_CRUISER+i;
+            double x=column*432, y= i==0?128:i%2==1?78:238, z=i==0?1030:1060+175*Math.abs(column);
+            float heading=Mth.wrapDegrees(v.yaw()+180-column*13);
+            fleet[id]=new Craft(id,CRUISER,v.local(x,y,z),heading);
             for(int j=0;j<5;j++) {
-                int id=13+i*5+j;
-                fleet[id]=new Craft(id,DRONE,c.pos.add((j-2)*37,(j%3-1)*45,-30*j),c.yaw);
+                int slot=FIRST_DRONE+i*5+j;
+                var at=v.local(x+(j-2)*60,y+((j+1)%3-1)*52,z-190-62*Math.abs(j-2));
+                fleet[slot]=new Craft(slot,DRONE,at,heading);
             }
         }
-        target=9;
+        target=FIRST_CRUISER;
+    }
+
+    private static int column(int n) {
+        return n%2==0?n/2:-(n+1)/2;
+    }
+
+    private void deployEscorts() {
+        var v=carrier.view();
+        for(int i=0;i<ESCORTS;i++) {
+            int side=i%2==0?1:-1;
+            int id=FIRST_ESCORT+i;
+            var at=v.local(side*(i<2?355:612),i<2?93+46*i:170+38*(i-2),i<2?415:716);
+            fleet[id]=new Craft(id,ESCORT,at,Mth.wrapDegrees(v.yaw()+side*24));
+        }
     }
 
     /** Only accept input for the occupied console. Discrete commands are coalesced once per tick. */
@@ -106,11 +128,13 @@ public final class FleetBattle {
                 Arrays.fill(fleet,9,fleet.length,null);
                 Arrays.fill(repairs,0);
                 carrier.hp=5000;shield=2000;heat=surge=wave=0;
+                order=SCREEN;
             }
             wave();
         }
         if(phase==LOST) return;
         if((commands&WING)!=0) wing=!wing;
+        if((commands&ORDER)!=0) order=order==FLANK?SCREEN:order+1;
         if((commands&SURGE)!=0 && surge==0) {
             surge=460;
             shield=Math.min(2000,shield+850);
@@ -121,8 +145,8 @@ public final class FleetBattle {
         if(tick-lastDamage>65 && shield<2000) shield=Math.min(2000,shield+4);
         if(phase!=ACTIVE && tick%4==0) carrier.hp=Math.min(5000,carrier.hp+3);
         if(phase==REFORM && --wait<=0) wave();
-        if(selected>=9 && selected<fleet.length && fleet[selected]!=null) target=selected;
-        if((commands&CYCLE)!=0 || target<9 || fleet[target]==null) cycle();
+        if(enemyAt(selected)) target=selected;
+        if((commands&CYCLE)!=0 || !enemyAt(target)) cycle();
         if(helm==0) drive(carrier,keys,steer,tilt);
         boolean open=wing;
         for(int i=1;i<=8;i++) {
@@ -145,12 +169,12 @@ public final class FleetBattle {
         }
         separateHulls();
         // The bridge crew covers the carrier while the player is out on a sortie.
-        if(helm!=0 && target>=9 && fleet[target]!=null && tick%24==0
+        if(helm!=0 && enemyAt(target) && tick%24==0
                 && carrier.pos.distanceToSqr(fleet[target].pos)<1800*1800)
             shoot(carrier,fleet[target],tick%48==0?46:-46,25,-46,55,GUN);
         if((keys&FIRE)!=0 && tick>=nextGun && heat<=87 && fleet[helm].launch==0) {
             var source=fleet[helm];
-            var mark=target<0?null:fleet[target];
+            var mark=enemyAt(target)?fleet[target]:null;
             boolean heavy=helm==0;
             if(mark!=null && (source.pos.distanceTo(mark.pos)>(heavy?2300:1050) ||
                     !heavy && source.forward().dot(mark.pos.subtract(source.pos).normalize())<.65)) mark=null;
@@ -168,7 +192,8 @@ public final class FleetBattle {
                 phase=LOST;
                 standDown();wing=false;
                 flash(SHATTER,carrier.pos,carrier.pos);
-            } else if(Arrays.stream(fleet,9,fleet.length).allMatch(java.util.Objects::isNull)) {
+            } else if(!enemyAt(target)) cycle();
+            if(phase==ACTIVE && target==-1) {
                 phase=wave==3?WON:REFORM;
                 wait=135;shield=Math.min(2000,shield+600);
                 if(phase==WON) wing=false;
@@ -180,12 +205,15 @@ public final class FleetBattle {
         float x=Mth.clamp((t-.25f)*1.75f,0,1);
         return x*x*(3-2*x);
     }
+    private boolean enemyAt(int id) {
+        return id>=FIRST_CRUISER && id<FIRST_ESCORT && fleet[id]!=null && fleet[id].enemy();
+    }
     private void cycle() {
-        int start=Math.max(0,target-8);
+        int start=target<FIRST_CRUISER?0:target-FIRST_CRUISER+1;
         target=-1;
-        for(int i=0;i<fleet.length-9;i++) {
-            int id=9+(start+i)%(fleet.length-9);
-            if(fleet[id]!=null){target=id;break;}
+        for(int i=0;i<FIRST_ESCORT-FIRST_CRUISER;i++) {
+            int id=FIRST_CRUISER+(start+i)%(FIRST_ESCORT-FIRST_CRUISER);
+            if(enemyAt(id)){target=id;break;}
         }
     }
     private static int axis(int keys,int plus,int minus) {
@@ -233,11 +261,11 @@ public final class FleetBattle {
      * Reserved launch and recovery corridors are controlled separately by the deck crew. */
     private void separateHulls() {
         for(Craft body:fleet) {
-            if(body==null || body!=carrier && body.kind!=CRUISER) continue;
+            if(body==null || !body.capital()) continue;
             boolean flagship=body==carrier;
             for(Craft craft:fleet) {
                 if(craft==null || craft==carrier || body==craft || craft.launch!=0) continue;
-                boolean large=craft.kind==CRUISER;
+                boolean large=craft.capital();
                 if(large && !flagship && body.id>craft.id) continue;
                 Vec3 delta=craft.pos.subtract(body.pos);
                 if(delta.lengthSqr()>430*430) continue;
@@ -264,41 +292,125 @@ public final class FleetBattle {
         }
     }
 
-    private void autopilot(Craft c) {
-        boolean capital=c.kind==CRUISER;
-        Craft victim=null;
-        double best=Double.MAX_VALUE;
+    private Craft priority(Craft c) {
+        if(!c.enemy() && order==FOCUS && enemyAt(target)) return fleet[target];
+        Craft best=null;
+        double bestScore=Double.MAX_VALUE;
         for(Craft o:fleet) {
             if(o==null || o.enemy()==c.enemy() || o.launch!=0 || o.hp<=0) continue;
-            double score=c.pos.distanceToSqr(o.pos);
-            if(capital && o==carrier) score*=.22;
-            if(c.kind==INTERCEPTOR && o.kind==DRONE) score*=.46;
-            if(score<best){best=score;victim=o;}
+            double d=c.pos.distanceToSqr(o.pos);
+            if(c.kind==CRUISER) {
+                if(o==carrier) d*=.13;
+                if(!o.capital()) d*=5;
+            } else if(c.kind==DRONE) {
+                if(o==carrier && c.id%3==0) d*=.12;
+            } else if(order==SCREEN) {
+                // Protect the flagship's approach corridor first.
+                if(o.kind==DRONE && o.pos.distanceToSqr(carrier.pos)<730*730) d*=.16;
+            } else if(o.kind==CRUISER) {
+                d*=.12;
+            }
+            if(d<bestScore){bestScore=d;best=o;}
         }
-        float orbit=tick*(capital?.0018f:.019f)+c.id*2.4f;
-        if(victim==null) {
-            c.fly(carrier.pos.add(240*Mth.sin(orbit),100+35*Mth.cos(orbit),270*Mth.cos(orbit)),5,6);
+        return best;
+    }
+
+    /** Capital ships use lateral thrusters to hold their slots while tracking a target.
+     * They bank gently across the formation instead of looping like interceptors. */
+    private void formation(Craft c,Vec3 station,Craft victim,float limit) {
+        Vec3 offset=station.subtract(c.pos);
+        double distance=offset.length();
+        c.speed=Mth.approach(c.speed,(float)Math.min(limit,distance*.035),.13f);
+        if(distance>.01) c.pos=c.pos.add(offset.scale(Math.min(1,c.speed/distance)));
+        Vec3 bearing=victim==null?carrier.forward():victim.pos.subtract(c.pos);
+        float course=(float)Math.toDegrees(Math.atan2(-bearing.x,bearing.z));
+        float elevation=(float)-Math.toDegrees(Math.atan2(bearing.y,bearing.horizontalDistance()));
+        c.yaw=Mth.wrapDegrees(Mth.approachDegrees(c.yaw,course,.54f));
+        c.pitch=Mth.approach(c.pitch,Mth.clamp(elevation,-13,13),.23f);
+        float slide=(float)offset.yRot(c.yaw*Mth.DEG_TO_RAD).x;
+        c.bank=Mth.lerp(.055f,c.bank,Mth.clamp(slide*.052f,-8,8));
+    }
+
+    private void escort(Craft c,Craft victim) {
+        int index=c.id-FIRST_ESCORT;
+        int side=index%2==0?1:-1;
+        boolean rear=index<2;
+        float arc=tick*.010f+index;
+        var v=carrier.view();
+        Vec3 station;
+        if(victim==null || order==SCREEN) {
+            station=v.local(side*((rear?282:565)+66*Mth.cos(arc)),(rear?115:192)+56*Mth.sin(arc),rear?375:635);
+        } else if(order==FOCUS) {
+            station=v.local(side*(rear?275:710),rear?95:238,rear?340:525).lerp(victim.pos,.32);
+        } else {
+            // Pair the escorts on opposite sides of their chosen hostile and encircle it.
+            var offset=v.local(side*(rear?450:685),rear?92:-34,rear?-225:145).subtract(carrier.pos);
+            station=victim.pos.add(offset);
+        }
+        formation(c,station,victim,6.5f);
+        if(victim==null) return;
+        double range=c.pos.distanceToSqr(victim.pos);
+        int delay=order==FOCUS?27:33;
+        if((tick+c.id*11)%delay!=0 || range>1780*1780) return;
+        boolean broadside=order==FLANK && range<860*860;
+        double port=victim.pos.subtract(c.pos).yRot(c.yaw*Mth.DEG_TO_RAD).x;
+        for(int i=0;i<2;i++) {
+            shoot(c,victim,Math.copySign(28,port),13,-54+42*i,broadside?23:14,BLUE);
+        }
+    }
+
+    private void autopilot(Craft c) {
+        var victim=priority(c);
+        if(c.kind==ESCORT) {
+            escort(c,victim);
             return;
         }
-        double d=victim.pos.distanceTo(c.pos);
-        double radius=capital?690:victim==carrier || victim.kind==CRUISER?270:70;
-        Vec3 waypoint=victim.pos.add(radius*Mth.sin(orbit),65*Mth.cos(orbit*1.7f),radius*Mth.cos(orbit));
-        c.fly(waypoint,capital?.57f:6.8f,capital?1.58f:c.kind==DRONE?5.9f:7.1f);
-        int delay=capital?38:c.kind==DRONE?31:19;
-        if((tick+c.id*11)%delay==0 && d<(capital?1750:620)) {
-            int hit=capital?41:c.kind==DRONE?8:15;
-            shoot(c,victim,capital?32:1,capital?8:0,capital?86:4,hit,c.enemy()?RED:BLUE);
+        if(c.kind==CRUISER) {
+            int lane=column(c.id-FIRST_CRUISER);
+            float arc=tick*.004f+c.id*1.9f;
+            var slot=carrier.view().local(lane*360+155*Mth.sin(arc),
+                    154+105*Mth.cos(arc),765+101*Math.abs(lane)+130*Mth.cos(arc*.7f));
+            formation(c,slot,victim,3.5f);
+            if(victim!=null && (tick+c.id*13)%37==0 && c.pos.distanceToSqr(victim.pos)<1920*1920) {
+                shoot(c,victim,18,1,140,25,RED);
+                shoot(c,victim,-18,1,140,25,RED);
+            }
+            return;
+        }
+        float arc=tick*.019f+c.id*2.4f;
+        if(victim==null) {
+            c.fly(carrier.view().local(240*Mth.sin(arc),100+35*Mth.cos(arc),270*Mth.cos(arc)),5,6);
+            return;
+        }
+        // Attack runs across the prow stay clear of the central bridge while weaving in altitude.
+        boolean drone=c.kind==DRONE;
+        Vec3 waypoint;
+        if(victim==carrier) {
+            waypoint=carrier.view().local(295*Mth.sin(arc),106+50*Mth.cos(arc*1.7f),211+210*Mth.cos(arc));
+        } else {
+            double r=victim.capital()?192:68;
+            waypoint=victim.pos.add(r*Mth.sin(arc),62*Mth.cos(arc*1.7f),r*Mth.cos(arc));
+        }
+        c.fly(waypoint,drone?7.4f:9f,drone?7.3f:8.6f);
+        int delay=drone?29:19;
+        if((tick+c.id*11)%delay==0 && c.pos.distanceToSqr(victim.pos)<620*620) {
+            shoot(c,victim,1,0,4,drone?8:15,drone?RED:BLUE);
         }
     }
 
     private void shoot(Craft s,Craft victim,double x,double y,double z,int amount,int color) {
         Vec3 muzzle=s.view().local(x,y,z);
         Vec3 hit=victim==null?muzzle.add(s.forward().scale(1300)):victim.pos;
-        if(victim!=null && (victim==carrier || victim.kind==CRUISER))
+        if(victim==carrier) {
+            // Incoming fire converges on the dorsal screen, then the exposed hull.
+            hit=carrier.view().local(42*Math.sin(tick+x),shield>0?74:30,70+73*Math.cos(tick+z));
+        } else if(victim!=null && victim.capital()) {
             hit=victim.view().local(35*Math.sin(tick+x),16,85*Math.cos(tick+z));
+        }
         flash(color,muzzle,hit);
         if(victim==null || victim.hp<=0) return;
         if(victim==carrier) {
+            flash(IMPACT,muzzle,hit);
             lastDamage=tick;
             if(surge>385) amount/=4;
             int absorbed=Math.min(shield,amount);
@@ -307,9 +419,9 @@ public final class FleetBattle {
         victim.hp=Math.max(0,victim.hp-amount);
         if(victim.hp==0 && victim!=carrier) {
             fleet[victim.id]=null;
-            flash(victim.kind==CRUISER?SHATTER:BLAST,victim.pos,victim.pos);
+            flash(victim.capital()?SHATTER:BLAST,victim.pos,victim.pos);
             if(victim.id==helm) {helm=0;turn=0;}
-            if(!victim.enemy()) repairs[victim.id]=340;
+            if(victim.kind==INTERCEPTOR) repairs[victim.id]=340;
         }
     }
     private void flash(int kind,Vec3 a,Vec3 b) {
@@ -317,14 +429,24 @@ public final class FleetBattle {
     }
     // A window update does not consume the helm's flash queue or send the whole battle.
     public FleetFrame window() {
-        return new FleetFrame(tick,wave,phase,0,-1,shield,0,surge,carrier.drive.status(),doors,wing,
+        return new FleetFrame(tick,wave,phase,0,-1,shield,0,surge,carrier.drive.status(),doors,wing,order,
                 List.of(carrier.view()),List.of());
     }
 
-    public FleetFrame frame() {
+    /** A joining passenger sees the current formation without replaying or stealing effects. */
+    public FleetFrame snapshot() {
+        return snapshot(List.of());
+    }
+
+    private FleetFrame snapshot(List<Flash> effects) {
         var ships=new ArrayList<Contact>();
         for(var c:fleet) if(c!=null) ships.add(c.view());
-        FleetFrame result=new FleetFrame(tick,wave,phase,helm,target,shield,heat,surge,fleet[helm].drive.status(),doors,wing,List.copyOf(ships),List.copyOf(flashes));
+        return new FleetFrame(tick,wave,phase,helm,target,shield,heat,surge,fleet[helm].drive.status(),
+                doors,wing,order,List.copyOf(ships),effects);
+    }
+
+    public FleetFrame frame() {
+        var result=snapshot(List.copyOf(flashes));
         flashes.clear();
         return result;
     }
@@ -333,6 +455,7 @@ public final class FleetBattle {
         CompoundTag t=new CompoundTag();
         t.putIntArray("Ops",new int[]{tick,wave,phase,wait,target,heat,shield,surge,doors,lastDamage,nextGun});
         t.putFloat("Turn",turn);
+        t.putInt("Order",order);
         t.putIntArray("Repairs",repairs.clone());t.putBoolean("Wing",wing);
         ListTag craft=new ListTag();
         for(var c:fleet) if(c!=null) {
@@ -351,6 +474,7 @@ public final class FleetBattle {
         int[] state=t.getIntArray("Ops");
         if(state.length<11) return battle;
         battle.turn=t.getFloat("Turn");
+        battle.order=Mth.clamp(t.getInt("Order"),SCREEN,FLANK);
         battle.tick=state[0];battle.wave=state[1];battle.phase=state[2];battle.wait=state[3];
         battle.target=state[4];battle.heat=state[5];battle.shield=state[6];battle.surge=state[7];
         battle.doors=state[8];battle.lastDamage=state[9];battle.nextGun=state[10];
@@ -366,6 +490,9 @@ public final class FleetBattle {
             c.drive.load(tag);
             c.hp=tag.getInt("Hp");c.launch=tag.getInt("Launch");
         }
+        // Existing engagements have no escort slots. Only reinforce them once, so
+        // reloading a new save cannot bring back lost ships.
+        if(!t.contains("Order") && (battle.phase==ACTIVE || battle.phase==REFORM)) battle.deployEscorts();
         return battle;
     }
 }
