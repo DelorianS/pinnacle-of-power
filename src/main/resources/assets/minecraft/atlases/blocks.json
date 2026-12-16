@@ -1,0 +1,11 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^pinnacleofpower$",
+        "path": "^block/.+_[ns]$"
+      }
+    }
+  ]
+}
