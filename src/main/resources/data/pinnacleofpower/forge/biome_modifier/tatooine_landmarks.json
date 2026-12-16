@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#pinnacleofpower:tatooine",
+  "features": [
+    "pinnacleofpower:tatooine/stone_arch",
+    "pinnacleofpower:tatooine/wind_fins",
+    "pinnacleofpower:tatooine/colossus_bones",
+    "pinnacleofpower:tatooine/wind_tower",
+    "pinnacleofpower:tatooine/ore_barge"
+  ],
+  "step": "surface_structures"
+}
