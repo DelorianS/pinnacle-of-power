@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "pinnacleofpower:block/apartment/air_duct"
+  },
+  "axis=z": {
+   "model": "pinnacleofpower:block/apartment/air_duct",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "pinnacleofpower:block/apartment/air_duct",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

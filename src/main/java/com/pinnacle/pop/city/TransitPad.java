@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Public turbolifts share the same X/Z on all three decks. The next stop must still be intact. */
+/** Public turbolifts share the same X/Z on all three decks. The residents' lift links the penthouses to their lobby. The next stop must still be intact. */
 final class TransitPad extends Block {
     TransitPad() {
         super(Properties.of().mapColor(MapColor.COLOR_CYAN).strength(4,8).sound(SoundType.METAL)
@@ -34,9 +34,10 @@ final class TransitPad extends Block {
             case -58 -> 84;
             default -> pos.getY();
         };
-        BlockPos next = pos.atY(to);
+        int[] homes = HomePlan.nextLift(pos.getX(),pos.getY(),pos.getZ());
+        BlockPos next = homes == null ? pos.atY(to) : new BlockPos(homes[0],homes[1],homes[2]);
         var dest = net.minecraft.world.phys.Vec3.atBottomCenterOf(next.above());
-        if (to==pos.getY() || !level.getBlockState(next).is(this) || !level.getWorldBorder().isWithinBounds(next)
+        if (next.equals(pos) || !level.getBlockState(next).is(this) || !level.getWorldBorder().isWithinBounds(next)
                 || !level.noCollision(p,p.getDimensions(p.getPose()).makeBoundingBox(dest))) {
             p.displayClientMessage(Component.translatable("city.pinnacleofpower.closed"),true);
             return InteractionResult.CONSUME;
@@ -45,7 +46,7 @@ final class TransitPad extends Block {
         p.connection.teleport(dest.x,dest.y,dest.z,p.getYRot(),p.getXRot());
         p.resetFallDistance();
         flash(server,next);
-        p.displayClientMessage(Component.translatable("city.pinnacleofpower.floor",to+1),true);
+        p.displayClientMessage(Component.translatable("city.pinnacleofpower.floor",next.getY()+1),true);
         return InteractionResult.CONSUME;
     }
 

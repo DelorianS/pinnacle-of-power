@@ -37,10 +37,12 @@ final class CityColumn {
     private static final BlockState FLUTED = Blocks.QUARTZ_PILLAR.defaultBlockState();
     private static final BlockState CUT = Blocks.CUT_SANDSTONE.defaultBlockState();
     private static final BlockState COPPER = Blocks.WAXED_CUT_COPPER.defaultBlockState();
-    private final boolean legacy;
+    private final boolean legacy, homes;
 
     CityColumn() { this(false); }
-    CityColumn(boolean legacy) { this.legacy = legacy; }
+    CityColumn(boolean legacy) { this(legacy,!legacy); }
+    /** {@code homes} adds the apartments. Upgrades compare against the towers as they were without them. */
+    CityColumn(boolean legacy, boolean homes) { this.legacy = legacy; this.homes = homes; }
 
     private final BlockState[] blocks = new BlockState[384];
     private int x, z;
@@ -113,7 +115,17 @@ final class CityColumn {
         }
         if (market && Math.abs(x-96)<=13 && Math.abs(z)>=35 && Math.abs(z)<=56)
             bazaar(Math.abs(x-96), Math.abs(z));
+        int tower = homes ? HomePlan.lot(x,z) : 0;
+        if (tower != 0) apartments(tower);
         return blocks;
+    }
+
+    private void apartments(int lot) {
+        int dx = x-HomePlan.X, dz = z-lot;
+        for (int y = HomePlan.WORKS; y <= HomePlan.ROOF; y++) {
+            String plan = HomePlan.at(lot,dx,dz,y);
+            if (plan != null) set(y,Furnishings.state(plan));
+        }
     }
 
     private void lift(int a, int b) {

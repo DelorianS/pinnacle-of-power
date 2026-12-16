@@ -48,6 +48,8 @@ public final class Population {
                     if (Math.abs(player.getY()-at.getY())>42) continue;
                 }
                 if (!level.isPositionEntityTicking(at) || level.hasNearbyAlivePlayer(at.getX(),at.getY(),at.getZ(),13)) continue;
+                // Nobody wanders into a private home.
+                if (city && com.pinnacle.pop.city.HomePlan.roomAt(at.getX(),at.getY(),at.getZ()) != null) continue;
                 Species kind = city ? RESIDENTS[(nearby.size()+i)%RESIDENTS.length] : nativeKind;
                 if (place(level,at,kind) != null) {
                     remaining--;

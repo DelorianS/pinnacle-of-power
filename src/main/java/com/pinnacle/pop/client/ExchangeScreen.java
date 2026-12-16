@@ -40,6 +40,8 @@ public final class ExchangeScreen extends Screen {
         withdraw = addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.withdraw", Exchange.CHIP),
                         b -> SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.WITHDRAW, Galaxy.HOME, 1)))
                 .bounds(columnX(0), height - 28, w, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.apartments"), b -> ApartmentScreen.request())
+                .bounds(columnX(1) + w - 70, 8, 70, 18).build());
         boolean aboard = minecraft.player != null && minecraft.player.getVehicle() instanceof Starship;
         addRenderableWidget(Button.builder(Component.translatable(aboard ? "screen.pinnacleofpower.galaxy" : "gui.done"), b -> {
             if (aboard) SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.MAP)); else onClose();

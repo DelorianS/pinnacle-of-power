@@ -1,0 +1,84 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "monitor": "pinnacleofpower:block/apartment_monitor",
+  "trim": "pinnacleofpower:block/apartment_trim",
+  "particle": "pinnacleofpower:block/apartment_trim"
+ },
+ "elements": [
+  {
+   "from": [
+    1,
+    1,
+    14
+   ],
+   "to": [
+    15,
+    15,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#monitor",
+     "forge_data": {
+      "block_light": 12,
+      "sky_light": 12
+     }
+    },
+    "south": {
+     "uv": [
+      1,
+      1,
+      15,
+      15
+     ],
+     "texture": "#trim",
+     "cullface": "south"
+    },
+    "east": {
+     "uv": [
+      0,
+      1,
+      2,
+      15
+     ],
+     "texture": "#trim"
+    },
+    "west": {
+     "uv": [
+      14,
+      1,
+      16,
+      15
+     ],
+     "texture": "#trim"
+    },
+    "up": {
+     "uv": [
+      1,
+      14,
+      15,
+      16
+     ],
+     "texture": "#trim"
+    },
+    "down": {
+     "uv": [
+      1,
+      14,
+      15,
+      16
+     ],
+     "texture": "#trim"
+    }
+   }
+  }
+ ],
+ "ambientocclusion": false
+}

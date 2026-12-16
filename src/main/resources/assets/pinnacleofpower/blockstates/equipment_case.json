@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "pinnacleofpower:block/apartment/equipment_case"
+  },
+  "facing=east": {
+   "model": "pinnacleofpower:block/apartment/equipment_case",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "pinnacleofpower:block/apartment/equipment_case",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "pinnacleofpower:block/apartment/equipment_case",
+   "y": 270
+  }
+ }
+}

@@ -1,0 +1,64 @@
+{
+ "variants": {
+  "facing=north,style=0": {
+   "model": "pinnacleofpower:block/apartment/counter_0"
+  },
+  "facing=north,style=1": {
+   "model": "pinnacleofpower:block/apartment/counter_1"
+  },
+  "facing=north,style=2": {
+   "model": "pinnacleofpower:block/apartment/counter_2"
+  },
+  "facing=north,style=3": {
+   "model": "pinnacleofpower:block/apartment/counter_3"
+  },
+  "facing=east,style=0": {
+   "model": "pinnacleofpower:block/apartment/counter_0",
+   "y": 90
+  },
+  "facing=east,style=1": {
+   "model": "pinnacleofpower:block/apartment/counter_1",
+   "y": 90
+  },
+  "facing=east,style=2": {
+   "model": "pinnacleofpower:block/apartment/counter_2",
+   "y": 90
+  },
+  "facing=east,style=3": {
+   "model": "pinnacleofpower:block/apartment/counter_3",
+   "y": 90
+  },
+  "facing=south,style=0": {
+   "model": "pinnacleofpower:block/apartment/counter_0",
+   "y": 180
+  },
+  "facing=south,style=1": {
+   "model": "pinnacleofpower:block/apartment/counter_1",
+   "y": 180
+  },
+  "facing=south,style=2": {
+   "model": "pinnacleofpower:block/apartment/counter_2",
+   "y": 180
+  },
+  "facing=south,style=3": {
+   "model": "pinnacleofpower:block/apartment/counter_3",
+   "y": 180
+  },
+  "facing=west,style=0": {
+   "model": "pinnacleofpower:block/apartment/counter_0",
+   "y": 270
+  },
+  "facing=west,style=1": {
+   "model": "pinnacleofpower:block/apartment/counter_1",
+   "y": 270
+  },
+  "facing=west,style=2": {
+   "model": "pinnacleofpower:block/apartment/counter_2",
+   "y": 270
+  },
+  "facing=west,style=3": {
+   "model": "pinnacleofpower:block/apartment/counter_3",
+   "y": 270
+  }
+ }
+}
