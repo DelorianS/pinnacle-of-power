@@ -7,7 +7,9 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
-## Unreleased
+## 0.28.0
+
+Naboo joins the galaxy with Theed Royal Palace, and the galaxy map is a new spiral. Coruscant gains a Grand Docking Portal, a taller distant skyline and a bigger Jedi Temple. Venator jumps render hyperspace around the ship. Meridian's five-cut combo is reanimated as one continuous motion, and the DL-44 is a quarter smaller in hand. Network protocol 28 requires matching client and server versions.
 
 Tatooine, Hoth and Endor (from Star Wars Planets) gain five landmarks each, native plants, fog, drifting particles and ambient sound. Landmarks and plants appear only in newly generated chunks. Existing chunks are never edited. Fog, particles and sound apply everywhere on those worlds at once. Both client and server need this version.
 
