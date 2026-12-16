@@ -7,6 +7,14 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## Unreleased
+
+Tatooine, Hoth and Endor (from Star Wars Planets) gain five landmarks each, native plants, fog, drifting particles and ambient sound. Landmarks and plants appear only in newly generated chunks. Existing chunks are never edited. Fog, particles and sound apply everywhere on those worlds at once. Both client and server need this version.
+
+Tatooine's suns stay at least 13 degrees apart all day, with or without Complementary Reimagined at its default sun style. Its **Sun/Moon Style** options 2 and 3 replace every custom sun with one sun of the pack's own, which a mod cannot change. Keep that option on default or 1.
+
+`python tools/preview_planets.py out.png` draws every landmark without starting the game. `tools/gen_planets.py` rebuilds the plants, audio and world data.
+
 ## 0.27.0
 
 The Venator now jumps between planetary orbits. Press **M** at the helm, choose a destination and select **Jump to orbit**. Launch your Wayfarer from the center pad and use `/venator locate` to find the carrier later. See the [flight manual](VENATOR.md) for docking and existing saves. Network protocol 27 requires matching client and server versions.

@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "swplanets:hoth_frozen_desert",
+      "required": false
+    },
+    {
+      "id": "swplanets:hot_desert",
+      "required": false
+    }
+  ]
+}

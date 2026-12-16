@@ -1,0 +1,8 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#pinnacleofpower:hoth",
+  "features": [
+    "pinnacleofpower:hoth/rime_bloom"
+  ],
+  "step": "vegetal_decoration"
+}

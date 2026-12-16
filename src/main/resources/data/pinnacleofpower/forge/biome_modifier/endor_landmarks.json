@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#pinnacleofpower:endor",
+  "features": [
+    "pinnacleofpower:endor/fallen_giant",
+    "pinnacleofpower:endor/hollow_stump",
+    "pinnacleofpower:endor/stone_circle",
+    "pinnacleofpower:endor/fungus_grove",
+    "pinnacleofpower:endor/moss_boulders"
+  ],
+  "step": "surface_structures"
+}

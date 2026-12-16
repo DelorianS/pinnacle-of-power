@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#pinnacleofpower:endor",
+  "features": [
+    "pinnacleofpower:endor/lantern_fern",
+    "pinnacleofpower:endor/moss_floor",
+    "pinnacleofpower:endor/tall_fern"
+  ],
+  "step": "vegetal_decoration"
+}

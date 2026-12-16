@@ -1,0 +1,9 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#pinnacleofpower:tatooine",
+  "features": [
+    "pinnacleofpower:tatooine/sunspine",
+    "pinnacleofpower:tatooine/dry_scrub"
+  ],
+  "step": "vegetal_decoration"
+}

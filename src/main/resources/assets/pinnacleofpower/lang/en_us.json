@@ -680,5 +680,14 @@
   "helmet.pinnacleofpower.part.scale_z": "Depth Scale",
   "helmet.pinnacleofpower.part.taper": "Tip Taper",
   "helmet.pinnacleofpower.part.curve": "Curvature",
-  "subtitles.pinnacleofpower.speeder_hum": "Speeder hums past"
+  "subtitles.pinnacleofpower.speeder_hum": "Speeder hums past",
+  "block.pinnacleofpower.sunspine": "Sunspine",
+  "block.pinnacleofpower.rime_bloom": "Rime Bloom",
+  "block.pinnacleofpower.lantern_fern": "Lantern Fern",
+  "subtitles.pinnacleofpower.dune_wind": "Desert wind blows",
+  "subtitles.pinnacleofpower.dune_song": "A dune booms",
+  "subtitles.pinnacleofpower.ice_wind": "Glacial wind howls",
+  "subtitles.pinnacleofpower.ice_crack": "Ice cracks",
+  "subtitles.pinnacleofpower.forest_air": "Forest stirs",
+  "subtitles.pinnacleofpower.trunk_knock": "A trunk creaks"
 }

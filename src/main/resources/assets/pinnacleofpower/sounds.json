@@ -500,5 +500,50 @@
     "sounds": [
       "pinnacleofpower:city/speeder_hum"
     ]
+  },
+  "dune_wind": {
+    "subtitle": "subtitles.pinnacleofpower.dune_wind",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/dune_wind",
+        "stream": true
+      }
+    ]
+  },
+  "dune_song": {
+    "subtitle": "subtitles.pinnacleofpower.dune_song",
+    "sounds": [
+      "pinnacleofpower:planet/dune_song"
+    ]
+  },
+  "ice_wind": {
+    "subtitle": "subtitles.pinnacleofpower.ice_wind",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/ice_wind",
+        "stream": true
+      }
+    ]
+  },
+  "ice_crack": {
+    "subtitle": "subtitles.pinnacleofpower.ice_crack",
+    "sounds": [
+      "pinnacleofpower:planet/ice_crack"
+    ]
+  },
+  "forest_air": {
+    "subtitle": "subtitles.pinnacleofpower.forest_air",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/forest_air",
+        "stream": true
+      }
+    ]
+  },
+  "trunk_knock": {
+    "subtitle": "subtitles.pinnacleofpower.trunk_knock",
+    "sounds": [
+      "pinnacleofpower:planet/trunk_knock"
+    ]
   }
 }
