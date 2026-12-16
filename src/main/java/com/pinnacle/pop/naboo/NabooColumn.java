@@ -57,6 +57,7 @@ public final class NabooColumn {
     };
 
     private final BlockState[] col = new BlockState[HEIGHT];
+    private final Theed theed = new Theed(col);
 
     public static double cliffZ(int x) {
         double promontory = 14.0 * Math.exp(-(x * x) / (44.0 * 44.0));
@@ -75,7 +76,7 @@ public final class NabooColumn {
         double cliff = cliffZ(x);
 
         // 1. Base terrain: Theed cliff plateau north of cliffZ(x), plunging into Solleu Valley & Lake Country
-        int groundY = terrainHeight(x, z, distPalace, cliff);
+        int groundY = Theed.basin(x,z,terrainHeight(x, z, distPalace, cliff));
         fillStrata(x, z, groundY, distPalace, cliff);
 
         // Fill Solleu valley / lakes up to SEA_Y
@@ -113,6 +114,7 @@ public final class NabooColumn {
             }
         }
 
+        theed.build(x,z,groundY);
         return col;
     }
 

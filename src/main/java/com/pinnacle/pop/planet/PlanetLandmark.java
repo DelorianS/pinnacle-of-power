@@ -101,7 +101,10 @@ public final class PlanetLandmark extends Feature<PlanetLandmark.Config> {
             if (!above.isAir() && !above.canBeReplaced() && !(above.getBlock() instanceof LeavesBlock)) blocked++;
         }
         // Forest landmarks may share ground with a trunk or two. Elsewhere any obstacle is a building or another landmark.
-        boolean forest = kind.ordinal() >= Kind.FALLEN_GIANT.ordinal();
+        boolean forest = switch (kind) {
+            case FALLEN_GIANT, HOLLOW_STUMP, STONE_CIRCLE, FUNGUS_GROVE, MOSS_BOULDERS -> true;
+            default -> false;
+        };
         return high-low <= kind.unevenness && blocked <= (forest ? total/6 : 0) && !settled(level,x,z,r);
     }
 
@@ -180,6 +183,15 @@ public final class PlanetLandmark extends Feature<PlanetLandmark.Config> {
             case PANE -> own("ice_windows");
             case BEACON -> own("orange_sign");
             case RIME -> PlanetRegistry.RIME_BLOOM.get().defaultBlockState();
+            case BOARDS -> Blocks.SPRUCE_PLANKS.defaultBlockState();
+            case CANOPY -> Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true);
+            case THATCH -> Blocks.HAY_BLOCK.defaultBlockState();
+            case RAIL -> Blocks.SPRUCE_FENCE.defaultBlockState();
+            case BASALT -> Blocks.BASALT.defaultBlockState();
+            case BLACKSTONE -> Blocks.BLACKSTONE.defaultBlockState();
+            case MAGMA -> Blocks.MAGMA_BLOCK.defaultBlockState();
+            case CORE -> Blocks.SHROOMLIGHT.defaultBlockState();
+            case CRUST -> Blocks.SMOOTH_BASALT.defaultBlockState();
             case LOG_X -> pillar(Blocks.SPRUCE_LOG,Direction.Axis.X);
             case LOG_Y -> pillar(Blocks.SPRUCE_LOG,Direction.Axis.Y);
             case LOG_Z -> pillar(Blocks.SPRUCE_LOG,Direction.Axis.Z);

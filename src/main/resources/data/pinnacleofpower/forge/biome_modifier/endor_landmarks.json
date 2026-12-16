@@ -6,7 +6,8 @@
     "pinnacleofpower:endor/hollow_stump",
     "pinnacleofpower:endor/stone_circle",
     "pinnacleofpower:endor/fungus_grove",
-    "pinnacleofpower:endor/moss_boulders"
+    "pinnacleofpower:endor/moss_boulders",
+    "pinnacleofpower:endor/forest_lodge"
   ],
   "step": "surface_structures"
 }

@@ -15,14 +15,16 @@ public final class Shapes {
         AIR, ROCK, ROCK_BAND, SAND, BONE_X, BONE_Y, BONE_Z, MUD, MUD_TRIM, BEAM_X, BEAM_Z, POST, AWNING, AWNING_STRIPE,
         WATER, LANTERN, LOOT, HULL, HULL_DARK, RUST, GRATE, ORE, SUNSPINE,
         ICE, DEEP_ICE, SNOW, GLIMMER, PANE, BEACON, RIME,
-        LOG_X, LOG_Y, LOG_Z, WOOD, MOSS, MOSS_CARPET, STONE, MOSSY, STEM, CAP, CAP_GLOW, LANTERN_FERN
+        LOG_X, LOG_Y, LOG_Z, WOOD, MOSS, MOSS_CARPET, STONE, MOSSY, STEM, CAP, CAP_GLOW, LANTERN_FERN,
+        BOARDS, RAIL, CANOPY, THATCH, BASALT, BLACKSTONE, MAGMA, CRUST, CORE
     }
 
     /** Landmarks with the radius of ground they need, and how uneven that ground may be. */
     public enum Kind {
         STONE_ARCH(12,9), WIND_FINS(9,6), COLOSSUS_BONES(12,4), WIND_TOWER(6,2), ORE_BARGE(12,4),
         ICE_ARCH(12,9), PRESSURE_RIDGE(10,6), CREVASSE(11,5), ICE_GROTTO(9,4), RELAY_POST(6,3),
-        FALLEN_GIANT(11,4), HOLLOW_STUMP(9,4), STONE_CIRCLE(9,3), FUNGUS_GROVE(8,5), MOSS_BOULDERS(5,5);
+        FALLEN_GIANT(11,4), HOLLOW_STUMP(9,4), STONE_CIRCLE(9,3), FUNGUS_GROVE(8,5), MOSS_BOULDERS(5,5),
+        ICE_CATHEDRAL(14,11), FOREST_LODGE(13,5), BASALT_PIPES(13,82), FUMAROLE(10,48);
 
         public final int radius, unevenness;
         Kind(int radius, int unevenness) { this.radius = radius; this.unevenness = unevenness; }
@@ -60,6 +62,10 @@ public final class Shapes {
             case STONE_CIRCLE -> s.stoneCircle();
             case FUNGUS_GROVE -> s.fungusGrove();
             case MOSS_BOULDERS -> s.boulders();
+            case ICE_CATHEDRAL -> s.iceCathedral();
+            case FOREST_LODGE -> s.forestLodge();
+            case BASALT_PIPES -> s.basaltPipes();
+            case FUMAROLE -> s.fumarole();
         }
     }
 
@@ -483,6 +489,140 @@ public final class Shapes {
             int base = ground((int)Math.round(x),(int)Math.round(z));
             ellipsoid(x,base+r*.25,z,r,r*.8,r*range(.8,1.15),
                     (a,b,c) -> b > base+r*.5 ? (noise(a,b,c) > .3 ? Part.MOSS : Part.MOSSY) : noise(a,b,c) > .5 ? Part.MOSSY : Part.STONE);
+        }
+    }
+
+    /** Leaning blue seracs. Wind scours one face and deposits a lip of snow on the other. */
+    private void iceCathedral() {
+        double yaw=range(0,Math.PI*2), u=Math.cos(yaw), v=Math.sin(yaw);
+        for (int i=-2;i<=2;i++) {
+            double along=4*i, lean=range(-2,2), spread=range(2,5);
+            int cx=(int)Math.round(u*along-v*lean), cz=(int)Math.round(v*along+u*lean);
+            int height=24-6*Math.abs(i)+rng.nextInt(5);
+            int base=ground(cx,cz);
+            for (int x=cx-7;x<=cx+7;x++) for (int z=cz-7;z<=cz+7;z++) {
+                double a=(x-cx)*u+(z-cz)*v, b=(z-cz)*u-(x-cx)*v;
+                if (Math.abs(a)>4 || Math.abs(b)>7) continue;
+                int foot=Math.min(base-1,ground(x,z)-1);
+                int last=foot-1;
+                for (int y=foot;y<=base+height;y++) {
+                    double t=Math.max(0,(y-base)/(double)height);
+                    double facet=Math.abs(a)*1.25+Math.abs(b-t*spread);
+                    double width=4.6-2*t-2.5*Math.pow(t,5);
+                    if (facet>width || t>.82 && a>(1-t)*13) continue;
+                    boolean vein=Math.floorMod(y+(int)Math.round(b*.6),8)==0;
+                    set(x,y,z,facet<width*.45 && vein ? Part.GLIMMER :
+                            vein || a<-.7 ? Part.DEEP_ICE : Part.ICE);
+                    last=y;
+                }
+                if (last>=foot && b>0 && noise(x,0,z)<.82) set(x,last+1,z,Part.SNOW);
+            }
+        }
+    }
+
+    /** An old living lookout with buttress roots, a winding stair and a thatched gallery. */
+    private void forestLodge() {
+        int top=23+rng.nextInt(4);
+        for (int i=0;i<8;i++) {
+            double yaw=i*Math.PI/4+range(-.18,.18), u=Math.cos(yaw), v=Math.sin(yaw);
+            double length=range(5,8);
+            for (double d=2;d<length;d+=.6) {
+                int x=(int)Math.round(u*d), z=(int)Math.round(v*d);
+                double t=d/length;
+                int y=top-7+(i%3)*2+(int)(t*t*3);
+                ball(x,y,z,1.25-t*.55,only(Part.WOOD));
+                if (d+1>=length) {
+                    ellipsoid(x,y+1,z,4.5,2.7,4.5,only(Part.CANOPY));
+                    for (int k=0;k<4;k++) set(x,y-k,z,k==3 ? Part.CAP_GLOW : Part.CANOPY);
+                }
+                if (d>4) {
+                    int base=ground(x,z);
+                    for (int j=base-1;j<=base+1;j++) set(x,j,z,Part.WOOD);
+                    set(x,base+2,z,Part.MOSS);
+                }
+            }
+        }
+        for (int x=-6;x<=6;x++) for (int z=-6;z<=6;z++) {
+            double d=Math.sqrt(x*x+z*z);
+            if (d<2.5) {
+                for (int y=ground(x,z)-1;y<top;y++) set(x,y,z,Part.LOG_Y);
+                continue;
+            }
+            if (d>6.5) continue;
+            if (d<5.7) {
+                set(x,10,z,Part.BOARDS);
+                if (d>4.8 && (x==0 || z==0)) {
+                    for (int y=ground(x,z);y<=14;y++) set(x,y,z,Part.POST);
+                    set(x,15,z,Part.CAP_GLOW);
+                } else if (d>4.8 && z<=2) set(x,11,z,Part.RAIL);
+            }
+            int ridge=15+(int)((6.5-d)*.76);
+            set(x,ridge,z,Part.THATCH);
+            if (d>5.9) set(x,ridge-1,z,Part.THATCH);
+            if (noise(x,ridge,z)>.64) set(x,ridge+1,z,Part.MOSS_CARPET);
+        }
+        ellipsoid(0,top,0,6,4,6,only(Part.CANOPY));
+        // Three sides of a square spiral. Leave two blocks of headroom through the deck.
+        for (int i=0;i<23;i++) {
+            int x=i<7 ? -3 : i<14 ? i-10 : 4;
+            int z=i<7 ? i-3 : i<14 ? 4 : 18-i;
+            int y=Math.max(-1,i/2-1);
+            for (int w=0;w<2;w++) {
+                int a=x+(i<7 ? -w : i>=14 ? w : 0), b=z+(i>=7 && i<14 ? w : 0);
+                if (w==0 || i%6==0) {
+                    int support=i<6 || i%6==0 ? ground(a,b)-1 : y-1;
+                    for (int j=support;j<y;j++) set(a,j,b,Part.WOOD);
+                }
+                set(a,y,b,Part.BOARDS);
+                for (int j=1;j<=3;j++) set(a,y+j,b,Part.AIR);
+            }
+        }
+        set(-4,11,1,Part.LOOT);
+        set(-4,11,-1,Part.LANTERN);
+    }
+
+    /** Fractured columnar basalt along a curved fault, cooling from the tips inwards. */
+    private void basaltPipes() {
+        double yaw=range(0,Math.PI*2), u=Math.cos(yaw), v=Math.sin(yaw);
+        for (int i=-5;i<=5;i++) {
+            double along=i*1.9, side=3*Math.sin(i*.58);
+            int cx=(int)Math.round(along*u-side*v), cz=(int)Math.round(along*v+side*u);
+            int high=18-3*Math.abs(i)+rng.nextInt(6);
+            int rim=ground(cx,cz)+high;
+            for (int dx=-2;dx<=2;dx++) for (int dz=-2;dz<=2;dz++) {
+                int x=cx+dx, z=cz+dz, d=Math.abs(dx)+Math.abs(dz);
+                if (d>3) continue;
+                int base=ground(x,z);
+                // These slopes can rise by fifty blocks in a single chunk. Root each column
+                // locally, but keep the characteristic flat steps on the crest.
+                int cap=Math.max(base+2,Math.min(base+high+3,rim))-(d>=3 ? 3 : 0);
+                boolean seam=noise(x,0,z)>.71;
+                for (int y=base-1;y<=cap;y++) {
+                    boolean hot=seam && y<base+high*.45 && y<cap-2;
+                    set(x,y,z,hot ? (y==base || (y-base)%4==3 ? Part.CORE : Part.MAGMA) :
+                            y==cap ? Part.CRUST : d==3 ? Part.BLACKSTONE : Part.BASALT);
+                }
+            }
+        }
+    }
+
+    /** A luminous, solid lava plug and nested broken rims. No scheduled fluid ticks. */
+    private void fumarole() {
+        double radius=range(6,9), yaw=range(0,6);
+        for (int x=-10;x<=10;x++) for (int z=-10;z<=10;z++) {
+            double r=Math.sqrt(x*x+z*z), a=Math.atan2(z,x);
+            double d=r/(radius+.7*Math.sin(5*a+yaw)+.5*Math.cos(3*a));
+            if (d>1) continue;
+            double ring=Math.max(0,1-Math.abs(d-.4)*1.7);
+            int base=ground(x,z);
+            int lip=(int)Math.round(ring*(6+2*Math.sin(a+yaw)+2*noise(x,0,z)));
+            // Keep the glowing throat exposed even on the uphill side.
+            int top=base+(d<.28 ? 3 : lip);
+            for (int y=base-1;y<=top;y++) {
+                boolean crack=Math.sin(a*7+yaw)>.91 && d<.87;
+                set(x,y,z,d<.28 || crack && y==top ? (noise(x,y,z)<.35 ? Part.CORE : Part.MAGMA)
+                        : y==top ? Part.CRUST : d<.59 ? Part.BASALT : Part.BLACKSTONE);
+            }
         }
     }
 }

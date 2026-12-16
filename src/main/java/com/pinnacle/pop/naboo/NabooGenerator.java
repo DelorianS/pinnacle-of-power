@@ -73,6 +73,15 @@ public final class NabooGenerator extends FlatLevelSource {
     @Override
     public void spawnOriginalMobs(WorldGenRegion region) {
         var chunk = region.getCenter();
+        // One local per market and arcade, only on the first generation of the chunk.
+        if (chunk.z==9 && (chunk.x==-3 || chunk.x==3)) {
+            var local = EntityType.VILLAGER.create(region.getLevel());
+            if (local!=null) {
+                local.moveTo(chunk.x<0 ? -45.5 : 55.5,66,145.5,0,0);
+                local.setPersistenceRequired();
+                region.addFreshEntity(local);
+            }
+        }
         if (Math.abs(chunk.x) > 1 || chunk.z < 1 || chunk.z > 6) return;
         for (int z : new int[]{28, 42, 60, 76, 92, 102}) {
             if (Math.floorDiv(z, 16) != chunk.z) continue;

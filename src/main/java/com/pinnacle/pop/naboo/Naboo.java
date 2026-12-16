@@ -28,6 +28,7 @@ public final class Naboo {
         double distPalace = Math.hypot(x, z + 4);
         double distPort = Math.hypot(x, z - 96);
         if (distPort <= 24 && y >= 115) return "plaza";
+        if (Math.abs(x)<=125 && z>=88 && z<=179) return "quay";
         if (distPalace <= 56 && y >= 100) return "palace";
         if ((Math.abs(x + 42) <= 12 || Math.abs(x + 16) <= 9 || Math.abs(x - 44) <= 11)
                 && z >= 30 && z <= 78) return "falls";

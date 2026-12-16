@@ -87,6 +87,27 @@ final class GlowBatch {
         quad(cx - dx, cy - dy, cz - dz, cx + dx, cy + dy, cz + dz, vx, vy, vz, rgb, alpha);
     }
 
+    // Camera-relative endpoints. Interpolate opacity both along and up the ribbon.
+    void curtain(double x,double y,double z,double u,double v,double w,double height,float a,float b) {
+        vertex(x,y-height*.14,z,0,1,0x46C8D9,0);
+        vertex(u,v-height*.14,w,1,1,0x46C8D9,0);
+        vertex(u,v,w,1,0,0x64FFBC,b);
+        vertex(x,y,z,0,0,0x64FFBC,a);
+        vertex(x,y,z,0,1,0x64FFBC,a);
+        vertex(u,v,w,1,1,0x64FFBC,b);
+        vertex(u,v+height,w,1,0,0x9274FF,0);
+        vertex(x,y+height,z,0,0,0x9274FF,0);
+    }
+
+    /** A soft streak aligned with the projected wind, using the same batch as ground mist. */
+    void streak(double x,double y,double z,double dx,double dy,double dz,float size,int color,float opacity) {
+        double h=dx*rx+dy*ry+dz*rz, v=dx*ux+dy*uy+dz*uz;
+        double scale=size/Math.sqrt(h*h+v*v+1e-8);
+        double sx=(rx*v-ux*h)*scale, sy=(ry*v-uy*h)*scale, sz=(rz*v-uz*h)*scale;
+        x-=camX; y-=camY; z-=camZ;
+        quad(x-dx,y-dy,z-dz,x+dx,y+dy,z+dz,sx,sy,sz,color,opacity);
+    }
+
     void arc(List<Vec3> points, float width, float alpha, int rgb) {
         if (points.size() < 2 || alpha <= .01f) return;
         Vec3 a = points.get(0).subtract(camera);

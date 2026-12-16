@@ -17,6 +17,16 @@
     {
       "id": "ad_astra:glacio_stone",
       "required": false
+    },
+    "minecraft:blackstone",
+    "minecraft:basalt",
+    {
+      "id": "swplanets:mustafar_sand",
+      "required": false
+    },
+    {
+      "id": "swplanets:mustafar_stone",
+      "required": false
     }
   ]
 }

@@ -38,9 +38,10 @@ COLORS = dict(
     ORE='c0805a', SUNSPINE='d49a3a', ICE='8db4f5', DEEP_ICE='5f93ee', SNOW='f4f9fb', GLIMMER='c9f2ee', PANE='a5dcf2',
     BEACON='ff7a2a', RIME='b8f3ff', LOG_X='5b4228', LOG_Y='5b4228', LOG_Z='5b4228', WOOD='4a3520', MOSS='5c7a2f',
     MOSS_CARPET='6c8c36', STONE='858585', MOSSY='6f7f60', STEM='cfc9b6', CAP='96704e', CAP_GLOW='f2a35e',
-    LANTERN_FERN='7dffa0')
+    LANTERN_FERN='7dffa0', BOARDS='976a4a', RAIL='704727', CANOPY='315035', THATCH='c7983a',
+    BASALT='555562', BLACKSTONE='282431', MAGMA='d64913', CRUST='42414c', CORE='ff9e49')
 GROUNDS = dict(WIND='d9c893', STONE_ARCH='d9c893', COLOSSUS='d9c893', ORE='d9c893', ICE='e9f1f5', PRESSURE='e9f1f5',
-               CREVASSE='e9f1f5', RELAY='e9f1f5')
+               CREVASSE='e9f1f5', RELAY='e9f1f5', BASALT='362c38', FUMAROLE='362c38')
 
 with tempfile.TemporaryDirectory() as work:
     (Path(work) / 'Dump.java').write_text(DUMP)
@@ -60,9 +61,10 @@ def ground(x, z):
 
 W, H, u = 420, 400, 6
 kinds = [b.split('\n') for b in text.split('# ')[1:]]
-sheet = Image.new('RGB', (W * 5, H * 3), (38, 42, 50))
+sheet = Image.new('RGB', (W * 5, H * ((len(kinds)+4)//5)), (38, 42, 50))
 for n, (name, *rows) in enumerate(kinds):
     name = name.strip()
+    u = 5 if name in ("ICE_CATHEDRAL","FOREST_LODGE","BASALT_PIPES") else 6
     tint = next((c for k, c in GROUNDS.items() if name.startswith(k)), '5f7d3a')
     cells = {(x, y, z): tint for x in range(-15, 16) for z in range(-15, 16) for y in range(-17, ground(x, z))}
     for row in rows:

@@ -1,0 +1,9 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#pinnacleofpower:mustafar",
+  "features": [
+    "pinnacleofpower:mustafar/basalt_pipes",
+    "pinnacleofpower:mustafar/fumarole"
+  ],
+  "step": "surface_structures"
+}
