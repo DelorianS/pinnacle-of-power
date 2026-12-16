@@ -67,6 +67,7 @@ public class ClientEvents {
             e.registerEntityRenderer(ModEntities.METEOR.get(), MeteorRenderer::new);
             e.registerEntityRenderer(ModEntities.RETURNING_SABER.get(), ReturningSaberRenderer::new);
             e.registerEntityRenderer(ModEntities.BOLT.get(), BoltRenderer::new);
+            e.registerEntityRenderer(ModEntities.JETPACK_MISSILE.get(), com.pinnacle.pop.client.jetpack.JetpackMissileRenderer::new);
             e.registerEntityRenderer(ModEntities.SCOUT.get(), DuelistRenderer::new);
             e.registerEntityRenderer(ModEntities.ASH.get(), DuelistRenderer::new);
             e.registerEntityRenderer(ModEntities.TIDE.get(), DuelistRenderer::new);
@@ -86,6 +87,8 @@ public class ClientEvents {
                 if (living != null && living.getModel() instanceof net.minecraft.client.model.HumanoidModel<?>) {
                     ((net.minecraft.client.renderer.entity.LivingEntityRenderer) living).addLayer(
                             new com.pinnacle.pop.client.helmet.HelmetLayer((net.minecraft.client.renderer.entity.LivingEntityRenderer) living));
+                    ((net.minecraft.client.renderer.entity.LivingEntityRenderer) living).addLayer(
+                            new com.pinnacle.pop.client.jetpack.JetpackLayer((net.minecraft.client.renderer.entity.LivingEntityRenderer) living));
                 }
             }
             for (var type : java.util.List.of(
@@ -97,6 +100,7 @@ public class ClientEvents {
                 if (renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> living
                         && living.getModel() instanceof net.minecraft.client.model.HumanoidModel<?>) {
                     living.addLayer(new com.pinnacle.pop.client.helmet.HelmetLayer(living));
+                    living.addLayer(new com.pinnacle.pop.client.jetpack.JetpackLayer(living));
                 }
             }
         }

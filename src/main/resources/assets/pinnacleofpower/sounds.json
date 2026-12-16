@@ -545,5 +545,32 @@
     "sounds": [
       "pinnacleofpower:planet/trunk_knock"
     ]
+  },
+  "jetpack_ignite": {
+    "subtitle": "subtitles.pinnacleofpower.jetpack_ignite",
+    "sounds": [
+      "pinnacleofpower:jetpack/ignite"
+    ]
+  },
+  "jetpack_loop": {
+    "subtitle": "subtitles.pinnacleofpower.jetpack_loop",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:jetpack/thrust_loop",
+        "stream": true
+      }
+    ]
+  },
+  "jetpack_missile": {
+    "subtitle": "subtitles.pinnacleofpower.jetpack_missile",
+    "sounds": [
+      "pinnacleofpower:jetpack/missile_launch"
+    ]
+  },
+  "jetpack_explode": {
+    "subtitle": "subtitles.pinnacleofpower.jetpack_explode",
+    "sounds": [
+      "pinnacleofpower:jetpack/missile_explode"
+    ]
   }
 }
