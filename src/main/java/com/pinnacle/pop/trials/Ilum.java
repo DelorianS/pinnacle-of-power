@@ -45,6 +45,9 @@ public final class Ilum {
     private static final RegistryObject<Block> AZURE = stone("cyan_prism", 14);
     private static final RegistryObject<Block> VIOLET = stone("violet_prism", 14);
     private static final RegistryObject<Block> SOLAR = stone("gold_prism", 14);
+    private static final RegistryObject<Block> AZURE_TIP = stone("cyan_tip", 15);
+    private static final RegistryObject<Block> VIOLET_TIP = stone("violet_tip", 15);
+    private static final RegistryObject<Block> SOLAR_TIP = stone("gold_tip", 15);
     private static final RegistryObject<Block> LUMEN = stone("lumen", 15);
     private static final RegistryObject<Block> TIP = stone("icicle", 4);
 
@@ -54,10 +57,21 @@ public final class Ilum {
             var properties = BlockBehaviour.Properties.of().mapColor(MapColor.ICE)
                     .strength(1.6f, 6).requiresCorrectToolForDrops().lightLevel(s -> light)
                     .sound(light > 0 ? SoundType.AMETHYST : SoundType.DEEPSLATE);
+            if (name.endsWith("_tip")) return new PrismTip(properties.noOcclusion());
             return name.equals("icicle") ? new Icicle(properties.noOcclusion()) : new Block(properties);
         });
         ITEMS.register(id, () -> new BlockItem(ref.get(), new Item.Properties()));
         return ref;
+    }
+
+    private static class PrismTip extends Block {
+        private static final VoxelShape SHAPE = Shapes.or(box(0, 0, 0, 16, 4, 16),
+                box(2, 4, 2, 14, 9, 14), box(4, 9, 4, 12, 13, 12), box(5, 13, 7, 11, 16, 9));
+        PrismTip(Properties properties) { super(properties); }
+
+        @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return SHAPE;
+        }
     }
 
     private static class Icicle extends Block {
@@ -138,6 +152,8 @@ public final class Ilum {
                 int cut = 99 + (int) (crag * 2);
                 band(c, 89, cut, SCHIST.get());
                 band(c, cut + 1, 115, RIME.get());
+                int ridgeTop = cut + 6 + (int) (9 * noise(x + 5, z, 7));
+                band(c, cut + 2, Math.min(112, ridgeTop), SCHIST.get());
                 if (seed % 8 == 0) put(c, cut + 1, STAR);
                 if (seed % 12 == 0) band(c, cut + 2, 114, Blocks.PACKED_ICE);
             }
@@ -162,7 +178,8 @@ public final class Ilum {
             if (seed % 3 == 0) put(c, seam, STAR);
         }
         if (roof <= top) {
-            band(c, roof, Math.min(roof + 3, top), RIME.get());
+            boolean shelf = noise(x - 8, z + 2, 5) > .16;
+            band(c, roof, Math.min(roof + 3, top), shelf ? SCHIST.get() : RIME.get());
             if (seed % 17 == 0) put(c, roof, STAR);
             // Long tapered bunches with narrower, modelled tips.
             int drop = Math.max(0, (int) (noise(x, z, 4) * 8)) + seed % 3;
@@ -271,7 +288,7 @@ public final class Ilum {
             int crown = (int) (98 + 7 * noise(x, z, 5) + 2 * noise(x, z, 2));
             int foot = Math.min(94, crown - 1);
             band(c, 86, foot - 1, SCHIST.get());
-            band(c, foot, crown - 1, RIME.get());
+            band(c, foot, crown - 1, noise(x, z - 6, 4) > .1 ? SCHIST.get() : RIME.get());
             put(c, crown, seed % 4 == 0 ? STAR : RIME);
             if (seed % 11 == 0) put(c, crown + 1, LUMEN);
         }
@@ -308,27 +325,35 @@ public final class Ilum {
             put(c, 98, distance == 0 ? SUN : distance < 8 ? TILE : distance <= 12 ? STAR
                     : distance <= 17 ? RIME : SCHIST);
         }
-        spire(c, x, z, LEFT, AZURE);
-        spire(c, x, z, CENTER, VIOLET);
-        spire(c, x, z, RIGHT, SOLAR);
+        spire(c, x, z, LEFT, AZURE, AZURE_TIP);
+        spire(c, x, z, CENTER, VIOLET, VIOLET_TIP);
+        spire(c, x, z, RIGHT, SOLAR, SOLAR_TIP);
     }
 
-    private static void spire(BlockState[] c, int x, int z, BlockPos target, RegistryObject<Block> prism) {
+    private static void spire(BlockState[] c, int x, int z, BlockPos target,
+                              RegistryObject<Block> prism, RegistryObject<Block> apex) {
         int dx = x - target.getX(), dz = z - target.getZ();
         int r2 = dx * dx + dz * dz;
         if (r2 > 12) return;
         int y = target.getY();
         int shoulder = y - 3 - r2 / 2 + grain(x, z) % 2;
         band(c, 86, shoulder - 3, SCHIST.get());
-        band(c, shoulder - 2, shoulder - 1, RIME.get());
+        band(c, shoulder - 2, shoulder - 1, noise(x + 8, z, 4) > .1 ? SCHIST.get() : RIME.get());
         put(c, shoulder, r2 % 3 == 0 ? STAR : RIME);
         // A tall central shard and two smaller side growths. The bright tip marks the pull point.
         if (r2 == 0) {
-            band(c, shoulder, y, prism.get());
+            band(c, shoulder, y - 1, prism.get());
+            put(c, y, apex);
         } else if ((dz == -1 && Math.abs(dx) <= 1) || (Math.abs(dx) == 2 && dz == 0)) {
-            band(c, shoulder, y - (dx == -2 ? 2 : 1), prism.get());
+            int high = y - (dx == -2 || dx == 1 ? 2 : 1);
+            band(c, shoulder, high - 1, prism.get());
+            put(c, high, apex);
         } else if (r2 == 1) {
-            band(c, shoulder, y - 2, LUMEN.get());
+            band(c, shoulder, y - 3, LUMEN.get());
+            put(c, y - 2, apex);
+        } else if (dz >= 1 && r2 <= 6 && (dx != 0 || dz == 2)) {
+            put(c, shoulder, prism);
+            put(c, shoulder + 1, apex);
         }
     }
 }

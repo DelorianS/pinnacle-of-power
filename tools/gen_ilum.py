@@ -23,17 +23,20 @@ def tile(name, pattern, colors):
     im.save(ASSETS / f'textures/block/ilum_{name}.png')
 
 
-def block(name, top=None, elements=None):
+def block(name, top=None, elements=None, source=None):
     key = 'ilum_' + name
     model = 'pinnacleofpower:block/' + key
     blocks.append('pinnacleofpower:' + key)
     state = {'variants': {'': {'model': model}}}
+    if name in ('rime', 'blue_schist'):
+        state = {'variants': {'': [{'model': model, 'y': y} for y in (0, 90, 180, 270)]}}
     geom = {'parent': 'minecraft:block/cube_all', 'textures': {'all': model}}
     if top:
         geom = {'parent': 'minecraft:block/cube_column',
                 'textures': {'side': model, 'end': 'pinnacleofpower:block/ilum_' + top}}
     if elements:
-        geom = {'parent': 'minecraft:block/block', 'textures': {'particle': model, 'ice': model},
+        tex = 'pinnacleofpower:block/ilum_' + source if source else model
+        geom = {'parent': 'minecraft:block/block', 'textures': {'particle': tex, 'ice': tex},
                 'elements': elements}
     write(ASSETS / f'blockstates/{key}.json', state)
     write(ASSETS / f'models/block/{key}.json', geom)
@@ -127,23 +130,23 @@ tile('sun_tile', """
 block('sun_tile')
 
 tile('rime', """
-2222111133322244
-2321111333223543
-2331113332235432
-1233432232354322
-1223342223543221
-1122322234432211
-1122223443321111
-2222234533221112
-2222354322221122
-2123543223321222
-1235432112333321
-2354321111233341
-3543221111332333
-5432221113322224
-4322111233222245
-3221111233222455
-""", '4d7f9f 578cad 639bba 71abc5 88bed2 a3d4e2')
+2222111123322233
+2221111233222332
+2321113332223432
+2233322232234322
+1223322222343221
+1122322233332211
+1122222333221111
+2222223322221112
+2222343211121122
+2123443221221222
+1234432112233321
+2333321111223341
+2223221111333333
+3322221113322223
+3322111233222223
+3221111233222233
+""", '4d7f9f 598fad 639bba 6da6c3 82b6ce a3d4e2')
 block('rime')
 
 tile('star_ice', """
@@ -165,6 +168,26 @@ tile('star_ice', """
 2222112323322222
 """, '28568e 33759c 4389ae 5fadd1 79cce1 a1e9eb d6fcf5 ffffff')
 block('star_ice')
+
+# Apex tiers are cut from a single texture in model space. Polished diagonal
+# facets catch the light off-axis, with each family leaning a different way.
+def crown(lean):
+    parts = []
+    for i, (y, top, radius) in enumerate(((0, 3, 8), (3, 6, 7), (6, 9, 5),
+                                           (9, 12, 4), (12, 14, 2), (14, 16, 1))):
+        x = 8 + lean * (i // 2)
+        parts.append({'from': [x - radius, y, 8 - radius], 'to': [x + radius, top, 8 + radius],
+                      'faces': {face: {'texture': '#ice'} for face in
+                                ('north', 'south', 'east', 'west', 'down', 'up')
+                                if face != 'down' or i == 0}})
+    for sign in [-1, 1]:
+        pivot = 8 + sign * 4
+        parts.append({'from': [pivot - 1, 1, 6], 'to': [pivot + 1, 10 + lean * sign, 11],
+                      'rotation': {'origin': [pivot, 1, 8], 'axis': 'z', 'angle': -22.5 * sign},
+                      'faces': {face: {'texture': '#ice', 'uv': [7, 4, 10, 15]}
+                                for face in ('north', 'south', 'east', 'west', 'down', 'up')}})
+    return parts
+
 
 # Refracting crystal facets. Side facets align with the cap at each edge.
 SIDE = """
@@ -212,6 +235,10 @@ for name, palette in {
     tile(name, SIDE, palette)
     tile(name + '_cap', CAP, palette)
     block(name, name + '_cap')
+    if name.endswith('_prism'):
+        hue = name.split('_')[0]
+        tilt = {'cyan': -1, 'violet': 0, 'gold': 1}[hue]
+        block(hue + '_tip', elements=crown(tilt), source=name)
 
 tile('icicle', SIDE, '305387 4571a1 5f94ba 79afd3 99c9e1 c7eef7 effcff')
 block('icicle', elements=[
