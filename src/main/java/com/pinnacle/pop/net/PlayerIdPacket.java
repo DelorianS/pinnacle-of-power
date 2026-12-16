@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 public record PlayerIdPacket(PlayerIdentity.Snapshot snapshot) {
     public static void send(ServerPlayer viewer, ServerPlayer subject) {
         Network.CH.send(PacketDistributor.PLAYER.with(() -> viewer),
-                new PlayerIdPacket(PlayerIdentity.snapshot(subject)));
+                new PlayerIdPacket(PlayerIdentity.snapshot(subject,viewer!=subject)));
     }
 
     public static void encode(PlayerIdPacket m, FriendlyByteBuf b) { m.snapshot.encode(b); }

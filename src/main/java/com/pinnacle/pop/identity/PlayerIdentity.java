@@ -141,6 +141,27 @@ public final class PlayerIdentity {
         }
     }
 
+    private static final String SPICE = "Spice trafficking - ";
+
+    public static boolean spiceCharge(String entry) { return entry.startsWith(SPICE); }
+
+    public static void chargeSpice(Player p,String city) {
+        var list=data(p).getList("crimes",Tag.TAG_STRING);
+        // Keep unrelated history even when the card's visible rows are full.
+        if (list.size()>=MAX_LIST) {
+            for (int i=list.size()-1;i>=0;i--) {
+                if (spiceCharge(list.getString(i))) { list.remove(i); break; }
+            }
+        }
+        list.add(0,StringTag.valueOf(SPICE+city));
+        data(p).put("crimes",list);
+    }
+
+    public static void clearSpiceCharges(Player p) {
+        var list=data(p).getList("crimes",Tag.TAG_STRING);
+        for (int i=list.size()-1;i>=0;i--) if (spiceCharge(list.getString(i))) list.remove(i);
+    }
+
     public static void clearCrimes(Player p) {
         data(p).remove("crimes");
     }
@@ -194,7 +215,10 @@ public final class PlayerIdentity {
         else tag.put(SHIPS_KEY, deployed);
     }
 
-    public static Snapshot snapshot(ServerPlayer target) {
+    public static Snapshot snapshot(ServerPlayer target) { return snapshot(target,false); }
+
+    public static Snapshot snapshot(ServerPlayer target, boolean publicScan) {
+        boolean masked=publicScan && com.pinnacle.pop.smuggling.Smuggling.spoofed(target);
         if (target.getVehicle() instanceof Starship mounted && mounted.owner() == null) {
             mounted.claim(target);
         }
@@ -224,18 +248,18 @@ public final class PlayerIdentity {
         return new Snapshot(
                 target.getUUID(),
                 target.getGameProfile().getName(),
-                chainCode(target.getUUID()),
+                masked ? com.pinnacle.pop.smuggling.Smuggling.coverCode(target) : chainCode(target.getUUID()),
                 dialCode(target.getUUID()),
                 species(target),
                 affiliation(target),
                 rank(target),
                 List.copyOf(ships),
-                crimes(target)
+                masked ? crimes(target).stream().filter(c -> !spiceCharge(c)).toList() : crimes(target)
         );
     }
 
     private static String shipName(Starship ship) {
-        return ship.hasCustomName() ? ship.getCustomName().getString() : "Wayfarer";
+        return ship.hasCustomName() ? ship.getCustomName().getString() : ship.isFalcon() ? "Fillennium Falcon" : "Wayfarer";
     }
 
     private static void collectStowed(List<ItemStack> stacks, Map<String, Integer> counts) {
@@ -247,8 +271,8 @@ public final class PlayerIdentity {
     }
 
     private static void countStack(ItemStack stack, Map<String, Integer> counts) {
-        if (stack.isEmpty() || !stack.is(SpaceRegistry.STARSHIP.get())) return;
-        String label = stack.hasCustomHoverName() ? stack.getHoverName().getString() : "Wayfarer";
+        if (stack.isEmpty() || !(stack.is(SpaceRegistry.STARSHIP.get()) || stack.is(SpaceRegistry.FALCON.get()))) return;
+        String label = stack.hasCustomHoverName() ? stack.getHoverName().getString() : stack.is(SpaceRegistry.FALCON.get()) ? "Fillennium Falcon" : "Wayfarer";
         counts.merge(label, stack.getCount(), Integer::sum);
     }
 

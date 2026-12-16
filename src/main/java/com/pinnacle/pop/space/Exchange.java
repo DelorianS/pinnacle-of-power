@@ -2,6 +2,7 @@ package com.pinnacle.pop.space;
 
 import com.pinnacle.pop.Config;
 import com.pinnacle.pop.entity.Starship;
+import com.pinnacle.pop.smuggling.Smuggling;
 import com.pinnacle.pop.registry.SpaceRegistry;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -79,6 +80,7 @@ public final class Exchange {
     }
 
     public static int buy(ServerPlayer p, ResourceLocation id, int amount) {
+        if (!Smuggling.canPurchase(p)) return 0;
         Offer offer = find(id, true);
         if (offer == null || amount < 1 || !canUse(p)) return 0;
         int count = Math.min(Math.min(amount, offer.item.getDefaultInstance().getMaxStackSize()), Credits.get(p) / offer.price);
@@ -90,7 +92,7 @@ public final class Exchange {
 
     /** Turns balance into chips that can be traded, stored or dropped. */
     public static boolean withdraw(ServerPlayer p, int chips) {
-        if (chips < 1 || chips > 64 || !canUse(p) || !Credits.spend(p, chips * CHIP)) return false;
+        if (chips < 1 || chips > 64 || !canUse(p) || !Smuggling.canPurchase(p) || !Credits.spend(p, chips * CHIP)) return false;
         p.getInventory().placeItemBackInInventory(new ItemStack(SpaceRegistry.CHIP.get(), chips));
         done(p);
         return true;

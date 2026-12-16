@@ -31,26 +31,31 @@ import java.util.List;
 public final class SpaceRegistry {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, PinnacleOfPower.MODID);
 
-    public static final RegistryObject<Item> STARSHIP = ITEMS.register("starship", () ->
-            new Hinted(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()) {
-                @Override public InteractionResult useOn(UseOnContext c) {
-                    var pos = c.getClickedPos().relative(c.getClickedFace());
-                    if (c.getLevel().isClientSide) return InteractionResult.SUCCESS;
-                    Starship ship = ModEntities.STARSHIP.get().create(c.getLevel());
-                    if (ship == null) return InteractionResult.FAIL;
-                    ship.moveTo(pos.getX() + .5, pos.getY() + .02, pos.getZ() + .5, c.getRotation(), 0);
-                    if (!c.getLevel().noCollision(ship, ship.getBoundingBox())) {
-                        if (c.getPlayer() != null) c.getPlayer().displayClientMessage(
-                                Component.translatable("starship.pinnacleofpower.no_room").withStyle(ChatFormatting.RED), true);
-                        return InteractionResult.FAIL;
-                    }
-                    if (c.getItemInHand().hasCustomHoverName()) ship.setCustomName(c.getItemInHand().getHoverName());
-                    c.getLevel().addFreshEntity(ship);
-                    if (c.getPlayer() instanceof ServerPlayer sp) ship.claim(sp);
-                    if (c.getPlayer() == null || !c.getPlayer().getAbilities().instabuild) c.getItemInHand().shrink(1);
-                    return InteractionResult.CONSUME;
+    public static final RegistryObject<Item> STARSHIP = ITEMS.register("starship", () -> shipItem(false));
+    public static final RegistryObject<Item> FALCON = ITEMS.register("fillennium_falcon", () -> shipItem(true));
+
+    private static Item shipItem(boolean falcon) {
+        return new Hinted(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()) {
+            @Override public InteractionResult useOn(UseOnContext c) {
+                var pos = c.getClickedPos().relative(c.getClickedFace());
+                if (c.getLevel().isClientSide) return InteractionResult.SUCCESS;
+                Starship ship = ModEntities.STARSHIP.get().create(c.getLevel());
+                if (ship == null) return InteractionResult.FAIL;
+                if (falcon) ship.setFalcon();
+                ship.moveTo(pos.getX() + .5, pos.getY() + .02, pos.getZ() + .5, c.getRotation(), 0);
+                if (!c.getLevel().noCollision(ship, ship.getBoundingBox())) {
+                    if (c.getPlayer() != null) c.getPlayer().displayClientMessage(
+                            Component.translatable("starship.pinnacleofpower.no_room").withStyle(ChatFormatting.RED), true);
+                    return InteractionResult.FAIL;
                 }
-            });
+                if (c.getItemInHand().hasCustomHoverName()) ship.setCustomName(c.getItemInHand().getHoverName());
+                if (!c.getLevel().addFreshEntity(ship)) return InteractionResult.FAIL;
+                if (c.getPlayer() instanceof ServerPlayer sp) ship.claim(sp);
+                if (c.getPlayer() == null || !c.getPlayer().getAbilities().instabuild) c.getItemInHand().shrink(1);
+                return InteractionResult.CONSUME;
+            }
+        };
+    }
 
     public static final RegistryObject<Item> DATAPAD = ITEMS.register("trade_datapad", () ->
             new Hinted(new Item.Properties().stacksTo(1)) {
@@ -103,6 +108,7 @@ public final class SpaceRegistry {
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() != CreativeModeTabs.TOOLS_AND_UTILITIES) return;
             e.accept(STARSHIP.get());
+            e.accept(FALCON.get());
             e.accept(DATAPAD.get());
             e.accept(CHIP.get());
             e.accept(PLAYER_ID.get());

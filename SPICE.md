@@ -1,0 +1,29 @@
+# Spice runs between Theed and Coruscant
+
+Press **K** or enter `/spice` to open the Spice Exchange. You can check a shipment from anywhere.
+To take a contract, visit a Freight Fixer. Right-click the attendant or the console, or open the exchange within six blocks.
+
+| Port | Freight Fixer | Customs station |
+| --- | --- | --- |
+| Theed, Naboo | -6, 124, 44 | 6, 124, 61 |
+| Coruscant | 86, 85, 30 | 106, 85, -30 |
+
+## First flight
+
+1. Pick a contract. Each port offers three jobs with 15, 10 or 5 minutes to deliver. Larger loads pay more and carry more risk. The server records the shipment against your character. It takes no inventory space and cannot be transferred.
+2. Choose how to pack the cargo under **Contracts**. The percentage beside each option is the chance of seizure. Loose cargo costs nothing. A plant crate consumes one flowering azalea. Droid parts consume one redstone dust. Judicial Customs on Coruscant scrutinizes droid parts, while Royal Customs on Naboo scrutinizes plants.
+3. For the lowest risk, board a **Fillennium Falcon**, select **Falcon hold** and fly that same ship. Switching ships after packing leaves the cargo exposed. A fixer sells the Falcon for 3,200 credits under **Hangar**. You can also craft it from a Wayfarer. Deploy it on open ground and use **M** from the pilot seat to plot the jump.
+4. On arrival, watch the five-second inspection. The shipment is sealed during the scan, and reconnecting resumes the same inspection. Once cleared, reach the destination fixer and hand over the shipment before time runs out.
+
+## Shared contracts and charges
+
+Jobs rotate every ten minutes of server time. All players share the available slots. Each runner can claim a listing once per rotation, even if they later abandon it. A seizure alerts nearby players and raises the pay and risk of new contracts bound for that port until rotation. Existing bookings keep their original terms.
+
+A seizure forfeits the cargo and puts a spice charge on your chain code. This blocks Exchange purchases, chip withdrawals and new contracts. You can still travel, sell goods and deposit chips.
+
+- At a fixer, open **Chain code** to buy a five-minute spoof for 100 credits. Other players scanning your ID see a temporary chain code with the spice charges hidden. Your own record remains visible. A new seizure ends the spoof early.
+- At either customs station, open **Chain code** to pay 200 credits plus 150 per spice charge. This clears all spice charges and preserves unrelated offenses.
+
+## Existing worlds
+
+Use the same mod build on the server and clients (network protocol 29). New port chunks generate staffed counters. Previously explored ports get a console only where the original floor and clear space remain intact. Existing structures stay in place.

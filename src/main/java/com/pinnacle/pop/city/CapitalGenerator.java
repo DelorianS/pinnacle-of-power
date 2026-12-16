@@ -2,6 +2,7 @@ package com.pinnacle.pop.city;
 
 import com.mojang.serialization.Codec;
 import com.pinnacle.pop.life.Species;
+import com.pinnacle.pop.smuggling.Ports;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.VillagerProfession;
@@ -65,8 +66,9 @@ public final class CapitalGenerator extends FlatLevelSource {
         return CompletableFuture.completedFuture(chunk);
     }
 
-    /** Populate only the two market arcades, once, during the normal entity generation pass. */
+    /** Populate the port desks and the two market arcades, once, during the normal entity generation pass. */
     @Override public void spawnOriginalMobs(WorldGenRegion region) {
+        Ports.staff(region);
         var chunk = region.getCenter();
         if ((chunk.x != 5 && chunk.x != 6) || Math.abs(chunk.z)>4) return;
         for (int z : new int[]{-58,-51,-44,-37,37,44,51,58}) {

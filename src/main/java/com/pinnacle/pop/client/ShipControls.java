@@ -26,7 +26,7 @@ public final class ShipControls {
         ship.power += (target - ship.power) * .15f;
         if (ship.power < .25f || ship.tickCount % 2 != 0) return;
         for (int side : new int[]{-1, 1}) {
-            Vec3 at = ship.local(new Vec3(side * .62, .75, -3.35));
+            Vec3 at = ship.local(ship.isFalcon() ? new Vec3(side*1.25,1.4,-5.27) : new Vec3(side * .62, .75, -3.35));
             Vec3 back = Vec3.directionFromRotation(ship.getXRot(), ship.getYRot()).scale(-.12 - ship.power * .2);
             ship.level().addParticle(ParticleTypes.END_ROD, at.x, at.y, at.z, back.x, back.y, back.z);
         }

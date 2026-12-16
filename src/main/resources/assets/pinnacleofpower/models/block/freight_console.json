@@ -1,0 +1,9 @@
+{
+  "parent": "pinnacleofpower:block/freight_terminal_base",
+  "textures": {
+    "particle": "pinnacleofpower:block/dark_panel",
+    "case": "pinnacleofpower:block/dark_panel",
+    "edge": "pinnacleofpower:block/gold_panel",
+    "screen": "pinnacleofpower:block/orange_sign"
+  }
+}

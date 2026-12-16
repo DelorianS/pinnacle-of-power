@@ -40,6 +40,7 @@ public class PinnacleOfPower {
         MinecraftForge.EVENT_BUS.register(new com.pinnacle.pop.combat.Momentum());
         ManaItems.register(modBus);
         com.pinnacle.pop.registry.SpaceRegistry.register(modBus);
+        com.pinnacle.pop.smuggling.SmugglingRegistry.register(modBus);
         MinecraftForge.EVENT_BUS.register(new com.pinnacle.pop.space.Credits());
         if (Compat.epicFight()) {
             SaberCombat.register(modBus);

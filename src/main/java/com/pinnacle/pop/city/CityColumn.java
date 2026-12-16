@@ -1,5 +1,7 @@
 package com.pinnacle.pop.city;
 
+import com.pinnacle.pop.smuggling.Ports;
+import com.pinnacle.pop.smuggling.SmugglingRegistry;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -966,6 +968,87 @@ final class CityColumn {
         }
     }
 
+    /** North arcade. Recessed counter, tinted screens and a cyan winged crest over the entrance. */
+    private void customsOffice(int side,int depth) {
+        int a=Math.abs(side);
+        if (a>4 || depth < -2 || depth>3) return;
+        if (depth==-2) {
+            fill(85,91,DARK);
+            fill(87,89,a==3 ? CYAN : a==4 ? SILVER : NIGHT);
+            set(90,ICE);
+            return;
+        }
+        set(84,a==3 ? SILVER : a==2 ? DARK : STONE);
+        if (depth==3) {
+            if (a<=2) set(84,a==2 ? LAMP : GOLD);
+            return;
+        }
+        if (depth<=0) {
+            if (a==4) {
+                fill(85,90,SILVER);
+                fill(87,88,depth==0 ? CYAN : ICE);
+            }
+            if (depth==0 && a<4) {
+                set(85,DARK);
+                if (side== -1) set(85,SmugglingRegistry.CUSTOMS.get().defaultBlockState());
+                if (a==3) fill(86,88,SILVER);
+                if (side==1 || side==2) fill(86,87,GLASS);
+                if (side==0) fill(86,89,DARK);
+            }
+        }
+        if (depth==1 && a==4) {
+            fill(85,90,DARK);
+            fill(86,89,CYAN);
+        }
+        if (depth==2 && a==4) return;
+        // A swept canopy joins the upper arcade, with light boxes above the desk and on its outer corners.
+        set(89,depth==0 && a==1 || depth==2 && a==3 ? LAMP : DARK);
+        set(90,depth==2 && (a==0 || a==2) ? CYAN : SILVER);
+        set(91,depth==2 && a==1 ? CYAN : DARK);
+        if (depth==2) {
+            set(92,SlopeBlock.state(Coruscant.TITANIUM_SLOPE.get(),Direction.NORTH,false));
+            if (a==0) set(91,GOLD);
+        } else {
+            set(92,SLATE);
+            if (side==3 && depth==0) {
+                fill(93,96,CYAN);
+                set(97,SILVER);
+                set(98,EMBER);
+            }
+        }
+    }
+
+    /** South arcade. A freight counter in the lee of a patchwork sail and two stacks of sealed crates. */
+    private void freightStall(int side,int depth) {
+        int a=Math.abs(side);
+        if (a>3 || depth < -2 || depth>2) return;
+        if (depth==-2) {
+            fill(85,89,SLATE);
+            fill(86,87,side<0 ? AMBER : NIGHT);
+            if (a==2) fill(86,89,COPPER);
+            return;
+        }
+        if (depth==2) {
+            if (side==2) set(84,ROSE);
+            return;
+        }
+        if (a==3) {
+            fill(85,89,DARK);
+            if (depth==1) fill(86,88,side<0 ? ROSE : COPPER);
+        } else if (depth==0 && a<2) {
+            set(85,side==0 ? SmugglingRegistry.BROKER.get().defaultBlockState() : COPPER);
+        } else if (a==2 && (side>0 || depth<=0)) {
+            set(85,Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
+            set(86,depth==0 ? COPPER : SLATE);
+            if (depth== -1) set(87,AMBER);
+        }
+        if (depth==1 && a==2) set(88,LAMP);
+        int roof=depth== -1 ? 90 : 89;
+        set(roof,a==2 ? Blocks.ORANGE_WOOL.defaultBlockState() : Blocks.PURPLE_WOOL.defaultBlockState());
+        if (depth==0) set(90,DARK);
+        if (depth==1 && a<=1) set(90,ROSE);
+    }
+
     private void port() {
         int a = Math.abs(x-96), b = Math.abs(z);
         int r = radius(a,b);
@@ -1029,6 +1112,10 @@ final class CityColumn {
                 fill(87,91,x<96 ? CYAN : EMBER);
                 set(92,GOLD);
             }
+        }
+        if (!legacy && b>=27 && b<=32) {
+            if (z<0) customsOffice(x-Ports.CORUSCANT_CUSTOMS.getX()-1,z-Ports.CORUSCANT_CUSTOMS.getZ());
+            else freightStall(x-Ports.CORUSCANT_BROKER.getX(),Ports.CORUSCANT_BROKER.getZ()-z);
         }
         if (a>=13 && a<=15 && b>=12 && b<=14) {
             fill(85,88,DARK);

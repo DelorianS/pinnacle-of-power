@@ -1,5 +1,7 @@
 package com.pinnacle.pop.naboo;
 
+import com.pinnacle.pop.smuggling.Ports;
+import com.pinnacle.pop.smuggling.SmugglingRegistry;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -115,6 +117,10 @@ public final class NabooColumn {
         }
 
         theed.build(x,z,groundY);
+        if (z>=40 && z<=65) {
+            if (x>0) customsPavilion(x-Ports.NABOO_CUSTOMS.getX(),z-Ports.NABOO_CUSTOMS.getZ());
+            else spiceStall(Ports.NABOO_BROKER.getX()-x,z-Ports.NABOO_BROKER.getZ());
+        }
         return col;
     }
 
@@ -450,6 +456,84 @@ public final class NabooColumn {
                 }
             }
         }
+    }
+
+    /** The royal inspectors occupy a verdigris cupola cantilevered off the east of the viaduct. */
+    private void customsPavilion(int depth,int side) {
+        int a=Math.abs(side);
+        if (a>4 || depth < -1 || depth>6 || (depth==6 && a>=3)) return;
+        double r=Math.hypot(depth-3,side);
+        if (depth>=1) {
+            // Remove the original bridge rail and lamp only across the entrance.
+            if (depth==1) Arrays.fill(col,124-MIN,129-MIN,AIR);
+            for (int y=113+depth;y<123;y++) {
+                if (col[y-MIN].isAir() || col[y-MIN].is(Blocks.WATER))
+                    set(y,y==122 ? CHISELED : CUT_SAND);
+            }
+            set(123,r>=3.5 ? CHISELED : QUARTZ);
+        }
+        if (depth==-1) {
+            if (a<=2) set(123,a==2 ? SEA_LIGHT : COPPER_CUT);
+            return;
+        }
+        if (depth==0) {
+            if (side==0) set(124,SmugglingRegistry.CUSTOMS.get().defaultBlockState());
+            else if (a<=2) set(124,a==2 ? CHISELED : QUARTZ);
+        }
+        if ((depth==0 || depth==5) && a==3) {
+            set(124,CHISELED);
+            for (int y=125;y<=128;y++) set(y,PILLAR);
+            set(129,CHISELED);
+        }
+        if (depth==6 || a==4 && depth>=1 && depth<=5) {
+            set(124,CUT_SAND);
+            set(125,WARM_WALL);
+            for (int y=126;y<=128;y++) set(y,depth==3 || depth==6 && a==2 ? PILLAR : GLASS);
+            set(129,SANDSTONE);
+        }
+        if (depth==0 && a==2) {
+            set(128,PILLAR);
+            set(129,LAMP);
+        }
+        if (depth==0 && a==1) set(129,QUARTZ);
+        set(130,r<2 && depth==2 ? LAMP : QUARTZ);
+        set(131,r>3.6 ? COPPER_RIB : CHISELED);
+        if (r<=3.8) {
+            int cap=132+(int)Math.round(Math.sqrt(3.8*3.8-r*r));
+            for (int y=132;y<=cap;y++) set(y,depth==3 || side==0 ? COPPER_CUT : COPPER_OX);
+            if (r==0) {
+                set(cap+1,LAMP);
+                set(cap+2,Blocks.LIGHTNING_ROD.defaultBlockState());
+            }
+        }
+    }
+
+    /** Discreet western flower and fruit stand. A striped awning hangs over the recessed factor. */
+    private void spiceStall(int depth,int side) {
+        int a=Math.abs(side);
+        if (a>3 || depth<0 || depth>5) return;
+        if (depth==1) Arrays.fill(col,124-MIN,129-MIN,AIR);
+        set(123,depth==0 || depth==5 ? CUT_SAND : SANDSTONE);
+        if (depth==0 && a<=1) set(124,side==0 ? SmugglingRegistry.BROKER.get().defaultBlockState() : TERRACOTTA);
+        if (depth==5) {
+            for (int y=124;y<=128;y++) set(y,WARM_WALL);
+            if (a<=1) set(126,COPPER_CUT);
+        }
+        if (a==2 && depth<=2) {
+            set(124,MOSS);
+            set(125,FLOWERS[depth+(side>0 ? 2 : 0)]);
+        }
+        if (a==3 && (depth==0 || depth==4)) {
+            for (int y=124;y<=128;y++) set(y,LOG);
+        }
+        if (a==3 && depth>0 && depth<4) {
+            set(124,CUT_SAND);
+            set(125,depth==2 ? Blocks.MELON.defaultBlockState() : Blocks.PUMPKIN.defaultBlockState());
+        }
+        int roof=128+depth/2;
+        set(roof,(a&1)==1 ? Blocks.WHITE_WOOL.defaultBlockState() : Blocks.RED_WOOL.defaultBlockState());
+        if (depth==0 && a==2) set(127,LAMP);
+        if (depth==5) set(129,TERRACOTTA);
     }
 
     private void buildLandingDeck(int x, int z, double distPort) {

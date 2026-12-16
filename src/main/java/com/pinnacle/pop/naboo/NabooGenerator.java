@@ -2,6 +2,7 @@ package com.pinnacle.pop.naboo;
 
 import com.mojang.serialization.Codec;
 import com.pinnacle.pop.life.Species;
+import com.pinnacle.pop.smuggling.Ports;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.Villager;
@@ -72,6 +73,7 @@ public final class NabooGenerator extends FlatLevelSource {
     /** Populate the Royal Landing Plaza & Palace promenade with Naboo citizens and envoys. */
     @Override
     public void spawnOriginalMobs(WorldGenRegion region) {
+        Ports.staff(region);
         var chunk = region.getCenter();
         // One local per market and arcade, only on the first generation of the chunk.
         if (chunk.z==9 && (chunk.x==-3 || chunk.x==3)) {

@@ -36,6 +36,8 @@ public final class ExchangeScreen extends Screen {
     private List<Exchange.Offer> column(int c) { return c == 0 ? goods : stock; }
 
     @Override protected void init() {
+        addRenderableWidget(Button.builder(Component.translatable("key.pinnacleofpower.freight"), b -> SpaceClient.freight())
+                .bounds(width-97,9,87,19).build());
         int w = columnWidth();
         withdraw = addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.withdraw", Exchange.CHIP),
                         b -> SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.WITHDRAW, Galaxy.HOME, 1)))

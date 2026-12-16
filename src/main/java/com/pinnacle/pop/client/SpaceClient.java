@@ -34,7 +34,13 @@ import java.lang.reflect.Method;
 public final class SpaceClient {
     public static final KeyMapping MAP = new KeyMapping("key.pinnacleofpower.galaxy_map", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_M, "key.categories.pinnacleofpower");
+    public static final KeyMapping FREIGHT = new KeyMapping("key.pinnacleofpower.freight",InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_K,"key.categories.pinnacleofpower");
     private static int balance;
+
+    public static void freight() {
+        Network.CH.sendToServer(new com.pinnacle.pop.net.SpicePacket(com.pinnacle.pop.net.SpicePacket.Action.OPEN,0,0));
+    }
 
     public static int balance() { return balance; }
     public static void balance(int value) { balance = value; }
@@ -51,7 +57,7 @@ public final class SpaceClient {
 
     @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class SpaceSetup {
-        @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e) { e.register(MAP); }
+        @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e) { e.register(MAP); e.register(FREIGHT); }
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(ModEntities.CLONE_CREW.get(), CloneCrewRenderer::new);
             e.registerEntityRenderer(ModEntities.FIGHTER.get(), FleetModels.DockRenderer::new);
@@ -67,6 +73,10 @@ public final class SpaceClient {
         @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e) {
             var mc = Minecraft.getInstance();
             if (e.phase != TickEvent.Phase.END || mc.player == null || mc.screen != null) return;
+            if (FREIGHT.consumeClick()) {
+                freight();
+                return;
+            }
             boolean pressed = false;
             while (MAP.consumeClick()) pressed = true;
             if (pressed && mc.player.getVehicle() instanceof Starship) send(new ConsoleAction(ConsoleAction.Kind.MAP));
@@ -75,9 +85,9 @@ public final class SpaceClient {
         /** Pulls the third-person camera back far enough to frame the ship, stopping at walls. */
         @SubscribeEvent public static void camera(ViewportEvent.ComputeCameraAngles e) {
             var camera = e.getCamera();
-            if (!camera.isDetached() || !(camera.getEntity().getVehicle() instanceof Starship)) return;
+            if (!camera.isDetached() || !(camera.getEntity().getVehicle() instanceof Starship ship)) return;
             try {
-                MOVE.invoke(camera, -(double) ZOOM.invoke(camera, 6d), 0d, 0d);
+                MOVE.invoke(camera, -(double) ZOOM.invoke(camera, ship.isFalcon() ? 10d : 6d), 0d, 0d);
             } catch (ReflectiveOperationException ex) {
                 throw new IllegalStateException("Camera access", ex);
             }
@@ -89,7 +99,9 @@ public final class SpaceClient {
 
     private static void hud(GuiGraphics g, float partial, int w, int h) {
         var mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui || !(mc.player.getVehicle() instanceof Starship ship)) return;
+        if (mc.player==null || mc.options.hideGui) return;
+        SpiceScreen.drawScan(g,w,partial);
+        if (!(mc.player.getVehicle() instanceof Starship ship)) return;
         int jump = ship.jumpTicks();
         if (jump > 0) {
             float done = Mth.clamp((Starship.JUMP_TICKS - jump + partial) / Starship.JUMP_TICKS, 0, 1);

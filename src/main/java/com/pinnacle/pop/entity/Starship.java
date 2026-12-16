@@ -46,6 +46,8 @@ import java.util.UUID;
 public final class Starship extends Entity {
     public static final int SEATS = 3, JUMP_TICKS = 70;
     private static final float HULL = 50;
+    private static final EntityDataAccessor<Boolean> FALCON = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDimensions FREIGHTER = EntityDimensions.fixed(6.6f,2.7f);
     private static final EntityDataAccessor<Integer> JUMP = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.FLOAT);
 
@@ -65,20 +67,45 @@ public final class Starship extends Entity {
     }
 
     @Override protected void defineSynchedData() {
+        entityData.define(FALCON,false);
         entityData.define(JUMP, 0);
         entityData.define(DAMAGE, 0f);
     }
 
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
+        tag.putBoolean("Falcon",isFalcon());
         tag.putFloat("HullDamage", damage());
         if (owner != null) tag.putUUID("Owner", owner);
         if (vesselId != null) tag.putUUID("VesselId", vesselId);
     }
 
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
+        entityData.set(FALCON,tag.getBoolean("Falcon"));
         entityData.set(DAMAGE, tag.getFloat("HullDamage"));
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         vesselId = tag.hasUUID("VesselId") ? tag.getUUID("VesselId") : null;
+    }
+
+    public void setFalcon() { entityData.set(FALCON,true); }
+    public boolean isFalcon() { return entityData.get(FALCON); }
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (FALCON.equals(key)) refreshDimensions();
+    }
+
+    @Override public EntityDimensions getDimensions(Pose pose) {
+        return isFalcon() ? FREIGHTER : super.getDimensions(pose);
+    }
+
+    @Override protected Component getTypeName() {
+        return isFalcon() ? SpaceRegistry.FALCON.get().getDescription() : super.getTypeName();
+    }
+
+    private ItemStack hullItem() {
+        var item = new ItemStack(isFalcon() ? SpaceRegistry.FALCON.get() : SpaceRegistry.STARSHIP.get());
+        if (hasCustomName()) item.setHoverName(getCustomName());
+        return item;
     }
 
     public UUID owner() { return owner; }
@@ -134,7 +161,8 @@ public final class Starship extends Entity {
     }
 
     @Override public Vec3 getDismountLocationForPassenger(LivingEntity e) {
-        for (double side : new double[]{2.4, -2.4}) {
+        double exit = isFalcon() ? 5.3 : 2.4;
+        for (double side : new double[]{exit, -exit}) {
             Vec3 at = position().add(new Vec3(side, .1, 0).yRot(-getYRot() * Mth.DEG_TO_RAD));
             if (level().noCollision(e, e.getDimensions(Pose.STANDING).makeBoundingBox(at))) return at;
         }
@@ -242,7 +270,7 @@ public final class Starship extends Entity {
             return;
         }
         int left = jumpTicks() - 1;
-        Vec3 tail = local(new Vec3(0, .8, -3.3));
+        Vec3 tail = local(isFalcon() ? new Vec3(0,1.4,-5.45) : new Vec3(0, .8, -3.3));
         level.sendParticles(ParticleTypes.END_ROD, tail.x, tail.y, tail.z, 4, .5, .4, .5, .06);
         entityData.set(JUMP, left);
         if (left > 0) return;
@@ -282,6 +310,7 @@ public final class Starship extends Entity {
             x = Naboo.PORT.getX() + .5;
             z = Naboo.PORT.getZ() + .5;
         } else naboo = false;
+        if (isFalcon()) next.setFalcon();
         target.getChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4);
         int surface = target.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
         double y = Math.min(Math.max(surface, target.getMinBuildHeight() + 64) + 56, Math.max(surface + 4, target.getMaxBuildHeight() - 8));
@@ -312,6 +341,7 @@ public final class Starship extends Entity {
             p.startRiding(next, true);
             p.resetFallDistance();
             arrive(p, target);
+            com.pinnacle.pop.smuggling.Smuggling.arrive(p);
             if (capital) p.displayClientMessage(Component.translatable("city.pinnacleofpower.arrive"), false);
             else if (naboo) p.displayClientMessage(Component.translatable("naboo.pinnacleofpower.arrive"), false);
         }
@@ -336,7 +366,7 @@ public final class Starship extends Entity {
         markHurt();
         if (creative || damage() >= HULL) {
             // A wrecked ship folds back into its item. It is too expensive to lose outright.
-            if (!creative) spawnAtLocation(new ItemStack(SpaceRegistry.STARSHIP.get()), .5f);
+            if (!creative) spawnAtLocation(hullItem(), .5f);
             level().playSound(null, this, SoundEvents.ANVIL_LAND, getSoundSource(), .7f, .7f);
             discard();
         } else level().playSound(null, this, SoundEvents.IRON_GOLEM_HURT, getSoundSource(), .8f, .7f);
@@ -360,9 +390,9 @@ public final class Starship extends Entity {
     @Override public boolean isPushable() { return false; }
     @Override public boolean canBeCollidedWith() { return true; }
     @Override public boolean canCollideWith(Entity e) { return !(e instanceof LivingEntity) && super.canCollideWith(e); }
-    @Override public ItemStack getPickResult() { return new ItemStack(SpaceRegistry.STARSHIP.get()); }
+    @Override public ItemStack getPickResult() { return hullItem(); }
     @Override protected MovementEmission getMovementEmission() { return MovementEmission.NONE; }
-    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(3); }
+    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(isFalcon() ? 4 : 3); }
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 192 * 192; }
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this); }
 }

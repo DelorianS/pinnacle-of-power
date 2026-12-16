@@ -15,6 +15,11 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +28,7 @@ import java.util.List;
  * The Wayfarer, built from lofted cross sections: a tapered ivory hull, forward-swept teal fins and a half-hoop
  * drive that arches over the stern. Ship space is x left, y up, z forward, one unit per block.
  */
+@Mod.EventBusSubscriber(modid=PinnacleOfPower.MODID, value=Dist.CLIENT)
 public final class StarshipRenderer extends EntityRenderer<Starship> {
     private static final ResourceLocation TEXTURE = new ResourceLocation(PinnacleOfPower.MODID, "textures/entity/starship.png");
     // Tiles of the 64x64 atlas.
@@ -136,26 +142,41 @@ public final class StarshipRenderer extends EntityRenderer<Starship> {
         shadowRadius = 1.6f;
     }
 
-    @Override public ResourceLocation getTextureLocation(Starship ship) { return TEXTURE; }
+    @Override public ResourceLocation getTextureLocation(Starship ship) {
+        return ship.isFalcon() ? FalconModel.ATLAS : TEXTURE;
+    }
+
+    // Crew sit inside the enclosed pressure hull. They must not poke through when banking.
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void crew(RenderPlayerEvent.Pre event) {
+        if (event.getEntity().getVehicle() instanceof Starship ship && ship.isFalcon()) event.setCanceled(true);
+    }
 
     @Override public void render(Starship ship, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        boolean falcon=ship.isFalcon();
+        var mc=Minecraft.getInstance();
+        boolean inside=mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity()!=null
+                && mc.getCameraEntity().getVehicle()==ship;
+        shadowRadius=falcon ? 3.55f : 1.6f;
+        if (falcon && inside) return;
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, ship.yRotO, ship.getYRot())));
         pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partial, ship.xRotO, ship.getXRot())));
-        pose.translate(0, .8, 0);
+        double bankAxis=falcon ? 1.4 : .8;
+        pose.translate(0, bankAxis, 0);
         pose.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partial, ship.rollO, ship.roll)));
-        pose.translate(0, -.8, 0);
+        pose.translate(0, -bankAxis, 0);
 
         float power = Mth.lerp(partial, ship.powerO, ship.power);
         float wear = .55f + .45f * ship.hull();
-        draw(BODY, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, wear, wear, wear, 1);
         float pulse = power * (.85f + .15f * Mth.sin((ship.tickCount + partial) * .6f));
-        draw(GLOW, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), LightTexture.FULL_BRIGHT,
-                .3f + .7f * pulse, .3f + .7f * pulse, .35f + .65f * pulse, 1);
-        // The pilot looks out through the canopy, not at it.
-        var mc = Minecraft.getInstance();
-        boolean inside = mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() != null && mc.getCameraEntity().getVehicle() == ship;
-        if (!inside) draw(GLASS, pose, buffers.getBuffer(RenderType.entityTranslucent(TEXTURE)), light, 1, .72f, .38f, .38f);
+        if (falcon) FalconModel.draw(ship,pose,buffers,light,wear,pulse);
+        else {
+            draw(BODY, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, wear, wear, wear, 1);
+            draw(GLOW, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), LightTexture.FULL_BRIGHT,
+                    .3f + .7f * pulse, .3f + .7f * pulse, .35f + .65f * pulse, 1);
+            if (!inside) draw(GLASS, pose, buffers.getBuffer(RenderType.entityTranslucent(TEXTURE)), light, 1, .72f, .38f, .38f);
+        }
         pose.popPose();
         super.render(ship, yaw, partial, pose, buffers, light);
     }
