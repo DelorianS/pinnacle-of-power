@@ -2,6 +2,7 @@ package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.client.music.PlanetMusicScreen;
 import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.net.ConsoleAction;
 import com.pinnacle.pop.space.Galaxy;
@@ -238,18 +239,22 @@ public final class GalaxyScreen extends Screen {
     @Override protected void init() {
         int btnY = height - 40;
         int avail = Math.max(80, view() - 16);
-        int boardW = Math.min(avail, 92);
-        if(!carrier) addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.board"), b -> {
-            SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.BOARD));
-            onClose();
-        }).bounds(8, btnY, boardW, 19).build());
-
-        if (avail >= 156) {
+        int bx = 8;
+        if (!carrier) {
+            int boardW = Math.min(avail, 84);
+            addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.board"), b -> {
+                SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.BOARD));
+                onClose();
+            }).bounds(bx, btnY, boardW, 19).build());
+            bx += boardW + 4;
+        }
+        if (bx + 52 <= view() - 8) {
             addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.galaxy.overview"), b -> {
                 focusOn(0f, 0f, 0.56f);
-            }).bounds(8 + boardW + 4, btnY, 56, 19).build());
+            }).bounds(bx, btnY, 52, 19).build());
+            bx += 56;
         }
-        if (avail >= 204) {
+        if (bx + 40 <= view() - 8) {
             addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.galaxy.sol"), b -> {
                 Star sol = null;
                 for (var s : stars) if (s.isSol()) { sol = s; break; }
@@ -257,7 +262,13 @@ public final class GalaxyScreen extends Screen {
                     focusOn(sol.x, sol.y, 1.24f);
                     for (var e : sol.worlds) if (e.world().dimension().equals(Galaxy.HOME)) { selected = e; break; }
                 }
-            }).bounds(8 + boardW + 64, btnY, 44, 19).build());
+            }).bounds(bx, btnY, 40, 19).build());
+            bx += 44;
+        }
+        if (bx + 52 <= view() - 8) {
+            addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.music.button"), b -> {
+                Minecraft.getInstance().setScreen(new PlanetMusicScreen(this, worlds));
+            }).bounds(bx, btnY, 52, 19).build());
         }
 
         int x = width - PANEL + 10;

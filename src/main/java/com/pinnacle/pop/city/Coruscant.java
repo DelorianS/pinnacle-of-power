@@ -46,10 +46,31 @@ public final class Coruscant {
     static final RegistryObject<Block> TITANIUM_SLOPE = slope("titanium_slope", MapColor.METAL, SoundType.METAL);
     static final RegistryObject<Block> CARBON_SLOPE = slope("carbon_slope", MapColor.COLOR_GRAY, SoundType.METAL);
     static final RegistryObject<Block> TEMPLE_SLOPE = slope("sandstone_slope", MapColor.SAND, SoundType.STONE);
+    static final RegistryObject<Block> HOLOTABLE_CONSOLE = holoConsole("holotable_console");
+    static final RegistryObject<Block> HOLOTABLE_EMITTER = holoDeck("holotable_emitter", MapColor.COLOR_CYAN, 11, 15);
+    static final RegistryObject<Block> HOLOTABLE_DECK = holoDeck("holotable_deck", MapColor.COLOR_GRAY, 10, 0);
 
     private static RegistryObject<Block> slope(String name, MapColor color, SoundType sound) {
         RegistryObject<Block> block = BLOCKS.register(name, () -> new SlopeBlock(BlockBehaviour.Properties.of().mapColor(color)
                 .strength(2.5f,6).sound(sound).requiresCorrectToolForDrops().noOcclusion()));
+        ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
+    private static RegistryObject<Block> holoConsole(String name) {
+        RegistryObject<Block> block = BLOCKS.register(name, () -> new HolotableBlock(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_GRAY).strength(2.5f,6).sound(SoundType.METAL).requiresCorrectToolForDrops()
+                .noOcclusion().lightLevel(s -> 9).emissiveRendering((s, level, pos) -> true)));
+        ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
+    private static RegistryObject<Block> holoDeck(String name, MapColor color, int height, int light) {
+        var props = BlockBehaviour.Properties.of().mapColor(color).strength(2.5f,6).sound(SoundType.METAL)
+                .requiresCorrectToolForDrops().noOcclusion();
+        if (light > 0) props = props.lightLevel(s -> light).emissiveRendering((s, level, pos) -> true);
+        var finalProps = props;
+        RegistryObject<Block> block = BLOCKS.register(name, () -> new HoloDeckBlock(finalProps, height));
         ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
         return block;
     }
@@ -72,6 +93,9 @@ public final class Coruscant {
                 event.accept(TITANIUM_SLOPE.get());
                 event.accept(CARBON_SLOPE.get());
                 event.accept(TEMPLE_SLOPE.get());
+                event.accept(HOLOTABLE_CONSOLE.get());
+                event.accept(HOLOTABLE_EMITTER.get());
+                event.accept(HOLOTABLE_DECK.get());
             }
             if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) Furnishings.items().forEach(event::accept);
         });

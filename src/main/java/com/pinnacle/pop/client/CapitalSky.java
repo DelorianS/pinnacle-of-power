@@ -105,7 +105,7 @@ public final class CapitalSky {
         var ps=e.getPoseStack();
         float t=Minecraft.getInstance().player.tickCount+e.getPartialTick();
         for(int z:new int[]{-35,6,112,343}) {
-            double y=z==-35?113:z==6?113:z==112?101.4:100;
+            double y=z==-35?112.45:z==6?113:z==112?100.5:99.45;
             if(cam.distanceToSqr(cx,y,base+z)>52*52) continue;
             ps.pushPose();
             ps.translate(cx-cam.x,y-cam.y+.12*Mth.sin(t*.047f),base+z-cam.z);

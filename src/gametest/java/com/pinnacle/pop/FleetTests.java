@@ -1,15 +1,24 @@
 package com.pinnacle.pop;
 
+import com.pinnacle.pop.client.music.PlanetMusicConfig;
+import com.pinnacle.pop.client.music.YouTubeAudioFetcher;
 import com.pinnacle.pop.fleet.FleetBattle;
 import com.pinnacle.pop.fleet.FleetFrame;
 import com.pinnacle.pop.fleet.FlightDeck;
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static com.pinnacle.pop.fleet.FleetFrame.*;
 
@@ -178,6 +187,53 @@ public class FleetTests {
             h.assertTrue(battle.frame().flashes().isEmpty(),"Effects are sent once");
         } finally {
             buf.release();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="arena")
+    public static void holotableAndMusic(GameTestHelper h) {
+        // 1. Holotable custom blocks exist and are strictly single-block waist-high (< 1.0 block tall)
+        for (String name : new String[]{"holotable_console", "holotable_emitter", "holotable_deck"}) {
+            var block = ForgeRegistries.BLOCKS.getValue(ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, name));
+            h.assertTrue(block != null && block != net.minecraft.world.level.block.Blocks.AIR, "Registered " + name);
+            var shape = block.defaultBlockState().getShape(h.getLevel(), BlockPos.ZERO);
+            double maxY = shape.max(Direction.Axis.Y);
+            h.assertTrue(maxY > 0.4 && maxY < 1.0, name + " must be waist-high single-block (maxY=" + maxY + ")");
+        }
+
+        // 2. YouTube URL matcher & deterministic cache keys
+        h.assertTrue(YouTubeAudioFetcher.isYouTubeUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), "Standard watch URL");
+        h.assertTrue(YouTubeAudioFetcher.isYouTubeUrl("https://youtu.be/dQw4w9WgXcQ"), "Short youtu.be URL");
+        h.assertTrue(YouTubeAudioFetcher.isYouTubeUrl("https://music.youtube.com/watch?v=dQw4w9WgXcQ"), "YouTube Music URL");
+        h.assertFalse(YouTubeAudioFetcher.isYouTubeUrl("https://example.com/theme.ogg"), "Non-YouTube URL");
+        String k1 = YouTubeAudioFetcher.cacheKey("https://youtu.be/abc");
+        String k2 = YouTubeAudioFetcher.cacheKey("  https://youtu.be/abc  ");
+        h.assertTrue(k1.length() == 16 && k1.equals(k2), "Deterministic cache key");
+
+        // 3. PlanetMusicConfig save/load round-trip using a temporary file
+        try {
+            Path tmp = Files.createTempFile("pop-planet-music-", ".json");
+            try {
+                PlanetMusicConfig.clearAll();
+                PlanetMusicConfig.setVolume(0.62f);
+                PlanetMusicConfig.setTrack("pinnacleofpower:naboo", "https://www.youtube.com/watch?v=abc123");
+                PlanetMusicConfig.setTrack("pinnacleofpower:coruscant", "C:\\music\\coruscant.ogg");
+                PlanetMusicConfig.save(tmp);
+
+                PlanetMusicConfig.clearAll();
+                PlanetMusicConfig.load(tmp);
+                h.assertTrue(Math.abs(PlanetMusicConfig.volume() - 0.62f) < 0.001f, "Volume round-trip");
+                h.assertTrue("https://www.youtube.com/watch?v=abc123".equals(PlanetMusicConfig.getTrack("pinnacleofpower:naboo")),
+                        "YouTube track round-trip");
+                h.assertTrue("C:\\music\\coruscant.ogg".equals(PlanetMusicConfig.getTrack("pinnacleofpower:coruscant")),
+                        "Local file track round-trip");
+            } finally {
+                PlanetMusicConfig.clearAll();
+                Files.deleteIfExists(tmp);
+            }
+        } catch (Exception e) {
+            h.fail("PlanetMusicConfig round-trip failed: " + e.getMessage());
         }
         h.succeed();
     }
