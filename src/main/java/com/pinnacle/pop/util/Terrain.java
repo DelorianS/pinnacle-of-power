@@ -15,7 +15,7 @@ import java.util.function.BiConsumer;
 
 /**
  * Terrain destruction for the Cosmic and God tier spells. Blocks are vaporized (no drops), unbreakable blocks and
- * anything with a block entity (chests, furnaces, spawners...) are spared, and spawn protection is respected.
+ * anything with a block entity (chests, furnaces, spawners...) are spared, and spawn protection and apartment buildings are respected.
  * Mass removal skips neighbour updates so a crater doesn't trigger a cascade of physics updates.
  */
 public final class Terrain {
@@ -27,6 +27,7 @@ public final class Terrain {
     public static boolean breakable(ServerLevel l, ServerPlayer owner, BlockPos pos, BlockState s) {
         if (s.isAir() || !l.isInWorldBounds(pos)) return false;
         if (s.hasBlockEntity() || s.getDestroySpeed(l, pos) < 0) return false;
+        if (com.pinnacle.pop.city.Homes.shielded(l, pos)) return false;
         return owner == null || l.mayInteract(owner, pos);
     }
 
@@ -113,7 +114,7 @@ public final class Terrain {
             for (int k = 0; k < 14; k++, m.move(0, -1, 0)) {
                 BlockState below = l.getBlockState(m.below());
                 if (l.getBlockState(m).isAir() && !below.isAir() && below.isFaceSturdy(l, m.below(), net.minecraft.core.Direction.UP)) {
-                    if (owner == null || l.mayInteract(owner, m)) l.setBlock(m, BaseFireBlock.getState(l, m), Block.UPDATE_ALL);
+                    if ((owner == null || l.mayInteract(owner, m)) && !com.pinnacle.pop.city.Homes.shielded(l, m)) l.setBlock(m, BaseFireBlock.getState(l, m), Block.UPDATE_ALL);
                     break;
                 }
             }

@@ -66,6 +66,8 @@ public final class Population {
                 boolean town = desert && TatooineTowns.inTown(at);
                 if (town && !TatooineTowns.street(level, at.below())) continue;
                 Species kind = city || town ? RESIDENTS[(nearby.size()+i)%RESIDENTS.length] : nativeKind;
+                // Nobody wanders into a private home.
+                if (city && com.pinnacle.pop.city.HomePlan.roomAt(at.getX(),at.getY(),at.getZ()) != null) continue;
                 if (place(level,at,kind) != null) {
                     remaining--;
                     if (!city && !town) herd = at;

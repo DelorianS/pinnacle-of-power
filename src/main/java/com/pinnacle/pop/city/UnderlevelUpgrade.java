@@ -41,6 +41,11 @@ public final class UnderlevelUpgrade extends SavedData {
         return tag;
     }
 
+    /** True once a chunk was generated with its street furniture or has had its upgrade pass. */
+    static boolean settled(ServerLevel level, long pos) {
+        return data(level).visited.contains(pos);
+    }
+
     private static UnderlevelUpgrade data(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(UnderlevelUpgrade::load,UnderlevelUpgrade::new,"pinnacle_underlevels");
     }
@@ -104,8 +109,9 @@ public final class UnderlevelUpgrade extends SavedData {
         ChunkPos pos = chunk.getPos();
         // Old civic chunks use the previous temple and roof shapes. For streets only
         // the lower-level furnishing flag differs, independent of the buildings above.
-        var before = new CityColumn(civic);
-        var after = new CityColumn();
+        // ApartmentUpgrade adds the homes once this pass has settled.
+        var before = new CityColumn(civic,false);
+        var after = new CityColumn(false,false);
         var cursor = new BlockPos.MutableBlockPos();
         // Check the whole chunk first. Any mined or placed block on these levels vetoes the upgrade.
         for (int pass=0; pass<2; pass++)

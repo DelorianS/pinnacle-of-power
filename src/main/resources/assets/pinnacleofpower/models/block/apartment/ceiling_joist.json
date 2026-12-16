@@ -1,0 +1,151 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "steel": "pinnacleofpower:block/apartment_steel",
+  "particle": "pinnacleofpower:block/apartment_steel"
+ },
+ "elements": [
+  {
+   "from": [
+    6.5,
+    7,
+    0
+   ],
+   "to": [
+    9.5,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6.5,
+      0,
+      9.5,
+      9
+     ],
+     "texture": "#steel",
+     "cullface": "north"
+    },
+    "south": {
+     "uv": [
+      6.5,
+      0,
+      9.5,
+      9
+     ],
+     "texture": "#steel",
+     "cullface": "south"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      9
+     ],
+     "texture": "#steel"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      9
+     ],
+     "texture": "#steel"
+    },
+    "up": {
+     "uv": [
+      6.5,
+      0,
+      9.5,
+      16
+     ],
+     "texture": "#steel",
+     "cullface": "up"
+    },
+    "down": {
+     "uv": [
+      6.5,
+      0,
+      9.5,
+      16
+     ],
+     "texture": "#steel"
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    5.5,
+    0
+   ],
+   "to": [
+    12,
+    7,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4,
+      9,
+      12,
+      10.5
+     ],
+     "texture": "#steel",
+     "cullface": "north"
+    },
+    "south": {
+     "uv": [
+      4,
+      9,
+      12,
+      10.5
+     ],
+     "texture": "#steel",
+     "cullface": "south"
+    },
+    "east": {
+     "uv": [
+      0,
+      9,
+      16,
+      10.5
+     ],
+     "texture": "#steel"
+    },
+    "west": {
+     "uv": [
+      0,
+      9,
+      16,
+      10.5
+     ],
+     "texture": "#steel"
+    },
+    "up": {
+     "uv": [
+      4,
+      0,
+      12,
+      16
+     ],
+     "texture": "#steel"
+    },
+    "down": {
+     "uv": [
+      4,
+      0,
+      12,
+      16
+     ],
+     "texture": "#steel"
+    }
+   }
+  }
+ ],
+ "ambientocclusion": false
+}

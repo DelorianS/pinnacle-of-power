@@ -1,0 +1,11 @@
+{
+ "variants": {
+  "axis=z": {
+   "model": "pinnacleofpower:block/apartment/ceiling_joist"
+  },
+  "axis=x": {
+   "model": "pinnacleofpower:block/apartment/ceiling_joist",
+   "y": 90
+  }
+ }
+}

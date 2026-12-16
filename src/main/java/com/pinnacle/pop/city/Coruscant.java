@@ -29,6 +29,8 @@ public final class Coruscant {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, ID);
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, ID);
 
+    static { Furnishings.declare(BLOCKS,ITEMS); }
+
     static final RegistryObject<Block> LIFT = BLOCKS.register("transit_pad", TransitPad::new);
     static final RegistryObject<Block> TITANIUM = panel("titanium_panel", MapColor.METAL, 0);
     static final RegistryObject<Block> DARK = panel("dark_panel", MapColor.COLOR_GRAY, 0);
@@ -71,6 +73,7 @@ public final class Coruscant {
                 event.accept(CARBON_SLOPE.get());
                 event.accept(TEMPLE_SLOPE.get());
             }
+            if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) Furnishings.items().forEach(event::accept);
         });
     }
 

@@ -11,6 +11,8 @@ public class Config {
     public static final ForgeConfigSpec.DoubleValue BOUNTY_MULT, FARE_MULT, CHART_MULT;
     public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> EXCHANGE_GOODS, EXCHANGE_STOCK;
 
+    public static final ForgeConfigSpec.IntValue HOME_CHEAP, HOME_LUXURY;
+
     static {
         var b = new ForgeConfigSpec.Builder();
         MAX_ENERGY = b.comment("Maximum Resolve (power energy)").defineInRange("maxEnergy", 100.0, 10.0, 10000.0);
@@ -43,6 +45,8 @@ public class Config {
                         "ad_astra:space_helmet=200", "ad_astra:space_suit=300", "ad_astra:space_pants=250",
                         "ad_astra:space_boots=150", "ad_astra:gas_tank=120",
                         "minecraft:golden_apple=120", "minecraft:ender_pearl=25"), o -> o instanceof String);
+        HOME_CHEAP = b.comment("Price of a Lower Works flat on Coruscant").defineInRange("cheapApartmentPrice", 1500, 0, 999_999_999);
+        HOME_LUXURY = b.comment("Price of a Skyline Penthouse on Coruscant").defineInRange("luxuryApartmentPrice", 12000, 0, 999_999_999);
         b.pop();
         SPEC = b.build();
     }

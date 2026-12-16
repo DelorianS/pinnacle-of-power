@@ -1,0 +1,150 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "duct": "pinnacleofpower:block/apartment_duct",
+  "trim": "pinnacleofpower:block/apartment_trim",
+  "particle": "pinnacleofpower:block/apartment_duct"
+ },
+ "elements": [
+  {
+   "from": [
+    2.5,
+    0,
+    2.5
+   ],
+   "to": [
+    13.5,
+    16,
+    13.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2.5,
+      0,
+      13.5,
+      16
+     ],
+     "texture": "#duct"
+    },
+    "south": {
+     "uv": [
+      2.5,
+      0,
+      13.5,
+      16
+     ],
+     "texture": "#duct"
+    },
+    "east": {
+     "uv": [
+      2.5,
+      0,
+      13.5,
+      16
+     ],
+     "texture": "#duct"
+    },
+    "west": {
+     "uv": [
+      2.5,
+      0,
+      13.5,
+      16
+     ],
+     "texture": "#duct"
+    },
+    "up": {
+     "uv": [
+      2.5,
+      2.5,
+      13.5,
+      13.5
+     ],
+     "texture": "#duct",
+     "cullface": "up"
+    },
+    "down": {
+     "uv": [
+      2.5,
+      2.5,
+      13.5,
+      13.5
+     ],
+     "texture": "#duct",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    1.8,
+    0,
+    1.8
+   ],
+   "to": [
+    14.2,
+    1.5,
+    14.2
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      1.8,
+      14.5,
+      14.2,
+      16.0
+     ],
+     "texture": "#trim"
+    },
+    "south": {
+     "uv": [
+      1.8,
+      14.5,
+      14.2,
+      16.0
+     ],
+     "texture": "#trim"
+    },
+    "east": {
+     "uv": [
+      1.8,
+      14.5,
+      14.2,
+      16.0
+     ],
+     "texture": "#trim"
+    },
+    "west": {
+     "uv": [
+      1.8,
+      14.5,
+      14.2,
+      16.0
+     ],
+     "texture": "#trim"
+    },
+    "up": {
+     "uv": [
+      1.8,
+      1.8,
+      14.2,
+      14.2
+     ],
+     "texture": "#trim"
+    },
+    "down": {
+     "uv": [
+      1.8,
+      1.8,
+      14.2,
+      14.2
+     ],
+     "texture": "#trim",
+     "cullface": "down"
+    }
+   }
+  }
+ ],
+ "ambientocclusion": false
+}

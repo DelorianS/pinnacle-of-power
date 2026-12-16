@@ -51,5 +51,9 @@ public class Network {
                 java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER));
         CH.registerMessage(id++, SpicePacket.Reply.class, SpicePacket.Reply::encode, SpicePacket.Reply::decode, SpicePacket.Reply::handle,
                 java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT));
+        CH.registerMessage(id++, HomePacket.class, HomePacket::encode, HomePacket::decode, HomePacket::handle,
+                java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT));
+        CH.registerMessage(id++, HomePacket.Request.class, HomePacket.Request::encode, HomePacket.Request::decode,
+                HomePacket.Request::handle, java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER));
     }
 }
