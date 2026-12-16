@@ -19,6 +19,12 @@ public final class StreetMarks {
 
     static boolean capitol(int i, int j) { return i >= -1 && i <= 5 && Math.abs(j) <= 1; }
 
+    static boolean portal(int i, int j) {
+        return Math.hypot(i * 48 - CityColumn.PORTAL_X, j * 48 - CityColumn.PORTAL_Z) <= CityColumn.PORTAL_RADIUS + 28;
+    }
+
+    static boolean reserved(int i, int j) { return capitol(i, j) || portal(i, j); }
+
     static int bay(int i, int j, int face, int side) {
         return CityColumn.hash(CityColumn.hash(i,j) ^ (face*131+7), side*17+5);
     }
@@ -32,6 +38,7 @@ public final class StreetMarks {
 
     /** Every mark belonging to one 48 block city lot and the two gates on its far corner. */
     public static List<Mark> at(int i, int j) {
+        if (portal(i, j)) return List.of();
         var out = new ArrayList<Mark>();
         for (int face=0; face<4; face++) {
             boolean acrossX = face < 2;

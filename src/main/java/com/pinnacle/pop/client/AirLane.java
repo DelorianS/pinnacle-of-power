@@ -17,6 +17,7 @@ record AirLane(boolean east, int road, int lane, int seed, int sign, double acro
         // Reserve the big ceremonial precincts. Traffic crosses above the roofs or below the plazas.
         if (height > 0) {
             if (east && Math.abs(center)<72 && height<225) return null;
+            if (east && center>=-356 && center<=-124 && height<136) return null;
             if (!east && center>-72 && center<264
                     && (Math.abs(center-96)==24 ? height<100 : height<225)) return null;
         }

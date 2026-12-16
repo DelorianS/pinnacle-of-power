@@ -8,6 +8,9 @@ import java.util.Arrays;
 /** Cross sections of Galactic City. All distances are in blocks, with Y 84 as the civic datum. */
 final class CityColumn {
     static final int MIN = -64;
+    static final int PORTAL_X = 96;
+    static final int PORTAL_Z = -240;
+    static final int PORTAL_RADIUS = 114;
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
     private static final BlockState DARK = Coruscant.DARK.get().defaultBlockState();
     private static final BlockState SILVER = Coruscant.TITANIUM.get().defaultBlockState();
@@ -32,10 +35,14 @@ final class CityColumn {
     private final BlockState[] blocks = new BlockState[384];
     private int x, z;
 
-    private void set(int y, BlockState state) { blocks[y-MIN] = state; }
+    private void set(int y, BlockState state) {
+        if (y >= MIN && y < MIN + blocks.length) blocks[y - MIN] = state;
+    }
 
     private void fill(int bottom, int top, BlockState state) {
-        if (top >= bottom) Arrays.fill(blocks,bottom-MIN,top-MIN+1,state);
+        int lo = Math.max(MIN, bottom);
+        int hi = Math.min(MIN + blocks.length - 1, top);
+        if (hi >= lo) Arrays.fill(blocks, lo - MIN, hi - MIN + 1, state);
     }
 
     static int hash(int a, int b) {
@@ -72,6 +79,11 @@ final class CityColumn {
         int edge = Math.max(a,b), line = Math.min(a,b);
         int lot = hash(i,j);
         boolean capitol = i >= -1 && i <= 5 && Math.abs(j) <= 1;
+        double portalDist = Math.hypot(x - PORTAL_X, z - PORTAL_Z);
+        if (portalDist <= PORTAL_RADIUS) {
+            portal(x - PORTAL_X, z - PORTAL_Z, portalDist);
+            return blocks;
+        }
         streets(edge,line,lot);
         if (lived) undercity(i,j,u,v,edge,line,lot);
         if (capitol) {
@@ -225,8 +237,8 @@ final class CityColumn {
         if (line != 8 || edge < 19) return;
         boolean acrossX = Math.abs(u) > Math.abs(v);
         int road = acrossX ? (u > 0 ? i+1 : i) : v > 0 ? j+1 : j;
-        if (acrossX ? StreetMarks.capitol(road-1,j) || StreetMarks.capitol(road,j)
-                : StreetMarks.capitol(i,road-1) || StreetMarks.capitol(i,road)) return;
+        if (acrossX ? StreetMarks.reserved(road-1,j) || StreetMarks.reserved(road,j)
+                : StreetMarks.reserved(i,road-1) || StreetMarks.reserved(i,road)) return;
         int key = hash(road*2+(acrossX ? 9001 : 9000),(acrossX ? j : i)*2+((acrossX ? v : u) > 0 ? 1 : 0));
         if (key%3 != 0) return;
         set(-8,cable(acrossX ? net.minecraft.core.Direction.Axis.X : net.minecraft.core.Direction.Axis.Z));
@@ -282,6 +294,15 @@ final class CityColumn {
         int height = 101 + (lot>>11)%101 + (region == 0 ? 30 : 0);
         if (lot%9 == 0) height = 241 + (lot>>14)%31;
         if (lot%7 == 0) height = 93 + (lot>>4)%29;
+        double coreDist = Math.hypot(i * 48 - 96, j * 48);
+        double portalDistLot = Math.hypot(i * 48 - PORTAL_X, j * 48 - PORTAL_Z);
+        if (coreDist >= 240.0 && portalDistLot >= 155.0) {
+            int distBoost = (int) Math.min(92.0, (coreDist - 220.0) * 0.22);
+            height += distBoost;
+            if (lot % 5 == 0) height += 28;
+            if (lot % 11 == 0) height = Math.max(height, 274 + (lot >> 13) % 24);
+        }
+        height = Math.min(height, 294);
         // Frame the ceremonial vista with paired needle towers beyond the two landmarks.
         if (i >= -1 && i <= 5 && Math.abs(j) == 2) {
             height = (i%2 == 0 ? 142 : 238) + (lot>>6)%24;
@@ -754,6 +775,212 @@ final class CityColumn {
                 fill(96,101,GOLD);
                 set(102,EMBER);
             }
+        }
+    }
+
+    /** Grand Docking Portal centered at (96, 84, -240): open abyss, cantilevered landing pads, hangar bays and radial terraces. */
+    private void portal(int dx, int dz, double dist) {
+        int r = (int) Math.round(dist);
+        double angle = Math.atan2(dz, dx);
+        set(MIN, Blocks.BEDROCK.defaultBlockState());
+        fill(-63, -59, FOOT);
+
+        double cardSin = Math.abs(Math.sin(2.0 * angle));
+        double diagCos = Math.abs(Math.cos(2.0 * angle));
+        double pierCos = Math.abs(Math.cos(4.0 * angle));
+        double spokeSin = Math.abs(Math.sin(8.0 * angle));
+
+        if (dist < 54.0) {
+            // A. Open abyss & glowing amber core floor
+            if (dist < 18.0) {
+                BlockState core = dist < 4.5 ? LAMP
+                        : dist < 8.5 ? (r % 2 == 0 ? GOLD : AMBER)
+                        : dist < 12.5 ? (Math.abs(dx) <= 1 || Math.abs(dz) <= 1 ? EMBER : AMBER)
+                        : dist < 16.0 ? (r == 14 ? GOLD : LAMP)
+                        : (r == 17 ? GOLD : SLATE);
+                set(-58, core);
+            } else {
+                boolean cross = Math.abs(dx) <= 1 || Math.abs(dz) <= 1;
+                BlockState apron = (r == 20 || r == 36 || r == 51) ? GOLD
+                        : r == 52 ? ((Math.abs(dx) + Math.abs(dz)) % 3 == 0 ? LAMP : AMBER)
+                        : cross ? WHITE
+                        : (r / 4) % 2 == 0 ? SLATE : STONE;
+                set(-58, apron);
+            }
+
+            // 8 Vertical glowing structural ribs protruding slightly into the shaft between hangar bays
+            if (dist >= 52.5 && pierCos < 0.085) {
+                portalRib(-58, 84, dist);
+            }
+
+            // Cantilevered ship docking & holding pads at 3 staggered tiers
+            if (dist >= 39.0) {
+                if (cardSin < 0.24) {
+                    cantileverPad(62, dist, cardSin);
+                    cantileverPad(-15, dist, cardSin);
+                }
+                if (diagCos < 0.24) {
+                    cantileverPad(26, dist, diagCos);
+                }
+            }
+            return;
+        }
+
+        if (dist < 68.0) {
+            // B. Tiered cylindrical shaft wall & recessed hangar bays
+            fill(-58, 83, DARK);
+            if (dist < 56.5) {
+                if (pierCos < 0.085) {
+                    portalRib(-58, 83, dist);
+                } else {
+                    int sect = Math.floorMod((int) Math.round(angle * 32.0), 5);
+                    for (int y = -58; y < 84; y++) {
+                        int mod = Math.floorMod(y + 58, 10);
+                        if (mod == 0) {
+                            set(y, y % 20 == 0 ? SILVER : SLATE);
+                        } else if ((mod >= 2 && mod <= 4) || mod == 6 || mod == 7) {
+                            if (sect == 0) {
+                                set(y, SILVER);
+                            } else if (y < 28) {
+                                set(y, (y + sect) % 4 == 0 ? GOLD : (y % 5 == 0 ? EMBER : AMBER));
+                            } else {
+                                set(y, (y + sect) % 4 == 0 ? CYAN : (sect % 2 == 0 ? ICE : NIGHT));
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Recessed hangar bays behind each cantilevered pad
+            if (cardSin < 0.20) {
+                recessedBay(62, dist, cardSin, false);
+                recessedBay(-15, dist, cardSin, true);
+            }
+            if (diagCos < 0.20) {
+                recessedBay(26, dist, diagCos, true);
+            }
+
+            // Access corridor at abyss floor connecting N/S Rim turbolifts (Y=-58) out into the open pit
+            if (Math.abs(dx) <= 2 && dist <= 61.5) {
+                set(-58, STONE);
+                fill(-57, -54, AIR);
+                set(-53, Math.abs(dx) == 0 ? LAMP : SILVER);
+            }
+
+            // C. Rim Promenade & 16 bright rim floodlights
+            fill(79, 83, DARK);
+            set(83, GOLD);
+            set(84, (r == 54 || r == 55) ? GOLD : (r == 67 ? DARK : (r % 4 == 0 ? SILVER : STONE)));
+            if (dist >= 54.5 && dist <= 57.5 && spokeSin < 0.09 && !(Math.abs(dx) <= 4 && dz > 0)) {
+                set(85, r == 55 ? LAMP : SILVER);
+                set(86, dist < 56.2 ? LAMP : DARK);
+                set(87, dist < 56.0 ? WHITE : SILVER);
+                if (dist < 56.0) set(88, ICE);
+            }
+
+            // Public turbolifts on South (dx=0, dz=+60) and North (dx=0, dz=-60) rim
+            lift(Math.abs(dx), Math.abs(Math.abs(dz) - 60));
+            return;
+        }
+
+        // D. Radial terraced amphitheater & rim landing pads (68.0 <= dist <= 114.0)
+        // Outer perimeter bedrock/wall support down to -58
+        if (Math.abs(dx) <= 6 && dz > 0) {
+            // South Ceremonial Skyway Connector linking seamlessly to Republic Skyport at x=96
+            fill(-58, 82, DARK);
+            set(83, GOLD);
+            set(84, Math.abs(dx) == 6 ? GOLD : Math.abs(dx) <= 1 ? SILVER : STONE);
+            if (Math.abs(dx) == 5 && dz % 6 == 0) set(85, LAMP);
+            return;
+        }
+
+        if (dist <= 86.0 && cardSin < 0.22) {
+            // 4 Cardinal Rim Landing Aprons at Y=84
+            fill(-58, 82, DARK);
+            set(83, GOLD);
+            boolean border = dist >= 84.5 || cardSin >= 0.19;
+            boolean marking = dist >= 73.0 && dist <= 81.0 && (Math.abs(dx) <= 1 || Math.abs(dz) <= 1 || r == 77);
+            set(84, border ? GOLD : marking ? WHITE : ((dx + dz) % 4 == 0 ? STONE : SLATE));
+            if (dist >= 84.0 && cardSin >= 0.195) set(85, LAMP);
+            return;
+        }
+
+        // Radial avenue canyons cut down to Y=84 between the 16 terraced sectors
+        if (spokeSin < 0.075) {
+            fill(-58, 83, DARK);
+            set(84, r % 6 == 0 ? AMBER : (spokeSin < 0.025 ? CYAN : SLATE));
+            return;
+        }
+
+        // 4 rising concentric terrace tiers
+        int topY = dist < 80.0 ? 94 : dist < 92.0 ? 106 : dist < 104.0 ? 118 : 130;
+        fill(-58, topY - 1, DARK);
+        boolean canyonEdge = spokeSin < 0.115;
+        boolean stepFace = r == 68 || r == 69 || r == 80 || r == 81 || r == 92 || r == 93 || r == 104 || r == 105 || r >= 113;
+        for (int y = 85; y < topY; y++) {
+            int dy = y - 84;
+            int floorMod = dy % 4;
+            if (floorMod == 0) {
+                set(y, SILVER);
+            } else if (canyonEdge || stepFace) {
+                if (canyonEdge && (dy == 2 || y == topY - 1)) {
+                    set(y, r % 5 == 0 ? LAMP : CYAN);
+                } else if (floorMod == 1 || floorMod == 2) {
+                    int h = hash(dx + y, dz - y);
+                    set(y, h % 5 == 0 ? NIGHT : (h % 3 == 0 ? AMBER : ICE));
+                } else {
+                    set(y, SLATE);
+                }
+            }
+        }
+        set(topY, stepFace ? SILVER : ((r % 3 == 0) ? STONE : SLATE));
+        if (canyonEdge && r % 4 == 0) set(topY, CYAN);
+        if (!stepFace && !canyonEdge && r % 5 == 0 && Math.floorMod(dx + dz, 4) == 0) {
+            set(topY + 1, SMOKE);
+            set(topY + 2, (r + dx) % 7 == 0 ? AMBER : SILVER);
+        }
+    }
+
+    private void portalRib(int y0, int y1, double dist) {
+        boolean inner = dist < 53.6;
+        for (int y = y0; y <= y1; y++) {
+            if (inner) {
+                set(y, Math.floorMod(y, 4) == 0 ? LAMP : (Math.floorMod(y, 2) == 0 ? GOLD : AMBER));
+            } else {
+                set(y, Math.floorMod(y, 8) == 0 ? AMBER : (Math.floorMod(y, 3) == 0 ? SILVER : DARK));
+            }
+        }
+    }
+
+    private void cantileverPad(int py, double dist, double sectorSin) {
+        boolean outer = dist <= 40.5;
+        boolean edge = sectorSin >= 0.20;
+        boolean marking = dist >= 44.0 && dist <= 49.0 && sectorSin < 0.08;
+        set(py, outer || edge ? GOLD : marking ? WHITE : (Math.round(dist) % 3 == 0 ? SLATE : STONE));
+        if (dist <= 41.2 && sectorSin >= 0.195) set(py + 1, LAMP);
+
+        // Tapered cantilever support truss beneath deck (py-1 down to py-5)
+        for (int d = 1; d <= 5; d++) {
+            double minR = 39.0 + d * 2.5;
+            if (dist < minR) continue;
+            BlockState strut = (d == 1 && dist < 42.5) || d == 5 ? AMBER
+                    : (sectorSin < 0.05 || sectorSin >= 0.19 ? SILVER : DARK);
+            set(py - d, strut);
+        }
+    }
+
+    private void recessedBay(int py, double dist, double sectorSin, boolean warm) {
+        fill(py + 1, py + 10, AIR);
+        set(py, dist >= 65.5 ? DARK : (sectorSin >= 0.16 ? GOLD : STONE));
+        set(py + 11, sectorSin < 0.05 ? LAMP : DARK);
+        if (dist >= 65.5) {
+            fill(py + 1, py + 10, SILVER);
+            set(py + 4, warm ? AMBER : CYAN);
+            set(py + 7, warm ? EMBER : ICE);
+        } else if (dist <= 55.2 && sectorSin >= 0.16) {
+            // Threshold portal frame lights
+            fill(py + 1, py + 10, SILVER);
+            set(py + 5, warm ? AMBER : CYAN);
         }
     }
 }

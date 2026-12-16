@@ -21,6 +21,7 @@ public final class Coruscant {
     public static final ResourceLocation CITY = ResourceLocation.fromNamespaceAndPath(ID,"coruscant");
     public static final ResourceLocation ORBIT = ResourceLocation.fromNamespaceAndPath(ID,"coruscant_orbit");
     public static final BlockPos PORT = new BlockPos(96,85,0);
+    public static final BlockPos PORTAL = new BlockPos(96,84,-240);
     private static final DeferredRegister<Codec<? extends ChunkGenerator>> GENERATORS =
             DeferredRegister.create(Registries.CHUNK_GENERATOR, ID);
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, ID);
@@ -53,6 +54,7 @@ public final class Coruscant {
     }
 
     public static String districtName(int x, int y, int z) {
+        if (Math.hypot(x - PORTAL.getX(), z - PORTAL.getZ()) <= 116) return "portal";
         if (y < 27) return "depths";
         if (Math.abs(z) < 72 && x >= -72 && x < 264)
             return x < 72 ? "senate" : x < 120 ? "port" : "temple";
