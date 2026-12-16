@@ -57,17 +57,14 @@ public final class CapitalSky {
         if (mc.level == null) return;
         var world = mc.level.dimension().location();
         boolean aboard=world.equals(com.pinnacle.pop.fleet.FleetCommand.DECK);
-        // The opaque helm replaces the entire deck with a separate orbital scene.
-        if(aboard && mc.screen instanceof FleetScreen) return;
-        if(aboard && event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
-            holograms(event,mc.renderBuffers().bufferSource());
+        if(aboard) {
+            if(FleetScreen.coversDeck()) return;
+            if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES)
+                holograms(event,mc.renderBuffers().bufferSource());
+            else DeckView.render(event,mc.renderBuffers().bufferSource());
             return;
         }
-        if(aboard && Math.IEEEremainder(event.getCamera().getPosition().z,1024)<353) {
-            DeckView.bridge(event,mc.renderBuffers().bufferSource());
-            return;
-        }
-        boolean orbit = aboard || world.equals(Coruscant.ORBIT) || world.equals(Naboo.ORBIT);
+        boolean orbit = world.equals(Coruscant.ORBIT) || world.equals(Naboo.ORBIT);
         if (!orbit && !world.equals(Coruscant.CITY)) return;
         // Complementary treats custom worlds like the Overworld. Composite the orbital sky
         // after its cloud pass, retaining depth testing so the ship remains in front.
@@ -103,6 +100,7 @@ public final class CapitalSky {
         var ps=e.getPoseStack();
         float t=Minecraft.getInstance().player.tickCount+e.getPartialTick();
         for(int z:new int[]{-35,6,112,343}) {
+            if(z==6 && DeckView.inFlight()) continue;
             double y=z==-35?112.45:z==6?113:z==112?100.5:99.45;
             if(cam.distanceToSqr(cx,y,base+z)>52*52) continue;
             float r=z==6?.006f:z==112?.018f:.011f;
@@ -142,23 +140,13 @@ public final class CapitalSky {
         buffers.endBatch(stars);
 
         ResourceLocation dim = Minecraft.getInstance().level.dimension().location();
-        boolean onDeck = dim.equals(com.pinnacle.pop.fleet.FleetCommand.DECK);
-        var type = onDeck ? DeckView.globe : RenderType.entityTranslucentEmissive(dim.equals(Naboo.ORBIT) ? NABOO_PLANET : PLANET);
+        var type = RenderType.entityTranslucentEmissive(dim.equals(Naboo.ORBIT) ? NABOO_PLANET : PLANET);
         if(type==null) return;
         var out = buffers.getBuffer(type);
         // A sky object follows the observer. Grow the disc during atmospheric descent.
         float depth = far * .40f;
         float radius = depth*Mth.clamp(1.05f - ((float)event.getCamera().getPosition().y-48)/270, .35f,1.35f);
         var mat = ps.last().pose();
-        if(onDeck) {
-            float r=depth*.48f;
-            vertex(out,mat,r,r*1.23f,depth,0,0,0xFFFFFF);
-            vertex(out,mat,r,-r*.77f,depth,0,1,0xFFFFFF);
-            vertex(out,mat,-r,-r*.77f,depth,1,1,0xFFFFFF);
-            vertex(out,mat,-r,r*1.23f,depth,1,0,0xFFFFFF);
-            buffers.endBatch(type);
-            return;
-        }
         vertex(out,mat,-radius,-depth,-radius,0,0,0xFFFFFF);
         vertex(out,mat,-radius,-depth,radius,0,1,0xFFFFFF);
         vertex(out,mat,radius,-depth,radius,1,1,0xFFFFFF);

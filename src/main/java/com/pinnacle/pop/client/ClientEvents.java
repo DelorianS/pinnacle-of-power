@@ -277,6 +277,7 @@ public class ClientEvents {
     private static void renderHud(ForgeGui gui, GuiGraphics g, float partial, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || Powers.count() == 0
+                || mc.screen instanceof FleetScreen || DeckView.watchingBattle(mc)
                 || mc.player.getVehicle() instanceof com.pinnacle.pop.racing.Pod) return;
         CombatHud.draw(mc, g, w, h);
         if (DuelCamera.inDuel(mc)) return;

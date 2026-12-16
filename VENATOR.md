@@ -8,9 +8,18 @@ You arrive on the command deck facing the helm. Right-click the white light unde
 
 **Esc** releases the console and returns you to the deck. Use the red switch by the rear hatch or `/venator leave` to disembark. In Survival this launches your docked Wayfarer. A Creative ground visit can return to its starting point before a jump. If you saved aboard a pre-0.27 ship with your shuttle still outside, use `/venator leave` once and board again to bring it into the hangar.
 
+## Invite a crew
+
+1. Board your own Venator. Before taking the controls, type `/venator invite <player>` for each passenger.
+2. The invited player can click the message or run `/venator join <captain>` within two minutes. Leave any vehicle or Falcon cabin first.
+3. Take the helm. Passengers can walk past the consoles or use a blue and gold tram terminal to reach Observation. The bow is farther forward and lower than the command tower. A close pass can fill one window and vanish behind a pillar in the other.
+4. Each guest can use the rear hatch or `/venator leave` to return to the place they joined from. The captain can use `/venator dismiss <player>` to send a guest back. If the return site is blocked the emergency exit leads to world spawn.
+
+Only the owner can fly the flagship, jump, launch the shuttle or take a Kite out. Visitors keep their own ships. They can rejoin the world aboard the same deck after a restart. If the captain leaves the controls, the engagement pauses until they return.
+
 ## Reading the windows
 
-The forward bridge panes and the bow observation gallery show the planet below the carrier. The upper-left display gives its orbit, position and compass heading. Use those coordinates to rendezvous in space. The coordinates on Minecraft's debug screen belong to the walkable deck. If a custom world supplies no planet image, use the orbit name.
+The physical bridge is the default view at the helm. Right-click the helm lamp or command step to face the forward glass. The step is fitted in clear space on first use. The windows show the fleet, orbital horizon and hyperspace from the viewer's position. Hold the middle mouse button and drag to look around while steering. The view eases back to forward when you let go. Use **F1** for a clean view. The **Damage Tilt** slider controls impact motion and edge lighting. The upper-left display gives its orbit, position and compass heading. Use those coordinates to rendezvous in space. The coordinates on Minecraft's debug screen belong to the walkable deck. If a custom world supplies no planet image, use the orbit name.
 
 ## Boost and braking
 
@@ -52,23 +61,32 @@ Find Brushed Titanium, Carbon Cladding and Smooth Sandstone slopes under Buildin
 | Space / Shift | Ascend or descend |
 | Hold right mouse | Point away from center to steer and pitch |
 | Left mouse | Click a hostile contact to lock it. Hold to fire. |
-| Tab | Cycle enemy contacts |
+| Tab | Cycle enemy contacts, including those outside the current window |
+| G | Cycle escort orders at the flagship helm |
 | R | Launch the wing or signal it to return |
 | B | Restore up to 850 shield and reduce incoming damage for 3.75 seconds. Recharges in 23 seconds. |
 | F | Start an engagement or restart after victory or defeat |
-| C | Cycle chase, bridge or cockpit, and tactical views |
+| C | Cycle physical bridge, chase and tactical views. Kites have a cockpit view. |
 | Mouse wheel / middle drag | Zoom or rotate the external camera |
 | H / F1 | Show the control card or hide the display |
 | Esc | Return to the deck |
 
 ## Battle of the orbital approaches
 
-Hold off three waves of two, three and four cruisers, each escorted by five drones. Launch your wing early to draw off the escorts. Target brackets are amber. The white and blue bars show carrier hull and shields. A third gold bar shows your fighter hull when flying a Kite. The center bar shows heat. Give the batteries time to cool between salvos.
+Press **F** to deploy four allied Lancer escorts. The enemy sends three, four and five cruisers in successive waves, each with five drones. The escorts are separate from the eight Kites and follow your orders. Press **G** to cycle among them.
+
+| Order | Escort behavior |
+| --- | --- |
+| Screen | Stay in formation ahead of the flagship and prioritize incoming threats. |
+| Focus fire | Close on the locked contact and concentrate fire. Click a ship through the glass or use Tab to change targets. |
+| Flank | Split into pairs around enemy ships and deliver stronger close-range broadsides. |
+
+Launch your wing early to draw off the escorts. Target brackets are amber. The white and blue bars show carrier hull and shields. A third gold bar shows your fighter hull when flying a Kite. The center bar shows heat. Give the batteries time to cool between salvos.
 
 The carrier can engage a selected target within 2,300 blocks. The Kite has a 1,050-block forward firing cone. Stay within 2,600 blocks of the mothership. The clone crew fires covering salvos at your target during a personal sortie. A lost interceptor returns control to the flagship while the deck crew prepares a replacement. Repairs take 17 seconds of active flight time. Recalling your wing opens the dorsal doors for recovery.
 
 ## World and multiplayer behavior
 
-The server records one Venator and encounter per commander, stationed in the last orbit reached. A ground start in Creative uses Coruscant orbit. Other players nearby in that orbit can see the fleet. Flight takes place in a dedicated 3D command view. The hull spans 500 world units and uses a fleet simulation independent of terrain chunks. The exterior does not collide with Minecraft terrain or Wayfarers.
+The server records one Venator and encounter per commander, stationed in the last orbit reached. A ground start in Creative uses Coruscant orbit. Other players nearby in that orbit can see the fleet. The walkable flagship is the only boardable capital ship. The other capital ships maneuver in the same orbital simulation. The hull spans 500 world units and uses a fleet simulation independent of terrain chunks. The exterior does not collide with Minecraft terrain or Wayfarers.
 
 The bridge and two hangars are walkable Minecraft builds in a separate protected dimension. The ship, cockpit and decks share the same eight fighter slots. Battle time pauses when you leave the controls, including while walking the deck. Your ship and encounter persist between sessions. Install the same mod version on the client and server.

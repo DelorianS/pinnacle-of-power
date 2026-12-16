@@ -42,7 +42,12 @@ public final class FleetScreen extends Screen {
     private float lastX,lastY;
 
     private FleetScreen(){super(Component.literal("Venator command"));}
-    private static float clock(){
+    private static final int HELM=3;
+    private net.minecraft.client.CameraType restore;
+    static boolean coversDeck(){
+        return Minecraft.getInstance().screen instanceof FleetScreen s && s.mode!=HELM;
+    }
+    static float clock(){
         var mc=Minecraft.getInstance();
         return mc.player==null?0:mc.player.tickCount+mc.getFrameTime();
     }
@@ -67,6 +72,11 @@ public final class FleetScreen extends Screen {
         if(view.mode()==View.OPEN && mc.level.dimension().location().equals(FleetCommand.DECK)) {
             var screen=new FleetScreen();
             if(view.frame().seat()!=0){screen.azimuth=0;screen.elevation=11;}
+            else {
+                screen.restore=mc.options.getCameraType();
+                mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                screen.mode=HELM;
+            }
             screen.update(view);
             mc.setScreen(screen);
             mc.getSoundManager().play(new Drive(screen));
@@ -80,6 +90,7 @@ public final class FleetScreen extends Screen {
     private net.minecraft.resources.ResourceLocation destinationId;
     private String destination="";
     private void update(View view) {
+        DeckView.receive(view);
         var f=view.frame();
         charge=view.charge();
         if(charge==0) scene.orbit(view.planet());
@@ -88,7 +99,11 @@ public final class FleetScreen extends Screen {
             destination=DeckView.name(destinationId);
         }
         if(scene.frame!=null && f.seat()!=scene.frame.seat()) {
-            mode=0;azimuth=20;elevation=25;zoom=1;
+            mode=f.seat()==0?HELM:0;azimuth=20;elevation=25;zoom=1;
+            if(mode==HELM) {
+                restore=Minecraft.getInstance().options.getCameraType();
+                Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            }
         }
         scene.accept(f,clock());
         for(var e:f.flashes()) switch(e.kind()) {
@@ -118,6 +133,20 @@ public final class FleetScreen extends Screen {
         }
     }
 
+    // This is still the physical room. Suppress the hotbar, hand and stacked gameplay
+    // overlays only while the station owns input. Normal movement/HUD resume on Esc.
+    @SubscribeEvent public static void instruments(net.minecraftforge.client.event.RenderGuiEvent.Pre e) {
+        if(Minecraft.getInstance().screen instanceof FleetScreen) e.setCanceled(true);
+    }
+    @SubscribeEvent public static void outline(net.minecraftforge.client.event.RenderHighlightEvent.Block e) {
+        var mc=Minecraft.getInstance();
+        if(mc.screen instanceof FleetScreen || DeckView.atWindow(mc)
+                && mc.level.getBlockState(e.getTarget().getBlockPos()).is(net.minecraft.world.level.block.Blocks.GLASS))
+            e.setCanceled(true);
+    }
+    @SubscribeEvent public static void hands(net.minecraftforge.client.event.RenderHandEvent e) {
+        if(Minecraft.getInstance().screen instanceof FleetScreen) e.setCanceled(true);
+    }
     @SubscribeEvent public static void reset(ClientPlayerNetworkEvent.LoggingOut e){watchers.clear();DeckView.clear();}
     @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void orbit(RenderLevelStageEvent e) {
@@ -150,6 +179,7 @@ public final class FleetScreen extends Screen {
 
     @Override public boolean isPauseScreen(){return false;}
     @Override public void removed(){
+        if(restore!=null) Minecraft.getInstance().options.setCameraType(restore);
         if(Minecraft.getInstance().getConnection()!=null)
             Network.CH.sendToServer(new FleetPacket(0,EXIT,-1,(byte)0,(byte)0));
     }
@@ -157,6 +187,11 @@ public final class FleetScreen extends Screen {
         age++;
         if(minecraft.player==null || !minecraft.player.isAlive() || !minecraft.player.level().dimension().location().equals(FleetCommand.DECK)
                 || clock()-scene.received>100) {onClose();return;}
+        if(mode==HELM && !look) {
+            var player=minecraft.player;
+            player.setYRot(Mth.rotLerp(.26f,player.getYRot(),0));
+            player.setXRot(Mth.lerp(.26f,player.getXRot(),-6));
+        }
         if(charge>0 && !look && mode==0) {
             azimuth=Mth.rotLerp(.09f,azimuth,0);
             elevation=Mth.lerp(.09f,elevation,9);
@@ -188,21 +223,29 @@ public final class FleetScreen extends Screen {
             }
             case GLFW_KEY_F->pending|=ENGAGE;
             case GLFW_KEY_R->pending|=WING;
+            case GLFW_KEY_G->{if(scene.frame.seat()==0)pending|=ORDER;}
             case GLFW_KEY_TAB->pending|=CYCLE;
             case GLFW_KEY_B->pending|=SURGE;
             case GLFW_KEY_H->help=!help;
             case GLFW_KEY_F1->clean=!clean;
-            case GLFW_KEY_C->{mode=(mode+1)%3;azimuth=0;elevation=scene.frame.seat()==0?23:11;zoom=1;}
+            case GLFW_KEY_C->{
+                mode=scene.frame.seat()!=0?(mode+1)%3:mode==HELM?0:mode==0?2:HELM;
+                azimuth=0;elevation=scene.frame.seat()==0?23:11;zoom=1;
+            }
             default->{if(motion(key)==0) return super.keyPressed(key,scan,mods);}
         }
         return true;
     }
     @Override public boolean keyReleased(int key,int scan,int mods){controls&=~motion(key);return true;}
+    private java.util.List<FleetScene.Marker> contacts(){
+        return (mode==HELM?DeckView.scene():scene).markers;
+    }
+
     @Override public boolean mouseClicked(double x,double y,int button){
         if(button==0) {
             trigger=true;
             double min=19;
-            for(var m:scene.markers) if(m.c().kind()>=CRUISER && m.visible()) {
+            for(var m:contacts()) if(hostile(m.c().kind()) && m.visible()) {
                 double d=Math.hypot(m.x()-x,m.y()-y);
                 if(d<min){selected=m.c().id();min=d;}
             }
@@ -217,8 +260,14 @@ public final class FleetScreen extends Screen {
             tilt=Mth.clamp((float)(y/height-.5)*3,-1,1);
         }
         if(look) {
-            azimuth+=(float)(x-lastX)*.52f;
-            elevation=Mth.clamp(elevation+(float)(y-lastY)*.43f,-74,80);
+            if(mode==HELM && minecraft.player!=null) {
+                var p=minecraft.player;
+                p.setYRot(Mth.clamp(Mth.wrapDegrees(p.getYRot())+(float)(x-lastX)*.55f,-105,105));
+                p.setXRot(Mth.clamp(p.getXRot()+(float)(y-lastY)*.5f,-65,50));
+            } else {
+                azimuth+=(float)(x-lastX)*.52f;
+                elevation=Mth.clamp(elevation+(float)(y-lastY)*.43f,-74,80);
+            }
             lastX=(float)x;lastY=(float)y;
         }
     }
@@ -234,12 +283,15 @@ public final class FleetScreen extends Screen {
     }
 
     @Override public void render(GuiGraphics g,int mx,int my,float partial) {
-        g.fill(0,0,width,height,0xff010515);
-        g.flush();
+        if(mode!=HELM) {
+            g.fill(0,0,width,height,0xff010515);
+            g.flush();
+        }
         float now=clock();
         // Charge snapshots arrive every other tick. Interpolate against their receipt time.
         float done=charge==0?0:Mth.clamp(1-(charge-Mth.clamp(now-scene.received,0,2))/FleetCommand.CHARGE,0,1);
-        scene.draw(width,height,now,mode,azimuth,elevation,zoom,done);
+        if(mode!=HELM) scene.draw(width,height,now,mode,azimuth,elevation,zoom,done);
+        if(!clean) BridgeFeedback.edges(g,width,height);
         if(charge>0) {
             if(!clean && done<.95f) {
                 int y=height-48;
@@ -255,12 +307,13 @@ public final class FleetScreen extends Screen {
         var cap=f.find(0);
         var pilot=f.find(f.seat());
         var mark=f.find(f.target());
-        int deployed=0,enemies=0;
-        for(var c:f.ships()) {if(c.kind()==INTERCEPTOR) deployed++;if(c.kind()>=CRUISER) enemies++;}
-        for(var m:scene.markers) {
+        int deployed=0,enemies=0,escorts=0;
+        for(var c:f.ships()) {if(c.kind()==INTERCEPTOR) deployed++;if(hostile(c.kind())) enemies++;if(c.kind()==ESCORT) escorts++;}
+        for(var m:contacts()) {
             boolean lock=m.c().id()==f.target();
             if(!m.visible() && !lock) continue;
-            int col=m.c().kind()<CRUISER?AQUA:lock?AMBER:RED_INK;
+            if(mode==HELM && !lock && Math.hypot(m.x()-mx,m.y()-my)>19) continue;
+            int col=!hostile(m.c().kind())?AQUA:lock?AMBER:RED_INK;
             int x=(int)m.x(),y=(int)m.y();
             if(lock) {
                 int b=m.c().kind()==CRUISER?13:7;
@@ -269,10 +322,13 @@ public final class FleetScreen extends Screen {
                     g.fill(x+b*s,y+b*q,x+(b+1)*s,y+(b-4)*q,0xff000000|col);
                 }
                 if(m.visible()) g.drawCenteredString(font,m.distance()+" m",x,y+b+4,AMBER);
+            } else if(mode==HELM) {
+                g.fill(x-4,y,x+5,y+1,0xcc000000|col);
+                g.fill(x,y-4,x+1,y+5,0xcc000000|col);
             } else g.fill(x-1,y-1,x+2,y+2,0xea000000|col);
         }
-        g.fillGradient(0,0,width,53,0xe007101f,0x00081022);
-        g.fillGradient(0,height-53,width,height,0x00081022,0xea07101f);
+        g.fillGradient(0,0,width,73,0xea07101f,0x00081022);
+        g.fillGradient(0,height-75,width,height,0x00081022,0xf007101f);
         String name=f.seat()==0?"VENATOR   /   01":"KITE   /   0"+f.seat();
         text(g,name,10,9,AQUA);
         if(f.seat()==0) {
@@ -280,7 +336,7 @@ public final class FleetScreen extends Screen {
             String drive=!ready?"Drive locked":deployed>0 || f.launching()?"Recover wing":"M  Hyperdrive";
             text(g,destination+"   /   "+drive,10,35,INK);
         }
-        if(width>=390) text(g,DeckView.position(pilot),10,46,MUTED);
+        if(width>=390 && (mode!=HELM || f.phase()!=ACTIVE)) text(g,DeckView.position(pilot),10,46,MUTED);
         String status=switch(f.phase()){
             case ACTIVE->"WAVE "+f.wave()+" / 3   ·   "+enemies+" HOSTILE";
             case REFORM->"REGROUP";
@@ -289,11 +345,15 @@ public final class FleetScreen extends Screen {
             default->"STANDBY";
         };
         right(g,status,9,f.phase()==LOST?RED_INK:INK);
-        if(width>390) g.drawCenteredString(font,switch(mode){case 1->f.seat()==0?"BRIDGE":"COCKPIT";case 2->"TACTICAL";default->"CHASE";},width/2,9,MUTED);
+        if(width>390) g.drawCenteredString(font,switch(mode){case HELM->"BRIDGE";case 1->"COCKPIT";case 2->"TACTICAL";default->"CHASE";},width/2,9,MUTED);
         bar(g,10,22,82,cap.health()/5000f,cap.health()<1100?RED_INK:INK);
         bar(g,10,27,82,f.shield()/2000f,AQUA);
         if(f.seat()!=0) bar(g,10,32,82,pilot.health()/280f,AMBER);
         right(g,"WING  "+deployed+" / 8   "+(f.launching()?"OUT":deployed>0?"RTB":"HOME"),22,AQUA);
+        if(f.phase()==ACTIVE || f.phase()==REFORM) {
+            String command=(f.seat()==0?"G   /   ":"")+orderName(f.order())+"    "+escorts+" ESCORTS";
+            right(g,command,height-47,AQUA);
+        }
         if(mark!=null) {
             var bearing=mark.pos().subtract(pilot.pos());
             if(bearing.length()>(f.seat()==0?2300:1050)) right(g,"OUT OF RANGE",53,RED_INK);
@@ -320,7 +380,8 @@ public final class FleetScreen extends Screen {
         text(g,(int)(pilot.speed()*20)+" m/s   ·   Y "+(int)pilot.pos().y,10,height-28,INK);
         right(g,f.boost()==0?"B   SHIELD SURGE":"SURGE   "+((f.boost()+19)/20)+"s",height-28,f.boost()==0?AQUA:MUTED);
         bar(g,width/2-33,height-26,66,f.heat()/100f,f.heat()>=87?RED_INK:AMBER);
-        text(g,"R  Wing    Tab  Target    C  View",10,height-14,MUTED);
+        String tips=f.seat()!=0?"R  Wing   Tab  Target   C  View":width>400?"R  Wing   G  Orders   Tab  Target   C  View":"G  Orders   Tab  Target   C  View";
+        text(g,tips,10,height-14,MUTED);
         right(g,"H  Controls    Esc  Deck",height-14,MUTED);
         if(steering) {
             int x=width/2,y=height/2;
@@ -331,10 +392,11 @@ public final class FleetScreen extends Screen {
                     "Ctrl + W    Boost     W + S    Brake","A / D     Turn       Q / E     Strafe",
                     "Space / Shift     Rise / dive","Hold right mouse     Steer and pitch",
                     "Left mouse     Fire or select contact","Tab     Cycle targets   ·   B     Surge",
-                    "R     Launch / recall wing","C     View    Wheel     Zoom","Middle drag     Orbit camera",
+                    "R     Launch / recall wing","G     Screen / focus fire / flank",
+                    "C     View    Wheel     Zoom","Middle drag     Look around",
                     "F     Start engagement","F1     Hide display    Esc     Deck"};
-            int l=width/2-111,y=height/2-80;
-            g.fill(l,y,l+222,y+172,0xef08172b);
+            int l=width/2-111,y=height/2-90;
+            g.fill(l,y,l+222,y+182,0xef08172b);
             for(int i=0;i<rows.length;i++) text(g,rows[i],l+9,y+10+i*12,i==0?AQUA:INK);
         }
     }

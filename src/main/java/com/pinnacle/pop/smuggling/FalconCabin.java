@@ -82,7 +82,8 @@ public final class FalconCabin extends SavedData {
 
     public static void enter(ServerPlayer p,Starship ship) {
         var deck=Galaxy.level(p.server,DECK);
-        if(deck==null || inside(p.level()) || !ship.isFalcon() || p.isPassenger() || p.isSpectator()
+        if(deck==null || inside(p.level()) || p.level().dimension().location().equals(com.pinnacle.pop.fleet.FleetCommand.DECK)
+                || !ship.isFalcon() || p.isPassenger() || p.isSpectator()
                 || ship.level()!=p.level() || ship.jumpTicks()!=0) return;
         if(ship.vesselId()==null) ship.claim(p);
         var book=get(p.server);
@@ -119,6 +120,11 @@ public final class FalconCabin extends SavedData {
         if(!inside(p.level())) return;
         var room=room(p);
         var level=room.hasUUID("ship") ? Galaxy.level(p.server,location(p)) : null;
+        // A docked hull cannot bypass the carrier's crew and launch checks.
+        if(level!=null && level.dimension().location().equals(com.pinnacle.pop.fleet.FleetCommand.DECK)) {
+            if(pilot) { say(p,"Docked. Use the airlock to evacuate."); return; }
+            level=null;
+        }
         Starship ship=null;
         if(level!=null && !inside(level)) {
             var pos=BlockPos.of(room.getLong("pos"));
@@ -129,7 +135,7 @@ public final class FalconCabin extends SavedData {
             if(level.getEntity(room.getUUID("ship")) instanceof Starship s && hull(p).equals(s.vesselId())) ship=s;
         }
         if(ship==null) {
-            if(attempt<10 && room.hasUUID("ship")) {
+            if(attempt<10 && level!=null && room.hasUUID("ship")) {
                 var current=hull(p);
                 com.pinnacle.pop.util.Scheduler.later(4,() -> {
                     if(!p.isRemoved() && current.equals(hull(p))) leave(p,pilot,attempt+1);
