@@ -1,6 +1,7 @@
 package com.pinnacle.pop.registry;
 
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.racing.Pod;
 import com.pinnacle.pop.fleet.CloneCrew;
 import com.pinnacle.pop.fleet.DockedFighter;
 import com.pinnacle.pop.entity.MeteorEntity;
@@ -19,6 +20,10 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, PinnacleOfPower.MODID);
+
+    public static final RegistryObject<EntityType<Pod>> POD = ENTITIES.register("racing_pod", () ->
+            EntityType.Builder.<Pod>of(Pod::new,MobCategory.MISC).sized(1.45f,1.1f)
+                    .noSave().noSummon().fireImmune().clientTrackingRange(12).updateInterval(1).build("racing_pod"));
 
     public static final RegistryObject<EntityType<CloneCrew>> CLONE_CREW = ENTITIES.register("clone_crew", () ->
             EntityType.Builder.of(CloneCrew::new,MobCategory.CREATURE).sized(.62f,1.93f).clientTrackingRange(8).build("clone_crew"));

@@ -61,6 +61,7 @@ public final class SpaceClient {
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(ModEntities.CLONE_CREW.get(), CloneCrewRenderer::new);
             e.registerEntityRenderer(ModEntities.FIGHTER.get(), FleetModels.DockRenderer::new);
+            e.registerEntityRenderer(ModEntities.POD.get(), PodRenderer::new);
             e.registerEntityRenderer(ModEntities.STARSHIP.get(), StarshipRenderer::new);
         }
         @SubscribeEvent public static void overlays(RegisterGuiOverlaysEvent e) {

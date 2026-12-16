@@ -1,5 +1,6 @@
 package com.pinnacle.pop.planet;
 
+import com.pinnacle.pop.racing.Circuit;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -391,14 +392,8 @@ final class TownPlan {
 
     private void raceway() {
         // Grandstand with three stair aisles, judges' box, and twin fabric sunshades.
-        for (int x=-63;x<=63;x++) {
-            for (int j=-10;j<=10;j++) {
-                int z=j-27;
-                if (Math.abs(j)==10 || Math.abs(j)==1) put(x,0,z,TRIM);
-                else if (Math.abs(x)<=1) put(x,0,z,(x+j)%2==0 ? WHITE_TERRACOTTA : BLACK_CONCRETE);
-                else if (Math.abs(j)==5 && Math.floorMod(x,8)<4) put(x,0,z,OCHRE);
-            }
-            if (Math.abs(x)>39) continue;
+        circuit();
+        for (int x=-39;x<=39;x++) {
             for (int i=0;i<11;i++) {
                 int z=-38-i;
                 post(x,z,1,i,OCHRE);
@@ -432,7 +427,6 @@ final class TownPlan {
             put(i,14,-37,WHITE_WOOL);
         }
         for (int side : new int[]{-1,1}) {
-            for (int i=0;i<3;i++) house(side*(17+17*i),-62,6,5,7+2*i,i+3);
             // Track portals and fluttering team colours.
             int x=side*44;
             tower(side*11,-9,21,side<0 ? RUST : TEAL);
@@ -455,27 +449,28 @@ final class TownPlan {
                 put(u,6,-12,LIGHT);
                 fill(u-3,1,-10,u-2,2,-9,CRATE);
             }
-            racer(side<0 ? -14 : 7,-27+side*5,side<0 ? RED_TERRACOTTA : TEAL);
         }
     }
 
-    private void racer(int x,int z,Block paint) {
-        fill(x-4,1,z-1,x-1,1,z+1,GRAY_CONCRETE);
-        put(x-4,2,z,paint);
-        stair(x-3,2,z,POLISHED_BLACKSTONE_STAIRS,WEST);
-        put(x-1,2,z,GLASS);
-        for (int s : new int[]{-1,1}) {
-            int rail=z+s*2;
-            for (int i=0;i<=2;i++) set(x+i,2,rail,CHAIN.defaultBlockState()
-                    .setValue(BlockStateProperties.AXIS,Direction.Axis.X));
-            for (int i=3;i<=10;i++) {
-                Block shell=i==4 || i==8 ? paint : i==3 || i==10 ? GRAY_CONCRETE : SMOOTH_QUARTZ;
-                post(x+i,rail,1,3,shell);
-                fill(x+i,2,rail-1,x+i,2,rail+1,shell);
+    private void circuit() {
+        // The oval passes through both archways, behind the stands and back to the start.
+        for (int x=-72;x<=72;x++) for (int z=-68;z<=-20;z++) {
+            double radius=Math.hypot(Math.max(0,Math.abs(x)-48),z+44);
+            if (radius<10 || radius>24.5) continue;
+            put(x,0,z,Math.abs(radius-17)<1 && Math.floorMod(x+z,8)<4 ? TRIM : OCHRE);
+            if (radius<11 || radius>23) {
+                put(x,0,z,CLAY);
+                if (Math.abs(x)>48 || z<-52) put(x,1,z,(x+z)%7==0 ? LIGHT : SMOOTH_SANDSTONE_SLAB);
             }
-            put(x+3,2,rail,SEA_LANTERN);
-            put(x+10,2,rail,BLACK_CONCRETE);
+            if (Math.abs(x)<=1 && z>-35) put(x,0,z,(x+z+27)%2==0 ? WHITE_TERRACOTTA : BLACK_CONCRETE);
         }
-        fill(x+5,2,z,x+8,2,z,LIGHT_BLUE_STAINED_GLASS);
+        for (int i=0;i<Circuit.PADS.length;i++) for (int side : new int[]{-1,1}) {
+            for (int j=-2;j<=2;j++) for (int lane=2;lane<=5;lane++) {
+                var at=Circuit.point(Circuit.PADS[i]+j,side*Integer.signum(Circuit.LANES[i])*lane);
+                Block plate=side>0 ? CYAN_CONCRETE : RED_CONCRETE;
+                if (j==1-Math.abs(lane-3)) plate=side>0 ? SEA_LANTERN : ORANGE_CONCRETE;
+                put((int)Math.round(at.x()),0,(int)Math.round(at.z()),plate);
+            }
+        }
     }
 }
