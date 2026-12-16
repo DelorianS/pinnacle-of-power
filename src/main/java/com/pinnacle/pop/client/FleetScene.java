@@ -56,7 +56,7 @@ final class FleetScene {
                 Mth.lerp(t,old.pitch(),next.pitch()),Mth.lerp(t,old.bank(),next.bank()),Mth.lerp(t,old.speed(),next.speed()),next.health());
     }
 
-    void draw(int width,int height,float now,int mode,float azimuth,float elevation,float zoom) {
+    void draw(int width,int height,float now,int mode,float azimuth,float elevation,float zoom,float jump) {
         float t=Mth.clamp((now-received)/2f,0,1);
         Contact ship=interpolate(frame.find(frame.seat()),t);
         boolean cap=ship.kind()==FLAGSHIP;
@@ -77,7 +77,7 @@ final class FleetScene {
         ps.mulPose(Axis.YP.rotationDegrees(180+yaw));
         right=Vec3.directionFromRotation(0,yaw+90);
         up=Vec3.directionFromRotation(pitch-90,yaw);
-        var proj=new Matrix4f().perspective(54*Mth.DEG_TO_RAD,(float)width/height,.22f,22000);
+        var proj=new Matrix4f().perspective((54+13*jump*jump)*Mth.DEG_TO_RAD,(float)width/height,.22f,22000);
         var view=new Matrix4f(proj).mul(ps.last().pose());
         var buffers=Minecraft.getInstance().renderBuffers().bufferSource();
         var stack=RenderSystem.getModelViewStack();
@@ -92,8 +92,13 @@ final class FleetScene {
             RenderSystem.depthMask(true);
             RenderSystem.clear(256,Minecraft.ON_OSX);
             sky(ps,buffers);
-            ships(ps,buffers,t,eye,1);
+            ships(ps,buffers,t,eye,1,jump);
             buffers.endBatch();
+            if(jump>0) {
+                Vec3 center=ship.pos().subtract(eye);
+                float radius=(float)Math.max(480,center.length()*1.25);
+                Hyperspace.draw(ps,buffers,center,ship.yaw(),ship.pitch(),radius,18500,jump);
+            }
         } finally {
             stack.popPose();RenderSystem.applyModelViewMatrix();
             RenderSystem.restoreProjectionMatrix();
@@ -121,10 +126,10 @@ final class FleetScene {
         var rotation=Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
         right=new Vec3(new org.joml.Vector3f(-1,0,0).rotate(rotation));
         up=new Vec3(new org.joml.Vector3f(0,1,0).rotate(rotation));
-        ships(ps,buffers,Mth.clamp((now-received)/2f,0,1),camera,scale);
+        ships(ps,buffers,Mth.clamp((now-received)/2f,0,1),camera,scale,0);
     }
 
-    private void ships(PoseStack ps,MultiBufferSource.BufferSource buffers,float t,Vec3 camera,float scale) {
+    private void ships(PoseStack ps,MultiBufferSource.BufferSource buffers,float t,Vec3 camera,float scale,float jump) {
         time=Mth.lerp(t,previous.time(),frame.time());
         ps.pushPose();
         ps.scale(scale,scale,scale);
@@ -136,7 +141,7 @@ final class FleetScene {
             ps.mulPose(Axis.YP.rotationDegrees(-c.yaw()));
             ps.mulPose(Axis.XP.rotationDegrees(c.pitch()));
             ps.mulPose(Axis.ZP.rotationDegrees(c.bank()));
-            if(c.kind()==FLAGSHIP) VenatorHull.render(ps,buffers,time,Math.abs(c.speed())/3.6f,
+            if(c.kind()==FLAGSHIP) VenatorHull.render(ps,buffers,time+jump*100,Math.max(jump,Math.abs(c.speed())/3.6f),
                     Mth.lerp(t,previous.doors(),frame.doors())/16f);
             else FleetModels.render(c.kind(),ps,buffers,time,Mth.clamp(Math.abs(c.speed())/7,.25f,1));
             ps.popPose();

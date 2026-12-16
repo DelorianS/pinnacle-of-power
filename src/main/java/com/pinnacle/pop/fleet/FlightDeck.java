@@ -1,5 +1,6 @@
 package com.pinnacle.pop.fleet;
 
+import com.pinnacle.pop.city.SlopeBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -31,6 +32,7 @@ public final class FlightDeck {
     private static final int W = 107, D = 98, HEIGHT = 26;
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     private final Block hull = panel("titanium_panel"), steel = panel("dark_panel"), display = panel("ice_windows");
+    private final Block titanium = panel("titanium_slope"), carbon = panel("carbon_slope");
     private static final Block RED = RED_CONCRETE, GOLD = YELLOW_CONCRETE, LAMP = SEA_LANTERN;
     private final BlockState[] plan = new BlockState[W * D * HEIGHT];
 
@@ -61,6 +63,14 @@ public final class FlightDeck {
                 for (int k=z;k<=z2;k++) block(i,j,k,b);
     }
 
+    private void slope(int x,int y,int z,Block material,Direction facing,boolean top) {
+        plan[index(x,y,z)] = SlopeBlock.state(material,facing,top);
+    }
+
+    private static Direction across(int side) {
+        return side>0 ? Direction.EAST : Direction.WEST;
+    }
+
     private void hangars() {
         for (int z=17;z<=87;z++) for (int x=-53;x<=53;x++) {
             int a=Math.abs(x);
@@ -78,6 +88,15 @@ public final class FlightDeck {
         fill(-53,1,87,53,22,87,steel);
         for (int s : new int[]{-1,1}) {
             fill(s*53,1,18,s*53,22,86,hull);
+            // Splayed skylight reveals and a continuous cove above the outboard gallery.
+            for (int z=18;z<=86;z++) {
+                slope(s*7,22,z,titanium,across(s),true);
+                for (int k=0;k<3;k++) {
+                    int x=s*(52-k);
+                    fill(x,20+k,z,x,22,z,steel);
+                    slope(x,19+k,z,titanium,across(s),true);
+                }
+            }
             for (int y : new int[]{4,5,14,15,19}) {
                 fill(s*53,y,18,s*53,y,86,y==19 ? steel : RED);
                 fill(s*11,y,17,s*52,y,17,y==19 ? hull : RED);
@@ -94,6 +113,7 @@ public final class FlightDeck {
                 fill(s*50,9,z,s*52,10,z+5,steel);
                 fill(s*50,11,z,s*50,11,z+5,LIGHT_GRAY_STAINED_GLASS);
                 fill(s*48,19,z,s*52,21,z,steel);
+                slope(s*47,21,z,titanium,across(s),true);
                 for (int a : new int[]{8,19,39,46}) {
                     fill(s*a,21,z,s*a,22,z+4,steel);
                     fill(s*a,20,z,s*a,20,z+4,LAMP);
@@ -108,8 +128,16 @@ public final class FlightDeck {
                     for (int edge : new int[]{-1,1}) {
                         fill(x+edge,2,z,x+edge,6,z,LAMP);
                         fill(x,4,z+edge,x,7,z+edge,LAMP);
-                        for (int h=0;h<5;h++)
-                            fill(x+edge*(h+1),15+h,z-1,x+edge*(h+1),18+h,z+1,steel);
+                        for (int dx=-1;dx<=1;dx++)
+                            slope(x+dx,3,z+edge*2,titanium,edge>0 ? Direction.NORTH : Direction.SOUTH,false);
+                        for (int dz=-1;dz<=1;dz++) {
+                            slope(x+edge*2,1,z+dz,carbon,across(-edge),false);
+                            for (int h=0;h<5;h++) {
+                                int arm=x+edge*(h+2);
+                                fill(arm,16+h,z+dz,arm,20,z+dz,steel);
+                                slope(arm,15+h,z+dz,dz==0 ? carbon : titanium,across(-edge),true);
+                            }
+                        }
                     }
                 }
                 fill(s*6,21,z-1,s*52,22,z+1,steel);
@@ -158,7 +186,12 @@ public final class FlightDeck {
         for (int s : new int[]{-1,1}) {
             fill(x+7*s,1,86,x+7*s,10,86,LAMP);
             fill(x+8*s,3,85,x+8*s,10,85,RED);
-            fill(x+6*s,11,86,x+5*s,11,86,steel);
+            for (int i=0;i<3;i++) {
+                int edge=x+(6-i)*s;
+                fill(edge,10+i,86,edge,11,86,steel);
+                slope(edge,9+i,86,titanium,across(s),true);
+                slope(edge,10+i,85,carbon,across(s),true);
+            }
             for (int z=76;z<=85;z++) block(x+5*s,0,z,z%2==0 ? GOLD : BLACK_CONCRETE);
         }
         fill(x-5,13,86,x+5,13,86,display);
@@ -231,12 +264,16 @@ public final class FlightDeck {
             fill(s*6,18,-9,s*19,19,-9,RED);
             fill(s*10,15,-9,s*17,16,-9,steel);
             for (int x=11;x<=16;x++) block(s*x,16,-9,x%3==0 ? LAMP : display);
+            for (int z=-8;z<4;z++) {
+                slope(s*18,20,z,titanium,across(s),true);
+                slope(s*17,21,z,carbon,across(s),true);
+            }
             // Twin operations stations with angled keyboards facing the windows.
             for (int i=6;i<=10;i++) {
                 int x=s*i;
                 fill(x,14,0,x,14,1,steel);
                 block(x,15,1,i%3==0 ? LAMP : display);
-                stair(x,15,0,Direction.SOUTH,POLISHED_DEEPSLATE_STAIRS);
+                slope(x,15,0,carbon,Direction.SOUTH,false);
                 stair(x,14,-3,Direction.NORTH,POLISHED_DEEPSLATE_STAIRS);
                 block(x,14,-4,i==8 ? LAMP : steel);
                 block(x,14,7,steel);
@@ -252,6 +289,11 @@ public final class FlightDeck {
                 fill(s*12,19,z,s*13,20,z,steel);
                 fill(s*10,20,z,s*13,20,z,steel);
                 fill(s*5,20,z,s*9,20,z,LAMP);
+                slope(s*10,19,z,titanium,across(s),true);
+                block(s*11,19,z,steel);
+                slope(s*11,18,z,titanium,across(s),true);
+                block(s*12,18,z,steel);
+                slope(s*12,17,z,titanium,across(s),true);
             }
             fill(s*2,21,-9,s*2,21,9,RED);
             fill(s*3,21,-9,s*3,21,9,LAMP);
@@ -318,6 +360,8 @@ public final class FlightDeck {
                 block(wall,y+3,z,display);
             }
             fill(x-2,y+6,z,x+2,y+6,z,steel);
+            for (int dx=-2;dx<=2;dx++)
+                if (Math.abs(dx)==2 || i%3!=0) slope(x+dx,y+5,z,Math.abs(dx)==2 ? titanium : carbon,Direction.SOUTH,true);
             if (i%3==0) fill(x-1,y+6,z,x+1,y+6,z,LAMP);
         }
         fill(x-3,17,4,x+3,19,4,steel);

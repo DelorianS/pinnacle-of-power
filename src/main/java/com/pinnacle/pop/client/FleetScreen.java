@@ -117,7 +117,9 @@ public final class FleetScreen extends Screen {
     @SubscribeEvent public static void reset(ClientPlayerNetworkEvent.LoggingOut e){watchers.clear();}
     @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void orbit(RenderLevelStageEvent e) {
-        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL || watchers.isEmpty()) return;
+        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        Hyperspace.shuttle(e);
+        if(watchers.isEmpty()) return;
         var mc=Minecraft.getInstance();
         if(mc.level==null || !mc.level.dimension().location().equals(lastWorld)) {watchers.clear();return;}
         float now=clock();
@@ -151,7 +153,10 @@ public final class FleetScreen extends Screen {
         age++;
         if(minecraft.player==null || !minecraft.player.isAlive() || !minecraft.player.level().dimension().location().equals(FleetCommand.DECK)
                 || clock()-scene.received>100) {onClose();return;}
-        if(!look && mode==0 && (controls!=0 || steering || scene.frame.phase()==ACTIVE)) {
+        if(charge>0 && !look && mode==0) {
+            azimuth=Mth.rotLerp(.09f,azimuth,0);
+            elevation=Mth.lerp(.09f,elevation,9);
+        } else if(!look && mode==0 && (controls!=0 || steering || scene.frame.phase()==ACTIVE)) {
             azimuth=Mth.rotLerp(.11f,azimuth,0);
             elevation=Mth.lerp(.11f,elevation,scene.frame.seat()==0?17:9);
         }
@@ -226,11 +231,11 @@ public final class FleetScreen extends Screen {
     @Override public void render(GuiGraphics g,int mx,int my,float partial) {
         g.fill(0,0,width,height,0xff010515);
         g.flush();
-        scene.draw(width,height,clock(),mode,azimuth,elevation,zoom);
+        float now=clock();
+        // Charge snapshots arrive every other tick. Interpolate against their receipt time.
+        float done=charge==0?0:Mth.clamp(1-(charge-Mth.clamp(now-scene.received,0,2))/FleetCommand.CHARGE,0,1);
+        scene.draw(width,height,now,mode,azimuth,elevation,zoom,done);
         if(charge>0) {
-            float done=Mth.clamp(1-(charge-partial)/FleetCommand.CHARGE,0,1);
-            g.fill(0,0,width,height,((int)(done*155)<<24)|0x06235a);
-            SpaceClient.streaks(g,width,height,done);
             if(!clean && done<.95f) {
                 int y=height-48;
                 g.fill(width/2-98,y-9,width/2+98,y+29,0xcd040d20);

@@ -6,12 +6,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
@@ -37,6 +39,17 @@ public final class Coruscant {
     static final RegistryObject<Block> ROSE = panel("pink_sign", MapColor.COLOR_MAGENTA, 14);
     static final RegistryObject<Block> EMBER = panel("orange_sign", MapColor.COLOR_ORANGE, 14);
 
+    static final RegistryObject<Block> TITANIUM_SLOPE = slope("titanium_slope", MapColor.METAL, SoundType.METAL);
+    static final RegistryObject<Block> CARBON_SLOPE = slope("carbon_slope", MapColor.COLOR_GRAY, SoundType.METAL);
+    static final RegistryObject<Block> TEMPLE_SLOPE = slope("sandstone_slope", MapColor.SAND, SoundType.STONE);
+
+    private static RegistryObject<Block> slope(String name, MapColor color, SoundType sound) {
+        RegistryObject<Block> block = BLOCKS.register(name, () -> new SlopeBlock(BlockBehaviour.Properties.of().mapColor(color)
+                .strength(2.5f,6).sound(sound).requiresCorrectToolForDrops().noOcclusion()));
+        ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
     private static RegistryObject<Block> panel(String name, MapColor color, int light) {
         var block = BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.of().mapColor(color)
                 .strength(2.5f,6).sound(SoundType.METAL).requiresCorrectToolForDrops()
@@ -50,6 +63,13 @@ public final class Coruscant {
         GENERATORS.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);
+        bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
+            if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
+                event.accept(TITANIUM_SLOPE.get());
+                event.accept(CARBON_SLOPE.get());
+                event.accept(TEMPLE_SLOPE.get());
+            }
+        });
     }
 
     public static String districtName(int x, int y, int z) {

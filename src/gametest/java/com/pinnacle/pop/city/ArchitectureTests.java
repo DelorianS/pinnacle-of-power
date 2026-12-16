@@ -1,0 +1,71 @@
+package com.pinnacle.pop.city;
+
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.space.Galaxy;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(PinnacleOfPower.MODID)
+@PrefixGameTestTemplate(false)
+public class ArchitectureTests {
+    @GameTest(template="arena", batch="architecture")
+    public static void temple(GameTestHelper h) {
+        var city = new CityColumn();
+        int lights = 0;
+        for (int x=-66; x<=66; x++) for (int z=-66; z<=66; z++) {
+            var column = city.build(192+x,z);
+            int lane = Math.min(Math.abs(x),Math.abs(z)), edge = Math.max(Math.abs(x),Math.abs(z));
+            if (lane<=5 && edge>=7) {
+                h.assertTrue(!column[84-CityColumn.MIN].isAir(), "Missing approach floor");
+                for (int y=85; y<=89; y++)
+                    h.assertTrue(column[y-CityColumn.MIN].isAir(), "Obstruction on temple approach");
+            }
+            if (column[309-CityColumn.MIN].is(Blocks.SEA_LANTERN)
+                    || column[259-CityColumn.MIN].is(Blocks.SEA_LANTERN)) lights++;
+        }
+        h.assertTrue(lights==5,"One finial light per spire");
+        h.assertTrue(city.build(192+40,12)[90-CityColumn.MIN].isAir(),"Expanded reading gallery");
+        h.assertTrue(city.build(192+43,13)[89-CityColumn.MIN].is(Blocks.BOOKSHELF),"Archive shelves");
+        for (var block : java.util.List.of(Coruscant.CARBON_SLOPE, Coruscant.TITANIUM_SLOPE, Coruscant.TEMPLE_SLOPE)) {
+            h.assertTrue(h.getLevel().getRecipeManager().byKey(block.getId()).isPresent(),"Missing slope recipe");
+            for (var direction : Direction.Plane.HORIZONTAL) for (boolean top : new boolean[]{false,true}) {
+                var state = SlopeBlock.state(block.get(),direction,top);
+                var shape = state.getCollisionShape(h.getLevel(),BlockPos.ZERO);
+                double x = .5 + direction.getStepX()*.45, z = .5 + direction.getStepZ()*.45;
+                double y = top ? .2 : .8;
+                h.assertTrue(shape.toAabbs().stream().anyMatch(b -> b.contains(x,y,z)), "Missing tall edge");
+                h.assertTrue(shape.toAabbs().stream().noneMatch(b -> b.contains(1-x,y,1-z)), "Reversed slope");
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="arena", batch="architecture", timeoutTicks=300)
+    public static void preserveEdits(GameTestHelper h) {
+        var level = Galaxy.level(h.getLevel().getServer(),Coruscant.CITY);
+        var chunk = level.getChunk(12,0);
+        var old = new CityColumn(true);
+        var cursor = new BlockPos.MutableBlockPos();
+        for (int x=192; x<208; x++) for (int z=0; z<16; z++) {
+            var states = old.build(x,z);
+            for (int y=83; y<=309; y++) {
+                var state = states[y-CityColumn.MIN];
+                if (chunk.getBlockState(cursor.set(x,y,z))!=state) level.setBlock(cursor,state,18);
+            }
+        }
+        var edit = new BlockPos(207,200,15);
+        var tip = new BlockPos(192,309,0);
+        level.setBlock(edit,Blocks.EMERALD_BLOCK.defaultBlockState(),18);
+        UnderlevelUpgrade.retrofit(level,chunk,true);
+        h.assertTrue(level.isEmptyBlock(tip) && level.getBlockState(edit).is(Blocks.EMERALD_BLOCK),"Edited chunk changed");
+        level.setBlock(edit,Blocks.AIR.defaultBlockState(),18);
+        UnderlevelUpgrade.retrofit(level,chunk,true);
+        h.assertTrue(level.getBlockState(tip).is(Blocks.SEA_LANTERN),"Untouched temple did not upgrade");
+        h.succeed();
+    }
+}

@@ -1,7 +1,6 @@
 package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.math.Axis;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.net.ConsoleAction;
@@ -94,7 +93,6 @@ public final class SpaceClient {
         int jump = ship.jumpTicks();
         if (jump > 0) {
             float done = Mth.clamp((Starship.JUMP_TICKS - jump + partial) / Starship.JUMP_TICKS, 0, 1);
-            streaks(g, w, h, done);
             g.drawCenteredString(mc.font, Component.translatable("starship.pinnacleofpower.jump", String.format("%.1f", jump / 20f)), w / 2, 34, 0xFFFFD58A);
             g.fill(w / 2 - 60, 46, w / 2 + 60, 48, 0x90000000);
             g.fill(w / 2 - 60, 46, w / 2 - 60 + (int) (120 * done), 48, 0xFF62E6D3);
@@ -111,22 +109,6 @@ public final class SpaceClient {
         g.drawString(mc.font, credits(balance), x + 6, y + 15, 0xFFFFD58A);
         var hint = Component.translatable("starship.pinnacleofpower.map_hint", MAP.getTranslatedKeyMessage());
         g.drawString(mc.font, hint, x + 178 - mc.font.width(hint), y + 15, 0xFF8FB7B4);
-    }
-
-    /** Light streaks that rush outward as the jump charges, ending in a white-out. */
-    static void streaks(GuiGraphics g, int w, int h, float done) {
-        var pose = g.pose();
-        for (int i = 0; i < 90; i++) {
-            float seed = Mth.frac(i * .6180339f), run = Mth.frac(seed * 7 + done * (1 + 5 * done));
-            float from = 20 + run * run * w * .7f, len = 2 + done * done * 130 * run;
-            pose.pushPose();
-            pose.translate(w / 2f, h / 2f, 0);
-            pose.mulPose(Axis.ZP.rotationDegrees(i * 137.5f));
-            int alpha = (int) (200 * done * run);
-            if (alpha > 4) g.fill((int) from, 0, (int) (from + len), 1, alpha << 24 | (i % 3 == 0 ? 0x9FF5E8 : 0xFFFFFF));
-            pose.popPose();
-        }
-        if (done > .85f) g.fill(0, 0, w, h, (int) (255 * (done - .85f) / .15f) << 24 | 0xF4FFFD);
     }
 
     private SpaceClient() {}

@@ -46,6 +46,9 @@ public final class FleetCommand extends SavedData {
     private static final int DOCK_RANGE=550;
     private final HashMap<UUID,Berth> ships=new HashMap<>();
 
+    // Refit was a boolean byte before the sloped deck. Version 1 already has the extra crew.
+    private static final int DECK_VERSION=2;
+
     /** Walking spaces stay fixed on their own grid. Only the fleet in orbit moves. */
     private static class Berth {
         final BlockPos origin;
@@ -60,7 +63,8 @@ public final class FleetCommand extends SavedData {
         int charge;
         BlockPos pad(){return origin.offset(0,1,51);}
         float yaw,pitch;
-        boolean live, refitted;
+        boolean live;
+        int deckVersion;
         int keys,action,timeout,mask=-1,selected=-1,evacuation;
         float steer,tilt;
         BlockPos console;
@@ -83,14 +87,14 @@ public final class FleetCommand extends SavedData {
                 deck.addFreshEntity(pad);
             }
             int base=FlightDeck.CREW.size();
-            for(int i=existing?base:0;i<base+ShipInterior.POSTS.size();i++) {
+            if(deckVersion<1) for(int i=existing?base:0;i<base+ShipInterior.POSTS.size();i++) {
                 var crew=ModEntities.CLONE_CREW.get().create(deck);
                 var at=origin.offset(i<base?FlightDeck.CREW.get(i):ShipInterior.POSTS.get(i-base));
                 crew.moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,180,0);
                 crew.station(i,at);
                 deck.addFreshEntity(crew);
             }
-            refitted=true;
+            deckVersion=DECK_VERSION;
         }
         void send(ServerPlayer p,int mode,FleetFrame frame) {
             Network.CH.send(PacketDistributor.PLAYER.with(()->p),new View(mode,origin.asLong(),orbit,
@@ -167,7 +171,7 @@ public final class FleetCommand extends SavedData {
             b.install(deck,false);
             registry.ships.put(p.getUUID(),b);
         }
-        if(!b.refitted) b.install(deck,true);
+        if(b.deckVersion<DECK_VERSION) b.install(deck,true);
         b.evacuation=0;
         b.home=p.level().dimension().location();
         b.yaw=p.getYRot();b.pitch=p.getXRot();
@@ -398,7 +402,7 @@ public final class FleetCommand extends SavedData {
                 b.windowPilot=p.getId();
                 b.send(p,View.WINDOW,null);
             }
-            if(onDeck(p) && !b.refitted) {
+            if(onDeck(p) && b.deckVersion<DECK_VERSION) {
                 b.install(p.serverLevel(),true);
                 data.setDirty();
             }
@@ -440,7 +444,7 @@ public final class FleetCommand extends SavedData {
         ListTag list=new ListTag();
         ships.forEach((id,b)->{
             CompoundTag ship=new CompoundTag();
-            ship.putBoolean("Refit",b.refitted);ship.putUUID("Owner",id);ship.putLong("Origin",b.origin.asLong());
+            ship.putByte("Refit",(byte)b.deckVersion);ship.putUUID("Owner",id);ship.putLong("Origin",b.origin.asLong());
             ship.putString("Orbit",b.orbit.toString());ship.putString("Home",b.home.toString());
             ship.putDouble("X",b.returnTo.x);ship.putDouble("Y",b.returnTo.y);ship.putDouble("Z",b.returnTo.z);
             ship.putFloat("Yaw",b.yaw);ship.putFloat("Pitch",b.pitch);
@@ -458,7 +462,7 @@ public final class FleetCommand extends SavedData {
         for(var raw:t.getList("Ships",10)) {
             var s=(CompoundTag)raw;
             var b=new Berth(BlockPos.of(s.getLong("Origin")));
-            b.refitted=s.getBoolean("Refit");
+            b.deckVersion=s.getByte("Refit");
             b.orbit=ResourceLocation.parse(s.getString("Orbit"));
             b.home=ResourceLocation.parse(s.getString("Home"));
             b.returnTo=new Vec3(s.getDouble("X"),s.getDouble("Y"),s.getDouble("Z"));
