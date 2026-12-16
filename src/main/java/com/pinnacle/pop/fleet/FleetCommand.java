@@ -48,7 +48,7 @@ public final class FleetCommand extends SavedData {
         Vec3 returnTo;
         UUID shuttle;
         float yaw,pitch;
-        boolean live;
+        boolean live, refitted;
         int keys,action,timeout,mask=-1,selected=-1,evacuation;
         float steer,tilt;
         BlockPos console;
@@ -61,22 +61,24 @@ public final class FleetCommand extends SavedData {
             for(var pad:deck.getEntitiesOfClass(DockedFighter.class,box))
                 pad.parked(battle.parked(pad.bay));
         }
-        void install(ServerLevel deck) {
+        void install(ServerLevel deck,boolean existing) {
             FlightDeck.build(deck,origin);
-            for(int i=0;i<FlightDeck.BAYS.size();i++) {
+            if(!existing) for(int i=0;i<FlightDeck.BAYS.size();i++) {
                 var pad=ModEntities.FIGHTER.get().create(deck);
                 var at=origin.offset(FlightDeck.BAYS.get(i));
                 pad.bay=i+1;
                 pad.moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,0,0);
                 deck.addFreshEntity(pad);
             }
-            for(int i=0;i<FlightDeck.CREW.size();i++) {
+            int base=FlightDeck.CREW.size();
+            for(int i=existing?base:0;i<base+ShipInterior.POSTS.size();i++) {
                 var crew=ModEntities.CLONE_CREW.get().create(deck);
-                var at=origin.offset(FlightDeck.CREW.get(i));
+                var at=origin.offset(i<base?FlightDeck.CREW.get(i):ShipInterior.POSTS.get(i-base));
                 crew.moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,180,0);
                 crew.station(i,at);
                 deck.addFreshEntity(crew);
             }
+            refitted=true;
         }
         void send(ServerPlayer p,int mode,FleetFrame frame) {
             Network.CH.send(PacketDistributor.PLAYER.with(()->p),new View(mode,origin.asLong(),orbit,frame));
@@ -133,9 +135,10 @@ public final class FleetCommand extends SavedData {
             int i=registry.ships.size();
             b=new Berth(new BlockPos((i%128)*1024,96,(i/128)*1024));
             if(!deck.getWorldBorder().isWithinBounds(b.origin.offset(60,0,100))) return tell(p,"No berths within the world border.");
-            b.install(deck);
+            b.install(deck,false);
             registry.ships.put(p.getUUID(),b);
         }
+        if(!b.refitted) b.install(deck,true);
         b.evacuation=0;
         b.home=p.level().dimension().location();
         b.yaw=p.getYRot();b.pitch=p.getXRot();
@@ -151,7 +154,7 @@ public final class FleetCommand extends SavedData {
         var entry=b.origin.offset(FlightDeck.ENTRY);
         p.teleportTo(deck,entry.getX()+.5,entry.getY(),entry.getZ()+.5,0,0);
         p.resetFallDistance();
-        tell(p,"VENATOR   /   Right-click the lit helm ahead or take the side stairs down to the fighters. Use /venator leave to disembark.");
+        tell(p,"VENATOR   /   Right-click the lit helm ahead or take the side stairs down to the fighters. Blue and gold terminals take you forward. Sneak to go back. Use /venator leave to disembark.");
         return 1;
     }
 
@@ -197,7 +200,16 @@ public final class FleetCommand extends SavedData {
         var b=get(p.server).ships.get(p.getUUID());
         if(b==null) return;
         var local=e.getPos().subtract(b.origin);
-        if(local.equals(FlightDeck.HELM)) b.open(p,0,e.getPos());
+        var stations=ShipInterior.STOPS;
+        int station=stations.indexOf(new BlockPos(local.getX(),local.getZ()<0?14:1,local.getZ()));
+        if(station>=0 && local.getY()>=stations.get(station).getY() &&
+                local.getY()<=stations.get(station).getY()+2 && p.blockPosition().closerThan(e.getPos(),7)) {
+            int next=Math.floorMod(station+(p.isShiftKeyDown()?-1:1),stations.size());
+            BlockPos at=b.origin.offset(stations.get(next)).offset(-2,0,0);
+            p.teleportTo(p.serverLevel(),at.getX()+.5,at.getY(),at.getZ()+.5, -90,0);
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE,net.minecraft.sounds.SoundSource.PLAYERS,.48f,1.48f);
+            p.displayClientMessage(Component.literal("◆  "+ShipInterior.NAMES[next]+"   /   "+(next+1)+" of "+stations.size()),true);
+        } else if(local.equals(FlightDeck.HELM)) b.open(p,0,e.getPos());
         else if(local.equals(FlightDeck.EXIT) && p.blockPosition().closerThan(e.getPos(),8)) leave(p);
         else return;
         e.setCancellationResult(InteractionResult.SUCCESS);
@@ -238,6 +250,10 @@ public final class FleetCommand extends SavedData {
         for(var p:server.getPlayerList().getPlayers()) {
             var b=data.ships.get(p.getUUID());
             if(b==null) continue;
+            if(onDeck(p) && !b.refitted) {
+                b.install(p.serverLevel(),true);
+                data.setDirty();
+            }
             if(b.live) {
                 data.setDirty();
                 if(!onDeck(p) || !p.isAlive() || p.isSpectator() || --b.timeout<=0 || !p.blockPosition().closerThan(b.console,15)) {
@@ -274,7 +290,7 @@ public final class FleetCommand extends SavedData {
         ListTag list=new ListTag();
         ships.forEach((id,b)->{
             CompoundTag ship=new CompoundTag();
-            ship.putUUID("Owner",id);ship.putLong("Origin",b.origin.asLong());
+            ship.putBoolean("Refit",b.refitted);ship.putUUID("Owner",id);ship.putLong("Origin",b.origin.asLong());
             ship.putString("Orbit",b.orbit.toString());ship.putString("Home",b.home.toString());
             ship.putDouble("X",b.returnTo.x);ship.putDouble("Y",b.returnTo.y);ship.putDouble("Z",b.returnTo.z);
             ship.putFloat("Yaw",b.yaw);ship.putFloat("Pitch",b.pitch);
@@ -289,6 +305,7 @@ public final class FleetCommand extends SavedData {
         for(var raw:t.getList("Ships",10)) {
             var s=(CompoundTag)raw;
             var b=new Berth(BlockPos.of(s.getLong("Origin")));
+            b.refitted=s.getBoolean("Refit");
             b.orbit=ResourceLocation.parse(s.getString("Orbit"));
             b.home=ResourceLocation.parse(s.getString("Home"));
             b.returnTo=new Vec3(s.getDouble("X"),s.getDouble("Y"),s.getDouble("Z"));

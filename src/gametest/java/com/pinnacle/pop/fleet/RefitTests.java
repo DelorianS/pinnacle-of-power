@@ -1,0 +1,48 @@
+package com.pinnacle.pop.fleet;
+
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.space.Galaxy;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+
+@GameTestHolder(PinnacleOfPower.MODID)
+@PrefixGameTestTemplate(false)
+public class RefitTests {
+    @GameTest(template="arena",batch="refit",timeoutTicks=300)
+    public static void continuousDeck(GameTestHelper h) {
+        var world=Galaxy.level(h.getLevel().getServer(),FleetCommand.DECK);
+        var origin=new BlockPos(-1024,96,0);
+        world.setBlock(origin.offset(1,15,5),Blocks.DARK_OAK_WALL_SIGN.defaultBlockState(),2);
+        FlightDeck.build(world,origin);
+        h.assertTrue(world.getBlockEntity(origin.offset(1,15,5))==null,"Old helm placard removed");
+        var seen=new HashSet<BlockPos>();
+        var queue=new ArrayDeque<BlockPos>();
+        queue.add(FlightDeck.ENTRY);
+        while(!queue.isEmpty()){
+            var pos=queue.removeFirst();
+            if(!seen.add(pos)) continue;
+            for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                for(int step=-1;step<=1;step++) {
+                    var next=pos.relative(side).above(step);
+                    if(seen.contains(next) || next.getY()<1 || next.getY()>14) continue;
+                    var at=origin.offset(next);
+                    if(world.isEmptyBlock(at) && world.isEmptyBlock(at.above()) && !world.isEmptyBlock(at.below()))
+                        queue.add(next);
+                }
+            }
+        }
+        for(var station:ShipInterior.STOPS)
+            h.assertTrue(seen.contains(station.offset(-2,0,0)),"Unreachable tram landing "+station);
+        for(var post:ShipInterior.POSTS)
+            h.assertTrue(seen.contains(post),"Unreachable duty station "+post);
+        h.assertTrue(seen.contains(new BlockPos(0,14,-99)) && seen.contains(new BlockPos(0,1,398)),
+                "Route from bridge to both ends of ship");
+        h.succeed();
+    }
+}

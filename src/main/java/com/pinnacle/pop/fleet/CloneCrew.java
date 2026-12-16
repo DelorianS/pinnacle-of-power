@@ -136,7 +136,7 @@ public final class CloneCrew extends PathfinderMob {
             getNavigation().stop();
             level().broadcastEntityEvent(this, SALUTE);
             playSound(SoundEvents.AMETHYST_BLOCK_HIT, .48f, 1.16f + post() % 4 * .1f);
-            String role = switch (post()) {
+            String role = post()>=15 && post()<15+ShipInterior.DUTIES.length ? ShipInterior.DUTIES[post()-15] : switch (post()) {
                 case 0 -> "Helm";
                 case 1 -> "Signals";
                 case 2 -> "Air control";
@@ -151,6 +151,21 @@ public final class CloneCrew extends PathfinderMob {
     }
 
     private String briefing(int cue) {
+        if(post()>=15) return switch(cue) {
+            case 0 -> switch(post()) {
+                case 15,16,17 -> "Both ion cores are stable. Watch the amber feed lines overhead.";
+                case 18,19 -> "The blue table tracks our flagship. Engineering is further aft.";
+                case 20,21,22 -> "Flight operations are aft. Keep going forward for the cargo holds.";
+                case 23,24 -> "Leave the gantry clear. Medical is just past the forward bulkhead.";
+                case 25,26 -> "Scanners online. Crew quarters are forward of this bay.";
+                case 27,28,29 -> "Quiet watch. Mess is forward, then the trees of the oxygen garden.";
+                case 30,31 -> "Hot rations just came up from stores. Take a seat.";
+                case 32 -> "These trees were brought aboard from the upper terraces.";
+                default -> "The observation blister is at the very tip of the bow.";
+            };
+            case 1 -> "Use the blue panels with gold floor trim to ride the ship tram.";
+            default -> "Sneak while using the tram to travel toward the stern.";
+        };
         return switch (post()) {
             case 0 -> switch (cue) {
                 case 0 -> "The helm is yours. Right-click the sea lantern to take command.";

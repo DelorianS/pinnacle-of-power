@@ -7,6 +7,10 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 0.26.0
+
+The Venator refit adds directional hull shading, a connected 500-block interior, rotating tactical holograms, 22 new crew stations and a seven-stop tram. The original placards are gone. See the [flight manual](VENATOR.md) for the route. Existing protected decks rebuild once in place. Back up worlds with custom ship edits before updating.
+
 ## 0.25.0
 
 Coruscant's lower levels have Star Wars graffiti, street detail and passing speeders you can hear. Back up existing worlds first: untouched lower-street chunks are furnished once. Adds E-11 and DL-44 blasters, new blaster and alien audio and a Classic saber ignition. Both client and server need this version.

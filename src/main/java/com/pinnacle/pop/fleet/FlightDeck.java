@@ -2,15 +2,10 @@ package com.pinnacle.pop.fleet;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.WallSignBlock;
-import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -39,7 +34,7 @@ public final class FlightDeck {
     private static final Block RED = RED_CONCRETE, GOLD = YELLOW_CONCRETE, LAMP = SEA_LANTERN;
     private final BlockState[] plan = new BlockState[W * D * HEIGHT];
 
-    private static Block panel(String id) {
+    static Block panel(String id) {
         return Objects.requireNonNull(ForgeRegistries.BLOCKS.getValue(ResourceLocation.fromNamespaceAndPath("pinnacleofpower", id)));
     }
 
@@ -343,23 +338,9 @@ public final class FlightDeck {
                 if (state!=null) level.setBlock(pos.setWithOffset(origin,x,y,z),state,QUIET);
             }
         }
-        sign(level,origin.offset(-6,15,-7),Direction.SOUTH,DyeColor.ORANGE,"AIRLOCK","Use red switch","to disembark");
-        sign(level,origin.offset(1,15,5),Direction.NORTH,DyeColor.LIGHT_BLUE,"HELM","Use lit panel","to command");
-        sign(level,origin.offset(-1,15,5),Direction.NORTH,DyeColor.LIGHT_BLUE,"FLIGHT DECK","<   stairs   >","both sides");
-        for (int s : new int[]{-1,1}) {
-            String bay=s>0 ? "A" : "B";
-            sign(level,origin.offset(s*16,17,3),Direction.NORTH,DyeColor.YELLOW,"HANGAR  "+bay,"Starfighters","v   v   v");
-            sign(level,origin.offset(s*16,5,19),Direction.SOUTH,DyeColor.YELLOW,"BRIDGE","Command deck","^   ^   ^");
-        }
-    }
-
-    private static void sign(ServerLevel level,BlockPos at,Direction face,DyeColor color,String title,String a,String b) {
-        level.setBlock(at,DARK_OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING,face),QUIET);
-        if (level.getBlockEntity(at) instanceof SignBlockEntity sign) {
-            SignText text=new SignText().setColor(color).setHasGlowingText(true);
-            sign.setText(text.setMessage(0,Component.literal(title)).setMessage(2,Component.literal(a))
-                    .setMessage(3,Component.literal(b)),true);
-            sign.setWaxed(true);
-        }
+        // Remove the seven old placards when refitting an existing berth.
+        for(BlockPos old:List.of(at(-6,15,-7),at(1,15,5),at(-1,15,5),at(16,17,3),at(-16,17,3),at(16,5,19),at(-16,5,19)))
+            level.setBlock(origin.offset(old),AIR.defaultBlockState(),QUIET);
+        new ShipInterior(level,origin).build();
     }
 }

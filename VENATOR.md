@@ -8,6 +8,14 @@ You arrive on the command deck facing the helm. Right-click the white light unde
 
 **Esc** releases the console and returns you to the deck. Use the red switch by the rear hatch or `/venator leave` to disembark. The crew locates your original Wayfarer and seats you aboard it. If the shuttle is gone or occupied, the emergency route goes to world spawn.
 
+## Ship tour
+
+The deck runs 500 blocks from the twin ion cores aft to the bow observation gallery. Follow the pressure hatch behind the helm for signals and engineering. In the other direction, take the side stairs through the hangars and follow the center lane through the forward door. The route continues through tactical operations, cargo, medical, bunks, mess, the oxygen garden and survey to the bow.
+
+For fast travel, look for a three-block blue panel above a white lamp with gold floor trim. Right-click its central column to advance one stop. Sneak and right-click to reverse. The route loops between engineering, the bridge, hangars, tactical, crew quarters, conservatory and observation. The red airlock switch still takes you off the ship.
+
+Existing ships refit once when boarded or when you load a save aboard. This rebuilds the protected deck in its current berth and adds 22 duty stations to the original 15. The first visit may take a few seconds. Back up worlds with custom edits in the ship dimension before updating.
+
 ## Flight stations
 
 | Control | Action |

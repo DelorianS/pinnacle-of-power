@@ -50,7 +50,13 @@ public final class CapitalSky {
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
         var world = mc.level.dimension().location();
-        boolean orbit = world.equals(Coruscant.ORBIT);
+        boolean aboard=world.equals(com.pinnacle.pop.fleet.FleetCommand.DECK);
+        if(aboard && event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            holograms(event,mc.renderBuffers().bufferSource());
+            return;
+        }
+        if(aboard && Math.IEEEremainder(event.getCamera().getPosition().z,1024)<353) return;
+        boolean orbit = aboard || world.equals(Coruscant.ORBIT);
         if (!orbit && !world.equals(Coruscant.CITY)) return;
         // Complementary treats custom worlds like the Overworld. Composite the orbital sky
         // after its cloud pass, retaining depth testing so the ship remains in front.
@@ -78,6 +84,25 @@ public final class CapitalSky {
         lanes(ps,out,cam,time,range,true);
         lanes(ps,out,cam,time,range,false);
         buffers.endBatch(type);
+    }
+
+    private static void holograms(RenderLevelStageEvent e, MultiBufferSource.BufferSource buffers) {
+        var cam=e.getCamera().getPosition();
+        double cx=Math.rint(cam.x/1024)*1024+.5, base=Math.rint(cam.z/1024)*1024+.5;
+        var ps=e.getPoseStack();
+        float t=Minecraft.getInstance().player.tickCount+e.getPartialTick();
+        for(int z:new int[]{-35,6,112,343}) {
+            double y=z==-35?113:z==6?113:z==112?101.4:100;
+            if(cam.distanceToSqr(cx,y,base+z)>52*52) continue;
+            ps.pushPose();
+            ps.translate(cx-cam.x,y-cam.y+.12*Mth.sin(t*.047f),base+z-cam.z);
+            ps.mulPose(Axis.YP.rotationDegrees(t*.52f));
+            ps.mulPose(Axis.XP.rotationDegrees(12));
+            float r=z==6?.006f:z==112?.018f:.011f;
+            ps.scale(r,r,r);
+            VenatorHull.project(ps,buffers,t);
+            ps.popPose();
+        }
     }
 
     private static void orbit(RenderLevelStageEvent event, MultiBufferSource.BufferSource buffers, float far) {
@@ -108,6 +133,15 @@ public final class CapitalSky {
         float depth = far * .40f;
         float radius = depth*Mth.clamp(1.05f - ((float)event.getCamera().getPosition().y-48)/270, .35f,1.35f);
         var mat = ps.last().pose();
+        if(Minecraft.getInstance().level.dimension().location().equals(com.pinnacle.pop.fleet.FleetCommand.DECK)) {
+            float r=depth*.48f;
+            vertex(out,mat,r,r*.78f,depth,0,0,0xFFFFFF);
+            vertex(out,mat,r,-r*1.22f,depth,0,1,0xFFFFFF);
+            vertex(out,mat,-r,-r*1.22f,depth,1,1,0xFFFFFF);
+            vertex(out,mat,-r,r*.78f,depth,1,0,0xFFFFFF);
+            buffers.endBatch(type);
+            return;
+        }
         vertex(out,mat,-radius,-depth,-radius,0,0,0xFFFFFF);
         vertex(out,mat,-radius,-depth,radius,0,1,0xFFFFFF);
         vertex(out,mat,radius,-depth,radius,1,1,0xFFFFFF);

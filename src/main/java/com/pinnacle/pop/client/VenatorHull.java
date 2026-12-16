@@ -79,13 +79,50 @@ public final class VenatorHull {
         ps.popPose();
     }
 
-    private record Surface(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, int tile) {}
+    static void project(PoseStack ps,MultiBufferSource.BufferSource buffers,float time) {
+        var type=RenderType.entityTranslucentEmissive(ATLAS);
+        var out=buffers.getBuffer(type);
+        var matrix=ps.last().pose();
+        int alpha=(int)(152+22*Mth.sin(time*.17f));
+        SKIN.draw(matrix,out,-alpha);
+        PORT.draw(matrix,out,-alpha);
+        STARBOARD.draw(matrix,out,-alpha);
+        buffers.endBatch(type);
+    }
+
+    private record Surface(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int ca,int cb,int cc,int cd,int tile) {}
     private static final class Mesh {
         final List<Surface> faces = new ArrayList<>();
         int side;
         Vec3 p(double x,double y,double z) { return new Vec3(side*x,y,z); }
         void quad(int tile,int color,Vec3 a,Vec3 b,Vec3 c,Vec3 d) {
-            faces.add(new Surface(a,b,c,d,color,tile));
+            // Establish the outward facing direction even on the mirrored half.
+            Vec3 n=c.subtract(a).cross(d.subtract(b)).normalize();
+            Vec3 mid=a.add(b).add(c).add(d).scale(.25);
+            if (Math.abs(n.y)>.45 ? n.y*(mid.y<0?-1:1)<0
+                    : Math.abs(n.x)>.5 ? n.x*side<0 : n.z*(mid.z< -185?-1:1)<0) n=n.reverse();
+            double sun=Math.max(0,n.dot(new Vec3(-.72,.58,.38)));
+            faces.add(new Surface(a,b,c,d,shade(a,color,tile,sun),shade(b,color,tile,sun),
+                    shade(c,color,tile,sun),shade(d,color,tile,sun),tile));
+        }
+        // Bake cool reflected light, contact shade and a long cast shadow from the command island.
+        private int shade(Vec3 p,int color,int tile,double sun) {
+            if(tile==WHITE || tile==GLASS || tile==FLARE || tile==DRIVE || tile==WINDOWS) return color;
+            double x=Math.abs(p.x), z=p.z;
+            double shadow=0;
+            if(p.y<32 && p.y>0) {
+                double island=Math.max(0,Math.max(x-29,Math.abs(z+126)-68));
+                shadow=.43*Math.exp(-island/12);
+                if(p.x>0 && z< -85 && z> -213)
+                    shadow=Math.max(shadow,.54*Math.exp(-Math.pow((z+146+.44*p.x)/26,2)-x/115));
+                if(x<18 && z>=-44 && z<=120 && p.y<21) shadow=.51;
+            }
+            double light=(.47+.73*sun)*(1-shadow)*(1-.16*(250-z)/500);
+            double rim=Math.min(1,x/100);
+            int r=(int)Math.min(255,(color>>16&255)*(light+.03*sun));
+            int g=(int)Math.min(255,(color>>8&255)*(light+.046));
+            int b=(int)Math.min(255,(color&255)*(light+.14+.07*rim));
+            return r<<16|g<<8|b;
         }
         void top(int tile,int tint,double xl,double xr,double y,double z0,double z1) {
             quad(tile,tint,p(xl,y,z0),p(xr,y,z0),p(xr,y,z1),p(xl,y,z1));
@@ -115,15 +152,20 @@ public final class VenatorHull {
             for (int i=0,n=faces.size();i<n;i++) {
                 Surface q=faces.get(i);
                 float u=(q.tile%4)*.25f+.0007f, v=(q.tile/4)*.25f+.0007f;
-                vertex(out,m,q.a,q.color,alpha,u,v);
-                vertex(out,m,q.b,q.color,alpha,u+.2486f,v);
-                vertex(out,m,q.c,q.color,alpha,u+.2486f,v+.2486f);
-                vertex(out,m,q.d,q.color,alpha,u,v+.2486f);
+                vertex(out,m,q.a,q.ca,alpha,u,v);
+                vertex(out,m,q.b,q.cb,alpha,u+.2486f,v);
+                vertex(out,m,q.c,q.cc,alpha,u+.2486f,v+.2486f);
+                vertex(out,m,q.d,q.cd,alpha,u,v+.2486f);
             }
         }
         private static void vertex(VertexConsumer out, Matrix4f m,Vec3 p,int tint,int a,float u,float v) {
             // Lighting is baked into the surface colors to keep the silhouette
             // readable in a dimension with neither sky light nor block light.
+            if(a<0) {
+                a=-a;
+                tint=0x33baff;
+                if(Math.floorMod((int)p.z,13)<3)tint=0xb2ffff;
+            }
             out.vertex(m,(float)p.x,(float)p.y,(float)p.z)
                     .color(tint>>16&255,tint>>8&255,tint&255,a).uv(u,v)
                     .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT)
