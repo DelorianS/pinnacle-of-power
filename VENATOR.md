@@ -4,7 +4,7 @@
 
 In Creative, run `/venator board` from the ground. In Survival, fly a Wayfarer into orbit alone, open its galaxy map with **M** and select **Board Venator**. The command also works aboard the shuttle. Complete any active jump first.
 
-You arrive on the command deck facing the helm. Right-click the white light under the central display or use `/venator helm` on the bridge. Speak to the crew for a briefing. Take either side stairway down to the hangars and right-click the center of a parked Kite to launch it yourself. Each hangar houses four interceptors. If all pilots are already deployed, recall the wing at the helm and wait for a free pad.
+You arrive on the command deck facing the helm. Right-click the white helm light at the end of the central walkway or use `/venator helm` on the bridge. Speak to the crew for a briefing. Take either side stairway down to the hangars and right-click the center of a parked Kite to launch it yourself. Each hangar houses four interceptors. If all pilots are already deployed, recall the wing at the helm and wait for a free pad.
 
 **Esc** releases the console and returns you to the deck. Use the red switch by the rear hatch or `/venator leave` to disembark. In Survival this launches your docked Wayfarer. A Creative ground visit can return to its starting point before a jump. If you saved aboard a pre-0.27 ship with your shuttle still outside, use `/venator leave` once and board again to bring it into the hangar.
 
@@ -19,7 +19,7 @@ Only the owner can fly the flagship, jump, launch the shuttle or take a Kite out
 
 ## Reading the windows
 
-The physical bridge is the default view at the helm. Right-click the helm lamp or command step to face the forward glass. The step is fitted in clear space on first use. The windows show the fleet, orbital horizon and hyperspace from the viewer's position. Hold the middle mouse button and drag to look around while steering. The view eases back to forward when you let go. Use **F1** for a clean view. The **Damage Tilt** slider controls impact motion and edge lighting. The upper-left display gives its orbit, position and compass heading. Use those coordinates to rendezvous in space. The coordinates on Minecraft's debug screen belong to the walkable deck. If a custom world supplies no planet image, use the orbit name.
+The physical bridge is the default view at the helm. Right-click the helm lamp or command step to face the forward glass. Stairs beside the aft entrance lead down to the recessed crew stations on either side of the walkway. The windows show the fleet, orbital horizon and hyperspace from the viewer's position. Hold the middle mouse button and drag to look around while steering. The view eases back to forward when you let go. Use **F1** for a clean view. The **Damage Tilt** slider controls impact motion and edge lighting. The upper-left display gives its orbit, position and compass heading. Use those coordinates to rendezvous in space. The coordinates on Minecraft's debug screen belong to the walkable deck. If a custom world supplies no planet image, use the orbit name.
 
 ## Boost and braking
 

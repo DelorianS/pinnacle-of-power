@@ -75,7 +75,7 @@ final class ShipInterior {
             galley(s);
             garden(s);
             survey(s);
-            bridge(s);
+            hangarLights(s);
         }
         // Sunken projector plinths and a clear route around each.
         projector(0,13,-35,3);
@@ -208,13 +208,35 @@ final class ShipInterior {
         box(s*5,14,-70,s*14,14,-69,dark);
         box(s*5,15,-70,s*14,15,-70,ice);
     }
+    private void console(int x,int y,int z,Direction facing,boolean corner){
+        set(x,y,z,HolotableBlock.state(holoConsole,facing,corner));
+    }
     private void signals(int s){
-        for(int z=-44;z<=-26;z+=6){
+        // The port wall carries the signal racks. Operators face it over a low desk.
+        box(s*8,14,-44,s*12,19,-24,AIR);
+        if(s<0) for(int z=-44;z<=-26;z+=6){
             box(s*9,14,z,s*12,19,z+2,dark);
             box(s*9,15,z,s*9,18,z+2,ice);
-            box(s*8,14,z,s*8,14,z+2,DEEP);
-            for(int i=0;i<3;i++) bevel(s*8,15,z+i,s,false);
+            for(int i=0;i<3;i++) console(s*8,14,z+i,Direction.WEST,i!=1);
             box(s*9,17,z+1,s*9,17,z+1,heat);
+        }
+        if(s>0) {
+            for(int z=-40;z<=-30;z++) {
+                console(9,14,z,Direction.EAST,z==-40 || z==-30);
+                p(10,14,z,z==-35?holoEmitter:holoDeck);
+                if(z%3==0)p(8,14,z,POLISHED_DEEPSLATE_SLAB);
+            }
+            box(13,15,-38,13,17,-32,ice);
+            box(13,14,-38,13,14,-32,dark);
+        }
+        box(s*10,1,101,s*15,4,124,AIR);
+        if(s<0) {
+            for(int z=105;z<=119;z++) {
+                console(-11,1,z,Direction.WEST,z==105 || z==119);
+                p(-12,1,z,z%5==0?holoEmitter:holoDeck);
+                if(z%3==0)p(-10,1,z,POLISHED_DEEPSLATE_SLAB);
+            }
+            return;
         }
         for(int z=102;z<=122;z+=5){
             box(s*10,2,z,s*14,2,z+1,AIR);
@@ -223,13 +245,15 @@ final class ShipInterior {
                 p(x,1,z+1,holoDeck);
             }
             p(s*12,1,z-1,POLISHED_DEEPSLATE_SLAB);
+            box(s*15,1,z,s*15,1,z+2,dark);
             box(s*15,2,z,s*15,4,z+2,z==112?heat:ice);
         }
     }
     private void logistics(int s){
+        box(s*6,1,152,s*18,6,179,AIR);
         for(int j=0;j<3;j++)for(int k=0;k<4;k++){
-            int x=s*(6+j*5),z=152+k*8,h=2+Math.floorMod(k*7+j*3,5);
-            if(k==2 && j==0)continue;
+            int x=s*(6+j*5),z=152+k*8,h=2+Math.floorMod(k*7+j*3+s,5);
+            if((k==2 && j==0) || (s>0 && j==1 && k<2))continue;
             box(x,1,z,x+s*2,h,z+3,j==1?CUT_COPPER:dark);
             box(x,h,z,x+s*2,h,z+3,hull);
             box(x,1,z+1,x,h,z+1,gold);
@@ -240,6 +264,29 @@ final class ShipInterior {
         p(s*4,3,163,SHROOMLIGHT);
     }
     private void infirmary(int s){
+        box(s*5,1,192,s*9,6,210,AIR);
+        if(s>0) {
+            // A glazed return separates the treatment bay from the intake desk.
+            box(5,1,194,5,7,194,dark);
+            box(5,1,195,5,1,198,hull);
+            box(5,2,195,5,4,198,LIGHT_BLUE_STAINED_GLASS);
+            box(5,5,195,5,5,198,LIGHT);
+            box(6,1,194,9,4,194,hull);
+            box(6,2,194,8,3,194,ice);
+            for(int z=196;z<=199;z++) {
+                p(7,1,z,SMOOTH_QUARTZ);
+                p(7,2,z,LIGHT_BLUE_CARPET);
+                p(7,5,z,LIGHT);
+                p(7,6,z,END_ROD);
+                p(7,7,z,hull);
+            }
+            for(int z=204;z<=209;z++) {
+                console(8,1,z,Direction.EAST,z==204 || z==209);
+                p(9,1,z,SMOOTH_QUARTZ);
+                p(9,2,z,z%3==0?ice:hull);
+            }
+            return;
+        }
         for(int z=194;z<213;z+=5){
             box(s*5,1,z,s*9,1,z+1,SMOOTH_QUARTZ);
             box(s*6,2,z,s*8,2,z+1,LIGHT_BLUE_CARPET);
@@ -251,7 +298,20 @@ final class ShipInterior {
         box(s*7,2,192,s*7,6,192,RED);
     }
     private void bunks(int s){
-        for(int z=234;z<262;z+=5){
+        // Leave the forward section open as a reading nook beside the bunks.
+        if(s<0) {
+            box(-13,1,254,-5,6,262,AIR);
+            for(int x=-12;x<=-7;x++) {
+                console(x,1,261,Direction.SOUTH,x==-12 || x==-7);
+                if(x%2==0)p(x,1,260,POLISHED_DEEPSLATE_SLAB);
+            }
+            box(-13,1,255,-13,3,258,BOOKSHELF);
+            box(-13,1,254,-9,7,254,dark);
+            box(-12,2,254,-10,4,254,LIGHT_GRAY_STAINED_GLASS);
+            box(-8,1,254,-8,6,254,hull);
+            box(-8,2,254,-8,5,254,LIGHT);
+        }
+        for(int z=234;z<(s<0?254:262);z+=5){
             for(int y:new int[]{1,4}){
                 box(s*10,y,z,s*13,y,z+2,dark);
                 box(s*10,y+1,z,s*12,y+1,z+1,GRAY_CARPET);
@@ -264,6 +324,17 @@ final class ShipInterior {
         }
     }
     private void galley(int s){
+        if(s>0) {
+            box(5,1,271,11,3,292,AIR);
+            for(int z=273;z<=286;z++) {
+                p(7,1,z,SMOOTH_QUARTZ);
+                p(10,1,z,z%4==0?POLISHED_BLACKSTONE:dark);
+                p(10,2,z,z%4==0?heat:POLISHED_ANDESITE_SLAB);
+                if(z%4==0)p(6,1,z,POLISHED_DEEPSLATE_SLAB);
+            }
+            box(8,1,286,10,1,286,SMOOTH_QUARTZ);
+            return;
+        }
         for(int z=272;z<=288;z+=5){
             for(int x=5;x<=10;x++){
                 p(s*x,1,z,SMOOTH_QUARTZ);
@@ -276,6 +347,16 @@ final class ShipInterior {
         box(4*s,2,292,11*s,3,292,heat);
     }
     private void garden(int s){
+        if(s>0) {
+            box(5,1,305,11,9,325,AIR);
+            for(int z=308;z<=325;z++) {
+                box(7,1,z,9,1,z,MOSS_BLOCK);
+                p(8,2,z,z%4==0?SHROOMLIGHT:z%2==0?AZALEA:FLOWERING_AZALEA);
+                p(6,1,z,SMOOTH_QUARTZ_SLAB);
+                p(10,1,z,SMOOTH_QUARTZ_SLAB);
+            }
+            return;
+        }
         for(int z=308;z<327;z+=7){
             int x=s*8;
             box(x-2,1,z-2,x+2,1,z+2,SMOOTH_QUARTZ);
@@ -292,16 +373,18 @@ final class ShipInterior {
         }
     }
     private void survey(int s){
-        box(5*s,2,336,8*s,2,350,AIR);
+        box(5*s,1,336,8*s,2,350,AIR);
         Direction deskFace=s>0?Direction.WEST:Direction.EAST;
         for(int z=336;z<=350;z++){
-            set(5*s,1,z,HolotableBlock.state(holoConsole,deskFace,z==336||z==350));
+            if(s<0 && z>=341 && z<=345) continue;
+            console(5*s,1,z,deskFace,z==336 || z==350 || (s<0 && (z==340 || z==346)));
             for(int k=6;k<=7;k++) p(k*s,1,z,holoDeck);
             p(8*s,1,z,z%4==0?holoEmitter:holoDeck);
         }
         for(int x=2;x<=8;x++){
-            p(s*x,1,394,dark);p(s*x,2,395,ice);
-            set(s*x,2,394,SlopeBlock.state(carbon,Direction.SOUTH,false));
+            p(s*x,2,394,AIR);
+            p(s*x,2,395,AIR);
+            console(s*x,1,394,Direction.SOUTH,x==2 || x==8);
             box(s*x,9,398,s*x,9,398,LIGHT);
         }
         for(int z=371;z<395;z+=5){
@@ -309,21 +392,7 @@ final class ShipInterior {
             box(s*6,1,z,s*6,1,z+3,dark);
         }
     }
-    private void bridge(int s){
-        box(s*2,15,6,s*2,16,6,dark);
-        p(s*2,16,5,heat);
-        p(s,15,5,ice);
-        for(int x=3;x<=11;x++){
-            p(x*s,19,9,x%3==0?LIGHT:dark);
-            p(x*s,20,9,x%3==0?dark:RED);
-        }
-        box(s*4,15,8,s*4,18,8,dark);
-        box(s*4,16,7,s*4,17,7,ice);
-        for(int z=-7;z<5;z++){
-            p(s*2,13,z,z%4==0?LIGHT:dark);
-            p(s*3,13,z,RED);
-        }
-        for(int x=5;x<=15;x++)p(s*x,13,3,x%3==0?LIGHT:gold);
+    private void hangarLights(int s){
         for(int z=21;z<=81;z+=5){
             p(s*2,0,z,ice);
             p(s,0,z+1,hull);

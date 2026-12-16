@@ -55,8 +55,8 @@ public final class FleetCommand extends SavedData {
     private final FleetCrew crew=new FleetCrew();
     private final HashMap<UUID,Integer> idleGuests=new HashMap<>();
 
-    // Refit was a boolean byte before the sloped deck. Version 4 combines the hangar refit with compact holotables.
-    private static final int DECK_VERSION=4;
+    // Refit was a boolean byte before the sloped deck. Version 5 lowers the operations stations.
+    static final int DECK_VERSION=5;
 
     /** Walking spaces stay fixed on their own grid. Only the fleet in orbit moves. */
     private static class Berth {
@@ -91,7 +91,13 @@ public final class FleetCommand extends SavedData {
             FlightDeck.build(deck,origin);
             if (existing) {
                 // A player may have logged out where a new partition now stands.
-                var hall = new AABB(origin.offset(-53,0,17),origin.offset(54,24,88));
+                var bridge = new AABB(origin.offset(-20,9,-9),origin.offset(21,23,11));
+                for (var clone : deck.getEntitiesOfClass(CloneCrew.class,bridge,CloneCrew::bridge)) {
+                    var post=origin.offset(FlightDeck.CREW.get(clone.post()));
+                    clone.station(clone.post(),post);
+                    clone.moveTo(post.getX()+.5,post.getY(),post.getZ()+.5,180,0);
+                }
+                var hall = new AABB(origin.offset(-53,0,-100),origin.offset(54,30,400));
                 for (var player : deck.getEntitiesOfClass(ServerPlayer.class, hall)) {
                     if (deck.getBlockCollisions(player, player.getBoundingBox().deflate(.001)).iterator().hasNext()) {
                         var entry = origin.offset(FlightDeck.ENTRY);

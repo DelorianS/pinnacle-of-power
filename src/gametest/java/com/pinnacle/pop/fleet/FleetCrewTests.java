@@ -78,7 +78,7 @@ public class FleetCrewTests {
 
     private static CompoundTag berth(UUID owner,BlockPos origin) {
         var t=new CompoundTag();
-        t.putByte("Refit",(byte)4);
+        t.putByte("Refit",(byte)FleetCommand.DECK_VERSION);
         t.putUUID("Owner",owner);
         t.putLong("Origin",origin.asLong());
         t.putString("Orbit",Coruscant.ORBIT.toString());
