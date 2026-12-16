@@ -661,5 +661,6 @@
   "helmet.pinnacleofpower.part.scale_y": "Height Scale",
   "helmet.pinnacleofpower.part.scale_z": "Depth Scale",
   "helmet.pinnacleofpower.part.taper": "Tip Taper",
-  "helmet.pinnacleofpower.part.curve": "Curvature"
+  "helmet.pinnacleofpower.part.curve": "Curvature",
+  "subtitles.pinnacleofpower.speeder_hum": "Speeder hums past"
 }

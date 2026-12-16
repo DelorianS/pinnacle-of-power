@@ -426,5 +426,11 @@
     "sounds": [
       "pinnacleofpower:life/rust_sail_alarm_0"
     ]
+  },
+  "speeder_hum": {
+    "subtitle": "subtitles.pinnacleofpower.speeder_hum",
+    "sounds": [
+      "pinnacleofpower:city/speeder_hum"
+    ]
   }
 }
