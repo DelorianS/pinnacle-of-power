@@ -32,10 +32,7 @@ public final class CapitalSky {
     private static final ResourceLocation PLANET = ResourceLocation.fromNamespaceAndPath(
             PinnacleOfPower.MODID,"textures/environment/coruscant.png");
     private static final int[] PAINT = {0xB8BCC2,0xAF4737,0xC49436,0x51778B,0x8F9290,0xE3D5BB};
-    private static final int[] HEIGHT = {41,68,99,130,148,172,193,215,236,263};
-    private static final int[] SPACING = {61,83,46,47,51,49,68,94,105,126};
     private static final Vec3[] STARS = new Vec3[1450];
-    private static long lastPass;
 
     static {
         var random = new java.util.Random(0xc0115ca7L);
@@ -140,25 +137,17 @@ public final class CapitalSky {
     private static void lanes(PoseStack ps, VertexConsumer out, Vec3 cam, double time, int range, boolean east) {
         double along = east ? cam.x : cam.z, across = east ? cam.z : cam.x;
         for (int road = Math.floorDiv(Mth.floor(across)-range-24,48); road*48+24 < across+range; road++) {
-            int center = road*48+24;
-            for (int lane = 0; lane < HEIGHT.length; lane++) {
-                int seed = road * 71 + lane*37 + (east ? 41 : 0);
-                int sign = (seed & 1) == 0 ? 1 : -1;
-                double height = HEIGHT[lane] + (east ? 0 : 9) + Math.floorMod(seed,5);
-                // Reserve the big ceremonial precincts. Traffic crosses above the roofs.
-                if (east && Math.abs(center)<72 && height<225) continue;
-                if (!east && center>-72 && center<264) {
-                    if (Math.abs(center-96)==24 ? height<100 : height<225) continue;
-                }
-                double dy = height-cam.y, cross = center+sign*1.4-across;
+            for (int i = 0; i < AirLane.COUNT; i++) {
+                var lane = AirLane.of(road,i,east);
+                if (lane == null) continue;
+                int sign = lane.sign();
+                double dy = lane.height()-cam.y, cross = lane.across()-across;
                 double distanceSq = dy*dy + cross*cross;
                 if (distanceSq >= range*range) continue;
-                int spacing = SPACING[lane];
-                double offset = time*sign*(.46 + .09*Math.floorMod(seed,7)) + seed*11.0;
-                long first = (long)Math.floor((along-offset-range)/spacing);
-                for (long n = first; n <= first + 2*range/spacing + 2; n++) {
-                    int id = (int)(n*739+seed*271) & 0x7fffffff;
-                    double dx = n*spacing + offset - along + id%23;
+                long first = lane.first(along,time,range);
+                for (long n = first; n <= first + 2*range/lane.spacing() + 3; n++) {
+                    int id = lane.id(n);
+                    double dx = lane.along(n,time) - along;
                     double d2 = distanceSq+dx*dx;
                     if (d2 > range*range || d2 < 2) continue;
                     double y = dy+.32*Math.sin(time*.052+id);
@@ -170,11 +159,6 @@ public final class CapitalSky {
                     ps.scale(size,size,size);
                     taxi(out,ps.last().pose(),id,d2<6800);
                     ps.popPose();
-                    if (d2<85 && time-lastPass>32 && !Minecraft.getInstance().isPaused()) {
-                        lastPass=(long)time;
-                        Minecraft.getInstance().level.playLocalSound(cam.x+(east?dx:cross),cam.y+y,
-                                cam.z+(east?cross:dx), SoundEvents.ELYTRA_FLYING,SoundSource.AMBIENT,.17f,1.55f,false);
-                    }
                 }
             }
         }
@@ -236,10 +220,12 @@ public final class CapitalSky {
         if (p == null || !p.level().dimension().location().equals(Coruscant.CITY)) {
             lastDistrict = null;
             nextNotice = 0;
-            lastPass = -100;
+            SpeederHum.silence();
             return;
         }
-        if (mc.isPaused() || p.tickCount%20 != 0) return;
+        if (mc.isPaused()) return;
+        SpeederHum.update(mc);
+        if (p.tickCount%20 != 0) return;
         String district = Coruscant.districtName(p.getBlockX(),p.getBlockY(),p.getBlockZ());
         if (!district.equals(lastDistrict) && p.tickCount >= nextNotice) {
             lastDistrict = district;

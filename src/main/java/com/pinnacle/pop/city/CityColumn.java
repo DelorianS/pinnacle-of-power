@@ -55,7 +55,14 @@ final class CityColumn {
 
     BlockState[] build(int wx, int wz) { return build(wx,wz,true); }
 
-    BlockState[] build(int wx, int wz, boolean market) {
+    BlockState[] build(int wx, int wz, boolean market) { return build(wx,wz,market,true); }
+
+    /** Only columns outside the solid lower blocks can differ between the bare and furnished streets. */
+    static boolean street(int x, int z) {
+        return Math.max(Math.abs(Math.floorMod(x+24,48)-24),Math.abs(Math.floorMod(z+24,48)-24)) >= 19;
+    }
+
+    BlockState[] build(int wx, int wz, boolean market, boolean lived) {
         Arrays.fill(blocks,AIR);
         x = wx;
         z = wz;
@@ -66,6 +73,7 @@ final class CityColumn {
         int lot = hash(i,j);
         boolean capitol = i >= -1 && i <= 5 && Math.abs(j) <= 1;
         streets(edge,line,lot);
+        if (lived) undercity(i,j,u,v,edge,line,lot);
         if (capitol) {
             if (i <= 1) senate();
             else if (i >= 3) temple();
@@ -75,6 +83,7 @@ final class CityColumn {
             }
         } else {
             towers(i,j,u,v,lot);
+            if (lived) festoon(i,j,u,v,edge,line);
             lift(Math.abs(u-20),b);
         }
         if (market && Math.abs(x-96)<=13 && Math.abs(z)>=35 && Math.abs(z)<=56)
@@ -134,6 +143,95 @@ final class CityColumn {
             set(12,edge == 22 ? GOLD : DARK);
             set(13,edge == 22 ? AMBER : STONE);
         }
+    }
+
+    /** Street furniture for the lower levels: traffic bores, wiring, neon and clutter along the walls. */
+    private void undercity(int i, int j, int u, int v, int edge, int line, int lot) {
+        int grit = hash(x*31+7,z*17-3);
+        if (line >= 20 && edge >= 21) {
+            // Openings through the gate walls carry the low speeder lanes in both directions.
+            fill(-40,-22,AIR);
+            set(-41,GOLD);
+            set(-21,AMBER);
+            return;
+        }
+        if (edge >= 21 && edge < 24) {
+            if (grit%9 == 0) set(-58,Blocks.CRACKED_DEEPSLATE_TILES.defaultBlockState());
+            else if (grit%29 == 0) set(-58,Blocks.BLACK_CONCRETE.defaultBlockState());
+            else if (grit%37 == 0) set(-57,Blocks.MOSS_CARPET.defaultBlockState());
+        }
+        if (edge != 20 || line > 9 || line%6 == 0) return;
+        boolean acrossX = Math.abs(u) > Math.abs(v);
+        int face = acrossX ? (u > 0 ? 0 : 1) : v > 0 ? 2 : 3;
+        int side = (acrossX ? v : u) > 0 ? 1 : -1;
+        if (StreetMarks.lift(i,j,face) && line < 6) return;
+        int bay = StreetMarks.bay(i,j,face,side);
+        var glow = switch ((bay>>19)%3) { case 0 -> ROSE; case 1 -> CYAN; default -> EMBER; };
+        set(-52,cable(acrossX ? net.minecraft.core.Direction.Axis.Z : net.minecraft.core.Direction.Axis.X));
+        if (line > 6) {
+            if (grit%4 == 0) set(-57,Blocks.MOSS_CARPET.defaultBlockState());
+            return;
+        }
+        boolean painted = StreetMarks.painted(i,j,face,side);
+        // Tubes set into the ledge wash the wall below.
+        if (line == 3 && (painted || (bay>>21 & 1) == 0)) set(-51,glow);
+        if (!painted) clutter((bay>>3)%5,line,glow);
+    }
+
+    private static BlockState cable(net.minecraft.core.Direction.Axis axis) {
+        return Blocks.CHAIN.defaultBlockState().setValue(net.minecraft.world.level.block.ChainBlock.AXIS,axis);
+    }
+
+    private void clutter(int kind, int line, BlockState glow) {
+        switch (kind) {
+            case 0 -> { // Stacked freight and a catch basin.
+                if (line <= 2) fill(-57,line == 1 ? -56 : -57,Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
+                if (line == 4) set(-57,Blocks.CAULDRON.defaultBlockState());
+            }
+            case 1 -> { // Vending cabinets.
+                if (line == 2 || line == 4) {
+                    fill(-57,-54,DARK);
+                    fill(-56,-55,glow);
+                }
+                if (line == 3) set(-57,Blocks.RED_CARPET.defaultBlockState());
+            }
+            case 2 -> { // Skips with closed lids and a bag that missed.
+                if (line >= 2 && line <= 4) {
+                    set(-57,Blocks.GRAY_CONCRETE.defaultBlockState());
+                    set(-56,Blocks.IRON_TRAPDOOR.defaultBlockState());
+                }
+                if (line == 5) set(-57,Blocks.BLACK_WOOL.defaultBlockState());
+            }
+            case 3 -> { // Exposed risers around a corroded tank.
+                if (line%2 == 1) fill(-57,-53,Blocks.DEEPSLATE_TILE_WALL.defaultBlockState());
+                if (line == 2) {
+                    fill(-57,-56,Blocks.WAXED_OXIDIZED_COPPER.defaultBlockState());
+                    set(-55,Blocks.IRON_TRAPDOOR.defaultBlockState());
+                }
+            }
+            default -> { // Bedding under a tarpaulin.
+                if (line <= 4) set(-54,(line%2 == 0 ? Blocks.BLUE_WOOL : Blocks.CYAN_WOOL).defaultBlockState());
+                if (line == 1 || line == 2) set(-57,Blocks.BROWN_CARPET.defaultBlockState());
+                if (line == 4) {
+                    set(-57,Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
+                    set(-56,Blocks.SOUL_LANTERN.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    /** Lantern strings cross some streets above the service deck. Both halves share the road's hash. */
+    private void festoon(int i, int j, int u, int v, int edge, int line) {
+        if (line != 8 || edge < 19) return;
+        boolean acrossX = Math.abs(u) > Math.abs(v);
+        int road = acrossX ? (u > 0 ? i+1 : i) : v > 0 ? j+1 : j;
+        if (acrossX ? StreetMarks.capitol(road-1,j) || StreetMarks.capitol(road,j)
+                : StreetMarks.capitol(i,road-1) || StreetMarks.capitol(i,road)) return;
+        int key = hash(road*2+(acrossX ? 9001 : 9000),(acrossX ? j : i)*2+((acrossX ? v : u) > 0 ? 1 : 0));
+        if (key%3 != 0) return;
+        set(-8,cable(acrossX ? net.minecraft.core.Direction.Axis.X : net.minecraft.core.Direction.Axis.Z));
+        if (edge%2 == 0) set(-9,(edge == 22 ? Blocks.SOUL_LANTERN : Blocks.LANTERN).defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LanternBlock.HANGING,true));
     }
 
     private BlockState serviceDeck(int edge, int line) { return line%5 == 0 || edge == 19 ? DARK : STONE; }
