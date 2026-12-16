@@ -26,6 +26,7 @@ public class PinnacleOfPower {
     public PinnacleOfPower() {
         var modBus = FMLJavaModLoadingContext.get().getModEventBus();
         com.pinnacle.pop.city.Coruscant.register(modBus);
+        com.pinnacle.pop.naboo.Naboo.register(modBus);
         com.pinnacle.pop.life.Species.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         modBus.addListener(ModEntities::attributes);

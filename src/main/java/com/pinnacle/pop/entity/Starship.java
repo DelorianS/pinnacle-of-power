@@ -1,6 +1,7 @@
 package com.pinnacle.pop.entity;
 
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.naboo.Naboo;
 import com.pinnacle.pop.identity.PlayerIdentity;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.registry.ModEntities;
@@ -249,15 +250,22 @@ public final class Starship extends Entity {
         double z = Mth.clamp(getZ(), border.getMinZ() + 32, border.getMaxZ() - 32);
         boolean capital = target.dimension().location().equals(Coruscant.CITY)
                 && !level().dimension().location().equals(Coruscant.ORBIT);
+        boolean naboo = target.dimension().location().equals(Naboo.WORLD)
+                && !level().dimension().location().equals(Naboo.ORBIT);
         if (capital && border.isWithinBounds(Coruscant.PORT)) {
             x = Coruscant.PORT.getX() + .5;
             z = Coruscant.PORT.getZ() + .5;
         } else capital = false;
+        if (naboo && border.isWithinBounds(Naboo.PORT)) {
+            x = Naboo.PORT.getX() + .5;
+            z = Naboo.PORT.getZ() + .5;
+        } else naboo = false;
         target.getChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4);
         int surface = target.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
         double y = Math.min(Math.max(surface, target.getMinBuildHeight() + 64) + 56, Math.max(surface + 4, target.getMaxBuildHeight() - 8));
 
         if (capital) y = Math.max(surface + 12, 166);
+        else if (naboo) y = Math.max(surface + 12, 156);
         else if (Galaxy.isOrbit(target)) y = Math.max(160, surface + 8);
         else if (Galaxy.isOrbit(level())) y = Math.max(surface + 8, target.getMaxBuildHeight() - 48);
         while (!target.noCollision(next, next.getBoundingBox().move(x-next.getX(), y-next.getY(), z-next.getZ()))
@@ -270,18 +278,20 @@ public final class Starship extends Entity {
         next.restoreFrom(this);
         next.entityData.set(JUMP, 0);
         next.setDeltaMovement(Vec3.ZERO);
-        next.moveTo(x, y, z, capital ? 90 : getYRot(), 0);
+        float arriveYaw = capital ? 90 : naboo ? 180 : getYRot();
+        next.moveTo(x, y, z, arriveYaw, 0);
         setRemoved(RemovalReason.CHANGED_DIMENSION);
         target.addDuringTeleport(next);
         PlayerIdentity.updateShipLocation(target.getServer(), next);
         for (Entity e : crew) {
             if (!(e instanceof ServerPlayer p)) continue;
-            p.teleportTo(target, x, y, z, capital ? 90 : p.getYRot(), capital ? 19 : 0);
+            p.teleportTo(target, x, y, z, capital ? 90 : naboo ? 180 : p.getYRot(), capital ? 19 : naboo ? 14 : 0);
             if (p.level() != target) continue;
             p.startRiding(next, true);
             p.resetFallDistance();
             arrive(p, target);
             if (capital) p.displayClientMessage(Component.translatable("city.pinnacleofpower.arrive"), false);
+            else if (naboo) p.displayClientMessage(Component.translatable("naboo.pinnacleofpower.arrive"), false);
         }
         target.playSound(null, next, SoundEvents.BEACON_DEACTIVATE, next.getSoundSource(), 1.6f, 1.3f);
         return next;

@@ -1,5 +1,8 @@
 package com.pinnacle.pop.city;
 
+import com.pinnacle.pop.naboo.Naboo;
+import com.pinnacle.pop.naboo.NabooColumn;
+import com.pinnacle.pop.naboo.NabooGenerator;
 import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiDistantGeneratorMode;
 import com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiWorldGenerationStep;
@@ -34,21 +37,27 @@ public final class DistantCity extends DhApiLevelLoadEvent {
 
     @Override public void onLevelLoad(DhApiEventParam<EventParam> event) {
         var wrapper = event.value.levelWrapper;
-        if (!(wrapper.getWrappedMcObject() instanceof ServerLevel level)
-                || !level.dimension().location().equals(Coruscant.CITY)
-                || !(level.getChunkSource().getGenerator() instanceof CapitalGenerator)) return;
-        var result = DhApi.worldGenOverrides.registerWorldGeneratorOverride(wrapper, new Skyline(wrapper,level));
-        if (result.success) LOG.info("Coruscant skyline registered with Distant Horizons");
-        else LOG.warn("Could not register Coruscant skyline: {}",result.message);
+        if (!(wrapper.getWrappedMcObject() instanceof ServerLevel level)) return;
+        var dim = level.dimension().location();
+        var gen = level.getChunkSource().getGenerator();
+        boolean coruscant = dim.equals(Coruscant.CITY) && gen instanceof CapitalGenerator;
+        boolean naboo = dim.equals(Naboo.WORLD) && gen instanceof NabooGenerator;
+        if (!coruscant && !naboo) return;
+        var result = DhApi.worldGenOverrides.registerWorldGeneratorOverride(wrapper, new Skyline(wrapper, level, naboo));
+        String name = naboo ? "Naboo" : "Coruscant";
+        if (result.success) LOG.info("{} skyline registered with Distant Horizons", name);
+        else LOG.warn("Could not register {} skyline: {}", name, result.message);
     }
 
     private static final class Skyline implements IDhApiWorldGenerator {
         private final IDhApiLevelWrapper wrapper;
         private final IDhApiBiomeWrapper biome;
+        private final boolean naboo;
         private final ConcurrentHashMap<BlockState, IDhApiBlockStateWrapper> palette = new ConcurrentHashMap<>();
 
-        Skyline(IDhApiLevelWrapper wrapper, ServerLevel level) {
+        Skyline(IDhApiLevelWrapper wrapper, ServerLevel level, boolean naboo) {
             this.wrapper = wrapper;
+            this.naboo = naboo;
             var source = level.getChunkSource().getGenerator().getBiomeSource();
             biome = DhApi.Delayed.wrapperFactory.getBiomeWrapper(new Object[]{source.possibleBiomes().iterator().next()},wrapper);
         }
@@ -61,13 +70,15 @@ public final class DistantCity extends DhApiLevelLoadEvent {
                 byte detail, IDhApiFullDataSource data, EDhApiDistantGeneratorMode mode,
                 ExecutorService executor, Consumer<IDhApiFullDataSource> done) {
             return CompletableFuture.runAsync(() -> {
-                var column = new CityColumn();
+                var cityColumn = naboo ? null : new CityColumn();
+                var nabooColumn = naboo ? new NabooColumn() : null;
                 var runs = new ArrayList<DhApiTerrainDataPoint>(64);
                 int width = data.getWidthInDataColumns();
                 for (int i = 0; i < width; i++) {
                     if (Thread.currentThread().isInterrupted()) return;
                     for (int j = 0; j < width; j++) {
-                        var states = column.build(chunkX*16 + (i << detail),chunkZ*16 + (j << detail));
+                        int wx = chunkX*16 + (i << detail), wz = chunkZ*16 + (j << detail);
+                        var states = naboo ? nabooColumn.build(wx, wz) : cityColumn.build(wx, wz);
                         runs.clear();
                         // The API uses top-down, contiguous runs measured from the bottom of the world.
                         int sky = 15;

@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.naboo.Naboo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -31,6 +32,8 @@ public final class CapitalSky {
             PinnacleOfPower.MODID,"textures/fx/white.png");
     private static final ResourceLocation PLANET = ResourceLocation.fromNamespaceAndPath(
             PinnacleOfPower.MODID,"textures/environment/coruscant.png");
+    private static final ResourceLocation NABOO_PLANET = ResourceLocation.fromNamespaceAndPath(
+            PinnacleOfPower.MODID,"textures/environment/naboo.png");
     private static final int[] PAINT = {0xB8BCC2,0xAF4737,0xC49436,0x51778B,0x8F9290,0xE3D5BB};
     private static final Vec3[] STARS = new Vec3[1450];
 
@@ -56,7 +59,7 @@ public final class CapitalSky {
             return;
         }
         if(aboard && Math.IEEEremainder(event.getCamera().getPosition().z,1024)<353) return;
-        boolean orbit = aboard || world.equals(Coruscant.ORBIT);
+        boolean orbit = aboard || world.equals(Coruscant.ORBIT) || world.equals(Naboo.ORBIT);
         if (!orbit && !world.equals(Coruscant.CITY)) return;
         // Complementary treats custom worlds like the Overworld. Composite the orbital sky
         // after its cloud pass, retaining depth testing so the ship remains in front.
@@ -127,7 +130,8 @@ public final class CapitalSky {
         starfield(event, ps.last().pose(), buffers.getBuffer(stars), distance*.90f);
         buffers.endBatch(stars);
 
-        var type = RenderType.entityTranslucentEmissive(PLANET);
+        ResourceLocation dim = Minecraft.getInstance().level.dimension().location();
+        var type = RenderType.entityTranslucentEmissive(dim.equals(Naboo.ORBIT) ? NABOO_PLANET : PLANET);
         var out = buffers.getBuffer(type);
         // A sky object follows the observer. Grow the disc during atmospheric descent.
         float depth = far * .40f;
@@ -251,23 +255,32 @@ public final class CapitalSky {
         if (event.phase != TickEvent.Phase.END) return;
         var mc = Minecraft.getInstance();
         var p = mc.player;
-        if (p == null || !p.level().dimension().location().equals(Coruscant.CITY)) {
+        var dim = p != null ? p.level().dimension().location() : null;
+        boolean onCoruscant = Coruscant.CITY.equals(dim);
+        boolean onNaboo = Naboo.WORLD.equals(dim);
+        if (p == null || (!onCoruscant && !onNaboo)) {
             lastDistrict = null;
             nextNotice = 0;
             SpeederHum.silence();
             return;
         }
         if (mc.isPaused()) return;
-        SpeederHum.update(mc);
+        if (onCoruscant) SpeederHum.update(mc);
+        else SpeederHum.silence();
         if (p.tickCount%20 != 0) return;
-        String district = Coruscant.districtName(p.getBlockX(),p.getBlockY(),p.getBlockZ());
+        String district = onNaboo
+                ? "naboo:" + Naboo.districtName(p.getBlockX(),p.getBlockY(),p.getBlockZ())
+                : "city:" + Coruscant.districtName(p.getBlockX(),p.getBlockY(),p.getBlockZ());
         if (!district.equals(lastDistrict) && p.tickCount >= nextNotice) {
             lastDistrict = district;
             nextNotice = p.tickCount+120;
-            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("city.pinnacleofpower."+district)
+            String key = onNaboo
+                    ? "naboo.pinnacleofpower." + district.substring(6)
+                    : "city.pinnacleofpower." + district.substring(5);
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable(key)
                     .withStyle(net.minecraft.ChatFormatting.GOLD),true);
         }
-        if (p.tickCount%180==0) {
+        if (onCoruscant && p.tickCount%180==0) {
             mc.level.playLocalSound(p.getX(),p.getY(),p.getZ(), SoundEvents.BEACON_AMBIENT,
                     SoundSource.AMBIENT,.18f,p.getY()<45 ? .55f : .84f,false);
         }
