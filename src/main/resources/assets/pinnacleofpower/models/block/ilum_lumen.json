@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "pinnacleofpower:block/ilum_lumen",
+    "end": "pinnacleofpower:block/ilum_lumen_cap"
+  }
+}
