@@ -97,38 +97,6 @@ GLYPHS = [
 ]
 
 
-def lettering(word, colors, rim, w=160, h=128, weight=13):
-    """Interlocked wildstyle piece with a thrown-up bubble, block shadow and arrow."""
-    art = canvas(w, h)
-    m, pen = mask(w, h)
-    step = (w - 54) / len(word)
-    for i, g in enumerate(word):
-        lift, lean = rng.randrange(-7, 8), rng.uniform(-.16, .16)
-        x0, y0, gw, gh = 22 + i * step, 34 + lift, step * .86, 56
-        for line in GLYPHS[g]:
-            stroke(pen, [(x0 + gw * x + lean * gh * (1 - y), y0 + gh * y) for x, y in line], weight)
-    stroke(pen, [(w - 44, 52), (w - 28, 32)], weight * .62)
-    pen.polygon([(p[0] * S, p[1] * S) for p in ((w - 40, 29), (w - 19, 20), (w - 23, 44))], fill=255)
-    shell = grow(m, 10)
-    runs = ImageDraw.Draw(shell)
-    drips(runs, shell, 8, 22)
-    paint(art, shell, rim)
-    shadow = grow(m, 3)
-    for k in range(1, 7):
-        shadow = ImageChops.lighter(shadow, ImageChops.offset(grow(m, 3) if k == 1 else shadow, S // 2 + 1, S // 2 + 1))
-    paint(art, shadow, INK)
-    paint(art, m, *colors)
-    # Chrome split and highlights, clipped to the letters.
-    shine = ImageChops.subtract(m, ImageChops.offset(m, int(1.6 * S), int(1.6 * S)))
-    paint(art, shine, (255, 255, 246))
-    for _ in range(16):
-        x, y, r = rng.randrange(20, w - 20) * S, rng.randrange(58, 90) * S, rng.randrange(1, 4) * S
-        dot = Image.new('L', art.size)
-        ImageDraw.Draw(dot).ellipse((x - r, y - r, x + r, y + r), fill=255)
-        paint(art, ImageChops.multiply(dot, m), colors[0])
-    return finish(art, w, h, rim)
-
-
 def scaled(art):
     """Drawing helpers in final pixel units."""
     pen = ImageDraw.Draw(art)
@@ -278,6 +246,131 @@ def deepworm():
     return finish(art, 160, 128, PINK)
 
 
+# Hand-drawn Aurebesh, each letter as strokes in a 1 x 1 box.
+AUREBESH = {
+    'A': [[(0, .04), (.38, .5), (0, .96)], [(.38, .5), (1, .04)], [(.38, .5), (1, .96)]],
+    'B': [[(0, .04), (1, .04)], [(.12, .5), (1, .5)], [(0, .96), (1, .96)], [(.95, .04), (.95, .96)]],
+    'C': [[(0, .04), (0, .96), (1, .96), (1, .04)], [(.5, .2), (.5, .96)]],
+    'K': [[(0, .06), (1, .06), (1, .94), (.5, .94)]],
+    'L': [[(0, .06), (.36, .96), (1, .06)], [(.39, .06), (.39, .54)]],
+    'N': [[(0, .96), (.18, .06), (.66, .84), (1, .04)]],
+    'S': [[(0, .08), (.48, .58)], [(1, .02), (.42, .98)]],
+    'U': [[(.04, .04), (.04, .96), (.96, .96), (.96, .34), (.38, .34), (.38, .66)]],
+}
+RUST, BLOOD, OCHRE = (112, 43, 25), (176, 25, 19), (190, 112, 38)
+
+
+def word(pen, text, x, y, gw, gh, weight, gap=.2, slope=0):
+    for i, c in enumerate(text):
+        x0, y0 = x + i * gw * (1 + gap), y + i * slope + rng.uniform(-1.5, 1.5)
+        for line in AUREBESH[c]:
+            stroke(pen, [(x0 + gw * px, y0 + gh * py) for px, py in line], weight)
+
+
+def sunburst(pen, cx, cy, r, spikes=13):
+    """Ringed core with a crown of spikes."""
+    for k in range(spikes):
+        a = k * 2 * pi / spikes
+        d = .17
+        tip = r * (1 if k % 2 else .86)
+        pen.polygon([((cx + q * cos(b)) * S, (cy + q * sin(b)) * S)
+                     for q, b in ((r * .6, a - d), (tip, a), (r * .6, a + d))], fill=255)
+    for q, fill in ((.68, 255), (.47, 0)):
+        pen.ellipse(((cx - r * q) * S, (cy - r * q) * S, (cx + r * q) * S, (cy + r * q) * S), fill=fill)
+
+
+def black_sun():
+    w, h = 160, 128
+    art = canvas(w, h)
+    m, pen = mask(w, h)
+    word(pen, 'BLACK', 9, 17, 17, 37, 6.4, .34, -1.2)
+    word(pen, 'SUN', 21, 65, 20, 38, 6.8, .34, -1.5)
+    shell = grow(m, 4)
+    drips(ImageDraw.Draw(shell), shell, 7, 15)
+    paint(art, shell, OCHRE)
+    paint(art, m, BLOOD, (130, 16, 13))
+    marks, p2 = mask(w, h)
+    sunburst(p2, 112, 83, 11)
+    sunburst(p2, 138, 90, 20, 15)
+    paint(art, marks, INK)
+    small, p3 = mask(w, h)
+    word(p3, 'BLACK', 123, 17, 4.6, 10, 2, .35, .6)
+    word(p3, 'SUN', 129, 35, 5.4, 11, 2, .4, .5)
+    drips(p3, small, 4, 9)
+    paint(art, small, RUST)
+    return finish(art, w, h, OCHRE)
+
+
+def starbird():
+    w, h = 160, 128
+    art = canvas(w, h)
+    m, pen = mask(w, h)
+    left = [(80, 12), (73, 29), (76, 42), (63, 34), (55, 17), (37, 33), (27, 58), (31, 84),
+            (48, 104), (80, 116), (80, 101), (58, 93), (47, 75), (48, 55), (55, 44), (59, 57),
+            (72, 67), (76, 84), (80, 91)]
+    for pts in (left, [(160 - x, y) for x, y in left]):
+        pen.polygon([(x * S, y * S) for x, y in pts], fill=255)
+    drips(pen, m, 9, 12)
+    paint(art, m, (224, 91, 32), (160, 31, 21))
+    # Stencil bridges leave bare wall through the paint.
+    cut, p2 = mask(w, h)
+    for y in (48, 79):
+        p2.rectangle((0, y * S, w * S, (y + 2.4) * S), fill=255)
+    art.paste((0, 0, 0, 0), (0, 0), cut)
+    return finish(art, w, h, (190, 57, 24))
+
+
+def defaced_cog():
+    w, h = 160, 128
+    art = canvas(w, h)
+    m, pen = mask(w, h)
+
+    def disc(r, fill):
+        pen.ellipse(((80 - r) * S, (62 - r) * S, (80 + r) * S, (62 + r) * S), fill=fill)
+    disc(51, 255)
+    disc(43, 0)
+    disc(30, 255)
+    for k in range(6):
+        a = k * pi / 3 - pi / 2
+        pen.line(((80 + 9 * cos(a)) * S, (62 + 9 * sin(a)) * S, (80 + 46 * cos(a)) * S, (62 + 46 * sin(a)) * S),
+                 fill=0, width=7 * S)
+        b = a + pi / 6
+        stroke(pen, [(80 + 27 * cos(b), 62 + 27 * sin(b)), (80 + 46 * cos(b), 62 + 46 * sin(b))], 10)
+    disc(12, 255)
+    paint(art, m, (207, 205, 195), (137, 139, 139))
+    cross, p2 = mask(w, h)
+    stroke(p2, [(23, 17), (58, 46), (99, 78), (139, 109)], 11)
+    stroke(p2, [(140, 14), (104, 49), (61, 80), (20, 112)], 10)
+    drips(p2, cross, 9, 22)
+    paint(art, grow(cross, 2), INK)
+    paint(art, cross, BLOOD, (132, 15, 12))
+    return finish(art, w, h, BLOOD)
+
+
+def scrawl(text, color):
+    w, h = 96, 64
+    art = canvas(w, h)
+    m, pen = mask(w, h)
+    step = min(20, 78 / len(text))
+    gw = step / 1.28
+    x = (w - step * len(text)) / 2 + 2
+    word(pen, text, x, 13, gw, 30, 3.1, .28, -1)
+    stroke(pen, [(10, 53), (46, 49), (87, 47)], 2.6)
+    drips(pen, m, 5, 11)
+    paint(art, m, color)
+    return finish(art, w, h, color)
+
+
+def sun_tag():
+    w, h = 96, 64
+    art = canvas(w, h)
+    m, pen = mask(w, h)
+    sunburst(pen, 48, 31, 29, 15)
+    paint(art, grow(m, 2), OCHRE)
+    paint(art, m, INK)
+    return finish(art, w, h, OCHRE)
+
+
 def tag(kind):
     w, h = 96, 64
     art = canvas(w, h)
@@ -348,14 +441,17 @@ def tag(kind):
     return finish(art, w, h, None if kind == 7 else c)
 
 
-murals = [lettering((4, 5, 3, 6), (CYAN, VIOLET), PINK), traveller(), racer(), watcher(),
-          lettering((7, 0, 2, 1, 4), (GOLD, RED), TEAL, weight=11), scrapper(), deepworm(),
-          lettering((8, 3, 0), (LIME, TEAL), ORANGE, weight=16)]
+murals = [black_sun(), traveller(), racer(), watcher(),
+          starbird(), scrapper(), deepworm(),
+          defaced_cog()]
 sheet = Image.new('RGBA', (640, 384))
 for i, image in enumerate(murals):
     sheet.paste(image, (i % 4 * 160, i // 4 * 128))
 for i in range(12):
-    sheet.paste(tag(i), (i % 6 * 96, 256 + i // 6 * 64))
+    custom = {0: lambda: scrawl('SUN', BLOOD), 3: lambda: scrawl('BLACK', OCHRE), 5: sun_tag,
+              8: lambda: scrawl('LUCK', CYAN), 10: lambda: scrawl('BACK', (224, 91, 32)),
+              11: lambda: scrawl('SCUBA', BONE)}
+    sheet.paste(custom[i]() if i in custom else tag(i), (i % 6 * 96, 256 + i // 6 * 64))
 (assets / 'textures/city').mkdir(parents=True, exist_ok=True)
 sheet.save(assets / 'textures/city/graffiti.png', optimize=True)
 
