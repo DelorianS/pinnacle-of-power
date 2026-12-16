@@ -28,6 +28,9 @@ public final class Arsenal {
             CHARGE = sound("charge"), VENT = sound("vent"), BURST = sound("plasma_hit"),
             KICK = sound("wall_kick"), READY = sound("resonance"), RIFT = sound("rift_cut");
 
+    public static final RegistryObject<SoundEvent> ENGINE=sound("fleet_engine"), SALVO=sound("fleet_salvo"),
+            COLLAPSE=sound("fleet_collapse"), LAUNCH=sound("fleet_launch"), SHIELD=sound("fleet_shield");
+
     private static RegistryObject<SoundEvent> sound(String id) {
         return SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, id)));
     }

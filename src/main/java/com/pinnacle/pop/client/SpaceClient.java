@@ -54,6 +54,8 @@ public final class SpaceClient {
     public static class SpaceSetup {
         @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e) { e.register(MAP); }
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+            e.registerEntityRenderer(ModEntities.CLONE_CREW.get(), CloneCrewRenderer::new);
+            e.registerEntityRenderer(ModEntities.FIGHTER.get(), FleetModels.DockRenderer::new);
             e.registerEntityRenderer(ModEntities.STARSHIP.get(), StarshipRenderer::new);
         }
         @SubscribeEvent public static void overlays(RegisterGuiOverlaysEvent e) {

@@ -1,4 +1,34 @@
 {
+  "fleet_engine": {
+    "subtitle": "subtitles.pinnacleofpower.fleet_engine",
+    "sounds": [
+      "pinnacleofpower:fleet/engine"
+    ]
+  },
+  "fleet_salvo": {
+    "subtitle": "subtitles.pinnacleofpower.fleet_salvo",
+    "sounds": [
+      "pinnacleofpower:fleet/salvo"
+    ]
+  },
+  "fleet_collapse": {
+    "subtitle": "subtitles.pinnacleofpower.fleet_collapse",
+    "sounds": [
+      "pinnacleofpower:fleet/collapse"
+    ]
+  },
+  "fleet_launch": {
+    "subtitle": "subtitles.pinnacleofpower.fleet_launch",
+    "sounds": [
+      "pinnacleofpower:fleet/launch"
+    ]
+  },
+  "fleet_shield": {
+    "subtitle": "subtitles.pinnacleofpower.fleet_shield",
+    "sounds": [
+      "pinnacleofpower:fleet/shield"
+    ]
+  },
   "awaken": {
     "subtitle": "subtitles.pinnacleofpower.awaken",
     "sounds": [

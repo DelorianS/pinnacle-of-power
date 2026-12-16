@@ -1,6 +1,8 @@
 package com.pinnacle.pop.registry;
 
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.fleet.CloneCrew;
+import com.pinnacle.pop.fleet.DockedFighter;
 import com.pinnacle.pop.entity.MeteorEntity;
 import com.pinnacle.pop.entity.ReturningSaber;
 import com.pinnacle.pop.entity.SaberDuelist;
@@ -17,6 +19,12 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, PinnacleOfPower.MODID);
+
+    public static final RegistryObject<EntityType<CloneCrew>> CLONE_CREW = ENTITIES.register("clone_crew", () ->
+            EntityType.Builder.of(CloneCrew::new,MobCategory.CREATURE).sized(.62f,1.93f).clientTrackingRange(8).build("clone_crew"));
+    public static final RegistryObject<EntityType<DockedFighter>> FIGHTER = ENTITIES.register("interceptor", () ->
+            EntityType.Builder.of(DockedFighter::new,MobCategory.MISC).sized(5.2f,3.2f)
+                    .clientTrackingRange(12).fireImmune().noSummon().build("interceptor"));
 
     public static final RegistryObject<EntityType<ReturningSaber>> RETURNING_SABER = ENTITIES.register("returning_saber", () ->
             EntityType.Builder.of(ReturningSaber::new,MobCategory.MISC).sized(.36f,.36f)
@@ -43,6 +51,7 @@ public class ModEntities {
     }
 
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(CLONE_CREW.get(), CloneCrew.attributes().build());
         event.put(SCOUT.get(), SaberDuelist.attributes(false).add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 28).build());
         event.put(ASH.get(), SaberDuelist.attributes(true).build());
         event.put(TIDE.get(), SaberDuelist.attributes(false).build());

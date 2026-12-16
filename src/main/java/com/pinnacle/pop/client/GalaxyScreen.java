@@ -72,6 +72,10 @@ public final class GalaxyScreen extends Screen {
     }
 
     @Override protected void init() {
+        addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.board"), b -> {
+            SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.BOARD));
+            onClose();
+        }).bounds(8,height-40,Math.min(view()-16,115),19).build());
         int x = width - PANEL + 10;
         launch = addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.launch"), b -> {
             if (selected == null) return;
@@ -250,8 +254,9 @@ public final class GalaxyScreen extends Screen {
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
         dragged = false;
+        if (super.mouseClicked(mx, my, button)) return true;
         panning = mx < view();
-        return super.mouseClicked(mx, my, button) || panning;
+        return panning;
     }
 
     @Override public boolean mouseReleased(double mx, double my, int button) {

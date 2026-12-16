@@ -1,0 +1,167 @@
+package com.pinnacle.pop;
+
+import com.pinnacle.pop.fleet.FleetBattle;
+import com.pinnacle.pop.fleet.FleetFrame;
+import com.pinnacle.pop.fleet.FlightDeck;
+import io.netty.buffer.Unpooled;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import static com.pinnacle.pop.fleet.FleetFrame.*;
+
+/** Exercise the same authoritative simulation used by the fleet console, with no terrain dependencies. */
+@GameTestHolder(PinnacleOfPower.MODID)
+@PrefixGameTestTemplate(false)
+public class FleetTests {
+    private static final Vec3 START = new Vec3(1234.5,450,-4567.75);
+
+    private static void advance(FleetBattle battle,int ticks,int keys) {
+        for (int i=0;i<ticks;i++) battle.step(keys,0,-1,0,0);
+    }
+
+    @GameTest(template="arena")
+    public static void carrierManeuvers(GameTestHelper h) {
+        var battle=new FleetBattle(START,0);
+        h.assertTrue(battle.pilot(0) && battle.frame().phase()==READY,"Bridge ready");
+        advance(battle,60,FORWARD|UP|PORT);
+        var p=battle.position();
+        h.assertTrue(p.z>START.z+80 && p.x>START.x+80 && p.y>START.y+80,"Independent thrust, lift and strafe");
+        for (int i=0;i<45;i++) battle.step(RIGHT|DOWN,0,-1,0,.5f);
+        var ship=battle.frame().find(0);
+        h.assertTrue(ship.yaw()>30 && ship.bank()<0 && ship.pitch()>5 && ship.pos().y<p.y,"Bank, pitch and descend");
+        h.assertTrue(Math.abs(ship.local(0,0,-250).distanceTo(ship.local(0,0,250))-500)<.1,"Ship transform preserves length");
+        battle.standDown();
+        p=battle.position();
+        advance(battle,20,0);
+        h.assertTrue(p.equals(battle.position()) && battle.frame().find(0).speed()==0,"Console release stops the ship");
+        h.succeed();
+    }
+
+    @GameTest(template="arena")
+    public static void hangarRotation(GameTestHelper h) {
+        var battle=new FleetBattle(START,0);
+        h.assertTrue(battle.parkedMask()==255 && FlightDeck.BAYS.stream().distinct().count()==8,"Eight occupied berths");
+        battle.step(0,WING,-1,0,0);
+        advance(battle,123,0);
+        var full=battle.frame();
+        h.assertTrue(full.launching() && full.doors()==16 && battle.parkedMask()==0,"All bays open and vacated");
+        h.assertTrue(full.ships().stream().filter(c->c.kind()==INTERCEPTOR).count()==8,"Wing is airborne");
+        h.assertFalse(battle.pilot(4),"Cannot duplicate a deployed ship");
+        battle.step(0,WING,-1,0,0);
+        advance(battle,400,0);
+        var docked=battle.frame();
+        h.assertTrue(docked.ships().size()==1 && battle.parkedMask()==255 && docked.doors()==0,"Wing returns and doors close");
+        h.succeed();
+    }
+
+    @GameTest(template="arena")
+    public static void interceptorSortie(GameTestHelper h) {
+        var battle=new FleetBattle(START,0);
+        h.assertTrue(!battle.pilot(-1) && !battle.pilot(9) && battle.pilot(3),"Only a valid berth can launch");
+        h.assertTrue(battle.seat()==3 && battle.parkedMask()==251,"One berth vacated");
+        advance(battle,52,0);
+        var launch=battle.frame().find(3);
+        h.assertTrue(launch.pos().y>START.y+40 && launch.pos().z>START.z+90,"Launch clears the dorsal doors");
+        for (int i=0;i<30;i++) battle.step(FORWARD|FIRE,0,-1,-.4f,-.2f);
+        var state=battle.frame();
+        var fighter=state.find(3);
+        h.assertTrue(fighter.speed()>8 && fighter.pitch()<0 && fighter.yaw()<0 &&
+                fighter.pos().distanceTo(launch.pos())>150 && START.equals(battle.position()),"Pilot turns the fighter independently");
+        h.assertTrue(state.flashes().stream().anyMatch(e->e.kind()==BLUE),"Wing guns active after launch");
+        advance(battle,330,FORWARD);
+        h.assertTrue(battle.frame().find(3).pos().distanceTo(START)<2601,"Fighter stays within flight control range");
+        battle.standDown();
+        h.assertTrue(battle.parked(3) && battle.seat()==0,"Safe return to deck");
+        h.succeed();
+    }
+
+    @GameTest(template="arena")
+    public static void fleetVictory(GameTestHelper h) {
+        var battle=new FleetBattle(START,0);
+        battle.step(0,ENGAGE|WING,-1,0,0);
+        var state=battle.frame();
+        int surges=0;
+        for (int i=0;i<5000 && state.phase()!=WON && state.phase()!=LOST;i++) {
+            int command=state.boost()==0 && state.shield()<1250 ? SURGE : 0;
+            if (command!=0) surges++;
+            // The bridge prioritizes cruisers. Fire only while targets are present.
+            int mark=-1;
+            for (var s:state.ships()) if (s.kind()>=CRUISER) {mark=s.id();break;}
+            battle.step(mark<0?0:FIRE,command,mark,0,0);
+            state=battle.frame();
+        }
+        h.assertTrue(surges>0 && state.wave()==3 && state.phase()==WON,"Shield bursts and coordinated fire clear the third wave");
+        h.assertTrue(state.ships().stream().noneMatch(s->s.kind()>=CRUISER) && state.find(0).health()>0,"Flagship survives");
+        h.succeed();
+    }
+
+    @GameTest(template="arena")
+    public static void defeatAndRestart(GameTestHelper h) {
+        var battle=new FleetBattle(START,0);
+        battle.step(0,ENGAGE,-1,0,0);
+        advance(battle,4000,0);
+        var lost=battle.frame();
+        h.assertTrue(lost.phase()==LOST && lost.find(0).health()==0 && lost.shield()==0,"Unopposed enemy fire defeats the carrier");
+        h.assertFalse(battle.pilot(1),"Destroyed carrier cannot launch");
+        battle.step(0,ENGAGE,-1,0,0);
+        var reset=battle.frame();
+        h.assertTrue(reset.phase()==ACTIVE && reset.wave()==1 && reset.find(0).health()==5000 &&
+                reset.shield()==2000 && reset.ships().size()==13,"Fresh engagement resets the fleet");
+        h.succeed();
+    }
+
+    @GameTest(template="arena")
+    public static void fleetPersistence(GameTestHelper h) {
+        var original=new FleetBattle(START,12);
+        original.step(FORWARD,ENGAGE|WING,-1,0,0);
+        advance(original,23,FORWARD);
+        original.step(FIRE,CYCLE|SURGE,-1,0,0);
+        var saved=original.save().copy();
+        var restored=FleetBattle.load(saved);
+        h.assertTrue(saved.equals(restored.save()),"Active fleet, launch countdowns and cooldowns round-trip");
+        advance(original,90,FIRE);
+        advance(restored,90,FIRE);
+        h.assertTrue(original.save().equals(restored.save()),"Restored battle continues from the same launch sequence");
+        h.succeed();
+    }
+
+    @GameTest(template="arena")
+    public static void fleetTelemetry(GameTestHelper h) {
+        var battle=new FleetBattle(new Vec3(18524312.25,540.5,-21345000.75),-73.25f);
+        battle.step(FIRE|RIGHT,ENGAGE|SURGE|WING,-1,-.5f,.4f);
+        advance(battle,20,FORWARD);
+        var sent=battle.frame();
+        var buf=new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            sent.write(buf);
+            var got=FleetFrame.read(buf);
+            h.assertTrue(buf.readableBytes()==0 && got.time()==sent.time() && got.wave()==sent.wave() &&
+                    got.phase()==sent.phase() && got.seat()==sent.seat() && got.target()==sent.target() &&
+                    got.shield()==sent.shield() && got.heat()==sent.heat() && got.boost()==sent.boost() &&
+                    got.doors()==sent.doors() && got.launching()==sent.launching(),"Command status round-trips");
+            h.assertTrue(got.ships().size()==sent.ships().size() && !got.flashes().isEmpty() &&
+                    got.flashes().size()==sent.flashes().size(),"Preserve all craft and effects");
+            for (var a:sent.ships()) {
+                var b=got.find(a.id());
+                h.assertTrue(b!=null && a.kind()==b.kind() && a.health()==b.health() &&
+                        a.pos().distanceTo(b.pos())<.001 && Math.abs(a.yaw()-b.yaw())<.016 &&
+                        Math.abs(a.pitch()-b.pitch())<.016 && Math.abs(a.bank()-b.bank())<.016 &&
+                        Math.abs(a.speed()-b.speed())<.004,"Preserve contact "+a.id()+" near the world border");
+            }
+            for (int i=0;i<got.flashes().size();i++) {
+                var a=sent.flashes().get(i);
+                var b=got.flashes().get(i);
+                h.assertTrue(a.kind()==b.kind() && a.from().distanceTo(b.from())<.001 &&
+                        a.to().distanceTo(b.to())<.001,"Preserve effect endpoints");
+            }
+            h.assertTrue(battle.frame().flashes().isEmpty(),"Effects are sent once");
+        } finally {
+            buf.release();
+        }
+        h.succeed();
+    }
+}

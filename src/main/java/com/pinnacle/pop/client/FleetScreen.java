@@ -1,0 +1,296 @@
+package com.pinnacle.pop.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.pinnacle.pop.fleet.FleetCommand;
+import com.pinnacle.pop.fleet.FleetFrame;
+import com.pinnacle.pop.net.FleetPacket;
+import com.pinnacle.pop.net.FleetPacket.View;
+import com.pinnacle.pop.net.Network;
+import com.pinnacle.pop.registry.Arsenal;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+
+import java.util.HashMap;
+import static com.pinnacle.pop.fleet.FleetFrame.*;
+import static org.lwjgl.glfw.GLFW.*;
+
+@Mod.EventBusSubscriber(modid="pinnacleofpower",value=Dist.CLIENT)
+public final class FleetScreen extends Screen {
+    private static final int AQUA=0x83edff, AMBER=0xffca66, RED_INK=0xff7464, INK=0xe3f6ff, MUTED=0x9ebaca;
+    private static final HashMap<Long,FleetScene> watchers=new HashMap<>();
+    private final FleetScene scene=new FleetScene();
+    private int mode, pending, selected=-1, controls, age, lastVolley=-20, lastLaunch=-20;
+    private boolean trigger, steering, look, help, clean;
+    private float tilt, steer, azimuth=36, elevation=24, zoom=1;
+    private float lastX,lastY;
+
+    private FleetScreen(){super(Component.literal("Venator command"));}
+    private static float clock(){
+        var mc=Minecraft.getInstance();
+        return mc.player==null?0:mc.player.tickCount+mc.getFrameTime();
+    }
+    public static void receive(View view) {
+        var mc=Minecraft.getInstance();
+        if(mc.level==null || mc.player==null) return;
+        if(view.mode()==View.OUTSIDE) {
+            if(mc.level.dimension().location().equals(view.orbit())) {
+                lastWorld=view.orbit();
+                watchers.computeIfAbsent(view.berth(),id->new FleetScene()).accept(view.frame(),clock());
+            }
+            return;
+        }
+        if(view.mode()==View.CLOSE) {
+            if(mc.screen instanceof FleetScreen) mc.setScreen(null);
+            return;
+        }
+        if(view.mode()==View.OPEN && mc.level.dimension().location().equals(FleetCommand.DECK)) {
+            var screen=new FleetScreen();
+            if(view.frame().seat()!=0){screen.azimuth=0;screen.elevation=11;}
+            screen.update(view.frame());
+            mc.setScreen(screen);
+            mc.getSoundManager().play(new Drive(screen));
+        } else if(mc.screen instanceof FleetScreen screen) screen.update(view.frame());
+    }
+
+    private static void play(SoundEvent sound,float pitch,float volume) {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound,pitch,volume));
+    }
+    private void update(FleetFrame f) {
+        if(scene.frame!=null && f.seat()!=scene.frame.seat()) {
+            mode=0;azimuth=20;elevation=25;zoom=1;
+        }
+        scene.accept(f,clock());
+        for(var e:f.flashes()) switch(e.kind()) {
+            case GUN,BLUE -> {
+                if(age-lastVolley>=6) {
+                    play(Arsenal.SALVO.get(),e.kind()==GUN?.86f:1.35f,e.kind()==GUN?.68f:.27f);
+                    lastVolley=age;
+                }
+            }
+            case SHATTER -> play(Arsenal.COLLAPSE.get(),.92f,.92f);
+            case BLAST -> play(Arsenal.BURST.get(),.67f,.3f);
+            case BARRIER -> play(Arsenal.SHIELD.get(),1,.72f);
+            case LIFT -> {if(age-lastLaunch>9){play(Arsenal.LAUNCH.get(),1,.53f);lastLaunch=age;}}
+        }
+    }
+    private static final class Drive extends AbstractTickableSoundInstance {
+        final FleetScreen screen;
+        Drive(FleetScreen screen) {
+            super(Arsenal.ENGINE.get(),SoundSource.PLAYERS,SoundInstance.createUnseededRandom());
+            this.screen=screen;
+            looping=true;relative=true;volume=.32f;attenuation=Attenuation.NONE;
+        }
+        @Override public void tick(){
+            if(Minecraft.getInstance().screen!=screen){stop();return;}
+            var f=screen.scene.frame;
+            pitch=(f.seat()==0?.84f:1.31f)+Math.abs(f.find(f.seat()).speed())*.068f;
+        }
+    }
+
+    @SubscribeEvent public static void reset(ClientPlayerNetworkEvent.LoggingOut e){watchers.clear();}
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void orbit(RenderLevelStageEvent e) {
+        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL || watchers.isEmpty()) return;
+        var mc=Minecraft.getInstance();
+        if(mc.level==null || !mc.level.dimension().location().equals(lastWorld)) {watchers.clear();return;}
+        float now=clock();
+        watchers.values().removeIf(s->now-s.received>42 || now<s.received-2);
+        if(watchers.isEmpty()) return;
+        var ps=new PoseStack();
+        ps.mulPose(Axis.YP.rotationDegrees(180));
+        ps.mulPose(new org.joml.Quaternionf(e.getCamera().rotation()).conjugate());
+        var buffers=mc.renderBuffers().bufferSource();
+        float start=RenderSystem.getShaderFogStart(),end=RenderSystem.getShaderFogEnd();
+        try {
+            RenderSystem.setShaderFogStart(10000);RenderSystem.setShaderFogEnd(11000);
+            for(var scene:watchers.values()) {
+                var camera=e.getCamera().getPosition();
+                double d=camera.distanceTo(scene.frame.find(0).pos());
+                scene.outside(ps,buffers,now,camera,(float)Math.min(1,mc.gameRenderer.getDepthFar()*.39/(d+300)));
+            }
+            buffers.endBatch();
+        } finally {
+            RenderSystem.setShaderFogStart(start);RenderSystem.setShaderFogEnd(end);
+        }
+    }
+    private static net.minecraft.resources.ResourceLocation lastWorld;
+
+    @Override public boolean isPauseScreen(){return false;}
+    @Override public void removed(){
+        if(Minecraft.getInstance().getConnection()!=null)
+            Network.CH.sendToServer(new FleetPacket(0,EXIT,-1,(byte)0,(byte)0));
+    }
+    @Override public void tick(){
+        age++;
+        if(minecraft.player==null || !minecraft.player.isAlive() || !minecraft.player.level().dimension().location().equals(FleetCommand.DECK)
+                || clock()-scene.received>100) {onClose();return;}
+        if(!look && mode==0 && (controls!=0 || steering || scene.frame.phase()==ACTIVE)) {
+            azimuth=Mth.rotLerp(.11f,azimuth,0);
+            elevation=Mth.lerp(.11f,elevation,scene.frame.seat()==0?17:9);
+        }
+        if(!minecraft.isWindowActive()) {controls=0;trigger=steering=look=false;}
+        Network.CH.sendToServer(new FleetPacket(controls|(trigger?FIRE:0),pending,selected,
+                (byte)(steering?steer*127:0),(byte)(steering?tilt*127:0)));
+        pending=0;selected=-1;
+    }
+
+    private static int motion(int key) {
+        return switch(key) {
+            case GLFW_KEY_W->FORWARD;case GLFW_KEY_S->BACK;case GLFW_KEY_A->LEFT;case GLFW_KEY_D->RIGHT;
+            case GLFW_KEY_Q->PORT;case GLFW_KEY_E->STARBOARD;case GLFW_KEY_SPACE->UP;
+            case GLFW_KEY_LEFT_SHIFT,GLFW_KEY_RIGHT_SHIFT->DOWN;
+            default->0;
+        };
+    }
+    @Override public boolean keyPressed(int key,int scan,int mods) {
+        controls|=motion(key);
+        switch(key) {
+            case GLFW_KEY_F->pending|=ENGAGE;
+            case GLFW_KEY_R->pending|=WING;
+            case GLFW_KEY_TAB->pending|=CYCLE;
+            case GLFW_KEY_B->pending|=SURGE;
+            case GLFW_KEY_H->help=!help;
+            case GLFW_KEY_F1->clean=!clean;
+            case GLFW_KEY_C->{mode=(mode+1)%3;azimuth=0;elevation=scene.frame.seat()==0?23:11;zoom=1;}
+            default->{if(motion(key)==0) return super.keyPressed(key,scan,mods);}
+        }
+        return true;
+    }
+    @Override public boolean keyReleased(int key,int scan,int mods){controls&=~motion(key);return true;}
+    @Override public boolean mouseClicked(double x,double y,int button){
+        if(button==0) {
+            trigger=true;
+            double min=19;
+            for(var m:scene.markers) if(m.c().kind()>=CRUISER && m.visible()) {
+                double d=Math.hypot(m.x()-x,m.y()-y);
+                if(d<min){selected=m.c().id();min=d;}
+            }
+        }
+        if(button==1){steering=true;mouseMoved(x,y);}
+        if(button==2) {look=true;lastX=(float)x;lastY=(float)y;}
+        return true;
+    }
+    @Override public void mouseMoved(double x,double y) {
+        if(steering) {
+            steer=Mth.clamp((float)(x/width-.5)*3,-1,1);
+            tilt=Mth.clamp((float)(y/height-.5)*3,-1,1);
+        }
+        if(look) {
+            azimuth+=(float)(x-lastX)*.52f;
+            elevation=Mth.clamp(elevation+(float)(y-lastY)*.43f,-74,80);
+            lastX=(float)x;lastY=(float)y;
+        }
+    }
+    @Override public boolean mouseReleased(double x,double y,int button){
+        if(button==0) trigger=false;
+        if(button==1) steering=false;
+        if(button==2) look=false;
+        return true;
+    }
+    @Override public boolean mouseScrolled(double x,double y,double d) {
+        zoom=Mth.clamp(zoom*(float)Math.pow(.9,d),.55f,2.4f);
+        return true;
+    }
+
+    @Override public void render(GuiGraphics g,int mx,int my,float partial) {
+        g.fill(0,0,width,height,0xff010515);
+        g.flush();
+        scene.draw(width,height,clock(),mode,azimuth,elevation,zoom);
+        if(clean) return;
+        var f=scene.frame;
+        var cap=f.find(0);
+        var pilot=f.find(f.seat());
+        var mark=f.find(f.target());
+        int deployed=0,enemies=0;
+        for(var c:f.ships()) {if(c.kind()==INTERCEPTOR) deployed++;if(c.kind()>=CRUISER) enemies++;}
+        for(var m:scene.markers) {
+            boolean lock=m.c().id()==f.target();
+            if(!m.visible() && !lock) continue;
+            int col=m.c().kind()<CRUISER?AQUA:lock?AMBER:RED_INK;
+            int x=(int)m.x(),y=(int)m.y();
+            if(lock) {
+                int b=m.c().kind()==CRUISER?13:7;
+                for(int s:new int[]{-1,1}) for(int q:new int[]{-1,1}){
+                    g.fill(x+b*s,y+b*q,x+(b-4)*s,y+(b+1)*q,0xff000000|col);
+                    g.fill(x+b*s,y+b*q,x+(b+1)*s,y+(b-4)*q,0xff000000|col);
+                }
+                if(m.visible()) g.drawCenteredString(font,m.distance()+" m",x,y+b+4,AMBER);
+            } else g.fill(x-1,y-1,x+2,y+2,0xea000000|col);
+        }
+        g.fillGradient(0,0,width,53,0xe007101f,0x00081022);
+        g.fillGradient(0,height-53,width,height,0x00081022,0xea07101f);
+        String name=f.seat()==0?"VENATOR   /   01":"KITE   /   0"+f.seat();
+        text(g,name,10,9,AQUA);
+        String status=switch(f.phase()){
+            case ACTIVE->"WAVE "+f.wave()+" / 3   ·   "+enemies+" HOSTILE";
+            case REFORM->"REGROUP";
+            case WON->"SECTOR SECURE";
+            case LOST->"HULL BREACH";
+            default->"STANDBY";
+        };
+        right(g,status,9,f.phase()==LOST?RED_INK:INK);
+        if(width>390) g.drawCenteredString(font,switch(mode){case 1->f.seat()==0?"BRIDGE":"COCKPIT";case 2->"TACTICAL";default->"CHASE";},width/2,9,MUTED);
+        bar(g,10,22,82,cap.health()/5000f,cap.health()<1100?RED_INK:INK);
+        bar(g,10,27,82,f.shield()/2000f,AQUA);
+        if(f.seat()!=0) bar(g,10,32,82,pilot.health()/280f,AMBER);
+        right(g,"WING  "+deployed+" / 8   "+(f.launching()?"OUT":deployed>0?"RTB":"HOME"),22,AQUA);
+        if(mark!=null) {
+            var bearing=mark.pos().subtract(pilot.pos());
+            if(bearing.length()>(f.seat()==0?2300:1050)) right(g,"OUT OF RANGE",53,RED_INK);
+            else if(f.seat()!=0 && net.minecraft.world.phys.Vec3.directionFromRotation(pilot.pitch(),pilot.yaw()).dot(bearing.normalize())<.65)
+                right(g,"TURN TO TARGET",53,RED_INK);
+            String label=mark.kind()==CRUISER?"CRUISER":"DRONE";
+            right(g,label+"   "+mark.health(),35,AMBER);
+            bar(g,width-92,46,82,mark.health()/(mark.kind()==CRUISER?1750f:95f),AMBER);
+        }
+        boolean idle=f.phase()==READY || f.phase()==WON || f.phase()==LOST;
+        if(idle) {
+            String call=f.phase()==READY?"F   /   ENGAGE FLEET":"F   /   NEW ENGAGEMENT";
+            int half=font.width(call)/2+8;
+            g.fill(width/2-half,height-54,width/2+half,height-37,0xce071426);
+            g.fill(width/2-half,height-54,width/2+half,height-53,0xffffbe58);
+            g.drawCenteredString(font,call,width/2,height-49,AMBER);
+        }
+        text(g,(int)(pilot.speed()*20)+" m/s   ·   Y "+(int)pilot.pos().y,10,height-28,INK);
+        right(g,f.boost()==0?"B   SHIELD SURGE":"SURGE   "+((f.boost()+19)/20)+"s",height-28,f.boost()==0?AQUA:MUTED);
+        bar(g,width/2-33,height-26,66,f.heat()/100f,f.heat()>=87?RED_INK:AMBER);
+        text(g,"R  Wing    Tab  Target    C  View",10,height-14,MUTED);
+        right(g,"H  Controls    Esc  Deck",height-14,MUTED);
+        if(steering) {
+            int x=width/2,y=height/2;
+            g.fill(x-4,y,x+5,y+1,0xcc6be1ff);g.fill(x,y-4,x+1,y+5,0xcc6be1ff);
+        }
+        if(help) {
+            String[] rows={"FLIGHT CONTROL","W / S     Thrust / reverse","A / D     Turn       Q / E     Strafe",
+                    "Space / Shift     Rise / dive","Hold right mouse     Steer and pitch",
+                    "Left mouse     Fire or select contact","Tab     Cycle targets   ·   B     Surge",
+                    "R     Launch / recall wing","C     View    Wheel     Zoom","Middle drag     Orbit camera",
+                    "F     Start engagement","F1     Hide display    Esc     Deck"};
+            int l=width/2-111,y=height/2-80;
+            g.fill(l,y,l+222,y+161,0xef08172b);
+            for(int i=0;i<rows.length;i++) text(g,rows[i],l+9,y+10+i*12,i==0?AQUA:INK);
+        }
+    }
+    private void text(GuiGraphics g,String s,int x,int y,int color){g.drawString(font,s,x,y,color);}
+    private void right(GuiGraphics g,String s,int y,int color){text(g,s,width-10-font.width(s),y,color);}
+    private static void bar(GuiGraphics g,int x,int y,int w,float fill,int color){
+        g.fill(x,y,x+w,y+3,0xc233455b);
+        g.fill(x,y,x+(int)(w*fill),y+3,0xff000000|color);
+    }
+}

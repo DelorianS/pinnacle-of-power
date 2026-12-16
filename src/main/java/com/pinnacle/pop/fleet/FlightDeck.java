@@ -1,0 +1,365 @@
+package com.pinnacle.pop.fleet;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallSignBlock;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.List;
+import java.util.Objects;
+
+import static net.minecraft.world.level.block.Blocks.*;
+
+/** A walkable pressure deck. Coordinates are ship-local, +Z towards the launch gates. */
+public final class FlightDeck {
+    public static final BlockPos HELM = at(0,14,6), ENTRY = at(0,14,-6), EXIT = at(-6,14,-8);
+    public static final List<BlockPos> BAYS = List.of(
+            at(-40,1,34),at(-18,1,34),at(18,1,34),at(40,1,34),
+            at(-40,1,62),at(-18,1,62),at(18,1,62),at(40,1,62));
+    public static final List<BlockPos> CREW = List.of(
+            at(2,14,4),at(-8,14,-2),at(8,14,-2),
+            at(-22,1,22),at(22,1,22),at(-29,1,28),at(29,1,28),
+            at(-11,1,46),at(11,1,46),at(-39,1,49),at(39,1,49),
+            at(-29,1,56),at(29,1,56),at(-21,1,74),at(21,1,74));
+
+    private static BlockPos at(int x,int y,int z) { return new BlockPos(x,y,z); }
+
+    private static final int W = 107, D = 98, HEIGHT = 26;
+    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    private final Block hull = panel("titanium_panel"), steel = panel("dark_panel"), display = panel("ice_windows");
+    private static final Block RED = RED_CONCRETE, GOLD = YELLOW_CONCRETE, LAMP = SEA_LANTERN;
+    private final BlockState[] plan = new BlockState[W * D * HEIGHT];
+
+    private static Block panel(String id) {
+        return Objects.requireNonNull(ForgeRegistries.BLOCKS.getValue(ResourceLocation.fromNamespaceAndPath("pinnacleofpower", id)));
+    }
+
+    private FlightDeck() {}
+
+    /** Compose detail passes in memory so each block is written and relit only once. */
+    public static void build(ServerLevel level, BlockPos origin) {
+        FlightDeck deck = new FlightDeck();
+        deck.hangars();
+        deck.bridge();
+        for (int side : new int[]{-1,1}) deck.stairway(side);
+        deck.install(level,origin);
+    }
+
+    private int index(int x,int y,int z) { return ((z+10)*W + (x+53))*HEIGHT + y; }
+
+    private void block(int x,int y,int z, Block b) {
+        plan[index(x,y,z)] = b == AIR ? null : b.defaultBlockState();
+    }
+
+    private void fill(int x,int y,int z,int x2,int y2,int z2,Block b) {
+        for (int i=Math.min(x,x2);i<=Math.max(x,x2);i++)
+            for (int j=y;j<=y2;j++)
+                for (int k=z;k<=z2;k++) block(i,j,k,b);
+    }
+
+    private void hangars() {
+        for (int z=17;z<=87;z++) for (int x=-53;x<=53;x++) {
+            int a=Math.abs(x);
+            Block floor = (a%7==1 || z%7==6) ? POLISHED_DEEPSLATE : steel;
+            if (a<5) floor = a==4 ? RED : hull;
+            if (a==5 || a==10 || a==48) floor = z%7==0 ? LAMP : SMOOTH_QUARTZ;
+            if (a==7 || a==29) floor = (z%5==0) ? LAMP : (z%5<3 ? GOLD : BLACK_CONCRETE);
+            if (a<3 && (z+a)%9==0) floor = RED;
+            block(x,0,z,floor);
+            // A long glazed dorsal slot runs between the two aircraft halls.
+            Block roof = a<7 ? BLUE_STAINED_GLASS : (a%8==0 ? steel : hull);
+            block(x,23,z,roof);
+        }
+        fill(-53,1,17,53,22,17,steel);
+        fill(-53,1,87,53,22,87,steel);
+        for (int s : new int[]{-1,1}) {
+            fill(s*53,1,18,s*53,22,86,hull);
+            for (int y : new int[]{4,5,14,15,19}) {
+                fill(s*53,y,18,s*53,y,86,y==19 ? steel : RED);
+                fill(s*11,y,17,s*52,y,17,y==19 ? hull : RED);
+            }
+            for (int z=20;z+5<87;z+=7) {
+                // Service galleries and alternating observation windows.
+                for (int y : new int[]{3,12}) {
+                    fill(s*52,y,z,s*52,y+2,z+4,steel);
+                    fill(s*52,y+1,z,s*52,y+1,z+4,y==12 ? display : hull);
+                    block(s*52,y,z+2,LAMP);
+                }
+                fill(s*51,1,z,s*52,8,z,hull);
+                fill(s*51,2,z,s*51,5,z,LAMP);
+                fill(s*50,9,z,s*52,10,z+5,steel);
+                fill(s*50,11,z,s*50,11,z+5,LIGHT_GRAY_STAINED_GLASS);
+                fill(s*48,19,z,s*52,21,z,steel);
+                for (int a : new int[]{8,19,39,46}) {
+                    fill(s*a,21,z,s*a,22,z+4,steel);
+                    fill(s*a,20,z,s*a,20,z+4,LAMP);
+                }
+            }
+            for (int z=20;z<=76;z+=14) {
+                // Columns demarcate the protected center lane without blocking taxi routes.
+                for (int x : new int[]{s*8,s*29}) {
+                    fill(x-1,1,z-1,x+1,21,z+1,steel);
+                    fill(x-1,1,z-2,x+1,3,z+2,hull);
+                    fill(x-1,8,z-1,x+1,10,z+1,RED);
+                    for (int edge : new int[]{-1,1}) {
+                        fill(x+edge,2,z,x+edge,6,z,LAMP);
+                        fill(x,4,z+edge,x,7,z+edge,LAMP);
+                        for (int h=0;h<5;h++)
+                            fill(x+edge*(h+1),15+h,z-1,x+edge*(h+1),18+h,z+1,steel);
+                    }
+                }
+                fill(s*6,21,z-1,s*52,22,z+1,steel);
+                fill(s*10,20,z,s*48,20,z,hull);
+                for (int i=11;i<47;i+=6) fill(s*i,19,z,s*(i+3),19,z,LAMP);
+            }
+            // Yellow maintenance crane suspended between the two pad rows.
+            fill(s*11,15,46,s*48,16,48,GOLD);
+            fill(s*11,14,47,s*48,14,47,BLACK_CONCRETE);
+            for (int x=13;x<=46;x+=4) {
+                fill(s*x,15,46,s*x,16,48,steel);
+                block(s*x,14,46,LAMP);
+            }
+            for (int x : new int[]{15,38}) {
+                fill(s*x-1,13,46,s*x+1,14,48,steel);
+                fill(s*x,8,47,s*x,12,47,CHAIN);
+                fill(s*x-1,7,47,s*x+1,8,47,GOLD);
+                block(s*x,7,47,SHROOMLIGHT);
+            }
+            for (int x : new int[]{s*18,s*40}) gate(x);
+            // Regional markings are large enough to read from the opposite gallery.
+            stencil(s*29,7,86,s>0 ? new String[]{"01110","10001","10001","11111","10001","10001","10001"}
+                    : new String[]{"11110","10001","10001","11110","10001","10001","11110"});
+            // Reserve parts and loading carts clear of fighter wingtips.
+            for (int z : new int[]{23,44,72}) {
+                for (int i=0;i<3;i++) {
+                    int x=s*(47+i%2*2), k=z+i/2*3;
+                    fill(x,1,k,x+s,2+i%2,k+1,i==2 ? CUT_COPPER : POLISHED_ANDESITE);
+                    fill(x,1,k,x,2+i%2,k,steel);
+                    block(x,2,k,i%2==0 ? GOLD : SHROOMLIGHT);
+                }
+            }
+        }
+        for (int i=0;i<BAYS.size();i++) parking(BAYS.get(i),i+1);
+        fill(-6,1,87,6,21,87,hull);
+        fill(-4,2,87,4,20,87,RED);
+        fill(-2,3,87,2,19,87,steel);
+        for (int i=-1;i<=1;i++) fill(i,5,i==0?86:87,i,16,87,i==0 ? LAMP : display);
+    }
+
+    private void gate(int x) {
+        fill(x-8,1,86,x+8,16,86,hull);
+        fill(x-7,1,86,x+7,14,86,steel);
+        fill(x-6,1,86,x+6,11,87,AIR);
+        fill(x-6,1,87,x+6,11,87,LIGHT_BLUE_STAINED_GLASS);
+        for (int s : new int[]{-1,1}) {
+            fill(x+7*s,1,86,x+7*s,10,86,LAMP);
+            fill(x+8*s,3,85,x+8*s,10,85,RED);
+            fill(x+6*s,11,86,x+5*s,11,86,steel);
+            for (int z=76;z<=85;z++) block(x+5*s,0,z,z%2==0 ? GOLD : BLACK_CONCRETE);
+        }
+        fill(x-5,13,86,x+5,13,86,display);
+        fill(x-7,16,86,x+7,16,86,RED);
+        for (int a=-2;a<=2;a++) block(x+a,14-Math.abs(a),85,LAMP);
+    }
+
+    private void stencil(int x,int y,int z,String[] rows) {
+        fill(x-3,y-1,z,x+3,y+7,z,RED);
+        for (int j=0;j<rows.length;j++) for (int i=0;i<5;i++)
+            if (rows[j].charAt(i)=='1') block(x+2-i,y+6-j,z,LAMP);
+    }
+
+    private void parking(BlockPos bay,int id) {
+        int x=bay.getX(), z=bay.getZ();
+        for (int i=-8;i<=8;i++) for (int j=-10;j<=10;j++) {
+            int a=Math.abs(i),b=Math.abs(j);
+            if (a+b>15) continue;
+            boolean edge=a==8 || b==10 || a+b==15;
+            Block t = a<3 ? steel : (b==6 || b==7 ? POLISHED_ANDESITE : hull);
+            if (edge) t = a==0 || b==0 || a+b==15 ? LAMP : GOLD;
+            else if (a==6) t = (b%5==0 ? LAMP : RED);
+            else if (a<=2 && j==8-a) t = LAMP;
+            else if (b==4 && a==3) t = LAMP;
+            block(x+i,0,z+j,t);
+        }
+        // Flush pad number bars, with a recessed taxi line in front of each nose.
+        for (int i=0;i<1+(id-1)%4;i++) block(x-3+i*2,0,z-8,SMOOTH_QUARTZ);
+        for (int j=11;j<=13;j++) block(x,0,z+j,j==12 ? LAMP : GOLD);
+    }
+
+    private void bridge() {
+        fill(-20,13,-10,20,13,4,steel);
+        fill(-13,13,5,13,13,17,steel);
+        fill(-20,22,-10,20,22,17,hull);
+        fill(-20,14,-10,20,21,-10,steel);
+        fill(-20,14,-9,20,21,-9,hull);
+        fill(-12,14,17,12,22,17,AIR);
+        // Forward blast screen. The captain looks down the full length of the deck.
+        fill(-12,14,10,12,21,10,GLASS);
+        fill(-12,20,10,12,21,10,steel);
+        fill(-12,14,10,12,14,10,steel);
+        fill(-12,14,9,12,14,9,POLISHED_DEEPSLATE_SLAB);
+        for (int x : new int[]{-11,-5,5,11}) {
+            fill(x,14,10,x,19,10,steel);
+            block(x,15,10,display);
+            fill(x,19,8,x,20,10,hull);
+        }
+        // Sunken light rails frame the bridge aisle and station pits.
+        for (int z=-8;z<=9;z++) {
+            for (int x=-12;x<=12;x++) {
+                int a=Math.abs(x);
+                Block deck = a<3 ? POLISHED_DEEPSLATE : steel;
+                if (a==3 || a==12) deck = (z+8)%4==0 ? LAMP : hull;
+                if (a==4) deck = RED;
+                if (a==9 && z<5) deck = display;
+                block(x,13,z,deck);
+            }
+            if (z%3==0) block(0,13,z,steel);
+        }
+        for (int s : new int[]{-1,1}) {
+            fill(s*20,14,-9,s*20,21,17,steel);
+            fill(s*20,15,-8,s*20,16,3,RED);
+            for (int z=-8;z<4;z+=4) {
+                fill(s*19,14,z,s*19,20,z,hull);
+                fill(s*19,16,z,s*19,18,z,LAMP);
+                fill(s*18,19,z,s*19,20,z,hull);
+                fill(s*19,15,z+1,s*19,16,z+3,display);
+            }
+            fill(s*6,18,-9,s*19,19,-9,RED);
+            fill(s*10,15,-9,s*17,16,-9,steel);
+            for (int x=11;x<=16;x++) block(s*x,16,-9,x%3==0 ? LAMP : display);
+            // Twin operations stations with angled keyboards facing the windows.
+            for (int i=6;i<=10;i++) {
+                int x=s*i;
+                fill(x,14,0,x,14,1,steel);
+                block(x,15,1,i%3==0 ? LAMP : display);
+                stair(x,15,0,Direction.SOUTH,POLISHED_DEEPSLATE_STAIRS);
+                stair(x,14,-3,Direction.NORTH,POLISHED_DEEPSLATE_STAIRS);
+                block(x,14,-4,i==8 ? LAMP : steel);
+                block(x,14,7,steel);
+                block(x,15,7,i%2==0 ? display : BLACK_CONCRETE);
+            }
+            fill(s*5,14,0,s*5,15,1,hull);
+            fill(s*11,14,0,s*11,15,1,hull);
+            block(s*5,15,0,RED);
+            block(s*11,15,0,RED);
+            // Overhead rib arches and continuous recessed light channels.
+            for (int z=-7;z<=9;z+=5) {
+                fill(s*3,21,z,s*18,21,z,steel);
+                fill(s*12,19,z,s*13,20,z,steel);
+                fill(s*10,20,z,s*13,20,z,steel);
+                fill(s*5,20,z,s*9,20,z,LAMP);
+            }
+            fill(s*2,21,-9,s*2,21,9,RED);
+            fill(s*3,21,-9,s*3,21,9,LAMP);
+            fill(s*12,21,-9,s*12,21,9,steel);
+            fill(s*15,13,-8,s*17,13,4,hull);
+            for (int z=-5;z<=4;z+=3) {
+                block(s*15,13,z,LAMP);
+                block(s*17,13,z,LAMP);
+                block(s*16,13,z+1,RED);
+            }
+        }
+        // Tactical projector with translucent nested fields and star markers.
+        fill(5,14,-8,9,14,-6,steel);
+        fill(6,15,-8,8,15,-6,POLISHED_DEEPSLATE_SLAB);
+        block(7,15,-7,LAMP);
+        fill(6,16,-8,8,16,-6,LIGHT_BLUE_STAINED_GLASS);
+        fill(7,16,-7,7,18,-7,CYAN_STAINED_GLASS);
+        block(6,17,-7,LIGHT_BLUE_STAINED_GLASS);
+        block(8,17,-7,LIGHT_BLUE_STAINED_GLASS);
+        block(7,17,-6,LIGHT_BLUE_STAINED_GLASS);
+        block(7,17,-8,LIGHT_BLUE_STAINED_GLASS);
+        block(7,17,-7,LAMP);
+        block(5,16,-6,RED_STAINED_GLASS);
+        block(9,17,-8,ORANGE_STAINED_GLASS);
+
+        // Recessed egress hatch and its red release. Leave the front of both controls unobstructed.
+        fill(-4,14,-9,3,19,-9,steel);
+        fill(-3,14,-9,2,18,-9,GRAY_CONCRETE);
+        fill(-1,14,-9,0,18,-9,BLACK_CONCRETE);
+        fill(-3,16,-9,2,16,-9,RED);
+        fill(-3,19,-9,2,19,-9,LAMP);
+        fill(-7,14,-8,-5,16,-8,steel);
+        block(-6,16,-8,SHROOMLIGHT);
+        block(EXIT.getX(),EXIT.getY(),EXIT.getZ(),REDSTONE_BLOCK);
+
+        fill(-2,14,6,2,14,7,steel);
+        fill(-1,15,7,1,15,7,display);
+        for (int s : new int[]{-1,1}) {
+            block(s*2,14,6,RED);
+            block(s,14,6,hull);
+            block(s,15,6,steel);
+            block(2*s,15,7,SHROOMLIGHT);
+        }
+        block(HELM.getX(),HELM.getY(),HELM.getZ(),LAMP);
+    }
+
+    private void stair(int x,int y,int z,Direction facing,Block material) {
+        plan[index(x,y,z)] = material.defaultBlockState().setValue(StairBlock.FACING,facing);
+    }
+
+    private void stairway(int s) {
+        int x=s*16;
+        fill(x-2,1,17,x+2,19,17,AIR);
+        for (int i=0;i<=12;i++) {
+            int z=5+i, y=13-i;
+            fill(x-2,y-1,z,x+2,y-1,z,steel);
+            for (int dx=-2;dx<=2;dx++) stair(x+dx,y,z,Direction.NORTH,
+                    Math.abs(dx)==2 ? POLISHED_DEEPSLATE_STAIRS : SMOOTH_QUARTZ_STAIRS);
+            for (int side : new int[]{-1,1}) {
+                int wall=x+3*side;
+                fill(wall,y-1,z,wall,21,z,steel);
+                block(wall,y+1,z,RED);
+                block(wall,y+2,z,i%3==0 ? LAMP : hull);
+                block(wall,y+3,z,display);
+            }
+            fill(x-2,y+6,z,x+2,y+6,z,steel);
+            if (i%3==0) fill(x-1,y+6,z,x+1,y+6,z,LAMP);
+        }
+        fill(x-3,17,4,x+3,19,4,steel);
+        fill(x-2,18,4,x+2,18,4,RED);
+        block(x-2,17,4,LAMP);
+        block(x+2,17,4,LAMP);
+        fill(x-3,5,18,x+3,7,18,steel);
+        fill(x-2,6,18,x+2,6,18,RED);
+        block(x-2,5,18,LAMP);
+        block(x+2,5,18,LAMP);
+    }
+
+    private void install(ServerLevel level,BlockPos origin) {
+        var pos=new BlockPos.MutableBlockPos();
+        for (int z=-10;z<=87;z++) for (int x=-53;x<=53;x++) {
+            for (int y=0;y<HEIGHT;y++) {
+                BlockState state=plan[index(x,y,z)];
+                if (state!=null) level.setBlock(pos.setWithOffset(origin,x,y,z),state,QUIET);
+            }
+        }
+        sign(level,origin.offset(-6,15,-7),Direction.SOUTH,DyeColor.ORANGE,"AIRLOCK","Use red switch","to disembark");
+        sign(level,origin.offset(1,15,5),Direction.NORTH,DyeColor.LIGHT_BLUE,"HELM","Use lit panel","to command");
+        sign(level,origin.offset(-1,15,5),Direction.NORTH,DyeColor.LIGHT_BLUE,"FLIGHT DECK","<   stairs   >","both sides");
+        for (int s : new int[]{-1,1}) {
+            String bay=s>0 ? "A" : "B";
+            sign(level,origin.offset(s*16,17,3),Direction.NORTH,DyeColor.YELLOW,"HANGAR  "+bay,"Starfighters","v   v   v");
+            sign(level,origin.offset(s*16,5,19),Direction.SOUTH,DyeColor.YELLOW,"BRIDGE","Command deck","^   ^   ^");
+        }
+    }
+
+    private static void sign(ServerLevel level,BlockPos at,Direction face,DyeColor color,String title,String a,String b) {
+        level.setBlock(at,DARK_OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING,face),QUIET);
+        if (level.getBlockEntity(at) instanceof SignBlockEntity sign) {
+            SignText text=new SignText().setColor(color).setHasGlowingText(true);
+            sign.setText(text.setMessage(0,Component.literal(title)).setMessage(2,Component.literal(a))
+                    .setMessage(3,Component.literal(b)),true);
+            sign.setWaxed(true);
+        }
+    }
+}

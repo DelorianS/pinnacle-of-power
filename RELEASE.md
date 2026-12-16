@@ -7,6 +7,10 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 0.24.0
+
+The Venator adds a 500-block capital ship, two walkable hangars, eight flyable Kites, 15 clone crew and a three-wave orbital battle. Use **M → Board Venator** in a solo Wayfarer in orbit or **/venator board** in Creative. See the [flight manual](VENATOR.md) for controls and world behavior. Adds a deck dimension and changes the network protocol. Update both client and server.
+
 ## 0.23.0
 
 Press **X** to throw an ignited saber, then press again to recall it early. Select **J → Forms → Meridian → Apply** with an empty offhand for the five-step two-handed combo. Both client and server need this version.
