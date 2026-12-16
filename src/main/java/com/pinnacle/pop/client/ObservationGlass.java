@@ -1,6 +1,7 @@
 package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.pinnacle.pop.fleet.FlightDeck;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.mojang.math.Axis;
@@ -24,8 +25,20 @@ import org.lwjgl.opengl.GL30;
  */
 final class ObservationGlass {
     private record Window(float plane,float bottom,float top,float[] edges,boolean bow) {}
-    private static final Window BRIDGE=new Window(10,15,20,
-            new float[]{-12.5f,-11.5f,-10.5f,-5.5f,-4.5f,4.5f,5.5f,10.5f,11.5f,12.5f},false);
+    private static final Window BRIDGE=new Window(10,15,20,bridgeEdges(),false);
+
+    private static float[] bridgeEdges() {
+        var edges=new it.unimi.dsi.fastutil.floats.FloatArrayList();
+        edges.add(-12.5f);
+        for(int x=-12;x<=12;x++) {
+            if(!FlightDeck.isWindowPost(x)) continue;
+            edges.add(x-.5f);
+            edges.add(x+.5f);
+        }
+        edges.add(12.5f);
+        return edges.toFloatArray();
+    }
+
     private static final Window BOW=new Window(399,2,9,
             new float[]{-9.5f,-8.5f,-7.5f,-4.5f,-3.5f,-.5f,.5f,3.5f,4.5f,7.5f,8.5f,9.5f},true);
     private static TextureTarget target;

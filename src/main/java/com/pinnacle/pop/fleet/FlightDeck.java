@@ -1,6 +1,8 @@
 package com.pinnacle.pop.fleet;
 
+import com.pinnacle.pop.city.HolotableBlock;
 import com.pinnacle.pop.city.SlopeBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -22,7 +24,7 @@ public final class FlightDeck {
             at(-40,1,34),at(-18,1,34),at(18,1,34),at(40,1,34),
             at(-40,1,62),at(-18,1,62),at(18,1,62),at(40,1,62));
     public static final List<BlockPos> CREW = List.of(
-            at(2,14,4),at(-8,14,-2),at(8,14,-2),
+            at(2,14,4),at(-8,11,0),at(8,11,0),
             at(-22,1,22),at(22,1,22),at(-29,1,28),at(29,1,28),
             at(-11,1,46),at(11,1,46),at(-39,1,49),at(39,1,49),
             at(-29,1,56),at(29,1,56),at(-21,1,74),at(21,1,74));
@@ -33,7 +35,7 @@ public final class FlightDeck {
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     private final Block hull = panel("titanium_panel"), steel = panel("dark_panel"), display = panel("ice_windows");
     private final Block titanium = panel("titanium_slope"), carbon = panel("carbon_slope");
-    private final Block strip = panel("deck_light");
+    private final Block strip = panel("deck_light"), console = panel("holotable_console");
     private static final ResourceLocation CRATE = ResourceLocation.fromNamespaceAndPath("star_wars_expansion", "modern_crate_2");
     private final Block crate = ForgeRegistries.BLOCKS.containsKey(CRATE)
             ? ForgeRegistries.BLOCKS.getValue(CRATE) : POLISHED_ANDESITE;
@@ -459,94 +461,34 @@ public final class FlightDeck {
         fill(-20,14,-10,20,21,-10,steel);
         fill(-20,14,-9,20,21,-9,hull);
         fill(-12,14,17,12,22,17,AIR);
-        // Forward blast screen. The captain looks down the full length of the deck.
-        fill(-12,14,10,12,21,10,GLASS);
-        fill(-12,20,10,12,21,10,steel);
-        fill(-12,14,10,12,14,10,steel);
-        fill(-12,14,9,12,14,9,POLISHED_DEEPSLATE_SLAB);
-        for (int x : new int[]{-11,-5,5,11}) {
-            fill(x,14,10,x,19,10,steel);
-            block(x,15,10,display);
-            fill(x,19,8,x,20,10,hull);
-        }
-        // Sunken light rails frame the bridge aisle and station pits.
+        // Explicit air clears the tall desks, suspended markers and ribs of earlier decks.
         for (int z=-8;z<=9;z++) {
-            for (int x=-12;x<=12;x++) {
+            int width=z<5 ? 19 : 12;
+            for (int x=-width;x<=width;x++) {
+                for (int y=14;y<=21;y++) plan[index(x,y,z)]=AIR.defaultBlockState();
                 int a=Math.abs(x);
-                Block deck = a<3 ? POLISHED_DEEPSLATE : steel;
-                if (a==3 || a==12) deck = (z+8)%4==0 ? LAMP : hull;
-                if (a==4) deck = RED;
-                if (a==9 && z<5) deck = display;
-                block(x,13,z,deck);
-            }
-            if (z%3==0) block(0,13,z,steel);
-        }
-        for (int s : new int[]{-1,1}) {
-            fill(s*20,14,-9,s*20,21,17,steel);
-            fill(s*20,15,-8,s*20,16,3,RED);
-            for (int z=-8;z<4;z+=4) {
-                fill(s*19,14,z,s*19,20,z,hull);
-                fill(s*19,16,z,s*19,18,z,LAMP);
-                fill(s*18,19,z,s*19,20,z,hull);
-                fill(s*19,15,z+1,s*19,16,z+3,display);
-            }
-            fill(s*6,18,-9,s*19,19,-9,RED);
-            fill(s*10,15,-9,s*17,16,-9,steel);
-            for (int x=11;x<=16;x++) block(s*x,16,-9,x%3==0 ? LAMP : display);
-            for (int z=-8;z<4;z++) {
-                slope(s*18,20,z,titanium,across(s),true);
-                slope(s*17,21,z,carbon,across(s),true);
-            }
-            // Twin operations stations with angled keyboards facing the windows.
-            for (int i=6;i<=10;i++) {
-                int x=s*i;
-                fill(x,14,0,x,14,1,steel);
-                block(x,15,1,i%3==0 ? LAMP : display);
-                slope(x,15,0,carbon,Direction.SOUTH,false);
-                stair(x,14,-3,Direction.NORTH,POLISHED_DEEPSLATE_STAIRS);
-                block(x,14,-4,i==8 ? LAMP : steel);
-                block(x,14,7,steel);
-                block(x,15,7,i%2==0 ? display : BLACK_CONCRETE);
-            }
-            fill(s*5,14,0,s*5,15,1,hull);
-            fill(s*11,14,0,s*11,15,1,hull);
-            block(s*5,15,0,RED);
-            block(s*11,15,0,RED);
-            // Overhead rib arches and continuous recessed light channels.
-            for (int z=-7;z<=9;z+=5) {
-                fill(s*3,21,z,s*18,21,z,steel);
-                fill(s*12,19,z,s*13,20,z,steel);
-                fill(s*10,20,z,s*13,20,z,steel);
-                fill(s*5,20,z,s*9,20,z,LAMP);
-                slope(s*10,19,z,titanium,across(s),true);
-                block(s*11,19,z,steel);
-                slope(s*11,18,z,titanium,across(s),true);
-                block(s*12,18,z,steel);
-                slope(s*12,17,z,titanium,across(s),true);
-            }
-            fill(s*2,21,-9,s*2,21,9,RED);
-            fill(s*3,21,-9,s*3,21,9,LAMP);
-            fill(s*12,21,-9,s*12,21,9,steel);
-            fill(s*15,13,-8,s*17,13,4,hull);
-            for (int z=-5;z<=4;z+=3) {
-                block(s*15,13,z,LAMP);
-                block(s*17,13,z,LAMP);
-                block(s*16,13,z+1,RED);
+                block(x,13,z,a<2 ? POLISHED_DEEPSLATE : a==2 || a==11 ? BLACK_CONCRETE : hull);
+                block(x,21,z,a==2 || a==11 ? strip : z%5==0 ? steel : GRAY_CONCRETE);
             }
         }
-        // Tactical projector with translucent nested fields and star markers.
-        fill(5,14,-8,9,14,-6,steel);
-        fill(6,15,-8,8,15,-6,POLISHED_DEEPSLATE_SLAB);
-        block(7,15,-7,LAMP);
-        fill(6,16,-8,8,16,-6,LIGHT_BLUE_STAINED_GLASS);
-        fill(7,16,-7,7,18,-7,CYAN_STAINED_GLASS);
-        block(6,17,-7,LIGHT_BLUE_STAINED_GLASS);
-        block(8,17,-7,LIGHT_BLUE_STAINED_GLASS);
-        block(7,17,-6,LIGHT_BLUE_STAINED_GLASS);
-        block(7,17,-8,LIGHT_BLUE_STAINED_GLASS);
-        block(7,17,-7,LAMP);
-        block(5,16,-6,RED_STAINED_GLASS);
-        block(9,17,-8,ORANGE_STAINED_GLASS);
+        // The physical mullions and the live scene share the same aperture boundaries.
+        fill(-12,14,10,12,21,10,hull);
+        for (int x=-12;x<=12;x++) {
+            if (isWindowPost(x)) continue;
+            fill(x,15,10,x,19,10,GLASS);
+            slope(x,20,9,titanium,Direction.SOUTH,true);
+            block(x,14,9,POLISHED_ANDESITE_SLAB);
+        }
+        for (int side : new int[]{-1,1}) {
+            bridgeWing(side);
+            operationsPit(side);
+        }
+        // The low helm leaves the full centre pane clear from the captain's step.
+        block(0,14,5,steel);
+        for (int x=-2;x<=2;x++) {
+            if (x!=0) desk(x,14,6,Direction.SOUTH,Math.abs(x)==2);
+            block(x,14,7,POLISHED_DEEPSLATE_SLAB);
+        }
 
         // Recessed egress hatch and its red release. Leave the front of both controls unobstructed.
         fill(-4,14,-9,3,19,-9,steel);
@@ -558,15 +500,98 @@ public final class FlightDeck {
         block(-6,16,-8,SHROOMLIGHT);
         block(EXIT.getX(),EXIT.getY(),EXIT.getZ(),REDSTONE_BLOCK);
 
-        fill(-2,14,6,2,14,7,steel);
-        fill(-1,15,7,1,15,7,display);
-        for (int s : new int[]{-1,1}) {
-            block(s*2,14,6,RED);
-            block(s,14,6,hull);
-            block(s,15,6,steel);
-            block(2*s,15,7,SHROOMLIGHT);
-        }
         block(HELM.getX(),HELM.getY(),HELM.getZ(),LAMP);
+    }
+
+    public static boolean isWindowPost(int x) {
+        int a=Math.abs(x);
+        return a==3 || a==6 || a==10;
+    }
+
+    private void desk(int x,int y,int z,Direction facing,boolean corner) {
+        plan[index(x,y,z)]=HolotableBlock.state(console,facing,corner);
+    }
+
+    private void bridgeWing(int s) {
+        fill(s*20,14,-9,s*20,21,17,steel);
+        fill(s*20,15,-8,s*20,16,3,hull);
+        for (int z=-8;z<=9;z++) {
+            // Service conduits with collars, set into the shoulders of the roof.
+            for (int i : new int[]{5,6,12}) {
+                int y=i==12 ? 19 : 20;
+                plan[index(s*i,y,z)]=z%5==0 ? steel.defaultBlockState()
+                        : POLISHED_BASALT.defaultBlockState().setValue(RotatedPillarBlock.AXIS,Direction.Axis.Z);
+            }
+            block(12*s,20,z,hull);
+            if (z<4) {
+                slope(18*s,20,z,titanium,across(s),true);
+                block(19*s,20,z,steel);
+                block(19*s,16,z,z%4==0 ? strip : display);
+                block(19*s,15,z,steel);
+                if (z%4==0) fill(19*s,17,z,19*s,19,z,hull);
+            } else {
+                slope(11*s,19,z,titanium,across(s),true);
+                slope(12*s,18,z,titanium,across(s),true);
+                block(11*s,20,z,hull);
+            }
+        }
+        for (int i : new int[]{3,6,10}) {
+            int x=s*i;
+            fill(x,14,9,x,20,9,hull);
+            // A wide foot and opposing chamfers give each pane a raked reveal.
+            slope(x+s,15,9,titanium,across(-s),false);
+            slope(x-s,19,9,titanium,across(s),true);
+            block(x,20,9,strip);
+        }
+        for (int i=4;i<=11;i++) {
+            if (i==(s>0 ? 7 : 9)) continue;
+            desk(i*s,14,8,Direction.SOUTH,i==4 || i==11);
+        }
+        // A short plotting table opposite the recessed exit hatch.
+        if (s>0) {
+            for (int x=7;x<=11;x++) {
+                desk(x,14,-6,Direction.NORTH,x==7 || x==11);
+                block(x,14,-7,x==9 ? panel("holotable_emitter") : panel("holotable_deck"));
+            }
+        } else {
+            for (int z=-6;z<=0;z++) desk(-16,14,z,Direction.WEST,z==-6 || z==0);
+            fill(-17,14,-6,-17,14,0,POLISHED_DEEPSLATE_SLAB);
+        }
+    }
+
+    private void operationsPit(int s) {
+        // Three blocks below the axial walkway, with stairs down from the aft crosswalk.
+        fill(s*3,10,-4,s*10,10,4,POLISHED_DEEPSLATE);
+        for (int z=-4;z<=4;z++) {
+            for (int x=3;x<=10;x++) {
+                plan[index(s*x,13,z)]=AIR.defaultBlockState();
+                block(s*x,10,z,x==5 || x==8 ? steel : GRAY_CONCRETE);
+            }
+            for (int wall : new int[]{2,11}) {
+                int sign=wall==2 ? -1 : 1;
+                int x=s*wall;
+                fill(x,10,z,x,12,z,steel);
+                block(x,12,z,z%3==0 ? strip : display);
+                if (z==-4 || z==4 || (wall==2 && z==s)) continue;
+                desk(x-sign*s,11,z,across(sign*s),Math.abs(z)==3);
+                if (z%3==s) stair(x-2*sign*s,11,z,across(-sign*s),POLISHED_DEEPSLATE_STAIRS);
+            }
+        }
+        for (int z : new int[]{-5,5}) {
+            fill(s*3,10,z,s*10,12,z,steel);
+            fill(s*4,12,z,s*9,12,z,z<0 ? display : strip);
+        }
+        for (int i=0;i<3;i++) {
+            for (int x=6;x<=7;x++) {
+                fill(x*s,11,-4+i,x*s,12-i,-4+i,steel);
+                stair(x*s,13-i,-4+i,Direction.NORTH,POLISHED_ANDESITE_STAIRS);
+            }
+        }
+        if (s>0) {
+            for (int x=5;x<=8;x++) desk(x,11,4,Direction.SOUTH,x==5 || x==8);
+        } else {
+            for (int z=1;z<=3;z++) desk(-6,11,z,Direction.WEST,z!=2);
+        }
     }
 
     private void stair(int x,int y,int z,Direction facing,Block material) {
