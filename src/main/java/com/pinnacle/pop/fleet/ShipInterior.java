@@ -1,5 +1,6 @@
 package com.pinnacle.pop.fleet;
 
+import com.pinnacle.pop.city.HolotableBlock;
 import com.pinnacle.pop.city.SlopeBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,6 +27,8 @@ final class ShipInterior {
     private final Block hull=FlightDeck.panel("titanium_panel"), dark=FlightDeck.panel("dark_panel"),
             ice=FlightDeck.panel("ice_windows"), heat=FlightDeck.panel("amber_windows"), gold=FlightDeck.panel("gold_panel");
     private final Block titanium=FlightDeck.panel("titanium_slope"), carbon=FlightDeck.panel("carbon_slope");
+    private final Block holoConsole=FlightDeck.panel("holotable_console"), holoEmitter=FlightDeck.panel("holotable_emitter"),
+            holoDeck=FlightDeck.panel("holotable_deck");
     private static final Block RED=RED_CONCRETE, DEEP=BLACK_CONCRETE, LIGHT=SEA_LANTERN;
     private final ServerLevel level;
     private final BlockPos origin;
@@ -172,9 +175,15 @@ final class ShipInterior {
         for(int x=-r;x<=r;x++)for(int z=-r;z<=r;z++){
             double d=Math.hypot(x,z);
             if(d>r+.2)continue;
-            p(cx+x,floor+1,cz+z,d<r-1?DEEP:dark);
-            if(d>r-.85)p(cx+x,floor+2,cz+z,d>r?gold:ice);
-            else if(d<1.6)p(cx+x,floor+2,cz+z,LIGHT);
+            p(cx+x,floor+2,cz+z,AIR);
+            if(d<1.6) p(cx+x,floor+1,cz+z,holoEmitter);
+            else if(d>r-.85){
+                Direction facing=Math.abs(x)>=Math.abs(z)?(x>0?Direction.EAST:Direction.WEST):(z>0?Direction.SOUTH:Direction.NORTH);
+                boolean corner=d>r||(Math.abs(Math.abs(x)-Math.abs(z))<=1&&Math.abs(x)>=r-1);
+                set(cx+x,floor+1,cz+z,HolotableBlock.state(holoConsole,facing,corner));
+            } else {
+                p(cx+x,floor+1,cz+z,holoDeck);
+            }
         }
     }
     private void reactor(int s){
@@ -208,8 +217,11 @@ final class ShipInterior {
             box(s*9,17,z+1,s*9,17,z+1,heat);
         }
         for(int z=102;z<=122;z+=5){
-            box(s*10,1,z,s*14,1,z+1,dark);
-            box(s*10,2,z+1,s*14,2,z+1,ice);
+            box(s*10,2,z,s*14,2,z+1,AIR);
+            for(int x=Math.min(s*10,s*14);x<=Math.max(s*10,s*14);x++){
+                set(x,1,z,HolotableBlock.state(holoConsole,Direction.NORTH,Math.abs(x)==14));
+                p(x,1,z+1,holoDeck);
+            }
             p(s*12,1,z-1,POLISHED_DEEPSLATE_SLAB);
             box(s*15,2,z,s*15,4,z+2,z==112?heat:ice);
         }
@@ -280,8 +292,13 @@ final class ShipInterior {
         }
     }
     private void survey(int s){
-        box(5*s,1,336,8*s,1,350,dark);
-        for(int z=336;z<=350;z++)p(8*s,2,z,z%3==0?LIGHT:ice);
+        box(5*s,2,336,8*s,2,350,AIR);
+        Direction deskFace=s>0?Direction.WEST:Direction.EAST;
+        for(int z=336;z<=350;z++){
+            set(5*s,1,z,HolotableBlock.state(holoConsole,deskFace,z==336||z==350));
+            for(int k=6;k<=7;k++) p(k*s,1,z,holoDeck);
+            p(8*s,1,z,z%4==0?holoEmitter:holoDeck);
+        }
         for(int x=2;x<=8;x++){
             p(s*x,1,394,dark);p(s*x,2,395,ice);
             set(s*x,2,394,SlopeBlock.state(carbon,Direction.SOUTH,false));

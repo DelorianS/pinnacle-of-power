@@ -714,5 +714,19 @@
   "screen.pinnacleofpower.region.outer_rim": "Outer Rim",
   "screen.pinnacleofpower.region.orion_spur": "Orion Spur",
   "screen.pinnacleofpower.region.frontier": "Galactic Rim",
-  "screen.pinnacleofpower.row.region": "Region"
+  "screen.pinnacleofpower.row.region": "Region",
+  "block.pinnacleofpower.holotable_console": "Venator Holotable Console",
+  "block.pinnacleofpower.holotable_emitter": "Venator Holotable Emitter",
+  "block.pinnacleofpower.holotable_deck": "Venator Holotable Deck",
+  "screen.pinnacleofpower.music": "Planet Music",
+  "screen.pinnacleofpower.music.button": "Music",
+  "screen.pinnacleofpower.music.source_label": "YouTube URL or Local .ogg / .wav File:",
+  "screen.pinnacleofpower.music.url_hint": "https://www.youtube.com/watch?v=... or C:\\music\\theme.ogg",
+  "screen.pinnacleofpower.music.save": "Save & Fetch",
+  "screen.pinnacleofpower.music.clear": "Clear",
+  "screen.pinnacleofpower.music.stop": "Stop",
+  "screen.pinnacleofpower.music.replay": "Replay",
+  "screen.pinnacleofpower.music.volume": "Volume: %s%%",
+  "screen.pinnacleofpower.music.done": "Done",
+  "screen.pinnacleofpower.music.help": "Assign any YouTube link or local audio file per planet. YouTube tracks are cached locally and play automatically on arrival."
 }

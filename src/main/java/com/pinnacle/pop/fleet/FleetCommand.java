@@ -46,8 +46,8 @@ public final class FleetCommand extends SavedData {
     private static final int DOCK_RANGE=550;
     private final HashMap<UUID,Berth> ships=new HashMap<>();
 
-    // Refit was a boolean byte before the sloped deck. Version 1 already has the extra crew.
-    private static final int DECK_VERSION=2;
+    // Refit was a boolean byte before the sloped deck. Version 3 replaces 2-block holotables with 1-block consoles.
+    private static final int DECK_VERSION=3;
 
     /** Walking spaces stay fixed on their own grid. Only the fleet in orbit moves. */
     private static class Berth {
