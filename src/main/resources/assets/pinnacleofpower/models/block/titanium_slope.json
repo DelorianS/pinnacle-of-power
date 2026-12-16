@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "forge:obj",
+  "model": "pinnacleofpower:models/block/slope.obj",
+  "textures": {
+    "panel": "pinnacleofpower:block/titanium_panel",
+    "particle": "#panel"
+  }
+}

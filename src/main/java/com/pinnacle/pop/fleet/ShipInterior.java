@@ -1,10 +1,10 @@
 package com.pinnacle.pop.fleet;
 
+import com.pinnacle.pop.city.SlopeBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 import static net.minecraft.world.level.block.Blocks.*;
@@ -25,6 +25,7 @@ final class ShipInterior {
             "Survey","Survey","Lookout","Lookout"};
     private final Block hull=FlightDeck.panel("titanium_panel"), dark=FlightDeck.panel("dark_panel"),
             ice=FlightDeck.panel("ice_windows"), heat=FlightDeck.panel("amber_windows"), gold=FlightDeck.panel("gold_panel");
+    private final Block titanium=FlightDeck.panel("titanium_slope"), carbon=FlightDeck.panel("carbon_slope");
     private static final Block RED=RED_CONCRETE, DEEP=BLACK_CONCRETE, LIGHT=SEA_LANTERN;
     private final ServerLevel level;
     private final BlockPos origin;
@@ -41,10 +42,7 @@ final class ShipInterior {
             for(int j=y;j<=Y;j++) p(a,j,k,b);
     }
     private void bevel(int x,int y,int z,int sign,boolean ceiling){
-        set(x,y,z,POLISHED_DEEPSLATE_STAIRS.defaultBlockState()
-                .setValue(StairBlock.FACING,sign>0?Direction.EAST:Direction.WEST)
-                .setValue(StairBlock.HALF,ceiling?net.minecraft.world.level.block.state.properties.Half.TOP:
-                    net.minecraft.world.level.block.state.properties.Half.BOTTOM));
+        set(x,y,z,SlopeBlock.state(ceiling?titanium:carbon,sign>0?Direction.EAST:Direction.WEST,ceiling));
     }
     void build(){
         passage(-100,-10,13,heat);
@@ -111,9 +109,11 @@ final class ShipInterior {
                     box(s*5,floor+1,z,s*5,floor+6,z,dark);
                     box(s*5,floor+2,z,s*5,floor+4,z,LIGHT);
                     p(s*4,floor+6,z,dark);
+                    bevel(s*4,floor+5,z,s,true);
+                    bevel(s*3,floor+6,z,s,true);
                 }
                 bevel(s*5,floor+1,z,s,false);
-                bevel(s*5,floor+6,z,s,true);
+                if(t!=0) bevel(s*5,floor+6,z,s,true);
                 if(t>=4 && t<=6) p(s*(6-t),floor,z,t==6?LIGHT:hull);
             }
         }
@@ -153,9 +153,17 @@ final class ShipInterior {
                 if(arch){
                     box(s*(w-1),y+1,z,s*(w-1),y+height-1,z,DEEP);
                     box(s*(w-1),y+2,z,s*(w-1),y+height-3,z,LIGHT);
-                    for(int i=2;i<=4;i++)box(s*(w-i),y+height-5+i,z,s*(w-i),y+height-1,z,hull);
+                    for(int i=2;i<=4;i++){
+                        int x=s*(w-i);
+                        box(x,y+height-5+i,z,x,y+height-1,z,hull);
+                        bevel(x,y+height-6+i,z,s,true);
+                    }
                     box(-w+4,y+height-1,z,w-4,y+height-1,z,dark);
-                } else bevel(s*(w-1),y+height-1,z,s,true);
+                } else if(d<r) {
+                    bevel(s*(w-1),y+height-1,z,s,true);
+                    bevel(s*(w-1),y+1,z,s,false);
+                }
+                if(d==r && z!=399) bevel(s*2,y+5,z,s,true);
             }
         }
     }
@@ -196,6 +204,7 @@ final class ShipInterior {
             box(s*9,14,z,s*12,19,z+2,dark);
             box(s*9,15,z,s*9,18,z+2,ice);
             box(s*8,14,z,s*8,14,z+2,DEEP);
+            for(int i=0;i<3;i++) bevel(s*8,15,z+i,s,false);
             box(s*9,17,z+1,s*9,17,z+1,heat);
         }
         for(int z=102;z<=122;z+=5){
@@ -258,6 +267,10 @@ final class ShipInterior {
         for(int z=308;z<327;z+=7){
             int x=s*8;
             box(x-2,1,z-2,x+2,1,z+2,SMOOTH_QUARTZ);
+            for(int side:new int[]{-1,1}) for(int i=-1;i<=1;i++){
+                bevel(x+side*2,2,z+i,-side,false);
+                set(x+i,2,z+side*2,SlopeBlock.state(titanium,side>0?Direction.NORTH:Direction.SOUTH,false));
+            }
             box(x-1,2,z-1,x+1,2,z+1,MOSS_BLOCK);
             box(x,3,z,x,7,z,STRIPPED_DARK_OAK_LOG);
             for(int i=-3;i<=3;i++)for(int k=-3;k<=3;k++)for(int y=5;y<=9;y++)
@@ -271,6 +284,7 @@ final class ShipInterior {
         for(int z=336;z<=350;z++)p(8*s,2,z,z%3==0?LIGHT:ice);
         for(int x=2;x<=8;x++){
             p(s*x,1,394,dark);p(s*x,2,395,ice);
+            set(s*x,2,394,SlopeBlock.state(carbon,Direction.SOUTH,false));
             box(s*x,9,398,s*x,9,398,LIGHT);
         }
         for(int z=371;z<395;z+=5){

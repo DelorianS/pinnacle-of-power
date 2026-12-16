@@ -1,5 +1,6 @@
 package com.pinnacle.pop.city;
 
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -31,6 +32,15 @@ final class CityColumn {
     private static final BlockState RED = Blocks.RED_CONCRETE.defaultBlockState();
     private static final BlockState STONE = Blocks.POLISHED_ANDESITE.defaultBlockState();
     private static final BlockState GREEN = Blocks.MOSS_BLOCK.defaultBlockState();
+
+    private static final BlockState GLASS = Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
+    private static final BlockState FLUTED = Blocks.QUARTZ_PILLAR.defaultBlockState();
+    private static final BlockState CUT = Blocks.CUT_SANDSTONE.defaultBlockState();
+    private static final BlockState COPPER = Blocks.WAXED_CUT_COPPER.defaultBlockState();
+    private final boolean legacy;
+
+    CityColumn() { this(false); }
+    CityColumn(boolean legacy) { this.legacy = legacy; }
 
     private final BlockState[] blocks = new BlockState[384];
     private int x, z;
@@ -88,7 +98,10 @@ final class CityColumn {
         if (lived) undercity(i,j,u,v,edge,line,lot);
         if (capitol) {
             if (i <= 1) senate();
-            else if (i >= 3) temple();
+            else if (i >= 3) {
+                if (legacy) legacyTemple();
+                else temple();
+            }
             else {
                 port();
                 lift(Math.abs(u), Math.abs(Math.abs(z)-26));
@@ -340,6 +353,8 @@ final class CityColumn {
                     fill(85,90,edge%6<2 ? metal : NIGHT);
                     if (edge==9) fill(86,89,neon);
                 }
+                if (!legacy && line==2) set(90,SlopeBlock.state(Coruscant.CARBON_SLOPE.get(),
+                        a>b ? (v>0 ? Direction.SOUTH : Direction.NORTH) : (u>0 ? Direction.EAST : Direction.WEST),true));
                 set(91,line==1 && edge%4<2 ? ICE : DARK);
                 set(92,metal);
             }
@@ -554,6 +569,12 @@ final class CityColumn {
             fill(roof-1,roof, r%13==0 ? STONE : r%13==1 ? SILVER : WHITE);
             if (r>15 && strut < .10) set(roof,SILVER);
             if (r==48 || r==47 || r==20) set(roof,GOLD);
+            // A lip on the downhill edge of each step rounds the Senate dome.
+            if (!legacy && r>15 && r<56 && !pier) {
+                int m = Math.max(a,b);
+                int inner = 111 + (int)(35 * Math.sqrt(1 - (a*a+b*b-2*m+1)/(58.0*58)));
+                if (inner>roof) set(roof+1,SlopeBlock.state(Coruscant.TITANIUM_SLOPE.get(),inward(x,z),false));
+            }
             if (r<=11) {
                 fill(roof-4,146,r>=9 ? GOLD : r>=7 ? DARK : Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState());
                 if (r==8) set(147,ICE);
@@ -567,7 +588,205 @@ final class CityColumn {
         }
     }
 
+    private static Direction inward(int dx,int dz) {
+        return Math.abs(dx)>Math.abs(dz) ? (dx>0 ? Direction.WEST : Direction.EAST)
+                : (dz>0 ? Direction.NORTH : Direction.SOUTH);
+    }
+
     private void temple() {
+        int a=Math.abs(x-192), b=Math.abs(z), lane=Math.min(a,b), edge=Math.max(a,b);
+        int r=octagon(a,b);
+        plaza(a,b,r);
+        if (r>66 || radius(a-55,b-55)<=10) return;
+        var rise=SlopeBlock.state(Coruscant.TEMPLE_SLOPE.get(),inward(x-192,z),false);
+        // Four level approaches cut through the sloping plinth. Keep the port crossing at Y 84.
+        if (r>58) {
+            if (lane<=6) {
+                set(84,lane==6 ? GOLD : lane==5 && r%3==0 ? LAMP : WHITE);
+            } else {
+                int y=85+66-r;
+                fill(85,y-1,lane==8 ? GOLD : CUT);
+                set(y,r==edge ? rise : SAND);
+                if (lane==7 || lane==11) {
+                    fill(y,y+3,SAND);
+                    set(y+2,r%3==0 ? AMBER : GOLD);
+                    set(y+4,rise);
+                }
+            }
+            return;
+        }
+
+        // Deep ribs frame warm window galleries along the tapering walls.
+        int cornice=Math.min(167,125+3*(58-r));
+        boolean rib=lane%8<=1 || Math.abs(a-b)<=1;
+        if (r>=44) {
+            int lintel=111-Math.max(0,lane-2)*2;
+            int base=lane<=6 ? lintel : 85;
+            set(84,lane==6 ? GOLD : lane==5 && r%3==0 ? LAMP : WHITE);
+            fill(base,cornice,rib ? CUT : SAND);
+            if (lane<=6) {
+                set(base,r%4==1 ? LAMP : GOLD);
+                set(base+1,DARK);
+            }
+            for (int y=96;y<cornice-2;y+=9) {
+                if (y<=base) continue;
+                set(y,rib ? COPPER : DARK);
+                fill(y+1,y+3,rib ? FLUTED : AMBER);
+                set(y+4,rib ? GOLD : CUT);
+            }
+            if (lane==7 || lane==10) {
+                fill(85,115,FLUTED);
+                set(89,GOLD);
+                set(109,AMBER);
+            }
+            set(cornice-1,r%3==0 ? AMBER : COPPER);
+            set(cornice,GOLD);
+            if (r>44) {
+                set(cornice+1,r==edge ? rise : SAND);
+                if (rib) fill(cornice+1,cornice+3,CUT);
+            }
+        } else {
+            sanctuary(a,b,r,lane,edge);
+        }
+
+        if (r<=44) {
+            fill(166,168,r==44 ? GOLD : SAND);
+            set(169,r==44 ? rise : lane==5 || r%10==1 ? GOLD : CUT);
+            if (r==43 && lane>5) set(170,lane%5==0 ? LAMP : Blocks.SMOOTH_SANDSTONE_SLAB.defaultBlockState());
+            int dx=a-24,dz=b-24;
+            int corner=octagon(Math.abs(dx),Math.abs(dz));
+            if (corner<=10) spire(corner,x>192 ? dx : -dx,z>0 ? dz : -dz,252,false);
+            if (r<=15) spire(r,x-192,z,302,true);
+        }
+    }
+
+    private void sanctuary(int a,int b,int r,int lane,int edge) {
+        int circle=radius(a,b);
+        boolean spoke=lane==0 || a==b;
+        set(84,lane==6 || circle==10 || circle==18 || circle==38 ? GOLD :
+                spoke || circle==11 ? CUT : WHITE);
+        if (lane==5 && edge%4==1 || circle==19 && lane%4==1) set(84,LAMP);
+
+        // Coffered dome, concentric light wells and pendants over the aisles.
+        int vault=155-r*r/65;
+        fill(vault,165,SAND);
+        set(vault,spoke || r%9==1 ? GOLD : r%9==2 ? AMBER : CUT);
+        if (r%9==0 || spoke) set(vault-1,COPPER);
+        if (lane==0 && (edge==16 || edge==32)) {
+            fill(vault-12,vault-1,Blocks.CHAIN.defaultBlockState());
+            fill(vault-15,vault-13,LAMP);
+            set(vault-16,GOLD);
+        }
+
+        // Porticos with splayed bases and branching capitals.
+        int along=edge<25 ? 18 : 33;
+        int post=Math.max(Math.abs(lane-10),Math.abs(edge-along));
+        if (post<=4) {
+            if (post<=2) {
+                fill(85,vault,post==2 && (lane==10 || edge==18 || edge==33) ? FLUTED : CUT);
+                set(89,GOLD);
+                set(90,AMBER);
+                set(108,COPPER);
+            } else if (post==3) {
+                fill(85,86,SAND);
+                int dx=(a>=b ? a-along : a-10)*Integer.signum(x-192);
+                int dz=(b>=a ? b-along : b-10)*Integer.signum(z);
+                set(87,Math.abs(dx)==Math.abs(dz) ? Blocks.SMOOTH_SANDSTONE_SLAB.defaultBlockState()
+                        : SlopeBlock.state(Coruscant.TEMPLE_SLOPE.get(),inward(dx,dz),false));
+            }
+            fill(114+post*2,vault,CUT);
+            set(114+post*2,GOLD);
+            set(115+post*2,AMBER);
+        }
+        if (lane==10 && edge==25) {
+            fill(99,vault-1,Blocks.CHAIN.defaultBlockState());
+            fill(95,98,LAMP);
+            set(94,GOLD);
+        }
+        // Shelved reading bays and inset benches line the outer ambulatory.
+        if (r>=40 && lane>=9) {
+            if (r==43) {
+                fill(85,104,CUT);
+                for (int y=86;y<103;y+=5) {
+                    fill(y,y+3,lane%6==0 ? FLUTED : Blocks.BOOKSHELF.defaultBlockState());
+                    set(y+4,lane%6==0 ? LAMP : COPPER);
+                }
+                set(105,GOLD);
+            }
+            if (r==40 && lane%9>=3) set(85,Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState());
+        }
+        // Four reflecting gardens with flowering canopies and illuminated glass pools.
+        int pool=radius(a-20,b-20);
+        if (pool<=6) {
+            set(84,pool==6 ? GOLD : pool<=2 ? GREEN : GLASS);
+            if (pool>2 && pool<6) set(83,pool==4 ? LAMP : ICE);
+            if (pool==0) fill(85,93,Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState());
+            if (pool==1 && (a==19 || b==19)) set(85,Blocks.FLOWERING_AZALEA.defaultBlockState());
+            if (pool<=4) {
+                var leaf=Blocks.FLOWERING_AZALEA_LEAVES.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT,true);
+                fill(pool==0 ? 94 : 91+pool/2,96-pool/2,leaf);
+                if (pool==3 && (a==20 || b==20)) set(91,Blocks.SHROOMLIGHT.defaultBlockState());
+            }
+        }
+
+        // A faceted, suspended crystal above the low circular dais.
+        if (circle<=6) {
+            fill(85,85+(6-circle)/2,circle%2==0 ? GOLD : CUT);
+            if (circle<=3) {
+                set(85+(6-circle)/2,LAMP);
+                int inset=circle*2+(a+b>circle ? 1 : 0);
+                fill(90+inset,106-inset,circle==0 ? LAMP : GLASS);
+                if (circle==1 && a+b==2) fill(94,102,Blocks.AMETHYST_BLOCK.defaultBlockState());
+                if (circle==2 && spoke) set(98,LAMP);
+            }
+        }
+    }
+
+    private void spire(int r,int dx,int dz,int tip,boolean central) {
+        int width=central ? 12 : 7;
+        int line=Math.min(Math.abs(dx),Math.abs(dz));
+        boolean flute=line==0 || Math.abs(dx)==Math.abs(dz);
+        Direction face=inward(dx,dz);
+        var slope=SlopeBlock.state(Coruscant.TEMPLE_SLOPE.get(),face,false);
+        // Tapered plinth, shaft and a projecting lantern room below the finial.
+        fill(170,172,GOLD);
+        if (r>width) {
+            int y=173+width+3-r;
+            fill(173,y-1,CUT);
+            set(y,slope);
+            return;
+        }
+        int gallery=tip-35;
+        for (int y=173;y<gallery;y++) {
+            int w=width-(width-4)*(y-173)/(gallery-173);
+            if (r>w+1) continue;
+            if (r==w+1) {
+                if (flute) set(y,GOLD);
+                else if (blocks[y-1-MIN]!=AIR && blocks[y-1-MIN]!=slope) set(y,slope);
+            } else set(y,(y-173)%16<2 ? AMBER : flute ? FLUTED : CUT);
+        }
+        int lip=width-1;
+        if (r<=lip) {
+            int base=gallery+Math.max(0,r-4);
+            fill(base,gallery+6,GOLD);
+            if (r>4) set(base-1,SlopeBlock.state(Coruscant.TEMPLE_SLOPE.get(),face,true));
+            fill(gallery+7,gallery+16,flute ? CUT : AMBER);
+            set(gallery+11,flute ? GOLD : DARK);
+            fill(gallery+17,gallery+18,GOLD);
+            int cap=gallery+19+lip-r;
+            fill(gallery+19,cap-1,SAND);
+            set(cap,slope);
+        }
+        if (r<=2) fill(tip-12,tip-r*3,GOLD);
+        if (r==0) {
+            fill(tip+1,tip+6,COPPER);
+            set(tip+7,LAMP);
+        }
+    }
+
+    // Kept as the exact pre-expansion blueprint for checking existing saves.
+    private void legacyTemple() {
         int a = Math.abs(x-192), b = Math.abs(z), edge = Math.max(a,b), lane = Math.min(a,b);
         int r = octagon(a,b);
         plaza(a,b,r);
@@ -750,6 +969,15 @@ final class CityColumn {
                 set(93,DARK);
                 set(94,GOLD);
                 if (a>=13) fill(95,98,SILVER);
+                if (!legacy) {
+                    Direction side = x>96 ? Direction.EAST : Direction.WEST;
+                    if (a==8 && b%7!=0 && (b<35 || b>56))
+                        set(92,SlopeBlock.state(Coruscant.CARBON_SLOPE.get(),side,true));
+                    if (a>=9 && a<=12) {
+                        fill(95,85+a,SILVER);
+                        set(86+a,SlopeBlock.state(Coruscant.TITANIUM_SLOPE.get(),side,false));
+                    }
+                }
                 if (a==12 && b%7>=2 && b%7<=5) {
                     fill(85,86,DARK);
                     set(87,AMBER);

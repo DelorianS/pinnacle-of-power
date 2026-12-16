@@ -21,6 +21,8 @@ public class RefitTests {
         world.setBlock(origin.offset(1,15,5),Blocks.DARK_OAK_WALL_SIGN.defaultBlockState(),2);
         FlightDeck.build(world,origin);
         h.assertTrue(world.getBlockEntity(origin.offset(1,15,5))==null,"Old helm placard removed");
+        h.assertTrue(world.getBlockState(origin.offset(6,15,0)).is(FlightDeck.panel("carbon_slope")),"Angled console");
+        h.assertTrue(world.getBlockState(origin.offset(7,22,25)).is(FlightDeck.panel("titanium_slope")),"Skylight trim");
         var seen=new HashSet<BlockPos>();
         var queue=new ArrayDeque<BlockPos>();
         queue.add(FlightDeck.ENTRY);
