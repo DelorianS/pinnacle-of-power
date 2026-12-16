@@ -34,6 +34,8 @@
     "pinnacleofpower:wall_monitor",
     "pinnacleofpower:equipment_case",
     "pinnacleofpower:air_duct",
-    "pinnacleofpower:ceiling_joist"
+    "pinnacleofpower:ceiling_joist",
+    "#pinnacleofpower:ilum_masonry",
+    "#pinnacleofpower:sanctuary"
   ]
 }

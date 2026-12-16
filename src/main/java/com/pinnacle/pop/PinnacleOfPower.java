@@ -29,6 +29,7 @@ public class PinnacleOfPower {
         com.pinnacle.pop.naboo.Naboo.register(modBus);
         com.pinnacle.pop.life.Species.register(modBus);
         com.pinnacle.pop.planet.PlanetRegistry.register(modBus);
+        com.pinnacle.pop.trials.TrialBlocks.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         modBus.addListener(ModEntities::attributes);
         modBus.addListener(ModEntities::placements);

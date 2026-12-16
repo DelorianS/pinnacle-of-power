@@ -346,6 +346,12 @@ public final class Starship extends Entity {
             x = TatooineTowns.APPROACH.getX() + .5;
             z = TatooineTowns.APPROACH.getZ() + .5;
         }
+        boolean expedition = com.pinnacle.pop.trials.TrialGenerator.isSite(target)
+                && !Galaxy.isOrbit(level()) && border.isWithinBounds(new net.minecraft.core.BlockPos(0, 96, 64));
+        if (expedition) {
+            x = .5;
+            z = 64.5;
+        }
         if (isFalcon()) next.setFalcon();
         target.getChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4);
         int surface = target.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
@@ -365,9 +371,9 @@ public final class Starship extends Entity {
         next.restoreFrom(this);
         next.entityData.set(JUMP, 0);
         next.setDeltaMovement(Vec3.ZERO);
-        boolean faceNorth = naboo || tatooine;
+        boolean faceNorth = naboo || tatooine || expedition;
         float arriveYaw = capital ? 90 : faceNorth ? 180 : getYRot();
-        float arrivePitch = capital ? 19 : naboo ? 14 : tatooine ? 31 : 0;
+        float arrivePitch = capital ? 19 : naboo ? 14 : tatooine ? 31 : expedition ? 29 : 0;
         next.moveTo(x, y, z, arriveYaw, 0);
         setRemoved(RemovalReason.CHANGED_DIMENSION);
         target.addDuringTeleport(next);
@@ -381,6 +387,7 @@ public final class Starship extends Entity {
             p.resetFallDistance();
             arrive(p, target);
             com.pinnacle.pop.smuggling.Smuggling.arrive(p);
+            if (expedition) p.displayClientMessage(Component.literal("Use /trials on foot for the sanctuary guide."), false);
             if (capital) p.displayClientMessage(Component.translatable("city.pinnacleofpower.arrive"), false);
             else if (naboo) p.displayClientMessage(Component.translatable("naboo.pinnacleofpower.arrive"), false);
             else if (tatooine) p.displayClientMessage(Component.translatable("tatooine.pinnacleofpower.arrive",

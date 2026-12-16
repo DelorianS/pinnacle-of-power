@@ -1,0 +1,10 @@
+{
+  "dimension": "pinnacleofpower:ilum",
+  "gravity": 9.807,
+  "oxygen": true,
+  "solar_power": 18,
+  "solar_system": "pinnacleofpower:mid_rim",
+  "temperature": -12,
+  "tier": 3,
+  "orbit": "pinnacleofpower:ilum_orbit"
+}

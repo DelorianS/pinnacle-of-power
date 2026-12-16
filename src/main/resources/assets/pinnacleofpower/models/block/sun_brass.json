@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "pinnacleofpower:block/sun_brass"
+  }
+}

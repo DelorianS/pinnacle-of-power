@@ -1,0 +1,10 @@
+{
+  "dimension": "pinnacleofpower:kamino",
+  "gravity": 9.807,
+  "oxygen": true,
+  "solar_power": 18,
+  "solar_system": "pinnacleofpower:mid_rim",
+  "temperature": 15,
+  "tier": 3,
+  "orbit": "pinnacleofpower:kamino_orbit"
+}

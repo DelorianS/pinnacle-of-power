@@ -108,7 +108,7 @@ public final class TrainingRemoteRenderer extends EntityRenderer<TrainingRemote>
         pose.mulPose(Axis.ZP.rotation(.71f + time * .012f + extension * .72f));
         for (int i = 0; i < 4; i++) {
             pose.pushPose();
-            pose.translate(0, -7 - 1.9f * extension - breathe, 0);
+            pose.translate(0, (-7 - 1.9f * extension - breathe) / 16f, 0);
             pose.mulPose(Axis.XP.rotation(.04f - extension * .31f));
             vane.render(pose, out, light, NONE, tint, tint, tint, 1);
             (remote.open() ? blue : orange).render(pose, out, lit, NONE, tint, tint, tint, 1);

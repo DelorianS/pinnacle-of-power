@@ -24,7 +24,9 @@ public enum Maneuver {
                 else if (action == TOGGLE) com.pinnacle.pop.item.SaberItem.toggle(player);
                 else if (action == CANCEL_SLING) com.pinnacle.pop.power.Powers.FORCE_SLING.cancel(player);
                 else if (player.isPassenger()) return;
-                else if (action == KICK) Momentum.kick(player);
+                else if (action == KICK) {
+                    if (!com.pinnacle.pop.trials.JediTrials.leap(player)) Momentum.kick(player);
+                }
                 else if (action == RIFT) Momentum.release(player);
                 else if (com.pinnacle.pop.compat.Compat.epicFight()) {
                     if (action == LOCK) com.pinnacle.pop.compat.SaberClash.press(player);
