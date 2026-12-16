@@ -42,12 +42,12 @@ public final class Ilum {
     private static final RegistryObject<Block> SUN = stone("sun_tile", 5);
     private static final RegistryObject<Block> RIME = stone("rime", 0);
     private static final RegistryObject<Block> STAR = stone("star_ice", 12);
-    private static final RegistryObject<Block> AZURE = stone("cyan_prism", 14);
-    private static final RegistryObject<Block> VIOLET = stone("violet_prism", 14);
-    private static final RegistryObject<Block> SOLAR = stone("gold_prism", 14);
-    private static final RegistryObject<Block> AZURE_TIP = stone("cyan_tip", 15);
-    private static final RegistryObject<Block> VIOLET_TIP = stone("violet_tip", 15);
-    private static final RegistryObject<Block> SOLAR_TIP = stone("gold_tip", 15);
+    private static final RegistryObject<Block> AZURE = stone("cyan_prism", 10);
+    private static final RegistryObject<Block> VIOLET = stone("violet_prism", 10);
+    private static final RegistryObject<Block> SOLAR = stone("gold_prism", 10);
+    private static final RegistryObject<Block> AZURE_TIP = stone("cyan_tip", 14);
+    private static final RegistryObject<Block> VIOLET_TIP = stone("violet_tip", 14);
+    private static final RegistryObject<Block> SOLAR_TIP = stone("gold_tip", 14);
     private static final RegistryObject<Block> LUMEN = stone("lumen", 15);
     private static final RegistryObject<Block> TIP = stone("icicle", 4);
 
@@ -175,15 +175,16 @@ public final class Ilum {
             int seam = 99 + (int) crag;
             band(c, sill, Math.min(roof, seam - 3), SCHIST.get());
             band(c, seam - 2, seam, RIME.get());
-            if (seed % 3 == 0) put(c, seam, STAR);
+            if (seed % 9 == 0) put(c, seam, STAR);
         }
         if (roof <= top) {
             boolean shelf = noise(x - 8, z + 2, 5) > .16;
             band(c, roof, Math.min(roof + 3, top), shelf ? SCHIST.get() : RIME.get());
             if (seed % 17 == 0) put(c, roof, STAR);
             // Long tapered bunches with narrower, modelled tips.
-            int drop = Math.max(0, (int) (noise(x, z, 4) * 8)) + seed % 3;
-            if (seed % 5 == 0) drop += 3;
+            double runoff = noise(x, z, 5) + noise(x + 3, z, 2) * .44;
+            int drop = runoff > .22 && seed % 4 != 0 ? (int) (runoff * 6) + seed % 3
+                    : seed % 19 == 0 ? 1 : 0;
             int tip = Math.max(106, roof - drop);
             if (drop > 0 && tip < roof) {
                 band(c, tip + 1, roof - 1, drop > 5 ? Blocks.PACKED_ICE : RIME.get());
@@ -333,27 +334,30 @@ public final class Ilum {
     private static void spire(BlockState[] c, int x, int z, BlockPos target,
                               RegistryObject<Block> prism, RegistryObject<Block> apex) {
         int dx = x - target.getX(), dz = z - target.getZ();
-        int r2 = dx * dx + dz * dz;
-        if (r2 > 12) return;
+        if (Math.abs(dx) > 4 || Math.abs(dz) > 3) return;
+        // Follow the rock seams. Heights are relative to the three fixed trial sightlines.
+        boolean fan = target.equals(LEFT), vein = target.equals(RIGHT);
+        double across = fan ? dx + .65 * dz : vein ? dz - .45 * dx : dx - .32 * dz;
+        double along = vein ? dx : dz;
+        double slope = Math.hypot(across * (fan ? 1.2 : 1.5), along * .93);
+        if (slope > 4.3 + noise(x, z, 3)) return;
         int y = target.getY();
-        int shoulder = y - 3 - r2 / 2 + grain(x, z) % 2;
-        band(c, 86, shoulder - 3, SCHIST.get());
-        band(c, shoulder - 2, shoulder - 1, noise(x + 8, z, 4) > .1 ? SCHIST.get() : RIME.get());
-        put(c, shoulder, r2 % 3 == 0 ? STAR : RIME);
-        // A tall central shard and two smaller side growths. The bright tip marks the pull point.
-        if (r2 == 0) {
-            band(c, shoulder, y - 1, prism.get());
-            put(c, y, apex);
-        } else if ((dz == -1 && Math.abs(dx) <= 1) || (Math.abs(dx) == 2 && dz == 0)) {
-            int high = y - (dx == -2 || dx == 1 ? 2 : 1);
-            band(c, shoulder, high - 1, prism.get());
-            put(c, high, apex);
-        } else if (r2 == 1) {
-            band(c, shoulder, y - 3, LUMEN.get());
-            put(c, y - 2, apex);
-        } else if (dz >= 1 && r2 <= 6 && (dx != 0 || dz == 2)) {
-            put(c, shoulder, prism);
-            put(c, shoulder + 1, apex);
-        }
+        int shoulder = Math.min(y - 2, (int) (99.5 - slope * 1.45 + noise(x, z, 2) * 1.7));
+        band(c, 86, shoulder - 1, SCHIST.get());
+        put(c, shoulder, grain(x, z) % 3 == 0 ? STAR : RIME);
+
+        int high;
+        if (dx == 0 && dz == 0) high = y;
+        else if (fan && dx == -1 && dz == 0) high = y - 2;
+        else if (fan && dx == 1 && dz == -1) high = y - 1;
+        else if (fan && dx == 2 && dz == -2) high = y - 4;
+        else if (vein && dx == -2 && dz == -1) high = y - 3;
+        else if (vein && dx == 1 && dz == 0) high = y - 1;
+        else if (vein && dx == 3 && dz == 1) high = y - 5;
+        else if (!fan && !vein && dx == -1 && dz == -1) high = y - 3;
+        else if (!fan && !vein && dx == 1 && dz == 1) high = y - 5;
+        else return;
+        band(c, Math.min(shoulder, high - 1), high - 1, prism.get());
+        put(c, high, apex);
     }
 }

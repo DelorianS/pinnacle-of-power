@@ -1,5 +1,6 @@
 package com.pinnacle.pop.space;
 
+import com.pinnacle.pop.trials.TrialGenerator;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.pinnacle.pop.Config;
@@ -70,6 +71,16 @@ public final class Galaxy extends SimpleJsonResourceReloadListener {
         found.putIfAbsent(HOME, new World(HOME, HOME_SYSTEM, 9.807f, 15, true, 1));
         worlds = Collections.unmodifiableMap(found);
         orbits = Map.copyOf(circling);
+    }
+
+    /** Only charted surface/orbit pairs can share a ticket. Recheck on departure after a data reload. */
+    public static World destination(MinecraftServer server, ResourceLocation target) {
+        var id = surface(target);
+        if (!id.equals(target) && !target.equals(TrialGenerator.ORBITS.get(id))) return null;
+        World planet = world(id);
+        if (planet == null || !reachable(server).contains(planet)
+                || AdAstraCompat.hiddenWorlds().contains(target.toString()) || level(server, target) == null) return null;
+        return planet;
     }
 
     public static World world(ResourceLocation id) { return worlds.get(id); }

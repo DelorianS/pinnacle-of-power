@@ -1,7 +1,22 @@
 {
   "variants": {
-    "": {
-      "model": "pinnacleofpower:block/ilum_violet_prism"
-    }
+    "": [
+      {
+        "model": "pinnacleofpower:block/ilum_violet_prism",
+        "y": 0
+      },
+      {
+        "model": "pinnacleofpower:block/ilum_violet_prism",
+        "y": 90
+      },
+      {
+        "model": "pinnacleofpower:block/ilum_violet_prism",
+        "y": 180
+      },
+      {
+        "model": "pinnacleofpower:block/ilum_violet_prism",
+        "y": 270
+      }
+    ]
   }
 }

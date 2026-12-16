@@ -14,7 +14,7 @@ In Creative, use **Depart for Ilum** from the Overworld. In Survival, carry a **
 
 Stand on solid ground in the Overworld and use the holocron or open `/trials`. **Return** takes you back to the saved departure point. Travel on foot. The journal leaves your ships where you parked them.
 
-You can also fly to Ilum and Kamino on the galaxy map. Approach the ice sanctuary from the south and head north to the font at **0, 96, 26**. Crews that transfer from Ilum to the hall or Kamino without a saved Overworld departure can use **Return** to get back to the sanctuary.
+On the galaxy map, click empty space to show the Ilum and Kamino shortcuts. Select either globe and choose **Surface** or **Orbit**. The displayed fare covers one jump. Descend to Y 48 in orbit to enter the atmosphere without buying a second jump. First-visit credits apply when you reach the surface. Approach the ice sanctuary from the south and head north to the font at **0, 96, 26**. Crews that transfer from Ilum to the hall or Kamino without a saved Overworld departure can use **Return** to get back to the sanctuary.
 
 ## Listen to the ice
 

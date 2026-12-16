@@ -1,7 +1,22 @@
 {
   "variants": {
-    "": {
-      "model": "pinnacleofpower:block/ilum_gold_tip"
-    }
+    "": [
+      {
+        "model": "pinnacleofpower:block/ilum_gold_tip",
+        "y": 0
+      },
+      {
+        "model": "pinnacleofpower:block/ilum_gold_tip",
+        "y": 90
+      },
+      {
+        "model": "pinnacleofpower:block/ilum_gold_tip",
+        "y": 180
+      },
+      {
+        "model": "pinnacleofpower:block/ilum_gold_tip",
+        "y": 270
+      }
+    ]
   }
 }

@@ -28,7 +28,7 @@ def block(name, top=None, elements=None, source=None):
     model = 'pinnacleofpower:block/' + key
     blocks.append('pinnacleofpower:' + key)
     state = {'variants': {'': {'model': model}}}
-    if name in ('rime', 'blue_schist'):
+    if name in ('rime', 'blue_schist') or name.endswith(('_tip', '_prism')):
         state = {'variants': {'': [{'model': model, 'y': y} for y in (0, 90, 180, 270)]}}
     geom = {'parent': 'minecraft:block/cube_all', 'textures': {'all': model}}
     if top:
@@ -169,25 +169,41 @@ tile('star_ice', """
 """, '28568e 33759c 4389ae 5fadd1 79cce1 a1e9eb d6fcf5 ffffff')
 block('star_ice')
 
-# Apex tiers are cut from a single texture in model space. Polished diagonal
-# facets catch the light off-axis, with each family leaning a different way.
+# Interlocking tilted planes, with a solid heart at the trial raycast point.
 def crown(lean):
-    parts = []
-    for i, (y, top, radius) in enumerate(((0, 3, 8), (3, 6, 7), (6, 9, 5),
-                                           (9, 12, 4), (12, 14, 2), (14, 16, 1))):
-        x = 8 + lean * (i // 2)
-        parts.append({'from': [x - radius, y, 8 - radius], 'to': [x + radius, top, 8 + radius],
-                      'faces': {face: {'texture': '#ice'} for face in
-                                ('north', 'south', 'east', 'west', 'down', 'up')
-                                if face != 'down' or i == 0}})
-    for sign in [-1, 1]:
-        pivot = 8 + sign * 4
-        parts.append({'from': [pivot - 1, 1, 6], 'to': [pivot + 1, 10 + lean * sign, 11],
-                      'rotation': {'origin': [pivot, 1, 8], 'axis': 'z', 'angle': -22.5 * sign},
-                      'faces': {face: {'texture': '#ice', 'uv': [7, 4, 10, 15]}
-                                for face in ('north', 'south', 'east', 'west', 'down', 'up')}})
-    return parts
+    def facet(bounds, angle=0, axis='z'):
+        part = {'from': bounds[:3], 'to': bounds[3:],
+                'faces': {face: {'texture': '#ice'} for face in
+                          ('north', 'south', 'east', 'west', 'down', 'up')}}
+        if angle:
+            part['rotation'] = {'origin': [8, 4, 8], 'axis': axis, 'angle': angle}
+        return part
+    return [facet([0, 0, 0, 16, 3, 16]),
+            facet([2, 2, 1, 14, 8, 14]),
+            facet([4, 3, 3, 12, 13, 12], 22.5 * lean),
+            facet([6, 7, 5, 10, 16, 10], 22.5 * lean),
+            facet([1, 3, 5, 6, 10, 12], 22.5, 'x'),
+            facet([9, 3, 4, 15, 9, 11], -22.5, 'x')]
 
+
+MINERAL = """
+2233355444222333
+2233355444222333
+2233345444222333
+1233345444223333
+1233344444233333
+1223334444233343
+1223334442333443
+1123334442333443
+1123334443334443
+1122334433344442
+1122334433344442
+1222333433445442
+1222333333445442
+1222333333455442
+1222333333455442
+1222333334455442
+"""
 
 # Refracting crystal facets. Side facets align with the cap at each edge.
 SIDE = """
@@ -227,12 +243,12 @@ CAP = """
 2444115555444444
 """
 for name, palette in {
-    'cyan_prism': '073562 105180 117da6 26b2cf 4cdfea 93fffa e8fff6',
-    'violet_prism': '231554 492780 6c44b8 9863dc c693f3 e7bfff fff6ff',
-    'gold_prism': '6f2e15 973d1b d06826 f19b31 ffca4b ffe985 fffff2',
+    'cyan_prism': '1a4160 255776 377594 569bb2 79bed0 a2dee1 d6f5f2',
+    'violet_prism': '253759 35486c 4e6194 747fb2 999ed1 bfbde4 e1e0ff',
+    'gold_prism': '4b4854 695958 997969 bb9977 d6b789 ebd4a5 fff1ca',
     'lumen': '357fa9 5596bc 7bbbd6 a0d5e4 c4f2f5 e0fcfb ffffff'
 }.items():
-    tile(name, SIDE, palette)
+    tile(name, MINERAL if name.endswith('_prism') else SIDE, palette)
     tile(name + '_cap', CAP, palette)
     block(name, name + '_cap')
     if name.endswith('_prism'):
@@ -240,11 +256,27 @@ for name, palette in {
         tilt = {'cyan': -1, 'violet': 0, 'gold': 1}[hue]
         block(hue + '_tip', elements=crown(tilt), source=name)
 
-tile('icicle', SIDE, '305387 4571a1 5f94ba 79afd3 99c9e1 c7eef7 effcff')
-block('icicle', elements=[
-    {'from': [8 - r, bottom, 8 - r], 'to': [8 + r, top, 8 + r],
-     'faces': {face: {'texture': '#ice'} for face in
-               ('north', 'south', 'east', 'west', 'down', 'up') if face != 'up' or top == 16}}
-    for r, bottom, top in [(6, 13, 16), (4, 10, 13), (3, 6, 10), (2, 3, 6), (1, 0, 3)]
-])
+tile('icicle', MINERAL, '305387 4571a1 5f94ba 79afd3 99c9e1 c7eef7 effcff')
+
+
+def frost(x, z, width, end):
+    def piece(radius, bottom, top):
+        return {'from': [x-radius, bottom, z-radius], 'to': [x+radius, top, z+radius],
+                'faces': {face: {'texture': '#ice'} for face in
+                          ('north', 'south', 'east', 'west', 'down', 'up')}}
+    return [piece(width, 12, 16), piece(width*.54, 8+end/2, 12), piece(.85, end, 8+end/2)]
+
+
+block('icicle', elements=frost(8, 8, 4, 0))
+models = [frost(8, 8, 4, 0), frost(7, 8, 3, 1) + frost(12, 10, 2, 6),
+          frost(8, 9, 5, 5), frost(8, 7, 3, 0) + frost(4, 12, 2, 3) + frost(12, 5, 2, 7)]
+variants = []
+for i, pieces in enumerate(models):
+    key = 'ilum_icicle' + (f'_{i}' if i else '')
+    texture = 'pinnacleofpower:block/ilum_icicle'
+    write(ASSETS / f'models/block/{key}.json', {
+        'parent': 'minecraft:block/block', 'textures': {'particle': texture, 'ice': texture},
+        'elements': pieces})
+    variants.extend({'model': 'pinnacleofpower:block/' + key, 'y': y} for y in (0, 90, 180, 270))
+write(ASSETS / 'blockstates/ilum_icicle.json', {'variants': {'': variants}})
 write(DATA / 'tags/blocks/ilum_masonry.json', {'values': blocks})

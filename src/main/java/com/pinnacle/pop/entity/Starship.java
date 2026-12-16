@@ -1,5 +1,6 @@
 package com.pinnacle.pop.entity;
 
+import com.pinnacle.pop.trials.TrialGenerator;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.smuggling.FalconCabin;
 import com.pinnacle.pop.naboo.Naboo;
@@ -280,8 +281,8 @@ public final class Starship extends Entity {
     public Component plot(ServerPlayer pilot, ResourceLocation to) {
         if (getControllingPassenger() != pilot) return Component.translatable("starship.pinnacleofpower.not_pilot");
         if (jumpTicks() > 0) return Component.translatable("starship.pinnacleofpower.busy");
-        var world = Galaxy.world(to);
-        if (world == null || !Galaxy.reachable(pilot.server).contains(world)) return Component.translatable("starship.pinnacleofpower.unknown");
+        var world = Galaxy.destination(pilot.server, to);
+        if (world == null) return Component.translatable("starship.pinnacleofpower.unknown");
         if (level().dimension().location().equals(to)) return Component.translatable("starship.pinnacleofpower.here");
         if (!pilot.getAbilities().instabuild && Credits.get(pilot) < Galaxy.fare(level(), world))
             return Component.translatable("starship.pinnacleofpower.poor");
@@ -303,7 +304,7 @@ public final class Starship extends Entity {
         level.sendParticles(ParticleTypes.END_ROD, tail.x, tail.y, tail.z, 4, .5, .4, .5, .06);
         entityData.set(JUMP, left);
         if (left > 0) return;
-        var to = Galaxy.world(course);
+        var to = Galaxy.destination(level.getServer(), course);
         ServerLevel target = Galaxy.level(level.getServer(), course);
         course = null;
         if (to == null || target == null || target == level) return;
@@ -346,8 +347,11 @@ public final class Starship extends Entity {
             x = TatooineTowns.APPROACH.getX() + .5;
             z = TatooineTowns.APPROACH.getZ() + .5;
         }
-        boolean expedition = com.pinnacle.pop.trials.TrialGenerator.isSite(target)
-                && !Galaxy.isOrbit(level()) && border.isWithinBounds(new net.minecraft.core.BlockPos(0, 96, 64));
+        boolean orbitalJump = TrialGenerator.ORBITS.containsValue(target.dimension().location())
+                && !level().dimension().location().equals(Galaxy.surface(target.dimension().location()));
+        boolean expedition = (orbitalJump || TrialGenerator.isSite(target)
+                && !target.dimension().location().equals(Galaxy.surface(level().dimension().location())))
+                && border.isWithinBounds(new net.minecraft.core.BlockPos(0, 96, 64));
         if (expedition) {
             x = .5;
             z = 64.5;
@@ -373,7 +377,7 @@ public final class Starship extends Entity {
         next.setDeltaMovement(Vec3.ZERO);
         boolean faceNorth = naboo || tatooine || expedition;
         float arriveYaw = capital ? 90 : faceNorth ? 180 : getYRot();
-        float arrivePitch = capital ? 19 : naboo ? 14 : tatooine ? 31 : expedition ? 29 : 0;
+        float arrivePitch = capital ? 19 : naboo ? 14 : tatooine ? 31 : orbitalJump ? 62 : expedition ? 29 : 0;
         next.moveTo(x, y, z, arriveYaw, 0);
         setRemoved(RemovalReason.CHANGED_DIMENSION);
         target.addDuringTeleport(next);
@@ -387,7 +391,7 @@ public final class Starship extends Entity {
             p.resetFallDistance();
             arrive(p, target);
             com.pinnacle.pop.smuggling.Smuggling.arrive(p);
-            if (expedition) p.displayClientMessage(Component.literal("Use /trials on foot for the sanctuary guide."), false);
+            if (expedition && !orbitalJump) p.displayClientMessage(Component.literal("Use /trials on foot for the sanctuary guide."), false);
             if (capital) p.displayClientMessage(Component.translatable("city.pinnacleofpower.arrive"), false);
             else if (naboo) p.displayClientMessage(Component.translatable("naboo.pinnacleofpower.arrive"), false);
             else if (tatooine) p.displayClientMessage(Component.translatable("tatooine.pinnacleofpower.arrive",

@@ -1,5 +1,6 @@
 package com.pinnacle.pop.client;
 
+import com.pinnacle.pop.trials.TrialGenerator;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -64,7 +65,7 @@ public final class CapitalSky {
             else DeckView.render(event,mc.renderBuffers().bufferSource());
             return;
         }
-        boolean orbit = world.equals(Coruscant.ORBIT) || world.equals(Naboo.ORBIT);
+        boolean orbit = world.equals(Coruscant.ORBIT) || world.equals(Naboo.ORBIT) || TrialGenerator.ORBITS.containsValue(world);
         if (!orbit && !world.equals(Coruscant.CITY)) return;
         // Complementary treats custom worlds like the Overworld. Composite the orbital sky
         // after its cloud pass, retaining depth testing so the ship remains in front.
@@ -140,7 +141,10 @@ public final class CapitalSky {
         buffers.endBatch(stars);
 
         ResourceLocation dim = Minecraft.getInstance().level.dimension().location();
-        var type = RenderType.entityTranslucentEmissive(dim.equals(Naboo.ORBIT) ? NABOO_PLANET : PLANET);
+        var texture = dim.equals(Naboo.ORBIT) ? NABOO_PLANET : PLANET;
+        if (TrialGenerator.ORBITS.containsValue(dim))
+            texture = dim.withPath("textures/environment/" + dim.getPath().replace("_orbit", "") + ".png");
+        var type = RenderType.entityTranslucentEmissive(texture);
         if(type==null) return;
         var out = buffers.getBuffer(type);
         // A sky object follows the observer. Grow the disc during atmospheric descent.

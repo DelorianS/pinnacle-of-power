@@ -177,6 +177,21 @@ public class TrialTerrainTests {
     }
 
     @GameTest(template = "arena", batch = "jedi_trials")
+    public static void trialOrbits(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        TrialGenerator.ORBITS.forEach((surface, orbit) -> {
+            var planet = Galaxy.destination(server, surface);
+            var ground = Galaxy.level(server, surface);
+            var space = Galaxy.level(server, orbit);
+            h.assertTrue(planet != null && planet.equals(Galaxy.destination(server, orbit)), "Shared chart entry " + orbit);
+            h.assertTrue(space != null && Galaxy.boundary(ground, ground.getMaxBuildHeight() + 32) == space
+                    && Galaxy.boundary(space, 48) == ground, "Two-way flight " + surface);
+            h.assertTrue(Galaxy.destination(server, orbit.withSuffix("_unknown")) == null, "Reject invalid route");
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = "arena", batch = "jedi_trials")
     public static void journalCodec(GameTestHelper h) {
         var bytes = new FriendlyByteBuf(Unpooled.buffer());
         try {

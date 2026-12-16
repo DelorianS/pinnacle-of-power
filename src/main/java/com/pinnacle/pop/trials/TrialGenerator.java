@@ -24,6 +24,8 @@ import java.util.concurrent.Executor;
 public final class TrialGenerator extends FlatLevelSource {
     public static final ResourceLocation ILUM = ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, "ilum");
     public static final ResourceLocation KAMINO = ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, "kamino");
+    public static final java.util.Map<ResourceLocation, ResourceLocation> ORBITS = java.util.Map.of(
+            ILUM, ILUM.withSuffix("_orbit"), KAMINO, KAMINO.withSuffix("_orbit"));
     static final Codec<TrialGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             FlatLevelGeneratorSettings.CODEC.fieldOf("settings").forGetter(TrialGenerator::settings),
             Codec.BOOL.fieldOf("ocean").forGetter(g -> g.ocean)

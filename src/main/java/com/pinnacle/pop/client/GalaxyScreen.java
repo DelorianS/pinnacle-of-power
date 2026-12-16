@@ -1,5 +1,6 @@
 package com.pinnacle.pop.client;
 
+import com.pinnacle.pop.trials.TrialGenerator;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.client.music.PlanetMusicScreen;
@@ -38,7 +39,7 @@ public final class GalaxyScreen extends Screen {
 
     private record Star(ResourceLocation id, float x, float y, int color, String region, List<Galaxy.Entry> worlds) {
         boolean hasHere() {
-            for (var e : worlds) if (e.here()) return true;
+            for (var e : worlds) if (current(e)) return true;
             return false;
         }
         boolean isSol() {
@@ -79,7 +80,8 @@ public final class GalaxyScreen extends Screen {
     private float targetPanX, targetPanY, targetZoom;
     private boolean gliding;
     private boolean dragged, panning;
-    private Button launch;
+    private Button launch, orbitButton;
+    private final Map<Button, Galaxy.Entry> shortcuts = new LinkedHashMap<>();
 
     private final boolean carrier;
     public GalaxyScreen(List<Galaxy.Entry> worlds) { this(worlds,false); }
@@ -125,6 +127,12 @@ public final class GalaxyScreen extends Screen {
         targetZoom = zoom;
 
         for (var e : worlds) images.put(e.world().dimension(), image(e.world().dimension()));
+    }
+
+    private static boolean current(Galaxy.Entry entry) {
+        if (entry.here()) return true;
+        var level = Minecraft.getInstance().level;
+        return level != null && level.dimension().location().equals(TrialGenerator.ORBITS.get(entry.world().dimension()));
     }
 
     private static int planetOrder(Galaxy.Entry e) {
@@ -226,7 +234,12 @@ public final class GalaxyScreen extends Screen {
 
     /** Preselects a world, as a click would. */
     public void select(ResourceLocation id) {
-        for (var e : worlds) if (e.world().dimension().equals(id)) selected = e;
+        for (var e : worlds) if (e.world().dimension().equals(id)) {
+            selected = e;
+            var star = starBySystem.get(e.world().system());
+            focusOn(star.x, star.y, 1.95f);
+            return;
+        }
     }
 
     private void focusOn(float x, float y, float z) {
@@ -272,11 +285,28 @@ public final class GalaxyScreen extends Screen {
         }
 
         int x = width - PANEL + 10;
+        shortcuts.clear();
+        for (var entry : worlds) {
+            var id = entry.world().dimension();
+            if (!TrialGenerator.ORBITS.containsKey(id)) continue;
+            int top = 78 + 32 * shortcuts.size();
+            Button pin = addRenderableWidget(Button.builder(name("planet", id), b -> select(id))
+                    .bounds(x + 30, top, PANEL - 50, 20).build());
+            shortcuts.put(pin, entry);
+        }
         launch = addRenderableWidget(Button.builder(carrier?Component.literal("Jump to orbit"):Component.translatable("screen.pinnacleofpower.launch"), b -> {
             if (selected == null) return;
             SpaceClient.send(new ConsoleAction(carrier?ConsoleAction.Kind.JUMP:ConsoleAction.Kind.LAUNCH, selected.world().dimension(), 0));
             onClose();
         }).bounds(x, height - 54, PANEL - 20, 20).build());
+        orbitButton = addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.orbit"), b -> {
+            if (selected == null) return;
+            var target = TrialGenerator.ORBITS.get(selected.world().dimension());
+            if (target == null) return;
+            SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.LAUNCH, target, 0));
+            onClose();
+        }).bounds(x + 75, height - 54, PANEL - 95, 20).build());
+        orbitButton.visible = false;
         if(!carrier) addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.exchange"),
                 b -> SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.EXCHANGE))).bounds(x, height - 30, PANEL - 20, 20).build());
     }
@@ -349,8 +379,8 @@ public final class GalaxyScreen extends Screen {
         float[] from = null, to = null;
         for (var star : stars) {
             for (int i = 0; i < star.worlds.size(); i++) {
-                if (star.worlds.get(i).here()) from = place(star, i, time);
-                if (star.worlds.get(i) == selected && !selected.here()) to = place(star, i, time);
+                if (current(star.worlds.get(i))) from = place(star, i, time);
+                if (star.worlds.get(i) == selected && !current(selected)) to = place(star, i, time);
             }
         }
         if (from != null && to != null) route(g, from, to, time);
@@ -485,7 +515,7 @@ public final class GalaxyScreen extends Screen {
         for (int i = 0; i < star.worlds.size(); i++) {
             float or = orbit(i) * zoom;
             int dots = Mth.clamp((int) (26 + or * 1.4f), 28, 160);
-            int ringCol = (sol && star.worlds.get(i).world().dimension().equals(Galaxy.HOME))
+            int ringCol = star.worlds.get(i) == selected ? 0xAB62E6D3 : (sol && star.worlds.get(i).world().dimension().equals(Galaxy.HOME))
                     ? ((orbitAlpha + 0x1C) << 24 | 0x7AE4FF)
                     : (orbitAlpha << 24 | 0xA9C8E8);
             for (int d = 0; d < dots; d++) {
@@ -528,13 +558,13 @@ public final class GalaxyScreen extends Screen {
             } else {
                 disc(g, p[0], p[1], r, 0xFF000000 | tint(e), true);
             }
-            if (e.here() || e == selected || e == hoveredPlanet) {
+            if (current(e) || e == selected || e == hoveredPlanet) {
                 int bx = (int) (p[0] - r) - 3, by = (int) (p[1] - r) - 3, bs = (int) (r * 2) + 6;
-                g.renderOutline(bx, by, bs, bs, e.here() ? 0xFFFFD58A : e == selected ? 0xFF62E6D3 : 0xC0FFFFFF);
+                g.renderOutline(bx, by, bs, bs, current(e) ? 0xFFFFD58A : e == selected ? 0xFF62E6D3 : 0xC0FFFFFF);
             }
-            if (zoom > 0.88f || e == hoveredPlanet || e == selected || (e.here() && zoom > 0.60f)) {
+            if (zoom > 0.88f || e == hoveredPlanet || e == selected || (current(e) && zoom > 0.60f)) {
                 label(g, name("planet", e.world().dimension()), p[0], p[1] + r + 4,
-                        e.here() ? 0xFFFFD58A : e == selected ? 0xFF7CF7E4 : 0xFFD5E4F5);
+                        current(e) ? 0xFFFFD58A : e == selected ? 0xFF7CF7E4 : 0xFFD5E4F5);
             }
         }
         RenderSystem.disableBlend();
@@ -589,7 +619,28 @@ public final class GalaxyScreen extends Screen {
         y += 8;
 
         boolean pilot = carrier || minecraft.player.getVehicle() instanceof Starship ship && ship.getControllingPassenger() == minecraft.player;
+        var orbit = selected == null ? null : TrialGenerator.ORBITS.get(selected.world().dimension());
+        boolean split = !carrier && orbit != null;
+        if (orbitButton.visible != split) {
+            orbitButton.visible = split;
+            launch.setWidth(split ? 71 : PANEL - 20);
+            launch.setMessage(split ? Component.translatable("screen.pinnacleofpower.surface") : Component.translatable("screen.pinnacleofpower.launch"));
+        }
+        orbitButton.active = split && pilot && !orbit.equals(minecraft.level.dimension().location())
+                && selected.fare() <= SpaceClient.balance();
         launch.active = pilot && selected != null && !selected.here() && selected.fare() <= SpaceClient.balance();
+        for (var shortcut : shortcuts.entrySet()) {
+            Button pin = shortcut.getKey();
+            pin.visible = selected == null && pin.getY() + 25 < height - 54;
+            if (!pin.visible) continue;
+            var icon = images.get(shortcut.getValue().world().dimension());
+            if (icon != null) {
+                RenderSystem.enableBlend();
+                RenderSystem.defaultBlendFunc();
+                g.blit(icon, left, pin.getY() - 2, 24, 24, 0, 0, 1, 1, 1, 1);
+                RenderSystem.disableBlend();
+            }
+        }
         if (selected == null) {
             g.drawWordWrap(font, Component.translatable(worlds.size() < 2 ? "screen.pinnacleofpower.galaxy.empty"
                     : "screen.pinnacleofpower.galaxy.pick"), left, y, PANEL - 20, 0xFF93A8BC);
@@ -620,7 +671,10 @@ public final class GalaxyScreen extends Screen {
         String sysText = font.plainSubstrByWidth(name("solar_system", w.system()).getString(), maxTextW);
         g.drawString(font, sysText, tx, y + 14, 0xFF8FB7B4);
         var parentStar = starBySystem.get(w.system());
-        if (parentStar != null) {
+        if (orbit != null) {
+            var title = Component.translatable("screen.pinnacleofpower.site." + w.dimension().getPath());
+            g.drawString(font, title, tx, y + 25, 0xFF62E6D3);
+        } else if (parentStar != null) {
             String regText = font.plainSubstrByWidth(regionName(parentStar.region).getString(), maxTextW);
             g.drawString(font, regText, tx, y + 25, 0xFF6FA8CE);
         }
@@ -629,7 +683,9 @@ public final class GalaxyScreen extends Screen {
         g.fill(left, y, right, y + 1, 0x2862E6D3);
         y += 7;
 
-        if (parentStar != null) {
+        if (orbit != null) {
+            y = row(g, "orbit", name("planet", orbit).getString(), left, right, y, 0xFF9CD4F5);
+        } else if (parentStar != null) {
             y = row(g, "region", regionName(parentStar.region).getString(), left, right, y, 0xFF9CD4F5);
         }
         y = row(g, "gravity", String.format("%.2f g", w.gravity() / 9.807f), left, right, y, 0xFFDDF7F3);
@@ -640,6 +696,12 @@ public final class GalaxyScreen extends Screen {
                 : SpaceClient.credits(selected.fare()).getString(), left, right, y, selected.fare() > SpaceClient.balance() ? 0xFFFF7A62 : 0xFFFFD58A);
         if (selected.reward() > 0) y = row(g, "reward", "+" + SpaceClient.credits(selected.reward()).getString(), left, right, y, 0xFF8CE39A);
         y += 5;
+        if (split && pilot && selected.fare() <= SpaceClient.balance()) {
+            g.drawWordWrap(font, Component.translatable(orbit.equals(minecraft.level.dimension().location())
+                    ? "screen.pinnacleofpower.in_orbit" : "screen.pinnacleofpower.orbit_suit"),
+                    left, y, PANEL - 20, 0xFF93A8BC);
+            return;
+        }
         String note = selected.here() ? "here" : !pilot ? "copilot" : selected.fare() > SpaceClient.balance() ? "poor"
                 : !w.oxygen() || Math.abs(w.temperature()) > 50 ? "suit" : "ready";
         g.drawWordWrap(font, Component.translatable("screen.pinnacleofpower.note." + note), left, y, PANEL - 20, 0xFF93A8BC);
@@ -666,7 +728,8 @@ public final class GalaxyScreen extends Screen {
                 selected = hit;
             } else {
                 var star = starAt(mx, my);
-                if (star != null) {
+                if (star == null) selected = null;
+                else {
                     focusOn(star.x, star.y, Math.max(zoom, 1.24f));
                     if (star.worlds.size() == 1) selected = star.worlds.get(0);
                 }
