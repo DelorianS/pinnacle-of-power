@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "pinnacleofpower:block/kamino/kamino_console",
+    "end": "pinnacleofpower:block/kamino/kamino_rib"
+  }
+}
