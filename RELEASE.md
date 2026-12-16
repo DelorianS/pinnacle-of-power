@@ -7,6 +7,16 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 0.25.0
+
+Coruscant's lower levels have Star Wars graffiti, street detail and passing speeders you can hear. Back up existing worlds first: untouched lower-street chunks are furnished once. Adds E-11 and DL-44 blasters, new blaster and alien audio and a Classic saber ignition. Both client and server need this version.
+
+Forged Helmets now fit around the outer skin layer. In the workshop, **Ctrl+Z** undoes the last edit and **Ctrl+Y** or **Ctrl+Shift+Z** redoes it. One slider drag counts as one edit. History holds up to 64 edits until you close the workshop. **Apply** saves the design.
+
+Operators can prepare distant terrain with `/pop seedgen <planet> <x> <z> <radiusChunks>`. Use a planet surface dimension ID and absolute block coordinates. For example, `/pop seedgen pinnacleofpower:coruscant -100001 120000 4` prepares a 9 by 9 square centered on chunk (-6251, 7500). Radius 0 loads one chunk and radius 32 loads up to 4,225. Minecraft may also generate neighboring terrain.
+
+Generation uses the existing world seed and generator. Existing chunks keep their builds. Only one job runs at a time. Use `/pop seedgen status` to check progress or `/pop seedgen cancel` to stop scheduling chunks. Completed terrain stays in the world. After a restart, repeat the command to finish an interrupted area.
+
 ## 0.24.0
 
 The Venator adds a 500-block capital ship, two walkable hangars, eight flyable Kites, 15 clone crew and a three-wave orbital battle. Use **M → Board Venator** in a solo Wayfarer in orbit or **/venator board** in Creative. See the [flight manual](VENATOR.md) for controls and world behavior. Adds a deck dimension and changes the network protocol. Update both client and server.

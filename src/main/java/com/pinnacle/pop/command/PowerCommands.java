@@ -58,6 +58,7 @@ public class PowerCommands {
     private static LiteralArgumentBuilder<CommandSourceStack> buildRoot(String name) {
         return Commands.literal(name)
                 .requires(src -> src.hasPermission(2))
+                .then(PlanetGeneration.branch())
                 .then(buildManaBranch())
                 .then(buildCooldownBranch())
                 .then(buildPowersBranch())

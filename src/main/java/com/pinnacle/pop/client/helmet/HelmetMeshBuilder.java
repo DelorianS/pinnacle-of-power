@@ -270,8 +270,32 @@ public final class HelmetMeshBuilder {
                 rz *= 1f + 0.55f * flareAmt;
             }
 
-            float x = sinT * rx;
-            float z = cosT * rz;
+            float x, z;
+
+            // A player skin including its outer layer is 9 pixels across. At ring 3
+            // the crown must already clear all four corners. Each 15-degree
+            // segment then stays outside one face of the cube down to the rim.
+            float clearance = 0.306f / scale; // also allow Epic Fight's 0.02 joint offset
+            float shoulder = 3f / RINGS;
+            float u = Math.min(1f, t / shoulder);
+            float side = clearance * u / Math.max(absSin, absCos);
+            // Keep a fraction of the sculpt even where the fit limit takes over.
+            x = sinT * (Math.max(rx, side) + 0.18f * Math.max(0f, rx - side * 0.65f));
+            z = cosT * (Math.max(rz, side) + 0.18f * Math.max(0f, rz - side * 0.65f));
+            if (t <= shoulder) {
+                y = clearance + (1f - u) * (0.035f + 0.35f * crownTopY)
+                        + 0.25f * Math.max(0f, y - 0.072f);
+            } else if (t < 0.5f) {
+                y = Mth.lerp((t - shoulder) * RINGS, clearance, y);
+            }
+            if (coverage == 0 && t > 0.875f) {
+                y = Mth.lerp((t - 0.875f) * RINGS, y, Math.min(y, -clearance));
+            }
+            // Collapse the first ring to a common apex, including slanted masks.
+            if (t == 0f) {
+                x = z = 0f;
+                y = clearance + 0.035f + 0.35f * crownTopY + 0.25f * (crownTopY - 0.072f);
+            }
 
             // Offset outward along radial direction
             float len = Mth.sqrt(x * x + Math.max(0f, y - 0.03f) * Math.max(0f, y - 0.03f) + z * z);
@@ -293,7 +317,7 @@ public final class HelmetMeshBuilder {
             float thickness = 0.018f;
 
             for (int r = 0; r <= RINGS; r++) {
-                float t = r == 0 ? 0.002f : r / (float) RINGS;
+                float t = r / (float) RINGS;
                 for (int s = 0; s < SEGMENTS; s++) {
                     float theta = s * Mth.TWO_PI / SEGMENTS;
                     shellPoint(theta, t, 0f, tmp);
@@ -432,15 +456,15 @@ public final class HelmetMeshBuilder {
                 float tTop1 = Mth.clamp(tCenter - halfH * edgeFactor1 + slant1, 0.24f, 0.90f);
                 float tBot1 = Mth.clamp(tCenter + halfH * edgeFactor1 + slant1, 0.26f, 0.95f);
 
-                shellPoint(a0, tTop0, -recess + 0.012f, pTL);
-                shellPoint(a0, tBot0, -recess + 0.012f, pBL);
-                shellPoint(a1, tBot1, -recess + 0.012f, pBR);
-                shellPoint(a1, tTop1, -recess + 0.012f, pTR);
+                shellPoint(a0, tTop0, 0.044f - recess, pTL);
+                shellPoint(a0, tBot0, 0.044f - recess, pBL);
+                shellPoint(a1, tBot1, 0.044f - recess, pBR);
+                shellPoint(a1, tTop1, 0.044f - recess, pTR);
 
-                shellPoint(a0, tTop0, 0.008f, oTL);
-                shellPoint(a0, tBot0, 0.008f, oBL);
-                shellPoint(a1, tBot1, 0.008f, oBR);
-                shellPoint(a1, tTop1, 0.008f, oTR);
+                shellPoint(a0, tTop0, 0.042f, oTL);
+                shellPoint(a0, tBot0, 0.042f, oBL);
+                shellPoint(a1, tBot1, 0.042f, oBR);
+                shellPoint(a1, tTop1, 0.042f, oTR);
 
                 // Inner visor lens
                 int lensCol = scaleRgb(visorColor, 0.88f + 0.25f * visorGlow);
