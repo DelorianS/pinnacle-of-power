@@ -25,14 +25,14 @@ import java.util.UUID;
 @GameTestHolder(PinnacleOfPower.MODID)
 @PrefixGameTestTemplate(false)
 public class ApartmentTests {
-    private static ServerPlayer tenant(ServerLevel city, String name, HomePlan.Unit unit) {
+    private static ServerPlayer tenant(ServerLevel city, String name) {
         var p = new ServerPlayer(city.getServer(),city,new GameProfile(UUID.randomUUID(),name));
         p.connection = new ServerGamePacketListenerImpl(p.server,new Connection(PacketFlow.SERVERBOUND) {
             @Override public void send(Packet<?> packet, net.minecraft.network.PacketSendListener listener) {}
         },p);
         p.setGameMode(GameType.SURVIVAL);
-        // In the hall, facing the front door.
-        p.moveTo(unit.doorX()+.5,unit.doorY(),unit.doorZ()-unit.sv()+.5);
+        // On older saves a tenant inside the conversion area correctly stalls construction.
+        p.moveTo(96.5,85,.5);
         city.addNewPlayer(p);
         return p;
     }
@@ -43,10 +43,12 @@ public class ApartmentTests {
         for (int side : new int[]{96,-96}) for (int x=4; x<=7; x++) for (int z=side-21>>4; z<=side+21>>4; z++) city.setChunkForced(x,z,true);
         var flat = HomePlan.UNITS.get(0);
         var home = HomePlan.UNITS.get(8);
-        var first = tenant(city,"first_tenant",flat);
-        var second = tenant(city,"second_tenant",flat);
+        var first = tenant(city,"first_tenant");
+        var second = tenant(city,"second_tenant");
         h.succeedWhen(() -> {
             h.assertTrue(Homes.get(city).stands(96) && Homes.get(city).stands(-96),"Towers open");
+            first.moveTo(flat.doorX()+.5,flat.doorY(),flat.doorZ()-flat.sv()+.5);
+            second.moveTo(flat.doorX()+.5,flat.doorY(),flat.doorZ()-flat.sv()+.5);
             var gen = city.getChunkSource().getGenerator();
             for (int side : new int[]{96,-96}) for (int d : new int[]{-20,-7,0,9,20}) {
                 int top = city.getHeight(Heightmap.Types.WORLD_SURFACE,96+d,side);
