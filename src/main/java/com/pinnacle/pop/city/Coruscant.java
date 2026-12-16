@@ -32,6 +32,7 @@ public final class Coruscant {
     static final RegistryObject<Block> LIFT = BLOCKS.register("transit_pad", TransitPad::new);
     static final RegistryObject<Block> TITANIUM = panel("titanium_panel", MapColor.METAL, 0);
     static final RegistryObject<Block> DARK = panel("dark_panel", MapColor.COLOR_GRAY, 0);
+    static final RegistryObject<Block> DECK_LIGHT = panel("deck_light", MapColor.COLOR_GRAY, 15);
     static final RegistryObject<Block> GOLD = panel("gold_panel", MapColor.TERRACOTTA_YELLOW, 0);
     static final RegistryObject<Block> AMBER = panel("amber_windows", MapColor.COLOR_ORANGE, 9);
     static final RegistryObject<Block> ICE = panel("ice_windows", MapColor.COLOR_LIGHT_BLUE, 8);

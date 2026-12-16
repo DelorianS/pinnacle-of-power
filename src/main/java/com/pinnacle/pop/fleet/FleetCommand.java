@@ -47,7 +47,7 @@ public final class FleetCommand extends SavedData {
     private final HashMap<UUID,Berth> ships=new HashMap<>();
 
     // Refit was a boolean byte before the sloped deck. Version 1 already has the extra crew.
-    private static final int DECK_VERSION=2;
+    private static final int DECK_VERSION=3;
 
     /** Walking spaces stay fixed on their own grid. Only the fleet in orbit moves. */
     private static class Berth {
@@ -79,6 +79,16 @@ public final class FleetCommand extends SavedData {
         }
         void install(ServerLevel deck,boolean existing) {
             FlightDeck.build(deck,origin);
+            if (existing) {
+                // A player may have logged out where a new partition now stands.
+                var hall = new AABB(origin.offset(-53,0,17),origin.offset(54,24,88));
+                for (var player : deck.getEntitiesOfClass(ServerPlayer.class, hall)) {
+                    if (deck.getBlockCollisions(player, player.getBoundingBox().deflate(.001)).iterator().hasNext()) {
+                        var entry = origin.offset(FlightDeck.ENTRY);
+                        player.teleportTo(entry.getX()+.5,entry.getY(),entry.getZ()+.5);
+                    }
+                }
+            }
             if(!existing) for(int i=0;i<FlightDeck.BAYS.size();i++) {
                 var pad=ModEntities.FIGHTER.get().create(deck);
                 var at=origin.offset(FlightDeck.BAYS.get(i));

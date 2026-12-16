@@ -33,6 +33,10 @@ public final class FlightDeck {
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     private final Block hull = panel("titanium_panel"), steel = panel("dark_panel"), display = panel("ice_windows");
     private final Block titanium = panel("titanium_slope"), carbon = panel("carbon_slope");
+    private final Block strip = panel("deck_light");
+    private static final ResourceLocation CRATE = ResourceLocation.fromNamespaceAndPath("star_wars_expansion", "modern_crate_2");
+    private final Block crate = ForgeRegistries.BLOCKS.containsKey(CRATE)
+            ? ForgeRegistries.BLOCKS.getValue(CRATE) : POLISHED_ANDESITE;
     private static final Block RED = RED_CONCRETE, GOLD = YELLOW_CONCRETE, LAMP = SEA_LANTERN;
     private final BlockState[] plan = new BlockState[W * D * HEIGHT];
 
@@ -75,10 +79,10 @@ public final class FlightDeck {
         for (int z=17;z<=87;z++) for (int x=-53;x<=53;x++) {
             int a=Math.abs(x);
             Block floor = (a%7==1 || z%7==6) ? POLISHED_DEEPSLATE : steel;
-            if (a<5) floor = a==4 ? RED : hull;
+            if (a<4) floor = GRAY_CONCRETE;
+            if (a==4) floor = RED;
             if (a==5 || a==10 || a==48) floor = z%7==0 ? LAMP : SMOOTH_QUARTZ;
-            if (a==7 || a==29) floor = (z%5==0) ? LAMP : (z%5<3 ? GOLD : BLACK_CONCRETE);
-            if (a<3 && (z+a)%9==0) floor = RED;
+            if (a==7 || a==29) floor = z%6==0 ? LAMP : steel;
             block(x,0,z,floor);
             // A long glazed dorsal slot runs between the two aircraft halls.
             Block roof = a<7 ? BLUE_STAINED_GLASS : (a%8==0 ? steel : hull);
@@ -141,22 +145,33 @@ public final class FlightDeck {
                     }
                 }
                 fill(s*6,21,z-1,s*52,22,z+1,steel);
-                fill(s*10,20,z,s*48,20,z,hull);
-                for (int i=11;i<47;i+=6) fill(s*i,19,z,s*(i+3),19,z,LAMP);
             }
-            // Yellow maintenance crane suspended between the two pad rows.
-            fill(s*11,15,46,s*48,16,48,GOLD);
+            // Clear the former inner pylons and crane hook from previously built berths.
+            for (int center : new int[]{34,48,62}) {
+                for (int x=6; x<=10; x++) for (int z=center-2; z<=center+2; z++) {
+                    for (int y=1; y<=15; y++) {
+                        int i=index(s*x,y,z);
+                        if (plan[i]!=null) plan[i]=AIR.defaultBlockState();
+                    }
+                }
+                fill(s*8,15,center-1,s*9,17,center+1,steel);
+                fill(s*6,14,center-1,s*9,14,center+1,steel);
+            }
+            for (int x=14; x<=16; x++) for (int y=7; y<=13; y++) {
+                plan[index(s*x,y,47)]=AIR.defaultBlockState();
+            }
+            // Maintenance crane suspended between the two pad rows.
+            fill(s*11,15,46,s*48,16,48,RED);
             fill(s*11,14,47,s*48,14,47,BLACK_CONCRETE);
             for (int x=13;x<=46;x+=4) {
                 fill(s*x,15,46,s*x,16,48,steel);
                 block(s*x,14,46,LAMP);
             }
-            for (int x : new int[]{15,38}) {
-                fill(s*x-1,13,46,s*x+1,14,48,steel);
-                fill(s*x,8,47,s*x,12,47,CHAIN);
-                fill(s*x-1,7,47,s*x+1,8,47,GOLD);
-                block(s*x,7,47,SHROOMLIGHT);
-            }
+            int hook = s*38;
+            fill(hook-1,13,46,hook+1,14,48,steel);
+            fill(hook,8,47,hook,12,47,CHAIN);
+            fill(hook-1,7,47,hook+1,8,47,GOLD);
+            block(hook,7,47,SHROOMLIGHT);
             for (int x : new int[]{s*18,s*40}) gate(x);
             // Regional markings are large enough to read from the opposite gallery.
             stencil(s*29,7,86,s>0 ? new String[]{"01110","10001","10001","11111","10001","10001","10001"}
@@ -172,10 +187,224 @@ public final class FlightDeck {
             }
         }
         for (int i=0;i<BAYS.size();i++) parking(BAYS.get(i),i+1);
+        for (int s : new int[]{-1,1}) flightHall(s);
+        gallery();
         fill(-6,1,87,6,21,87,hull);
         fill(-4,2,87,4,20,87,RED);
         fill(-2,3,87,2,19,87,steel);
         for (int i=-1;i<=1;i++) fill(i,5,i==0?86:87,i,16,87,i==0 ? LAMP : display);
+    }
+
+    /** A protected crossing above the shuttle pad. The lower side lanes stay open at both ends. */
+    private void gallery() {
+        for (int z=28; z<=72; z++) {
+            for (int x=-6; x<=6; x++) {
+                int a = Math.abs(x);
+                Block floor = switch (a) {
+                    case 3 -> RED;
+                    case 4 -> BLACK_CONCRETE;
+                    case 5 -> hull;
+                    case 6 -> steel;
+                    default -> GRAY_CONCRETE;
+                };
+                block(x,8,z,floor);
+                block(x,14,z,a==0 || a==4 ? BLACK_CONCRETE : steel);
+                if (a==2 || a==5) block(x,13,z,POLISHED_BLACKSTONE_SLAB);
+                if (a==6) {
+                    block(x,9,z,GRAY_STAINED_GLASS);
+                    block(x,7,z,steel);
+                }
+                if (a==3 && z%5==0) block(x,7,z,LAMP);
+            }
+            if (z==28 || z==38 || z==60 || z==72) {
+                for (int s : new int[]{-1,1}) {
+                    int x=6*s;
+                    fill(x,9,z,x,13,z,steel);
+                    fill(x,10,z,x,12,z,strip);
+                    slope(5*s,13,z,carbon,across(s),true);
+                    slope(5*s,9,z,carbon,across(s),false);
+                    fill(5*s,7,z,6*s,7,z,steel);
+                    block(5*s,8,z,LAMP);
+                }
+            }
+        }
+        for (int step=1; step<=8; step++) {
+            for (int z : new int[]{19+step,81-step}) {
+                Direction up=z<50 ? Direction.SOUTH : Direction.NORTH;
+                for (int x=-2; x<=2; x++) {
+                    if (step>1) block(x,step-1,z,steel);
+                    stair(x,step,z,up,POLISHED_DEEPSLATE_STAIRS);
+                }
+                for (int s : new int[]{-1,1}) {
+                    fill(s*3,1,z,s*3,step,z,steel);
+                    block(s*3,step,z,step%3==1 ? LAMP : RED);
+                    slope(3*s,step+1,z,carbon,up,false);
+                }
+            }
+        }
+    }
+
+    private void flightHall(int s) {
+        // Tall clerestory above the glazed service bays. Open cross aisles connect the two rows.
+        for (int z=18; z<=85; z++) {
+            int x=29*s;
+            fill(x,11,z,x,19,z,LIGHT_GRAY_CONCRETE);
+            block(x,11,z,steel);
+            block(x,18,z,RED);
+            if (z%7>=2 && z%7<=5) block(x,15,z,strip);
+            for (int offset : new int[]{-1,1}) {
+                slope(x+offset,11,z,carbon,across(-offset),true);
+                block(x+offset,0,z,z%4==0 ? LAMP : hull);
+            }
+            for (int center : new int[]{34,62}) {
+                int d=Math.abs(z-center);
+                if (d>10 || d<2) continue;
+                // A three-wide access door at each crew post connects the inner and outer pads.
+                int doorway = Math.abs(z-(center-6));
+                fill(x,1,z,x,10,z,d==10 ? steel : LIGHT_BLUE_STAINED_GLASS);
+                if (doorway<=1) {
+                    fill(x,1,z,x,4,z,AIR);
+                    block(x,5,z,steel);
+                    block(x,6,z,doorway==0 ? LAMP : RED);
+                } else if (doorway==2) {
+                    fill(x,1,z,x,6,z,steel);
+                    fill(x,2,z,x,4,z,strip);
+                }
+                if (d==10) {
+                    for (int edge : new int[]{-1,1}) {
+                        fill(x+edge,1,z,x+edge,10,z,steel);
+                        fill(x+edge,2,z,x+edge,9,z,strip);
+                    }
+                }
+                block(x,0,z,LAMP);
+            }
+        }
+        // Red keel bands under each transverse girder, with paired work lights.
+        for (int z=20; z<=76; z+=14) {
+            for (int x=9; x<=49; x++) {
+                fill(s*x,18,z-1,s*x,20,z+1,steel);
+                block(s*x,19,z-1,x%11==0 ? hull : RED);
+                block(s*x,19,z+1,x%11==0 ? hull : RED);
+                if (x%11==5 || x%11==6) {
+                    fill(s*x,17,z-1,s*x,17,z+1,hull);
+                    block(s*x,16,z,LAMP);
+                }
+            }
+        }
+        for (int z : new int[]{26,38,60,70}) {
+            fill(s*7,1,z,s*7,8,z,steel);
+            fill(s*7,2,z,s*7,6,z,strip);
+            slope(s*6,6,z,carbon,across(s),true);
+            slope(s*8,7,z,carbon,across(-s),true);
+        }
+        transport(s);
+        for (int z : new int[]{22,74}) loadingCart(s,z);
+    }
+
+    /** A parked, twin-engine deck tender. The raised tail and swept wings face the maintenance bay. */
+    private void transport(int s) {
+        int z=48;
+        // Two-tone chin and a recessed, sloping canopy with a central windshield mullion.
+        for (int a=11; a<=26; a++) {
+            int x=a*s;
+            int width=a<13 ? 1 : a<23 ? 2 : 1;
+            int roof=a<13 ? 3 : a<16 ? 5 : a<23 ? 6 : 5;
+            fill(x,2,z-width,x,roof,z+width,SMOOTH_QUARTZ);
+            fill(x,roof,z-1,x,roof,z+1,RED);
+            if (a<13) {
+                for (int j=-1; j<=1; j++) {
+                    slope(x,2,z+j,titanium,across(s),true);
+                    slope(x,3,z+j,titanium,across(s),false);
+                }
+                if (a==12) fill(x,3,z-1,x,3,z+1,RED);
+            }
+            if (a>=13 && a<=15) fill(x,4,z-1,x,5,z+1,BLACK_CONCRETE);
+            for (int side : new int[]{-1,1}) {
+                int edge=z+side*width;
+                Direction inward = side>0 ? Direction.NORTH : Direction.SOUTH;
+                if (a>=13 && a<=22) slope(x,2,edge,titanium,inward,true);
+                if (a>=13 && a<=15) {
+                    block(x,3,edge,RED);
+                    slope(x,4,edge,carbon,inward,false);
+                    block(x,5,edge,AIR);
+                }
+                if (a>=16 && a<=21) {
+                    block(x,3,edge,steel);
+                    block(x,4,edge,a==16 ? RED : a==21 ? steel : GRAY_CONCRETE);
+                    if (a==17 || a==20) block(x,4,edge,display);
+                    if (a==18 || a==19) block(x,3,edge,POLISHED_BLACKSTONE_SLAB);
+                    block(x,5,edge,a%3==0 ? BLACK_CONCRETE : hull);
+                    slope(x,6,edge,titanium,side>0 ? Direction.NORTH : Direction.SOUTH,false);
+                }
+                if (a==14 || a==22) {
+                    block(x,1,z+side,BLACK_CONCRETE);
+                    slope(x+s,1,z+side,carbon,across(-s),false);
+                    slope(x-s,1,z+side,carbon,across(s),false);
+                }
+            }
+        }
+        for (int side : new int[]{-1,1}) {
+            for (int i=0; i<=5; i++) {
+                int x=s*(17+i/2), k=z+side*(3+i);
+                int y=5-i/3;
+                fill(x,y,k,x+3*s,y,k,SMOOTH_QUARTZ);
+                block(x,y,k,RED);
+                slope(x-s,y,k,titanium,across(s),false);
+                slope(x+4*s,y,k,titanium,across(-s),false);
+                if (i==2 || i==5) fill(x,y,k,x+3*s,y,k,RED);
+                if (i==5) {
+                    fill(x+s,5,k,x+3*s,5,k,RED);
+                    slope(x,5,k,titanium,across(s),false);
+                    block(x+3*s,6,k,LAMP);
+                }
+            }
+            int k=z+side*2;
+            fill(s*19,6,k,s*25,7,k,RED);
+            fill(s*20,7,k,s*24,7,k,hull);
+            block(s*19,6,k,BLACK_CONCRETE);
+            block(s*19,7,k,steel);
+            for (int a=20; a<=24; a++) {
+                slope(s*a,7,k+side,titanium,side>0 ? Direction.NORTH : Direction.SOUTH,false);
+                block(s*a,6,k+side,a==21 || a==24 ? steel : RED);
+            }
+            block(s*25,6,k,display);
+            slope(s*18,6,k,titanium,across(s),false);
+            block(s*12,2,z+side,steel);
+            block(s*12,3,z+side,LAMP);
+            slope(s*12,3,z+side*2,titanium,across(s),false);
+        }
+        for (int j=-1; j<=1; j++) {
+            slope(s*12,4,z+j,carbon,across(s),false);
+            slope(s*13,5,z+j,carbon,across(s),false);
+            slope(s*15,6,z+j,titanium,across(s),false);
+        }
+        block(s*13,4,z,steel);
+        for (int i=0; i<4; i++) {
+            int x=s*(23+i);
+            fill(x,6,z,x,6+i,z,RED);
+            slope(x,7+i,z,titanium,across(s),false);
+        }
+        for (int a=12; a<=25; a++) {
+            block(s*a,0,z-5,a%2==0 ? RED : SMOOTH_QUARTZ);
+            block(s*a,0,z+5,a%2==0 ? RED : SMOOTH_QUARTZ);
+        }
+    }
+
+    private void loadingCart(int s,int z) {
+        for (int x=32; x<=38; x++) {
+            fill(x*s,2,z,x*s,2,z+2,steel);
+            if (x==33 || x==37) {
+                block(x*s,1,z,BLACK_CONCRETE);
+                block(x*s,1,z+2,BLACK_CONCRETE);
+            }
+            if (x<36) {
+                fill(x*s,3,z,x*s,4,z+2,crate);
+                if (x==33) fill(x*s,5,z,x*s,5,z+2,steel);
+            }
+        }
+        fill(37*s,3,z,38*s,3,z+2,RED);
+        block(38*s,3,z+1,LAMP);
+        slope(37*s,4,z+1,carbon,across(s),false);
     }
 
     private void gate(int x) {
@@ -212,8 +441,8 @@ public final class FlightDeck {
             if (a+b>15) continue;
             boolean edge=a==8 || b==10 || a+b==15;
             Block t = a<3 ? steel : (b==6 || b==7 ? POLISHED_ANDESITE : hull);
-            if (edge) t = a==0 || b==0 || a+b==15 ? LAMP : GOLD;
-            else if (a==6) t = (b%5==0 ? LAMP : RED);
+            if (edge) t = a==0 || b==0 || a+b==15 ? LAMP : (a+b)%2==0 ? SMOOTH_QUARTZ : RED;
+            else if (a==6) t = (b%5==0 ? LAMP : SMOOTH_QUARTZ);
             else if (a<=2 && j==8-a) t = LAMP;
             else if (b==4 && a==3) t = LAMP;
             block(x+i,0,z+j,t);

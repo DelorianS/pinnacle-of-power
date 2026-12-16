@@ -20,6 +20,8 @@ You arrive on the command deck facing the helm. Right-click the white light unde
 
 The deck runs 500 blocks from the twin ion cores aft to the bow observation gallery. Follow the pressure hatch behind the helm for signals and engineering. In the other direction, take the side stairs through the hangars and follow the center lane through the forward door. The route continues through tactical operations, cargo, medical, bunks, mess, the oxygen garden and survey to the bow.
 
+In the hangars, take either wide central staircase to the elevated walkway. The shuttle docks underneath it. Cross aisles between the blue screens lead to the outer fighter pads. The two red-and-white transports under the cranes are scenery.
+
 For fast travel, look for a three-block blue panel above a white lamp with gold floor trim. Right-click its central column to advance one stop. Sneak and right-click to reverse. The route loops between engineering, the bridge, hangars, tactical, crew quarters, conservatory and observation. The red airlock switch still takes you off the ship.
 
 Existing ships refit once when boarded or when you load a save aboard. This rebuilds the protected deck in its current berth with sloped supports, consoles and ceiling trim. Ships with all 37 duty stations keep their crew. Earlier ships gain the 22 additional stations. The first visit may take a few seconds. Back up worlds with custom edits in the ship dimension before updating.
