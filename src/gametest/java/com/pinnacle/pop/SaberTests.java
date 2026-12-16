@@ -126,6 +126,18 @@ public class SaberTests {
         h.assertTrue(SaberStyle.read(right).equals(SaberStyle.DEFAULT), "Independent audio");
         for (int bad : new int[]{-1, 0x40000000, 9, 0x40, 0x400, 0x4000, 0xffff})
             h.assertFalse(SaberStyle.valid(bad), "Invalid style rejected");
+        var classic = legacy.with(SaberStyle.Setting.SWITCH, 4);
+        classic.apply(left);
+        var loadedClassic = SaberStyle.read(left);
+        h.assertTrue(loadedClassic.get(SaberStyle.Setting.SWITCH) == 4 && loadedClassic.equals(classic),
+                "Classic ignition pack round trip");
+        h.assertTrue(SaberStyle.parseBlueprint(classic.blueprint()).orElseThrow().equals(classic),
+                "Classic ignition blueprint round trip");
+        h.assertTrue(Sabers.activation(classic, true).getLocation().getPath().equals("saber_ignite_classic")
+                        && Sabers.activation(classic, false) == Sabers.EXTINGUISH.get(),
+                "Classic ignition routes ignite_classic and falls back to extinguish");
+        h.assertTrue(classic.with(SaberStyle.Setting.SWITCH, 0).get(SaberStyle.Setting.SWITCH) == 0,
+                "Resetting classic ignition clears IGNITE_PACK");
         h.succeed();
     }
 

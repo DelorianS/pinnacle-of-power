@@ -23,16 +23,32 @@ public record SaberStyle(int crystal, int finish, int energy, int grip, int tuni
         this(crystal, finish, energy, grip, 0);
     }
 
-    // The low 16 bits remain compatible with existing stacks. Each setting has four choices.
+    // The low 16 bits remain compatible with existing stacks. Extra built-in packs use SaberTuning dials.
     public enum Setting {
-        CORE(0), WIDTH(2), HALO(4), HUM(6), SWITCH(8), PITCH(10), VOLUME(12);
+        CORE(0, 4), WIDTH(2, 4), HALO(4, 4), HUM(6, 4), SWITCH(8, 5), PITCH(10, 4), VOLUME(12, 4);
         final int shift;
-        Setting(int shift) { this.shift = shift; }
+        public final int choices;
+        Setting(int shift, int choices) { this.shift = shift; this.choices = choices; }
     }
 
-    public int get(Setting setting) { return tuning >> setting.shift & 3; }
+    public int get(Setting setting) {
+        if (setting == Setting.SWITCH) {
+            int extra = fine.get(SaberTuning.Dial.IGNITE_PACK);
+            if (extra > 0) return 3 + extra;
+        }
+        return tuning >> setting.shift & 3;
+    }
 
     public SaberStyle with(Setting setting, int option) {
+        if (setting == Setting.SWITCH) {
+            if (option >= 4) {
+                int cleared = tuning & ~(3 << setting.shift);
+                return new SaberStyle(crystal, finish, energy, grip, cleared,
+                        fine.with(SaberTuning.Dial.IGNITE_PACK, Math.min(option - 3, SaberTuning.Dial.IGNITE_PACK.max)));
+            }
+            int updated = (tuning & ~(3 << setting.shift)) | ((option & 3) << setting.shift);
+            return new SaberStyle(crystal, finish, energy, grip, updated, fine.with(SaberTuning.Dial.IGNITE_PACK, 0));
+        }
         int updated = (tuning & ~(3 << setting.shift)) | ((option & 3) << setting.shift);
         return new SaberStyle(crystal, finish, energy, grip, updated, fine);
     }

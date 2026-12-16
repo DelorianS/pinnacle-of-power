@@ -327,134 +327,160 @@
       "pinnacleofpower:saber/extinguish_storm"
     ]
   },
+  "saber_ignite_classic": {
+    "subtitle": "subtitles.pinnacleofpower.saber_ignite",
+    "sounds": [
+      "pinnacleofpower:saber/ignite_classic"
+    ]
+  },
   "veli_guide_call": {
     "subtitle": "subtitles.pinnacleofpower.veli_guide_call",
     "sounds": [
       "pinnacleofpower:life/veli_guide_call_0",
-      "pinnacleofpower:life/veli_guide_call_1"
+      "pinnacleofpower:life/veli_guide_call_1",
+      "pinnacleofpower:life/veli_guide_call_2"
     ]
   },
   "veli_guide_alarm": {
     "subtitle": "subtitles.pinnacleofpower.veli_guide_alarm",
     "sounds": [
-      "pinnacleofpower:life/veli_guide_alarm_0"
+      "pinnacleofpower:life/veli_guide_alarm_0",
+      "pinnacleofpower:life/veli_guide_alarm_1"
     ]
   },
   "orri_broker_call": {
     "subtitle": "subtitles.pinnacleofpower.orri_broker_call",
     "sounds": [
       "pinnacleofpower:life/orri_broker_call_0",
-      "pinnacleofpower:life/orri_broker_call_1"
+      "pinnacleofpower:life/orri_broker_call_1",
+      "pinnacleofpower:life/orri_broker_call_2"
     ]
   },
   "orri_broker_alarm": {
     "subtitle": "subtitles.pinnacleofpower.orri_broker_alarm",
     "sounds": [
-      "pinnacleofpower:life/orri_broker_alarm_0"
+      "pinnacleofpower:life/orri_broker_alarm_0",
+      "pinnacleofpower:life/orri_broker_alarm_1"
     ]
   },
   "kesh_courier_call": {
     "subtitle": "subtitles.pinnacleofpower.kesh_courier_call",
     "sounds": [
       "pinnacleofpower:life/kesh_courier_call_0",
-      "pinnacleofpower:life/kesh_courier_call_1"
+      "pinnacleofpower:life/kesh_courier_call_1",
+      "pinnacleofpower:life/kesh_courier_call_2"
     ]
   },
   "kesh_courier_alarm": {
     "subtitle": "subtitles.pinnacleofpower.kesh_courier_alarm",
     "sounds": [
-      "pinnacleofpower:life/kesh_courier_alarm_0"
+      "pinnacleofpower:life/kesh_courier_alarm_0",
+      "pinnacleofpower:life/kesh_courier_alarm_1"
     ]
   },
   "dune_bellow_call": {
     "subtitle": "subtitles.pinnacleofpower.dune_bellow_call",
     "sounds": [
       "pinnacleofpower:life/dune_bellow_call_0",
-      "pinnacleofpower:life/dune_bellow_call_1"
+      "pinnacleofpower:life/dune_bellow_call_1",
+      "pinnacleofpower:life/dune_bellow_call_2"
     ]
   },
   "dune_bellow_alarm": {
     "subtitle": "subtitles.pinnacleofpower.dune_bellow_alarm",
     "sounds": [
-      "pinnacleofpower:life/dune_bellow_alarm_0"
+      "pinnacleofpower:life/dune_bellow_alarm_0",
+      "pinnacleofpower:life/dune_bellow_alarm_1"
     ]
   },
   "rime_strider_call": {
     "subtitle": "subtitles.pinnacleofpower.rime_strider_call",
     "sounds": [
       "pinnacleofpower:life/rime_strider_call_0",
-      "pinnacleofpower:life/rime_strider_call_1"
+      "pinnacleofpower:life/rime_strider_call_1",
+      "pinnacleofpower:life/rime_strider_call_2"
     ]
   },
   "rime_strider_alarm": {
     "subtitle": "subtitles.pinnacleofpower.rime_strider_alarm",
     "sounds": [
-      "pinnacleofpower:life/rime_strider_alarm_0"
+      "pinnacleofpower:life/rime_strider_alarm_0",
+      "pinnacleofpower:life/rime_strider_alarm_1"
     ]
   },
   "canopy_vix_call": {
     "subtitle": "subtitles.pinnacleofpower.canopy_vix_call",
     "sounds": [
       "pinnacleofpower:life/canopy_vix_call_0",
-      "pinnacleofpower:life/canopy_vix_call_1"
+      "pinnacleofpower:life/canopy_vix_call_1",
+      "pinnacleofpower:life/canopy_vix_call_2"
     ]
   },
   "canopy_vix_alarm": {
     "subtitle": "subtitles.pinnacleofpower.canopy_vix_alarm",
     "sounds": [
-      "pinnacleofpower:life/canopy_vix_alarm_0"
+      "pinnacleofpower:life/canopy_vix_alarm_0",
+      "pinnacleofpower:life/canopy_vix_alarm_1"
     ]
   },
   "iron_tusk_call": {
     "subtitle": "subtitles.pinnacleofpower.iron_tusk_call",
     "sounds": [
       "pinnacleofpower:life/iron_tusk_call_0",
-      "pinnacleofpower:life/iron_tusk_call_1"
+      "pinnacleofpower:life/iron_tusk_call_1",
+      "pinnacleofpower:life/iron_tusk_call_2"
     ]
   },
   "iron_tusk_alarm": {
     "subtitle": "subtitles.pinnacleofpower.iron_tusk_alarm",
     "sounds": [
-      "pinnacleofpower:life/iron_tusk_alarm_0"
+      "pinnacleofpower:life/iron_tusk_alarm_0",
+      "pinnacleofpower:life/iron_tusk_alarm_1"
     ]
   },
   "cinder_newt_call": {
     "subtitle": "subtitles.pinnacleofpower.cinder_newt_call",
     "sounds": [
       "pinnacleofpower:life/cinder_newt_call_0",
-      "pinnacleofpower:life/cinder_newt_call_1"
+      "pinnacleofpower:life/cinder_newt_call_1",
+      "pinnacleofpower:life/cinder_newt_call_2"
     ]
   },
   "cinder_newt_alarm": {
     "subtitle": "subtitles.pinnacleofpower.cinder_newt_alarm",
     "sounds": [
-      "pinnacleofpower:life/cinder_newt_alarm_0"
+      "pinnacleofpower:life/cinder_newt_alarm_0",
+      "pinnacleofpower:life/cinder_newt_alarm_1"
     ]
   },
   "crater_mite_call": {
     "subtitle": "subtitles.pinnacleofpower.crater_mite_call",
     "sounds": [
       "pinnacleofpower:life/crater_mite_call_0",
-      "pinnacleofpower:life/crater_mite_call_1"
+      "pinnacleofpower:life/crater_mite_call_1",
+      "pinnacleofpower:life/crater_mite_call_2"
     ]
   },
   "crater_mite_alarm": {
     "subtitle": "subtitles.pinnacleofpower.crater_mite_alarm",
     "sounds": [
-      "pinnacleofpower:life/crater_mite_alarm_0"
+      "pinnacleofpower:life/crater_mite_alarm_0",
+      "pinnacleofpower:life/crater_mite_alarm_1"
     ]
   },
   "rust_sail_call": {
     "subtitle": "subtitles.pinnacleofpower.rust_sail_call",
     "sounds": [
       "pinnacleofpower:life/rust_sail_call_0",
-      "pinnacleofpower:life/rust_sail_call_1"
+      "pinnacleofpower:life/rust_sail_call_1",
+      "pinnacleofpower:life/rust_sail_call_2"
     ]
   },
   "rust_sail_alarm": {
     "subtitle": "subtitles.pinnacleofpower.rust_sail_alarm",
     "sounds": [
-      "pinnacleofpower:life/rust_sail_alarm_0"
+      "pinnacleofpower:life/rust_sail_alarm_0",
+      "pinnacleofpower:life/rust_sail_alarm_1"
     ]
   },
   "speeder_hum": {
