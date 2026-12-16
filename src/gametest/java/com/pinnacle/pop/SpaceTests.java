@@ -3,6 +3,8 @@ package com.pinnacle.pop;
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.compat.AdAstraCompat;
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.naboo.Naboo;
+import com.pinnacle.pop.naboo.NabooColumn;
 import com.pinnacle.pop.life.Species;
 import com.pinnacle.pop.life.Population;
 import net.minecraft.core.BlockPos;
@@ -300,6 +302,59 @@ public class SpaceTests {
                 && launched.vesselId().equals(ship.vesselId()),"Preserve registry across both transfers");
         h.assertTrue(Galaxy.surface(orbit.dimension().location()).equals(Coruscant.CITY),"Bridge destination");
         launched.discard();
+        player.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "arena", batch = "capital", timeoutTicks = 400)
+    public static void naboo(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var level = Galaxy.level(server, Naboo.WORLD);
+        var orbit = Galaxy.level(server, Naboo.ORBIT);
+        h.assertTrue(level != null && orbit != null && Galaxy.boundary(level, 352) == orbit
+                && Galaxy.boundary(orbit, 48) == level, "Naboo surface and orbit form a round trip");
+        var entry = Galaxy.world(Naboo.WORLD);
+        h.assertTrue(entry != null && Galaxy.reachable(server).contains(entry)
+                && Galaxy.world(Naboo.ORBIT) == null
+                && entry.system().equals(new ResourceLocation(PinnacleOfPower.MODID, "mid_rim")),
+                "Naboo registered in Mid Rim with orbit folded away");
+        var player = pilot(h, "naboo");
+        var shuttle = ship(h);
+        player.startRiding(shuttle, true);
+        var arrival = shuttle.travel(level);
+        h.assertTrue(player.getVehicle() == arrival
+                && arrival.getBlockX() == Naboo.PORT.getX() && arrival.getBlockZ() == Naboo.PORT.getZ()
+                && level.noCollision(arrival), "Flight arrives above Naboo Royal Landing Plaza");
+        var gen = level.getChunkSource().getGenerator();
+        var height = Heightmap.Types.WORLD_SURFACE;
+        int[][] landmarks = {{0, 96}, {0, -6}, {-22, 32}};
+        for (int[] pt : landmarks) {
+            int lx = pt[0], lz = pt[1];
+            level.getChunk(lx >> 4, lz >> 4);
+            int top = level.getHeight(height, lx, lz);
+            int base = gen.getBaseHeight(lx, lz, height, level, level.getChunkSource().randomState());
+            h.assertTrue(top == base, "Consistent Naboo surface at (" + lx + "," + lz + "): " + top + "/" + base);
+            if (lx == 0 && lz == 96) h.assertTrue(top == 124, "Open Royal Landing Plaza at Y 124, got " + top);
+            if (lx == 0 && lz == -6) h.assertTrue(top > 172, "Theed Palace central dome, got " + top);
+            if (lx == -22 && lz == 32) h.assertTrue(top > 190, "Theed Palace needle spire, got " + top);
+        }
+        // Plunging cliff waterfall curtain on the west gorge
+        int wz = (int) Math.round(NabooColumn.cliffZ(-42)) + 4;
+        level.getChunk(-42 >> 4, wz >> 4);
+        h.assertTrue(level.getBlockState(new BlockPos(-42, 90, wz)).is(net.minecraft.world.level.block.Blocks.WATER)
+                && level.getBlockState(new BlockPos(-42, 110, wz)).is(net.minecraft.world.level.block.Blocks.WATER),
+                "Plunging cliff waterfall at (-42, " + wz + ")");
+        // Walkable ceremonial viaduct from palace doorway to landing deck
+        for (int z = 24; z <= 96; z++) {
+            var feet = new BlockPos(0, 124, z);
+            h.assertTrue(!level.isEmptyBlock(feet.below()) && level.isEmptyBlock(feet)
+                    && level.isEmptyBlock(feet.above()), "Walkable Naboo viaduct at z=" + z);
+        }
+        var up = arrival.travel(orbit);
+        h.assertTrue(up == player.getVehicle() && orbit.noCollision(up), "Climb to Naboo orbit");
+        var back = up.travel(level);
+        h.assertTrue(back == player.getVehicle() && level.noCollision(back), "Clear re-entry to Naboo");
+        back.travel(h.getLevel()).discard();
         player.discard();
         h.succeed();
     }
