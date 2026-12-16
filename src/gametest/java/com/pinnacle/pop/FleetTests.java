@@ -4,6 +4,7 @@ import com.pinnacle.pop.client.music.PlanetMusicConfig;
 import com.pinnacle.pop.client.music.YouTubeAudioFetcher;
 import com.pinnacle.pop.fleet.FleetBattle;
 import com.pinnacle.pop.fleet.FleetFrame;
+import com.pinnacle.pop.space.IonDrive;
 import com.pinnacle.pop.fleet.FlightDeck;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -46,6 +47,58 @@ public class FleetTests {
         h.assertTrue(battle.jumpReady(),"Fighters recovered");
         battle.step(0,ENGAGE,-1,0,0);
         h.assertTrue(!battle.jumpReady(),"Combat locks hyperdrive");
+        h.succeed();
+    }
+
+    @GameTest(template="arena")
+    public static void ionHandling(GameTestHelper h) {
+        for(boolean heavy:new boolean[]{true,false}) {
+            var orbit=Vec3.ZERO;
+            var surface=Vec3.ZERO;
+            for(int i=0;i<50;i++) {
+                orbit=IonDrive.velocity(orbit,0,0,1,0,false,false,heavy,true,true);
+                surface=IonDrive.velocity(surface,0,0,1,0,false,false,heavy,false,true);
+            }
+            h.assertTrue(orbit.z>surface.z && surface.z>2.9 && orbit.length()<3.81,"Boost envelope respects networking limit");
+            var drift=IonDrive.velocity(orbit,0,0,0,0,false,false,heavy,true,false);
+            var air=IonDrive.velocity(orbit,0,0,0,0,false,false,heavy,false,false);
+            h.assertTrue(drift.z>air.z,"Space coasts further");
+            for(int i=0;i<16;i++) orbit=IonDrive.velocity(orbit,0,0,0,0,false,true,heavy,true,false);
+            h.assertTrue(orbit.length()<.05,"Air brake holds station");
+        }
+        var drive=new IonDrive();
+        drive.load(new net.minecraft.nbt.CompoundTag());
+        for(int i=0;i<50;i++) h.assertTrue(drive.tick(true),"Legacy saves start with a full burn");
+        var tag=new net.minecraft.nbt.CompoundTag();
+        drive.save(tag);
+        var loaded=new IonDrive();
+        loaded.load(tag);
+        for(int i=0;i<58;i++) h.assertTrue(!loaded.tick(true),"Empty drive has to cool and recharge");
+        h.assertTrue(loaded.tick(true),"Drive restarts at 40 percent");
+        h.succeed();
+    }
+
+    @GameTest(template="arena")
+    public static void fleetBoost(GameTestHelper h) {
+        var battle=new FleetBattle(START,0);
+        battle.step(FORWARD|AFTERBURNER,SURGE,-1,0,0);
+        advance(battle,26,FORWARD|AFTERBURNER);
+        var view=battle.window();
+        h.assertTrue(view.ships().size()==1 && view.find(0).pos().equals(battle.position())
+                && view.flashes().isEmpty(),"Window contains only the current carrier");
+        var state=battle.frame();
+        h.assertTrue(state.find(0).speed()>6 && (state.drive()&IonDrive.ACTIVE)!=0
+                && state.boost()>0 && !state.flashes().isEmpty(),"Afterburner and shield surge are independent");
+        var restored=FleetBattle.load(battle.save());
+        h.assertTrue(restored.frame().drive()==46,"Charge persists without stuck throttle");
+        advance(battle,16,FORWARD|BACK|AFTERBURNER);
+        h.assertTrue(battle.frame().find(0).speed()==0,"Opposed throttle brakes to standstill");
+        battle.standDown();
+        h.assertTrue(battle.pilot(2),"Kite launch");
+        advance(battle,70,0);
+        advance(battle,18,FORWARD|AFTERBURNER);
+        state=battle.frame();
+        h.assertTrue(state.find(2).speed()>16 && state.drive()!=battle.window().drive(),"Kite has its own drive");
         h.succeed();
     }
 
@@ -159,7 +212,7 @@ public class FleetTests {
     public static void fleetTelemetry(GameTestHelper h) {
         var battle=new FleetBattle(new Vec3(18524312.25,540.5,-21345000.75),-73.25f);
         battle.step(FIRE|RIGHT,ENGAGE|SURGE|WING,-1,-.5f,.4f);
-        advance(battle,20,FORWARD);
+        advance(battle,20,FORWARD|AFTERBURNER);
         var sent=battle.frame();
         var buf=new FriendlyByteBuf(Unpooled.buffer());
         try {
@@ -167,7 +220,7 @@ public class FleetTests {
             var got=FleetFrame.read(buf);
             h.assertTrue(buf.readableBytes()==0 && got.time()==sent.time() && got.wave()==sent.wave() &&
                     got.phase()==sent.phase() && got.seat()==sent.seat() && got.target()==sent.target() &&
-                    got.shield()==sent.shield() && got.heat()==sent.heat() && got.boost()==sent.boost() &&
+                    got.shield()==sent.shield() && got.heat()==sent.heat() && got.boost()==sent.boost() && got.drive()==sent.drive() &&
                     got.doors()==sent.doors() && got.launching()==sent.launching(),"Command status round-trips");
             h.assertTrue(got.ships().size()==sent.ships().size() && !got.flashes().isEmpty() &&
                     got.flashes().size()==sent.flashes().size(),"Preserve all craft and effects");

@@ -334,7 +334,8 @@ public final class FleetModels {
 
         @Override public boolean shouldRender(DockedFighter fighter, net.minecraft.client.renderer.culling.Frustum frustum,
                                                double x, double y, double z) {
-            return fighter.parked() && super.shouldRender(fighter,frustum,x,y,z);
+            return fighter.parked() && !DeckView.hiddenHangar(fighter,x,y,z)
+                    && super.shouldRender(fighter,frustum,x,y,z);
         }
     }
 

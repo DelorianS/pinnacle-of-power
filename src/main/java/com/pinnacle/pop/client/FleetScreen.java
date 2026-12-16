@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.pinnacle.pop.fleet.FleetCommand;
+import com.pinnacle.pop.space.IonDrive;
 import com.pinnacle.pop.fleet.FleetFrame;
 import com.pinnacle.pop.net.FleetPacket;
 import com.pinnacle.pop.net.FleetPacket.View;
@@ -49,7 +50,7 @@ public final class FleetScreen extends Screen {
         var mc=Minecraft.getInstance();
         if(mc.level==null || mc.player==null) return;
         if(view.mode()==View.WINDOW) {
-            CapitalSky.setWindow(view.planet());
+            DeckView.receive(view);
             return;
         }
         if(view.mode()==View.OUTSIDE) {
@@ -76,13 +77,16 @@ public final class FleetScreen extends Screen {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound,pitch,volume));
     }
     private int charge;
+    private net.minecraft.resources.ResourceLocation destinationId;
     private String destination="";
     private void update(View view) {
         var f=view.frame();
         charge=view.charge();
         if(charge==0) scene.orbit(view.planet());
-        destination=view.planet().getPath().replace('_',' ').toUpperCase(java.util.Locale.ROOT);
-        if(destination.equals("OVERWORLD")) destination="EARTH";
+        if(!view.planet().equals(destinationId)) {
+            destinationId=view.planet();
+            destination=DeckView.name(destinationId);
+        }
         if(scene.frame!=null && f.seat()!=scene.frame.seat()) {
             mode=0;azimuth=20;elevation=25;zoom=1;
         }
@@ -114,7 +118,7 @@ public final class FleetScreen extends Screen {
         }
     }
 
-    @SubscribeEvent public static void reset(ClientPlayerNetworkEvent.LoggingOut e){watchers.clear();}
+    @SubscribeEvent public static void reset(ClientPlayerNetworkEvent.LoggingOut e){watchers.clear();DeckView.clear();}
     @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void orbit(RenderLevelStageEvent e) {
         if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
@@ -171,6 +175,7 @@ public final class FleetScreen extends Screen {
             case GLFW_KEY_W->FORWARD;case GLFW_KEY_S->BACK;case GLFW_KEY_A->LEFT;case GLFW_KEY_D->RIGHT;
             case GLFW_KEY_Q->PORT;case GLFW_KEY_E->STARBOARD;case GLFW_KEY_SPACE->UP;
             case GLFW_KEY_LEFT_SHIFT,GLFW_KEY_RIGHT_SHIFT->DOWN;
+            case GLFW_KEY_LEFT_CONTROL,GLFW_KEY_RIGHT_CONTROL->AFTERBURNER;
             default->0;
         };
     }
@@ -275,6 +280,7 @@ public final class FleetScreen extends Screen {
             String drive=!ready?"Drive locked":deployed>0 || f.launching()?"Recover wing":"M  Hyperdrive";
             text(g,destination+"   /   "+drive,10,35,INK);
         }
+        if(width>=390) text(g,DeckView.position(pilot),10,46,MUTED);
         String status=switch(f.phase()){
             case ACTIVE->"WAVE "+f.wave()+" / 3   ·   "+enemies+" HOSTILE";
             case REFORM->"REGROUP";
@@ -305,6 +311,12 @@ public final class FleetScreen extends Screen {
             g.fill(width/2-half,height-54,width/2+half,height-53,0xffffbe58);
             g.drawCenteredString(font,call,width/2,height-49,AMBER);
         }
+        int energy=f.drive()&127;
+        boolean firing=(f.drive()&IonDrive.ACTIVE)!=0;
+        boolean cooling=(f.drive()&IonDrive.LOCKED)!=0;
+        int tint=cooling?AMBER:firing?INK:AQUA;
+        text(g,(cooling?"COOL":firing?"BOOST":"CTRL + W")+"  "+energy+"%",10,height-53,tint);
+        bar(g,10,height-41,76,energy*.01f,tint);
         text(g,(int)(pilot.speed()*20)+" m/s   ·   Y "+(int)pilot.pos().y,10,height-28,INK);
         right(g,f.boost()==0?"B   SHIELD SURGE":"SURGE   "+((f.boost()+19)/20)+"s",height-28,f.boost()==0?AQUA:MUTED);
         bar(g,width/2-33,height-26,66,f.heat()/100f,f.heat()>=87?RED_INK:AMBER);
@@ -315,13 +327,14 @@ public final class FleetScreen extends Screen {
             g.fill(x-4,y,x+5,y+1,0xcc6be1ff);g.fill(x,y-4,x+1,y+5,0xcc6be1ff);
         }
         if(help) {
-            String[] rows={"FLIGHT CONTROL","W / S     Thrust / reverse","A / D     Turn       Q / E     Strafe",
+            String[] rows={"FLIGHT CONTROL","W / S     Thrust / reverse",
+                    "Ctrl + W    Boost     W + S    Brake","A / D     Turn       Q / E     Strafe",
                     "Space / Shift     Rise / dive","Hold right mouse     Steer and pitch",
                     "Left mouse     Fire or select contact","Tab     Cycle targets   ·   B     Surge",
                     "R     Launch / recall wing","C     View    Wheel     Zoom","Middle drag     Orbit camera",
                     "F     Start engagement","F1     Hide display    Esc     Deck"};
             int l=width/2-111,y=height/2-80;
-            g.fill(l,y,l+222,y+161,0xef08172b);
+            g.fill(l,y,l+222,y+172,0xef08172b);
             for(int i=0;i<rows.length;i++) text(g,rows[i],l+9,y+10+i*12,i==0?AQUA:INK);
         }
     }

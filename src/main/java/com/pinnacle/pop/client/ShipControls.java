@@ -1,6 +1,11 @@
 package com.pinnacle.pop.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.pinnacle.pop.entity.Starship;
+import org.lwjgl.glfw.GLFW;
+import com.pinnacle.pop.net.BoostPacket;
+import com.pinnacle.pop.net.Network;
+import com.pinnacle.pop.space.IonDrive;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -17,42 +22,62 @@ public final class ShipControls {
         if (ship.tickCount == 1) mc.getSoundManager().play(new Engine(ship));
         ship.rollO = ship.roll;
         ship.powerO = ship.power;
+        ship.burnO = ship.burn;
+        boolean active = (ship.driveStatus() & IonDrive.ACTIVE) != 0;
+        ship.burn = Mth.approach(ship.burn,active ? 1 : 0,.19f);
+        if (ship.burnO == 0 && active) ship.playSound(SoundEvents.FIREWORK_ROCKET_LAUNCH,.64f,.62f);
         if (piloting && mc.player != null) fly(ship, mc);
 
         float turn = Mth.wrapDegrees(ship.getYRot() - ship.yRotO);
-        ship.roll += (Mth.clamp(turn * 7, -38, 38) - ship.roll) * .16f;
+        ship.roll += (Mth.clamp(turn * 5 - (piloting && mc.player!=null && mc.screen==null ? mc.player.input.leftImpulse * 16 : 0), -42, 42) - ship.roll) * .16f;
         double speed = piloting ? ship.getDeltaMovement().length() : ship.position().distanceTo(new Vec3(ship.xo, ship.yo, ship.zo));
         float target = !ship.isVehicle() ? 0 : ship.jumpTicks() > 0 ? 1 : (float) Math.min(1, .2 + speed * .5);
         ship.power += (target - ship.power) * .15f;
-        if (ship.power < .25f || ship.tickCount % 2 != 0) return;
+        if (ship.power < .25f || !active && ship.tickCount % 2 != 0) return;
         for (int side : new int[]{-1, 1}) {
             Vec3 at = ship.local(ship.isFalcon() ? new Vec3(side*2.5,2.8,-10.54) : new Vec3(side * .62, .75, -3.35));
-            Vec3 back = Vec3.directionFromRotation(ship.getXRot(), ship.getYRot()).scale(-.12 - ship.power * .2);
-            ship.level().addParticle(ParticleTypes.END_ROD, at.x, at.y, at.z, back.x, back.y, back.z);
+            Vec3 back = Vec3.directionFromRotation(ship.getXRot(), ship.getYRot()).scale(-.12 - ship.power * .2 - ship.burn * .56);
+            ship.level().addParticle(active ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.END_ROD, at.x, at.y, at.z, back.x, back.y, back.z);
         }
+    }
+
+    // Toggle Sprint is common on foot. A held thruster must still cut out on key-up.
+    private static boolean boostHeld(Minecraft mc) {
+        var key=mc.options.keySprint.getKey();
+        long window=mc.getWindow().getWindow();
+        if (key.getValue()<0) return false;
+        return switch(key.getType()) {
+            case KEYSYM -> InputConstants.isKeyDown(window,key.getValue());
+            case MOUSE -> GLFW.glfwGetMouseButton(window,key.getValue())==GLFW.GLFW_PRESS;
+            default -> mc.options.keySprint.isDown();
+        };
     }
 
     private static void fly(Starship ship, Minecraft mc) {
         var p = mc.player;
         Vec3 v = ship.getDeltaMovement();
+        boolean free = mc.screen==null && mc.isWindowActive() && ship.jumpTicks()==0;
+        boolean request = free && p.input.forwardImpulse > 0 && boostHeld(mc);
+        if (request != ship.requestingBoost || request && ship.tickCount%6==0) {
+            ship.requestingBoost = request;
+            Network.CH.sendToServer(new BoostPacket(ship.getId(),request));
+        }
         if (ship.jumpTicks() > 0) {
-            // The computer has the controls: level out and climb away.
             ship.setXRot(ship.getXRot() * .9f);
             ship.setDeltaMovement(v.x * .9, Math.min(1.5, v.y * .98 + .035), v.z * .9);
             return;
         }
-        ship.setYRot(ship.getYRot() + Mth.clamp(Mth.wrapDegrees(p.getYRot() - ship.getYRot()) * .16f, -6, 6));
-        float pitch = ship.onGround() ? 0 : Mth.clamp(p.getXRot(), -60, 60);
-        ship.setXRot(ship.getXRot() + Mth.clamp((pitch - ship.getXRot()) * .14f, -4, 4));
-
-        boolean typing = mc.screen != null;
-        double thrust = typing ? 0 : p.input.forwardImpulse * (mc.options.keySprint.isDown() ? .12 : .06);
-        if (thrust < 0) thrust *= .4;
-        double strafe = typing ? 0 : p.input.leftImpulse * .025;
-        double lift = !typing && p.input.jumping ? .05 : 0;
-        Vec3 ahead = Vec3.directionFromRotation(ship.getXRot(), ship.getYRot());
-        Vec3 left = new Vec3(Mth.cos(ship.getYRot() * Mth.DEG_TO_RAD), 0, Mth.sin(ship.getYRot() * Mth.DEG_TO_RAD));
-        ship.setDeltaMovement(v.scale(.945).add(ahead.scale(thrust)).add(left.scale(strafe)).add(0, lift, 0));
+        int status = ship.driveStatus();
+        boolean boost = request && (status & IonDrive.ACTIVE)!=0;
+        boolean brake = free && mc.options.keyUp.isDown() && mc.options.keyDown.isDown();
+        float rate = (ship.isFalcon() ? 6.5f : 9f) * (boost ? .8f : brake ? 1.4f : 1);
+        float turn = Mth.wrapDegrees(p.getYRot()-ship.getYRot());
+        ship.setYRot(ship.getYRot()+Mth.clamp(turn*.24f,-rate,rate));
+        float pitch = ship.onGround() ? 0 : Mth.clamp(p.getXRot(),-72,72);
+        ship.setXRot(ship.getXRot()+Mth.clamp((pitch-ship.getXRot())*.21f,-rate*.75f,rate*.75f));
+        ship.setDeltaMovement(IonDrive.velocity(v,ship.getYRot(),ship.getXRot(),
+                free ? p.input.forwardImpulse : 0, free ? p.input.leftImpulse : 0,free && p.input.jumping,
+                brake || !free,ship.isFalcon(),(status & IonDrive.ORBIT)!=0,boost));
     }
 
     private static final class Engine extends AbstractTickableSoundInstance {
@@ -70,8 +95,8 @@ public final class ShipControls {
         @Override public void tick() {
             if (ship.isRemoved()) { stop(); return; }
             x = ship.getX(); y = ship.getY(); z = ship.getZ();
-            volume = ship.power * .45f;
-            pitch = .45f + ship.power * .5f;
+            volume = ship.power * .45f + ship.burn * .18f;
+            pitch = .45f + ship.power * .5f + ship.burn * .34f;
         }
     }
 

@@ -121,6 +121,7 @@ public final class FleetCommand extends SavedData {
         void close(ServerPlayer p) {
             if(!live) return;
             live=false;course=null;charge=0;
+            windowPilot=-1;
             battle.standDown();
             if(onDeck(p)) pads(p.serverLevel());
             if(!p.hasDisconnected()) send(p,View.CLOSE,null);
@@ -410,7 +411,7 @@ public final class FleetCommand extends SavedData {
             if(b==null) continue;
             if(onDeck(p) && b.windowPilot!=p.getId()) {
                 b.windowPilot=p.getId();
-                b.send(p,View.WINDOW,null);
+                b.send(p,View.WINDOW,b.battle.window());
             }
             if(onDeck(p) && b.deckVersion<DECK_VERSION) {
                 b.install(p.serverLevel(),true);

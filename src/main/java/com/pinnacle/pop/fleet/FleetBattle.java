@@ -1,5 +1,6 @@
 package com.pinnacle.pop.fleet;
 
+import com.pinnacle.pop.space.IonDrive;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.util.Mth;
@@ -27,6 +28,7 @@ public final class FleetBattle {
     }
     private static final class Craft {
         final int id,kind;
+        final IonDrive drive = new IonDrive();
         Vec3 pos;
         float yaw,pitch,bank,speed;
         int hp,launch;
@@ -72,6 +74,7 @@ public final class FleetBattle {
         if(helm!=0) fleet[helm]=null;
         helm=0;
         carrier.speed=0;
+        carrier.drive.tick(false);
         turn=carrier.bank=carrier.pitch=0;
     }
     private void launch(int id) {
@@ -190,14 +193,20 @@ public final class FleetBattle {
     }
     private void drive(Craft s,int keys,float steer,float tilt) {
         boolean big=s==carrier;
-        float limit=big?1.05f:4.5f;
+        int thrust=axis(keys,FORWARD,BACK);
+        boolean brake=(keys&(FORWARD|BACK))==(FORWARD|BACK);
+        boolean boost=s.drive.tick(thrust>0 && (keys&AFTERBURNER)!=0);
+        float limit=(big?1.22f:5.25f)*(brake?1.48f:boost?.82f:1);
         turn=Mth.lerp(big?.09f:.23f,turn,limit*Mth.clamp(axis(keys,RIGHT,LEFT)+steer,-1,1));
         s.yaw=Mth.wrapDegrees(s.yaw+turn);
         s.bank=Mth.lerp(.1f,s.bank,-turn*(big?6:10));
         s.pitch=Mth.lerp(big?.075f:.17f,s.pitch,tilt*(big?22:78));
-        int thrust=axis(keys,FORWARD,BACK);
         float vmax=big?3.6f:10f;
-        s.speed=Mth.approach(s.speed,thrust*vmax*(thrust<0?.5f:1),big?.052f:.38f);
+        float impulse=big?.086f:.55f;
+        if (brake || thrust*s.speed<0) impulse=big?.44f:1.55f;
+        else if (boost) impulse=big?.28f:1.28f;
+        else if (Math.abs(s.speed)>vmax) impulse=big?.18f:.78f;
+        s.speed=Mth.approach(s.speed,thrust*vmax*(thrust<0?.5f:boost?1.68f:1),impulse);
         var left=Vec3.directionFromRotation(0,s.yaw-90);
         var p=s.pos.add(s.forward().scale(s.speed)).add(left.scale(axis(keys,PORT,STARBOARD)*vmax*.5))
                 .add(0,axis(keys,UP,DOWN)*vmax*.52,0);
@@ -306,10 +315,16 @@ public final class FleetBattle {
     private void flash(int kind,Vec3 a,Vec3 b) {
         if(flashes.size()<100) flashes.add(new Flash(kind,a,b));
     }
+    // A window update does not consume the helm's flash queue or send the whole battle.
+    public FleetFrame window() {
+        return new FleetFrame(tick,wave,phase,0,-1,shield,0,surge,carrier.drive.status(),doors,wing,
+                List.of(carrier.view()),List.of());
+    }
+
     public FleetFrame frame() {
         var ships=new ArrayList<Contact>();
         for(var c:fleet) if(c!=null) ships.add(c.view());
-        FleetFrame result=new FleetFrame(tick,wave,phase,helm,target,shield,heat,surge,doors,wing,List.copyOf(ships),List.copyOf(flashes));
+        FleetFrame result=new FleetFrame(tick,wave,phase,helm,target,shield,heat,surge,fleet[helm].drive.status(),doors,wing,List.copyOf(ships),List.copyOf(flashes));
         flashes.clear();
         return result;
     }
@@ -322,6 +337,7 @@ public final class FleetBattle {
         ListTag craft=new ListTag();
         for(var c:fleet) if(c!=null) {
             var tag=new CompoundTag();
+            c.drive.save(tag);
             tag.putInt("Id",c.id);tag.putInt("Kind",c.kind);tag.putInt("Hp",c.hp);tag.putInt("Launch",c.launch);
             tag.putDouble("X",c.pos.x);tag.putDouble("Y",c.pos.y);tag.putDouble("Z",c.pos.z);
             tag.putFloat("Bank",c.bank);tag.putFloat("Yaw",c.yaw);tag.putFloat("Pitch",c.pitch);tag.putFloat("Speed",c.speed);
@@ -347,6 +363,7 @@ public final class FleetBattle {
             var c=index==0?battle.carrier:(battle.fleet[index]=new Craft(index,tag.getInt("Kind"),Vec3.ZERO,0));
             c.pos=new Vec3(tag.getDouble("X"),tag.getDouble("Y"),tag.getDouble("Z"));
             c.bank=tag.getFloat("Bank");c.yaw=tag.getFloat("Yaw");c.pitch=tag.getFloat("Pitch");c.speed=tag.getFloat("Speed");
+            c.drive.load(tag);
             c.hp=tag.getInt("Hp");c.launch=tag.getInt("Launch");
         }
         return battle;

@@ -7,11 +7,11 @@ import java.util.List;
 
 /** Immutable telemetry in actual orbital block coordinates. Slot numbers survive docking and saves. */
 public record FleetFrame(int time, int wave, int phase, int seat, int target, int shield, int heat,
-                         int boost, int doors, boolean launching, List<Contact> ships, List<Flash> flashes) {
+                         int boost, int drive, int doors, boolean launching, List<Contact> ships, List<Flash> flashes) {
     public static final int FLAGSHIP=0, INTERCEPTOR=1, CRUISER=2, DRONE=3;
     public static final int READY=0, ACTIVE=1, REFORM=2, WON=3, LOST=4;
     public static final int GUN=1, RED=2, BLUE=3, BLAST=4, SHATTER=5, BARRIER=6, LIFT=7;
-    public static final int FORWARD=1, BACK=2, LEFT=4, RIGHT=8, UP=16, DOWN=32, PORT=64, STARBOARD=128, FIRE=256;
+    public static final int FORWARD=1, BACK=2, LEFT=4, RIGHT=8, UP=16, DOWN=32, PORT=64, STARBOARD=128, FIRE=256, AFTERBURNER=512;
     public static final int ENGAGE=1, WING=2, CYCLE=4, SURGE=8, EXIT=16;
 
     public record Contact(int id,int kind,Vec3 pos,float yaw,float pitch,float bank,float speed,int health) {
@@ -28,7 +28,7 @@ public record FleetFrame(int time, int wave, int phase, int seat, int target, in
 
     public void write(FriendlyByteBuf b) {
         b.writeInt(time).writeByte(wave).writeByte(phase).writeByte(seat).writeByte(target)
-                .writeShort(shield).writeByte(heat).writeShort(boost).writeByte(doors).writeBoolean(launching);
+                .writeShort(shield).writeByte(heat).writeShort(boost).writeShort(drive).writeByte(doors).writeBoolean(launching);
         Vec3 center=ships.get(0).pos;
         b.writeDouble(center.x).writeDouble(center.y).writeDouble(center.z);
         b.writeByte(ships.size());
@@ -53,7 +53,7 @@ public record FleetFrame(int time, int wave, int phase, int seat, int target, in
     }
     public static FleetFrame read(FriendlyByteBuf b) {
         int t=b.readInt(),wave=b.readByte(),phase=b.readByte(),seat=b.readByte(),target=b.readByte();
-        int shield=b.readShort(),heat=b.readByte(),boost=b.readShort(),doors=b.readByte();
+        int shield=b.readShort(),heat=b.readByte(),boost=b.readShort(),drive=b.readUnsignedShort(),doors=b.readByte();
         boolean wing=b.readBoolean();
         var center=new Vec3(b.readDouble(),b.readDouble(),b.readDouble());
         var ships=new java.util.ArrayList<Contact>();
@@ -63,6 +63,6 @@ public record FleetFrame(int time, int wave, int phase, int seat, int target, in
         var events=new java.util.ArrayList<Flash>();
         for(int n=b.readUnsignedByte();n>0;n--)
             events.add(new Flash(b.readByte(),point(b,center),point(b,center)));
-        return new FleetFrame(t,wave,phase,seat,target,shield,heat,boost,doors,wing,List.copyOf(ships),List.copyOf(events));
+        return new FleetFrame(t,wave,phase,seat,target,shield,heat,boost,drive,doors,wing,List.copyOf(ships),List.copyOf(events));
     }
 }

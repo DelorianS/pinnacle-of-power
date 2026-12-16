@@ -214,7 +214,7 @@ public final class GalaxyScreen extends Screen {
         return null;
     }
 
-    private static Component name(String kind, ResourceLocation id) {
+    static Component name(String kind, ResourceLocation id) {
         String plain = Arrays.stream(id.getPath().split("[_/]")).filter(s -> !s.isEmpty())
                 .map(s -> Character.toUpperCase(s.charAt(0)) + s.substring(1)).reduce((a, b) -> a + " " + b).orElse(id.getPath());
         return Component.translatableWithFallback(kind + "." + id.getNamespace() + "." + id.getPath().replace('/', '.'), plain);

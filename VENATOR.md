@@ -8,6 +8,16 @@ You arrive on the command deck facing the helm. Right-click the white light unde
 
 **Esc** releases the console and returns you to the deck. Use the red switch by the rear hatch or `/venator leave` to disembark. In Survival this launches your docked Wayfarer. A Creative ground visit can return to its starting point before a jump. If you saved aboard a pre-0.27 ship with your shuttle still outside, use `/venator leave` once and board again to bring it into the hangar.
 
+## Reading the windows
+
+The forward bridge panes and the bow observation gallery show the planet below the carrier. The upper-left display gives its orbit, position and compass heading. Use those coordinates to rendezvous in space. The coordinates on Minecraft's debug screen belong to the walkable deck. If a custom world supplies no planet image, use the orbit name.
+
+## Boost and braking
+
+On a Wayfarer or Falcon, hold **Sprint + Forward** (normally **Left Ctrl + W**) to burn. Release Sprint to return to cruise. **W + S** brakes to a hover. Look where you want to go, use **A / D** for lateral thrust and **Space** to lift off. Atmospheric flight grips more in a turn. Orbit is faster and carries more momentum. The Falcon takes longer to swing around and stop. Use short bursts near a landing pad.
+
+A full charge lasts 2.5 seconds. Recharging begins 0.9 seconds after release. If you run dry, wait for 40% before the next burst. The Venator and each piloted Kite have their own charge. Shield surge uses a separate cooldown. Minecraft's **FOV Effects** slider controls the speed zoom.
+
 ## Hyperspace and shore leave
 
 1. At the flagship helm press **M**. Finish any ongoing engagement and recall the wing with **R** first. Wait for all deployed fighters to return.
@@ -35,6 +45,8 @@ Find Brushed Titanium, Carbon Cladding and Smooth Sandstone slopes under Buildin
 | Control | Action |
 | --- | --- |
 | W / S | Accelerate or reverse. Release to slow down. |
+| Ctrl + W | Hold for boost. Watch the charge bar above the speed readout. |
+| W + S | Brake hard and turn more tightly |
 | A / D | Bank into a turn |
 | Q / E | Slide sideways |
 | Space / Shift | Ascend or descend |

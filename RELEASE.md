@@ -7,6 +7,10 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 0.30.0
+
+The Wayfarer, Falcon, Venator and Kites gain rechargeable thrusters and braking. Hold **Ctrl + W** to boost and **W + S** to slow down. Walk to the bridge or bow to see the planet and your orbital coordinates. Existing decks keep their layout. See the [flight manual](VENATOR.md) for controls. Network protocol 33 requires matching client and server versions.
+
 ## 0.29.0
 
 Saber duels gain buffered heavy cuts and parries, directional footwork, aimed projectile returns, blade contact audio and four new finishing attacks. Press **H** when the gold prompt appears on a weakened opponent. See the [combat guide](LIGHTSABERS.md) for the controls and timing. Use Epic Fight battle mode for the full move set. Network protocol 32 requires this build on both the server and clients.

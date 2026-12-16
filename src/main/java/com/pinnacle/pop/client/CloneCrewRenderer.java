@@ -19,6 +19,11 @@ import net.minecraft.util.Mth;
 public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRenderer.CrewModel> {
     private static final ResourceLocation BRIDGE = uniform("bridge"), MARSHAL = uniform("marshal"), DECK = uniform("deck");
 
+    @Override public boolean shouldRender(CloneCrew entity, net.minecraft.client.renderer.culling.Frustum frustum,
+                                          double x,double y,double z) {
+        return !DeckView.hiddenHangar(entity,x,y,z) && super.shouldRender(entity,frustum,x,y,z);
+    }
+
     private static ResourceLocation uniform(String name) {
         return ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, "textures/entity/clone_" + name + ".png");
     }

@@ -10,6 +10,7 @@ import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.registry.SpaceRegistry;
 import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.space.Galaxy;
+import com.pinnacle.pop.space.IonDrive;
 import com.pinnacle.pop.fleet.FleetCommand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -53,6 +54,14 @@ public final class Starship extends Entity {
     private static final EntityDataAccessor<Integer> JUMP = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.FLOAT);
 
+    private static final EntityDataAccessor<Integer> DRIVE = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.INT);
+    private final IonDrive drive = new IonDrive();
+    private int boostUntil;
+    public boolean requestingBoost;
+    public float burn, burnO;
+    public int driveStatus() { return entityData.get(DRIVE); }
+    public void requestBoost(boolean held) { boostUntil = held && jumpTicks()==0 ? tickCount+12 : 0; }
+
     private ResourceLocation course;
     private UUID owner, vesselId;
     private boolean jumping;
@@ -71,10 +80,12 @@ public final class Starship extends Entity {
     @Override protected void defineSynchedData() {
         entityData.define(FALCON,false);
         entityData.define(JUMP, 0);
+        entityData.define(DRIVE, IonDrive.FULL);
         entityData.define(DAMAGE, 0f);
     }
 
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
+        drive.save(tag);
         tag.putBoolean("Falcon",isFalcon());
         tag.putFloat("HullDamage", damage());
         if (owner != null) tag.putUUID("Owner", owner);
@@ -82,6 +93,8 @@ public final class Starship extends Entity {
     }
 
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
+        drive.load(tag);
+        entityData.set(DRIVE,drive.status());
         entityData.set(FALCON,tag.getBoolean("Falcon"));
         entityData.set(DAMAGE, tag.getFloat("HullDamage"));
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
@@ -159,6 +172,10 @@ public final class Starship extends Entity {
     }
 
     @Override protected void removePassenger(Entity e) {
+        if (e == getControllingPassenger()) {
+            boostUntil = 0;
+            requestingBoost = false;
+        }
         super.removePassenger(e);
         if (jumping || level().isClientSide || onGround() || !(e instanceof ServerPlayer p)) return;
         // Bailing out in flight should not be fatal.
@@ -190,6 +207,10 @@ public final class Starship extends Entity {
         }
         checkInsideBlocks();
         if (level() instanceof ServerLevel server) {
+            if (jumpTicks()>0 || getControllingPassenger()==null) boostUntil = 0;
+            drive.tick(tickCount < boostUntil);
+            int status = drive.status() | (Galaxy.isOrbit(server) ? IonDrive.ORBIT : 0);
+            if (tickCount%4==0 || ((driveStatus()^status)&~127)!=0) entityData.set(DRIVE,status);
             if (isFalcon() && tickCount%20==0) FalconCabin.track(this);
             if (damage() > 0 && tickCount % 40 == 0) entityData.set(DAMAGE, Math.max(0, damage() - 1));
             if (jumpTicks() > 0) charge(server);

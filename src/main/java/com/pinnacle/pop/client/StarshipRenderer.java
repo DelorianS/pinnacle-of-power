@@ -152,6 +152,11 @@ public final class StarshipRenderer extends EntityRenderer<Starship> {
         if (event.getEntity().getVehicle() instanceof Starship ship && ship.isFalcon()) event.setCanceled(true);
     }
 
+    @Override public boolean shouldRender(Starship entity, net.minecraft.client.renderer.culling.Frustum frustum,
+                                          double x,double y,double z) {
+        return !DeckView.hiddenHangar(entity,x,y,z) && super.shouldRender(entity,frustum,x,y,z);
+    }
+
     @Override public void render(Starship ship, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         boolean falcon=ship.isFalcon();
         var mc=Minecraft.getInstance();

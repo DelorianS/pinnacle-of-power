@@ -3,6 +3,8 @@ package com.pinnacle.pop.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.Starship;
+import com.pinnacle.pop.fleet.FleetCommand;
+import com.pinnacle.pop.space.IonDrive;
 import com.pinnacle.pop.net.ConsoleAction;
 import com.pinnacle.pop.net.ConsolePacket;
 import com.pinnacle.pop.net.Network;
@@ -83,6 +85,14 @@ public final class SpaceClient {
             if (pressed && mc.player.getVehicle() instanceof Starship) send(new ConsoleAction(ConsoleAction.Kind.MAP));
         }
 
+        @SubscribeEvent public static void boostLens(ViewportEvent.ComputeFov e) {
+            var mc = Minecraft.getInstance();
+            if (!e.usedConfiguredFov() || mc.player==null || mc.getCameraEntity()!=mc.player
+                    || !(mc.player.getVehicle() instanceof Starship ship)) return;
+            float burn=Mth.lerp((float)e.getPartialTick(),ship.burnO,ship.burn);
+            e.setFOV(e.getFOV()*(1+.075*burn*mc.options.fovEffectScale().get()));
+        }
+
         /** Pulls the third-person camera back far enough to frame the ship, stopping at walls. */
         @SubscribeEvent public static void camera(ViewportEvent.ComputeCameraAngles e) {
             var camera = e.getCamera();
@@ -102,6 +112,7 @@ public final class SpaceClient {
         var mc = Minecraft.getInstance();
         if (mc.player==null || mc.options.hideGui) return;
         SpiceScreen.drawScan(g,w,partial);
+        if (mc.player.level().dimension().location().equals(FleetCommand.DECK)) DeckView.hud(mc,g,w);
         if (!(mc.player.getVehicle() instanceof Starship ship)) return;
         int jump = ship.jumpTicks();
         if (jump > 0) {
@@ -112,7 +123,7 @@ public final class SpaceClient {
             return;
         }
         int x = w / 2 - 92, y = 6;
-        g.fill(x, y, x + 184, y + 25, 0xA0081019);
+        g.fill(x, y, x + 184, y + 40, 0xA0081019);
         g.fill(x, y, x + 184, y + 1, 0xFF62E6D3);
         double speed = ship.position().distanceTo(new Vec3(ship.xo, ship.yo, ship.zo)) * 20;
         g.drawString(mc.font, Component.translatable("starship.pinnacleofpower.speed", Math.round(speed)), x + 6, y + 5, 0xFFDDF7F3);
@@ -122,6 +133,17 @@ public final class SpaceClient {
         g.drawString(mc.font, credits(balance), x + 6, y + 15, 0xFFFFD58A);
         var hint = Component.translatable("starship.pinnacleofpower.map_hint", MAP.getTranslatedKeyMessage());
         g.drawString(mc.font, hint, x + 178 - mc.font.width(hint), y + 15, 0xFF8FB7B4);
+        int status=ship.driveStatus(), energy=status&127;
+        boolean locked=(status&IonDrive.LOCKED)!=0, active=(status&IonDrive.ACTIVE)!=0;
+        int color=locked?0xffffb059:active?0xffe5fbff:0xff62e6d3;
+        var mode=Component.translatable((status&IonDrive.ORBIT)!=0?"starship.pinnacleofpower.space":"starship.pinnacleofpower.atmo");
+        var action=Component.translatable(locked?"starship.pinnacleofpower.recharge":active?"starship.pinnacleofpower.burning":
+                "starship.pinnacleofpower.boost",mc.options.keySprint.getTranslatedKeyMessage());
+        g.drawString(mc.font,mode,x+6,y+25,0xff8fb7b4);
+        String value=action.getString()+"  "+energy+"%";
+        g.drawString(mc.font,value,x+178-mc.font.width(value),y+25,color);
+        g.fill(x+6,y+35,x+178,y+37,0xff254258);
+        g.fill(x+6,y+35,x+6+172*energy/IonDrive.FULL,y+37,color);
     }
 
     private SpaceClient() {}

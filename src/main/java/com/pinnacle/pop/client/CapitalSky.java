@@ -37,13 +37,6 @@ public final class CapitalSky {
             PinnacleOfPower.MODID,"textures/environment/coruscant.png");
     private static final ResourceLocation NABOO_PLANET = ResourceLocation.fromNamespaceAndPath(
             PinnacleOfPower.MODID,"textures/environment/naboo.png");
-    private static ResourceLocation window=PLANET;
-
-    static void setWindow(ResourceLocation surface) {
-        var texture=GalaxyScreen.image(surface);
-        window=texture==null ? PLANET : texture;
-    }
-
     private static final int[] PAINT = {0xB8BCC2,0xAF4737,0xC49436,0x51778B,0x8F9290,0xE3D5BB};
     private static final Vec3[] STARS = new Vec3[1450];
 
@@ -64,11 +57,16 @@ public final class CapitalSky {
         if (mc.level == null) return;
         var world = mc.level.dimension().location();
         boolean aboard=world.equals(com.pinnacle.pop.fleet.FleetCommand.DECK);
+        // The opaque helm replaces the entire deck with a separate orbital scene.
+        if(aboard && mc.screen instanceof FleetScreen) return;
         if(aboard && event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
             holograms(event,mc.renderBuffers().bufferSource());
             return;
         }
-        if(aboard && Math.IEEEremainder(event.getCamera().getPosition().z,1024)<353) return;
+        if(aboard && Math.IEEEremainder(event.getCamera().getPosition().z,1024)<353) {
+            DeckView.bridge(event,mc.renderBuffers().bufferSource());
+            return;
+        }
         boolean orbit = aboard || world.equals(Coruscant.ORBIT) || world.equals(Naboo.ORBIT);
         if (!orbit && !world.equals(Coruscant.CITY)) return;
         // Complementary treats custom worlds like the Overworld. Composite the orbital sky
@@ -107,11 +105,14 @@ public final class CapitalSky {
         for(int z:new int[]{-35,6,112,343}) {
             double y=z==-35?112.45:z==6?113:z==112?100.5:99.45;
             if(cam.distanceToSqr(cx,y,base+z)>52*52) continue;
+            float r=z==6?.006f:z==112?.018f:.011f;
+            // Enclose the rotating 500-block hull, including its pitch and bob.
+            double size=300*r+.15;
+            if(!e.getFrustum().isVisible(new AABB(cx-size,y-size,base+z-size,cx+size,y+size,base+z+size))) continue;
             ps.pushPose();
             ps.translate(cx-cam.x,y-cam.y+.12*Mth.sin(t*.047f),base+z-cam.z);
             ps.mulPose(Axis.YP.rotationDegrees(t*.52f));
             ps.mulPose(Axis.XP.rotationDegrees(12));
-            float r=z==6?.006f:z==112?.018f:.011f;
             ps.scale(r,r,r);
             VenatorHull.project(ps,buffers,t);
             ps.popPose();
@@ -142,8 +143,8 @@ public final class CapitalSky {
 
         ResourceLocation dim = Minecraft.getInstance().level.dimension().location();
         boolean onDeck = dim.equals(com.pinnacle.pop.fleet.FleetCommand.DECK);
-        var type = RenderType.entityTranslucentEmissive(onDeck ? window
-                : dim.equals(Naboo.ORBIT) ? NABOO_PLANET : PLANET);
+        var type = onDeck ? DeckView.globe : RenderType.entityTranslucentEmissive(dim.equals(Naboo.ORBIT) ? NABOO_PLANET : PLANET);
+        if(type==null) return;
         var out = buffers.getBuffer(type);
         // A sky object follows the observer. Grow the disc during atmospheric descent.
         float depth = far * .40f;
@@ -151,10 +152,10 @@ public final class CapitalSky {
         var mat = ps.last().pose();
         if(onDeck) {
             float r=depth*.48f;
-            vertex(out,mat,r,r*.78f,depth,0,0,0xFFFFFF);
-            vertex(out,mat,r,-r*1.22f,depth,0,1,0xFFFFFF);
-            vertex(out,mat,-r,-r*1.22f,depth,1,1,0xFFFFFF);
-            vertex(out,mat,-r,r*.78f,depth,1,0,0xFFFFFF);
+            vertex(out,mat,r,r*1.23f,depth,0,0,0xFFFFFF);
+            vertex(out,mat,r,-r*.77f,depth,0,1,0xFFFFFF);
+            vertex(out,mat,-r,-r*.77f,depth,1,1,0xFFFFFF);
+            vertex(out,mat,-r,r*1.23f,depth,1,0,0xFFFFFF);
             buffers.endBatch(type);
             return;
         }
@@ -258,7 +259,7 @@ public final class CapitalSky {
         vertex(v,m,r,d,front,1,1,side); vertex(v,m,r,d,back,1,0,side);
     }
 
-    private static void vertex(VertexConsumer v, Matrix4f m, float x, float y, float z, int s, int t, int rgb) {
+    static void vertex(VertexConsumer v, Matrix4f m, float x, float y, float z, float s, float t, int rgb) {
         v.vertex(m,x,y,z).color(rgb>>16 & 255,rgb>>8 & 255,rgb & 255,255).uv(s,t)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0,1,0).endVertex();
     }

@@ -21,13 +21,13 @@ import static com.pinnacle.pop.fleet.FleetFrame.*;
 /** The bridge has its own far plane, independent of terrain distance and shader fog. */
 final class FleetScene {
     private static final RenderType SKY=material("environment/meridian_sky");
-    private RenderType globe=material("environment/coruscant");
+    private RenderType globe;
     private ResourceLocation surface;
     void orbit(ResourceLocation id) {
         if(id.equals(surface)) return;
         surface=id;
         var image=GalaxyScreen.image(id);
-        globe=image==null ? material("environment/coruscant") : RenderType.entityTranslucentEmissive(image);
+        globe=image==null ? null : RenderType.entityTranslucentEmissive(image);
     }
     private static final RenderType LIGHT=material("fx/radial_glow");
     private static RenderType material(String path) {
@@ -77,7 +77,8 @@ final class FleetScene {
         ps.mulPose(Axis.YP.rotationDegrees(180+yaw));
         right=Vec3.directionFromRotation(0,yaw+90);
         up=Vec3.directionFromRotation(pitch-90,yaw);
-        var proj=new Matrix4f().perspective((54+13*jump*jump)*Mth.DEG_TO_RAD,(float)width/height,.22f,22000);
+        float boost=Mth.clamp((Math.abs(ship.speed())/(cap?3.6f:10)-1)/.68f,0,1);
+        var proj=new Matrix4f().perspective((54+13*jump*jump+boost*5*Minecraft.getInstance().options.fovEffectScale().get().floatValue())*Mth.DEG_TO_RAD,(float)width/height,.22f,22000);
         var view=new Matrix4f(proj).mul(ps.last().pose());
         var buffers=Minecraft.getInstance().renderBuffers().bufferSource();
         var stack=RenderSystem.getModelViewStack();
@@ -162,6 +163,7 @@ final class FleetScene {
             skyVertex(sky,mat,x+1,y);
         }
         buffers.endBatch(SKY);
+        if(globe==null) return;
         var planet=buffers.getBuffer(globe);
         Vec3 center=new Vec3(2400,-4500,5100);
         Vec3 a=new Vec3(-1,0,0).cross(center).normalize().scale(3510);
