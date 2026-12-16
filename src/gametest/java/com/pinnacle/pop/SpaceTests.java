@@ -214,6 +214,74 @@ public class SpaceTests {
         h.succeed();
     }
 
+    @GameTest(template = "arena", batch = "capital", timeoutTicks = 400)
+    public static void coruscantPortal(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var level = Galaxy.level(server, Coruscant.CITY);
+        h.assertTrue(level != null, "Coruscant level exists");
+        var gen = level.getChunkSource().getGenerator();
+        var rand = level.getChunkSource().randomState();
+        var height = Heightmap.Types.WORLD_SURFACE;
+
+        // 1. Center of open shaft (96, -240): open drop down to the glowing floor at Y=-58
+        int cx = Coruscant.PORTAL.getX(), cz = Coruscant.PORTAL.getZ();
+        level.getChunk(cx >> 4, cz >> 4);
+        int centerTop = level.getHeight(height, cx, cz);
+        int centerBase = gen.getBaseHeight(cx, cz, height, level, rand);
+        h.assertTrue(centerTop == centerBase && centerTop <= -55,
+                "Open abyss at portal center: " + centerTop + "/" + centerBase);
+
+        // 2. South Rim Promenade (96, -180, r=60): walkable deck at Y=84 (surface top = 85)
+        int rx = cx, rz = cz + 60;
+        level.getChunk(rx >> 4, rz >> 4);
+        int rimTop = level.getHeight(height, rx, rz);
+        int rimBase = gen.getBaseHeight(rx, rz, height, level, rand);
+        h.assertTrue(rimTop == rimBase && rimTop == 85,
+                "Walkable portal rim at Y 85: " + rimTop + "/" + rimBase);
+
+        // 3. South cantilevered upper docking pad (96, -194, r=46): deck Y=62, air Y=63..76, open abyss below
+        int px = cx, pz = cz + 46;
+        var padCol = gen.getBaseColumn(px, pz, level, rand);
+        h.assertTrue(!padCol.getBlock(62).isAir(), "Cantilever pad deck at Y 62");
+        for (int y = 63; y <= 76; y++) {
+            h.assertTrue(padCol.getBlock(y).isAir(), "Clear air above cantilever pad at Y " + y);
+        }
+        h.assertTrue(padCol.getBlock(55).isAir() && padCol.getBlock(40).isAir(),
+                "Open abyss below cantilever pad");
+
+        // 4. Recessed hangar bay behind south pad (96, -180) at Y=62
+        var bayCol = gen.getBaseColumn(rx, rz, level, rand);
+        h.assertTrue(!bayCol.getBlock(62).isAir(), "Recessed hangar bay floor at Y 62");
+        for (int y = 63; y <= 70; y++) {
+            h.assertTrue(bayCol.getBlock(y).isAir(), "Recessed hangar bay interior air at Y " + y);
+        }
+
+        // 5. South Rim turbolift (96, y, -180) stops at Y=84, -15, -58
+        var player = pilot(h, "portal_lift");
+        player.moveTo(rx + 0.5, 85, rz + 0.5, 0, 0);
+        for (int expected : new int[]{-14, -57, 85}) {
+            BlockPos pad = player.blockPosition().below();
+            var hit = new net.minecraft.world.phys.BlockHitResult(pad.getCenter(), net.minecraft.core.Direction.UP, pad, false);
+            level.getBlockState(pad).use(level, player, InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(player.getBlockY() == expected && level.noCollision(player),
+                    "Portal turbolift to " + expected + " (got " + player.getBlockY() + ")");
+        }
+        player.discard();
+
+        // 6. Distant skyline appears taller (> 265) and matches between live and DH base height
+        int tallest = 0;
+        for (int k = 0; k < 6; k++) {
+            int dx = 576 + k * 48, dz = 480;
+            level.getChunk(dx >> 4, dz >> 4);
+            int top = level.getHeight(height, dx, dz);
+            int base = gen.getBaseHeight(dx, dz, height, level, rand);
+            h.assertTrue(top == base, "Consistent distant skyline surface at (" + dx + "," + dz + "): " + top + "/" + base);
+            tallest = Math.max(tallest, top);
+        }
+        h.assertTrue(tallest > 265, "Distant skyline towers exceed 265 (tallest=" + tallest + ")");
+        h.succeed();
+    }
+
     @GameTest(template = "arena", batch = "space")
     public static void shuttleHangar(GameTestHelper h) {
         var player=pilot(h,"hangar");
