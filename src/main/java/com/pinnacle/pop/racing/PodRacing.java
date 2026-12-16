@@ -132,7 +132,7 @@ public final class PodRacing {
         if (e.getEntity() instanceof ServerPlayer p) leave(p);
     }
     @SubscribeEvent public static void unload(LevelEvent.Unload e) {
-        if (heat!=null && e.getLevel()==heat.level) { heat.close(); heat=null; }
+        if (e.getLevel() instanceof ServerLevel && heat!=null && e.getLevel()==heat.level) { heat.close(); heat=null; }
     }
     @SubscribeEvent public static void tick(TickEvent.LevelTickEvent e) {
         if (e.phase!=TickEvent.Phase.END || !(e.level instanceof ServerLevel level)
@@ -168,9 +168,9 @@ public final class PodRacing {
                 // Faster pilots read more pads correctly, with occasional late changes.
                 int gate=drive.gate;
                 double goal=LANES[drive.target()];
-                if ((gate*7+slot*3)%11<slot) goal=-goal;
+                if ((gate*7+slot*3)%11<slot-1) goal=-goal;
                 float turn=Mth.clamp((float)(goal-drive.lane),-1,1);
-                drive.step(1,turn,1.24-.042*slot);
+                drive.step(1,turn,1.30-.04*slot);
             }
         }
     }
@@ -181,7 +181,7 @@ public final class PodRacing {
         final List<ServerPlayer> entries=new ArrayList<>();
         final List<Rider> grid=new ArrayList<>();
         int time=-300, places;
-        boolean legacy;
+        final double[] lift=new double[(int)Math.ceil(LAP)];
 
         Heat(ServerLevel level,int y) {
             this.level=level;
@@ -191,7 +191,11 @@ public final class PodRacing {
         boolean has(ServerPlayer p) { return entries.contains(p); }
         void retire(ServerPlayer p) {
             entries.remove(p);
-            for (var r:grid) if (r.player==p) { r.finished=true; r.pod.discard(); }
+            for (var r:grid) if (r.player==p) {
+                r.finished=true;
+                PowerData.setNoFallUntil(p,level.getGameTime()+100);
+                r.pod.discard();
+            }
             if (!p.isRemoved()) tell(p,"Retired from the heat.");
         }
         void close() {
@@ -200,13 +204,35 @@ public final class PodRacing {
         }
         Vec3 location(Rider r) {
             var pt=point(r.drive.distance,r.drive.lane);
-            // Previous town versions have parked models and a row of houses on the back straight.
-            double lift=legacy ? 3.4+Mth.clamp((-pt.z()-5)/24,0,1)*11 : 0;
-            return pt.world(y+.32+lift);
+            double u=((r.drive.distance+LAP)%LAP)*lift.length/LAP;
+            int i=(int)u;
+            return pt.world(y+.32+Mth.lerp(u-i,lift[i],lift[(i+1)%lift.length]));
+        }
+
+        // Probe once per grid. Nearby chunks can decorate the course with rock after town generation.
+        // Build gentle ramps over obstacles without cutting anything out of an existing save.
+        void profile() {
+            var pos=new BlockPos.MutableBlockPos();
+            for (int i=0;i<lift.length;i++) {
+                for (int lane=-6;lane<=6;lane++) {
+                    var pt=point(i*LAP/lift.length,lane);
+                    int x=X+(int)Math.round(pt.x()), z=Z+(int)Math.round(pt.z());
+                    int top=level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,x,z);
+                    // The two gate lintels and flags sit well above the racing line.
+                    if (Math.abs(Math.abs(x-X)-44)<=2 && Math.abs(z-Z)<=7) {
+                        top=y;
+                        for (int h=0;h<6;h++) if (!level.getBlockState(pos.set(x,y+h,z)).isAir()) top=y+h+1;
+                    }
+                    lift[i]=Math.max(lift[i],Math.min(24,top-y));
+                }
+            }
+            for (int dir:new int[]{1,-1}) for (int k=0;k<2*lift.length;k++) {
+                int i=Math.floorMod(dir*k,lift.length);
+                lift[i]=Math.max(lift[i],lift[Math.floorMod(i-dir,lift.length)]-.48);
+            }
         }
         boolean start() {
-            legacy=!level.getBlockState(new BlockPos(X-17,y+5,Z-35)).isAir()
-                    || !level.getBlockState(new BlockPos(X+7,y,Z+5)).isAir();
+            profile();
             for (int i=0;i<6;i++) {
                 var p=i<entries.size() ? entries.get(i) : null;
                 var r=new Rider(level,p,i,entries.size());
