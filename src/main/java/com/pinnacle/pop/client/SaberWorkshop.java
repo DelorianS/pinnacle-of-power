@@ -78,7 +78,7 @@ public final class SaberWorkshop extends Screen {
     private float zoom = 1, spin;
     private int ignitionAge = 40;
     private SimpleSoundInstance cue, motor;
-    private int previewTicks;
+    private int previewTicks, previewDuration = 38;
 
     public boolean auditioning() { return previewTicks > 0; }
 
@@ -112,7 +112,8 @@ public final class SaberWorkshop extends Screen {
         solo = true;
         cue = play(panel.sound);
         if (panel.sound == Cue.IGNITE) ignitionAge = 0;
-        previewTicks = panel.sound == Cue.HUM ? 80 : 48;
+        previewDuration = previewTicks = panel.sound == Cue.HUM ? 80
+                : (panel.sound == Cue.IGNITE && current().get(Setting.SWITCH) == 4) ? 58 : 48;
     }
 
     private void preview() {
@@ -121,7 +122,7 @@ public final class SaberWorkshop extends Screen {
         ignitionAge = 0;
         cue = play(Cue.IGNITE);
         motor = play(Cue.HUM);
-        previewTicks = 38;
+        previewDuration = previewTicks = current().get(Setting.SWITCH) == 4 ? 56 : 38;
     }
 
     @Override public void removed() { stopPreview(); }
@@ -291,7 +292,7 @@ public final class SaberWorkshop extends Screen {
         if (page.options.length > 0) {
             for (int i = 0; i < page.options.length; i++) {
                 var option = page.options[i];
-                row(44 + i * 34, key(option), () -> current().get(option), 4, v -> {
+                row(44 + i * 34, key(option), () -> current().get(option), option.choices, v -> {
                     drafts.put(hand, current().with(option, v));
                     rebuildWidgets();
                     if (page == Page.SOUND) preview();
@@ -409,7 +410,7 @@ public final class SaberWorkshop extends Screen {
         } else {
             for (int i = 0; i < page.options.length; i++)
                 g.drawString(font, label(key(page.options[i])), x + 144, y + 37 + i * 34, 0xFFAABBD1);
-            if (previewTicks > 0) g.fill(x + 22, y + 143, x + 22 + 101 * (38 - previewTicks) / 38, y + 145, accent());
+            if (previewTicks > 0) g.fill(x + 22, y + 143, x + 22 + 101 * (previewDuration - previewTicks) / Math.max(1, previewDuration), y + 145, accent());
         }
         g.flush();
         var pose = g.pose();

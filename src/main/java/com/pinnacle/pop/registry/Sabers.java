@@ -32,13 +32,16 @@ public final class Sabers {
     private static final java.util.List<RegistryObject<SoundEvent>> MOTORS = java.util.List.of(
             HUM, sound("saber_hum_forge"), sound("saber_hum_prism"), sound("saber_hum_storm"));
     private static final java.util.List<RegistryObject<SoundEvent>> STARTS = java.util.List.of(
-            IGNITE, sound("saber_ignite_forge"), sound("saber_ignite_prism"), sound("saber_ignite_storm"));
+            IGNITE, sound("saber_ignite_forge"), sound("saber_ignite_prism"), sound("saber_ignite_storm"),
+            sound("saber_ignite_classic"));
     private static final java.util.List<RegistryObject<SoundEvent>> STOPS = java.util.List.of(
             EXTINGUISH, sound("saber_extinguish_forge"), sound("saber_extinguish_prism"), sound("saber_extinguish_storm"));
 
     public static SoundEvent hum(SaberStyle style) { return MOTORS.get(style.get(SaberStyle.Setting.HUM)).get(); }
     public static SoundEvent activation(SaberStyle style, boolean on) {
-        return (on ? STARTS : STOPS).get(style.get(SaberStyle.Setting.SWITCH)).get();
+        int idx = style.get(SaberStyle.Setting.SWITCH);
+        if (on) return STARTS.get(Math.min(idx, STARTS.size() - 1)).get();
+        return (idx < STOPS.size() ? STOPS.get(idx) : EXTINGUISH).get();
     }
 
     public static final RegistryObject<SoundEvent> CLASH = sound("saber_clash");
