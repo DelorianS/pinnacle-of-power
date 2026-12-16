@@ -37,6 +37,7 @@ public final class DuelCamera {
     public static void contact(int a, int b, int kind, long tick, int winner) {
         var p = Minecraft.getInstance().player;
         if (p == null || p.isSpectator() || (p.getId() != a && p.getId() != b)) return;
+        if (kind != FINISH) DuelRumble.pulse(kind);
         if (kind == GUARD || (kind == PARRY && p.getId() != b)) return;
         if (kind == CANCEL) {
             clear();
@@ -114,14 +115,15 @@ public final class DuelCamera {
         }
         float t = frame(mc, event.getPartialTick());
         if (t < 0 || mc.options.getCameraType().isFirstPerson()) return;
-        if ((cue == LOCK || cue == BREAK) && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
-            float blend = cue == LOCK ? pressure(t) : .78f * (1-ease(t/9));
+        if (opponent>=0 && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
+            float blend = cue == LOCK ? pressure(t) : cue==BREAK ? .78f * (1-ease(t/9))
+                    : .105f * ease(t/2) * (1-ease((t-2)/6));
             shoulder(mc, event, blend * mc.options.fovEffectScale().get().floatValue());
         }
         float angle = switch (cue) {
             case LOCK -> pressure(t) * (2.3f - 1.4f*ease((t-BEAT)/4));
             case BREAK -> .7f*(1-ease(t/3)) - 2.6f*Mth.sin(Mth.PI * Math.min(1,t/9));
-            default -> .85f*Mth.sin(Mth.PI * Math.min(1,t/8));
+            default -> .48f*Mth.sin(Mth.PI * Math.min(1,t/8));
         };
         event.setRoll(event.getRoll() + angle * direction * mc.options.damageTiltStrength().get().floatValue());
     }

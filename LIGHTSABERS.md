@@ -11,6 +11,22 @@ Find all three in the **Combat** creative tab, or pick up a netherite ingot to u
 
 Use Epic Fight's normal attack, sprint attack, aerial attack and innate skill controls. Land the last hit of a ground combo to send rings across the ground and recover 12% of maximum stamina per target. Cinderwake also kicks up a wave of debris.
 
+## Footwork and heavy cuts
+
+In Epic Fight battle mode, hold an ignited saber in your main hand. Rebind **Saber Heavy Cut** and **Saber Footwork** under Pinnacle of Power in Controls. Directions follow your configured movement keys.
+
+| Default input | Move | Stamina |
+| --- | --- | --- |
+| Mouse 4 | Heavy cut with a longer windup and 38% extra damage | 22% |
+| Left Alt | Vault forward on the ground or flip once in midair | 16% |
+| W + Left Alt | Spin into a cut. The approach shortens for a visible opponent directly ahead. | 20% |
+| A, D or S + Left Alt | Roll left, right or back | 12% |
+| Sneak + Left Alt | Dive forward | 12% |
+
+Tap heavy or footwork up to seven ticks early. The most recent of those two inputs replaces the previous one. Light attacks use Epic Fight's own buffer. Hold **Z** during recovery to catch the next strike. Release it to cancel the pending guard. A heavy cut takes longer to recover. You can flow from a vault straight into an aerial cut or guard.
+
+Roll as a high sweep starts. Ticks one through five evade specific high cuts, including the Tide Duelist's wheel. Overheads, thrusts and other hazards can still connect. A nearby one-block obstacle converts a step into a vault when there is room above it. A full wall blocks the move. Watch the landing beyond the obstacle. To rebound, tap jump again beside a wall or as you fall past a ledge.
+
 ## Saber guard
 
 Hold **Z** with an ignited main-hand saber to guard. This works with all four loadouts, including fresh characters without a guard skill. Face the incoming strike. Each ordinary block costs guard strength. Lower the blade between volleys to refill the five segments. Emptying them lets that hit through and breaks guard for 1.5 seconds. Attacking, using an item or switching the blade off drops the guard. Rear hits, explosions and shield-bypassing damage still get through.
@@ -31,6 +47,10 @@ Advanced guard narrows coverage and shifts it toward your hand and blade angle. 
 ## Blade clashes
 
 In Epic Fight battle mode, face another saber wielder and time a cut so that both attacks reach their contact windows together. Crossed attacks cancel the exchange and throw sparks in both crystal colors. At reach, each player gains **21 Resonance** as the blades rebound. Paired sabers cut sideways into a second crack of contact. A descending attack drives a heavier shockwave into the ground.
+
+Listen for a short pressure hiss when blades scrape and a series of tightening pulses during a lock. Contact briefly slows the involved attack or rebound animations for one or two ticks. The world, input and lock timer keep running.
+
+First person keeps your view upright through rolls and flips. FOV Effects scales camera tracking in rear third person. Damage Tilt scales both camera roll and vibration on supported Windows XInput gamepads in the first slot. Set it to zero to disable both.
 
 ### Blade locks
 
@@ -194,7 +214,7 @@ At full charge, aim and press **Sneak + H** between attacks. Keep the saber out 
 Look for rare solo spawns in dark areas of the Overworld. All three have spawn eggs and a chance to drop their main weapon.
 
 - **Ash Knight** wields a red Cinderwake. The contracting red ring warns of a heavy swing. Break the windup with an Epic Fight stun or step out of range.
-- **Tide Duelist** circles with two Solstice blades. After a three-hit sequence, a blue ring signals a brief guard that can catch one frontal melee attack and trigger a counter. Flank or wait out the ring.
+- **Tide Duelist** circles with two Solstice blades. After a three-hit sequence, a blue ring signals a brief guard that can catch one frontal melee attack and trigger a counter. Flank or wait out the ring. At a distance, shrinking blue rings signal a rush. Sidestep after the duelist commits or parry the opening cut. A perfect guard interrupts a duelist's chain and leaves the slower Ash Duelist open longer.
 - **Rift Scout** strafes and fires two red bolts. The red ring contracts as the Scout takes aim. Dodge late or use Epic Fight’s Parrying skill to return each shot. A reflected bolt deals 15 damage.
 
 To practice in a test world, use any of these commands with cheats enabled.
@@ -208,6 +228,8 @@ To practice in a test world, use any of these commands with cheats enabled.
 ## Projectile returns
 
 Time a **Z** guard or use Epic Fight’s **Parrying** skill just before a shot hits from the front. All four loadouts can send blaster bolts, arrows (including tipped and spectral), fireballs, wither skulls, thrown potions, snowballs and llama spit back toward a living shooter. A white flash, twin streams in your crystal colors and a descending ricochet mark a return. Time a fresh parry for the next shot. Holding guard does not keep reflecting shots.
+
+Hold **Sneak** at contact to aim a perfect return along your sightline. Release sneak to lead the shooter automatically.
 
 Ownerless shots, allied shooters and tridents are excluded. Silver Instinct’s automatic arrow dodge takes priority while active.
 

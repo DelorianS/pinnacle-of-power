@@ -33,6 +33,9 @@ public final class BladeGuard {
     private static final WeakHashMap<ServerPlayer, State> states = new WeakHashMap<>();
     private static final class State {
         GuardInput pose = GuardInput.DOWN;
+        GuardInput queued;
+        net.minecraft.world.item.ItemStack queuedBlade;
+        int deadline;
         int reserve = 100, brokenUntil, recoverAt, expires, perfectUntil, rearm, lastInput = -1;
         void send(ServerPlayer p, int contact) {
             Network.CH.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p),
@@ -52,6 +55,14 @@ public final class BladeGuard {
                 && (!Compat.epicFight() || SaberCombat.canGuard(p));
     }
 
+    public static void drop(ServerPlayer p) {
+        var s = states.get(p);
+        if (s != null) {
+            s.queued = null;
+            s.lower(p);
+        }
+    }
+
     public static void input(ServerPlayer p, GuardInput in) {
         var s = states.get(p);
         if (p.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.BlasterItem
@@ -67,8 +78,9 @@ public final class BladeGuard {
                     new FxPacket(FxKind.GUARD_POSE,p.getId(),in.raised()?2:-1));
             return;
         }
-        if (!in.raised() || !ready(p)) {
-            if (s != null) s.lower(p);
+        if (!in.raised() || !SaberItem.lit(p.getMainHandItem()) || p.isUsingItem()
+                || p.isPassenger() || !p.isAlive() || p.isSpectator()) {
+            drop(p);
             return;
         }
         if (s == null) {
@@ -77,8 +89,18 @@ public final class BladeGuard {
         }
         int now = p.tickCount;
         if (now < s.brokenUntil || now == s.lastInput) return;
+        if (!ready(p)) {
+            if (!Compat.epicFight() || SaberClash.locked(p)) { drop(p); return; }
+            s.lower(p);
+            s.queued = in;
+            s.queuedBlade = p.getMainHandItem();
+            s.deadline = now + 7;
+            return;
+        }
+        s.queued = null;
         s.lastInput = now;
         if (!s.pose.raised()) {
+            if (Compat.epicFight()) com.pinnacle.pop.compat.SaberFlow.interrupt(p);
             s.perfectUntil = now >= s.rearm ? now+5 : now;
             s.rearm = now+14;
         }
@@ -92,6 +114,14 @@ public final class BladeGuard {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
         var s = states.get(p);
         if (s == null) return;
+        if (s.queued != null) {
+            if (p.tickCount > s.deadline || p.getMainHandItem()!=s.queuedBlade || !SaberItem.lit(s.queuedBlade)
+                    || p.isUsingItem() || p.isPassenger() || SaberClash.locked(p)) s.queued = null;
+            else if (ready(p) || !p.swinging && com.pinnacle.pop.compat.SaberFlow.catchGuard(p)) {
+                // The catch is a short non-attacking pose. Eligibility starts when the server accepts it.
+                if (ready(p)) input(p,s.queued);
+            }
+        }
         if (s.pose.raised()) {
             if (p.tickCount >= s.expires || !ready(p)) s.lower(p);
             else p.setSprinting(false);
@@ -100,7 +130,7 @@ public final class BladeGuard {
             s.reserve = Math.min(100,s.reserve+3);
             if (s.reserve==100 || p.tickCount%4==0) s.send(p,0);
         }
-        if (!s.pose.raised() && s.reserve==100 && p.tickCount>=s.rearm && p.tickCount-s.lastInput>14) states.remove(p);
+        if (s.queued==null && !s.pose.raised() && s.reserve==100 && p.tickCount>=s.rearm && p.tickCount-s.lastInput>14) states.remove(p);
     }
 
     @SubscribeEvent(priority=EventPriority.HIGHEST)
@@ -171,12 +201,15 @@ public final class BladeGuard {
             Fx.send(p.serverLevel(),point,48,FxKind.SABER_GUARD,saber.design.ordinal(),
                     point.x,point.y,point.z,incoming.x,incoming.y,incoming.z,perfect?(attacker==null?2:1):0,
                     SaberStyle.read(stack).packed(),p.getId());
+            if (attacker!=null && SaberItem.lit(attacker.getMainHandItem()))
+                Fx.soundVar(p.serverLevel(),point,ForceSounds.HISS.get(),.48f,perfect ? 1.22f : 1);
             Fx.soundVar(p.serverLevel(),point,attacker==null ? Sabers.RICOCHET.get() : Sabers.CLASH.get(),
                     .94f,perfect ? 1.32f : .9f);
         }
         if (perfect) {
             if (Compat.epicFight()) SaberCombat.parry(p,saber);
             else Momentum.parry(p);
+            if (!Compat.epicFight() && attacker instanceof com.pinnacle.pop.entity.SaberDuelist duelist) duelist.parried();
             if (attacker!=null) attacker.knockback(.54,-incoming.x,-incoming.z);
         }
         return perfect?2:1;

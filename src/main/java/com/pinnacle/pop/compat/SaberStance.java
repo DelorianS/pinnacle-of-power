@@ -11,7 +11,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /** Rest poses layered on the installed Epic Fight rig. Attack and guard clips take over normally. */
 final class SaberStance extends StaticAnimation {
-    enum Form { MERIDIAN, DUELIST, PAIRED, HIGH_GUARD, ORBIT, DOMINION, STILLWATER, TWIN_FANG, TWIN_HALO, KICK_LEFT, KICK_RIGHT }
+    enum Form { MERIDIAN, DUELIST, PAIRED, HIGH_GUARD, ORBIT, DOMINION, STILLWATER, TWIN_FANG, TWIN_HALO, KICK_LEFT, KICK_RIGHT, VAULT, ROLL, CATCH }
     private final Form form;
 
     SaberStance(AnimationAccessor<StaticAnimation> id, Form form) {
@@ -19,21 +19,23 @@ final class SaberStance extends StaticAnimation {
         this.form = form;
     }
 
-    private static boolean kick(Form form) { return form == Form.KICK_RIGHT || form == Form.KICK_LEFT; }
+    private static boolean kick(Form form) { return form == Form.VAULT || form == Form.ROLL || form == Form.CATCH || form == Form.KICK_RIGHT || form == Form.KICK_LEFT; }
 
     @Override
     public void loadAnimation() {
         var base = switch (form) {
             case PAIRED, DUELIST, TWIN_FANG, TWIN_HALO -> Animations.BIPED_HOLD_DUAL_WEAPON;
             case MERIDIAN, HIGH_GUARD, DOMINION -> Animations.BIPED_HOLD_LIECHTENAUER;
-            case STILLWATER -> Animations.LONGSWORD_GUARD;
+            case STILLWATER, CATCH -> Animations.LONGSWORD_GUARD;
             case ORBIT -> Animations.SPEAR_GUARD;
-            case KICK_LEFT, KICK_RIGHT -> Animations.BIPED_JUMP;
+            case KICK_LEFT, KICK_RIGHT, VAULT, ROLL -> Animations.BIPED_JUMP;
         };
         animationClip = base.get().getAnimationClip();
     }
 
     @Override public float getPlaySpeed(LivingEntityPatch<?> patch, DynamicAnimation animation) {
+        if (form == Form.CATCH) return getTotalTime() / .17f;
+        if (form == Form.ROLL) return getTotalTime() / .40f;
         return kick(form) ? getTotalTime() / .60f : super.getPlaySpeed(patch, animation);
     }
 
@@ -42,12 +44,22 @@ final class SaberStance extends StaticAnimation {
         super.modifyPose(animation, pose, patch, time, partial);
         float breath = Mth.sin((patch.getOriginal().tickCount + partial) * .087f);
         switch (form) {
-            case KICK_LEFT, KICK_RIGHT -> {
+            case CATCH -> {
+                float pressure = Mth.sin(Mth.PI * Mth.clamp(time / getTotalTime(),0,1));
+                rotate(pose,"Chest",.16f*pressure,.26f*pressure,0);
+                rotate(pose,"Tool_R",-.29f*pressure,0,.18f*pressure);
+            }
+            case ROLL, VAULT, KICK_LEFT, KICK_RIGHT -> {
                 boolean right = form == Form.KICK_RIGHT;
                 String near = right ? "_R" : "_L", far = right ? "_L" : "_R";
                 float t = Mth.clamp(time / getTotalTime(), 0, 1);
                 float push = Mth.sin(Mth.PI * t), side = right ? push : -push;
-                float tuck = push * push;
+                float tuck = form == Form.ROLL ? Mth.clamp(push*1.7f,0,1) : push*push;
+                if (form == Form.ROLL) {
+                    rotate(pose,"Chest",.68f*tuck,0,.16f*tuck);
+                    rotate(pose,"Head",.48f*tuck,0,0);
+                    rotate(pose,"Arm_R",.78f*tuck,-.51f*tuck,0);
+                }
                 rotate(pose, "Torso", .14f * push, .44f * side, -.32f * side);
                 rotate(pose, "Head", -.11f * push, -.32f * side, .24f * side);
                 rotate(pose, "Thigh" + near, 1.82f * tuck - .22f * push, 0, -.42f * side);

@@ -72,11 +72,16 @@ public final class Momentum {
         Direction wall = null;
         double score = -2;
         Vec3 look = p.getLookAngle().multiply(1, 0, 1).normalize();
+        // Only reach down for a lip while hanging over space. A flat landing is not a wall.
+        AABB ankles = body.move(0,-.58,0);
+        boolean reach = SaberItem.lit(p.getMainHandItem()) && p.getDeltaMovement().y <= .15
+                && !p.level().getBlockCollisions(p,ankles).iterator().hasNext();
         for (Direction side : Direction.Plane.HORIZONTAL) {
             if (side == s.last) continue;
             Vec3 axis = Vec3.atLowerCornerOf(side.getNormal());
             double dot = axis.dot(look);
-            if (dot > score && p.level().getBlockCollisions(p, body.move(axis.scale(.33))).iterator().hasNext()) {
+            boolean ledge = reach && p.level().getBlockCollisions(p,ankles.move(axis.scale(.33))).iterator().hasNext();
+            if (dot > score && (ledge || p.level().getBlockCollisions(p, body.move(axis.scale(.33))).iterator().hasNext())) {
                 wall = side;
                 score = dot;
             }

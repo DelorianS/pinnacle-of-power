@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.pinnacle.pop.item.BlasterItem;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.net.GuardInput;
+import com.pinnacle.pop.net.Maneuver;
 import com.pinnacle.pop.net.Network;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -26,6 +27,9 @@ import java.util.WeakHashMap;
 @Mod.EventBusSubscriber(modid="pinnacleofpower", value=Dist.CLIENT)
 public final class WeaponMotion {
     static final KeyMapping GUARD = key("guard",GLFW.GLFW_KEY_Z);
+    static final KeyMapping HEAVY = new KeyMapping("key.pinnacleofpower.heavy",InputConstants.Type.MOUSE,
+            GLFW.GLFW_MOUSE_BUTTON_4,"key.categories.pinnacleofpower");
+    static final KeyMapping STEP = key("footwork",GLFW.GLFW_KEY_LEFT_ALT);
     static final KeyMapping MODE = key("precision",GLFW.GLFW_KEY_Y);
     private static KeyMapping key(String name, int key) {
         return new KeyMapping("key.pinnacleofpower."+name,InputConstants.Type.KEYSYM,key,"key.categories.pinnacleofpower");
@@ -134,7 +138,17 @@ public final class WeaponMotion {
             x=y=roll=0;
             p.displayClientMessage(Component.translatable("hud.pinnacleofpower."+(manual?"manual":"auto")),true);
         }
-        boolean held = live && GUARD.isDown() && !p.isUsingItem() && !p.swinging && !mc.options.keyAttack.isDown()
+        boolean canMove = live && !p.isUsingItem() && !DuelCamera.inDuel(mc) && !p.isPassenger();
+        while (HEAVY.consumeClick()) if (canMove) Network.CH.sendToServer(Maneuver.HEAVY);
+        while (STEP.consumeClick()) if (canMove) {
+            Maneuver step = mc.options.keyLeft.isDown() ? Maneuver.ROLL_LEFT
+                    : mc.options.keyRight.isDown() ? Maneuver.ROLL_RIGHT
+                    : mc.options.keyDown.isDown() ? Maneuver.RETREAT
+                    : mc.options.keyShift.isDown() ? Maneuver.DIVE
+                    : mc.options.keyUp.isDown() ? Maneuver.LUNGE : Maneuver.VAULT;
+            Network.CH.sendToServer(step);
+        }
+        boolean held = live && GUARD.isDown() && !p.isUsingItem() && !mc.options.keyAttack.isDown()
                 && !mc.options.keyUse.isDown() && !DuelCamera.inDuel(mc);
         if (held && manual) {
             if (previous.raised() && !mc.options.keyShift.isDown()) {

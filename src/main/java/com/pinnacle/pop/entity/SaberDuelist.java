@@ -3,6 +3,10 @@ package com.pinnacle.pop.entity;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.compat.DuelistPatch;
 import com.pinnacle.pop.item.SaberForm;
+import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.registry.ForceSounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
 import com.pinnacle.pop.net.FxKind;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.world.damagesource.DamageSource;
@@ -33,7 +37,14 @@ public final class SaberDuelist extends Monster {
     private static final DustParticleOptions EMBERS = new DustParticleOptions(new Vector3f(1, .16f, .035f), .8f);
     private static final DustParticleOptions SPRAY = new DustParticleOptions(new Vector3f(.12f, .8f, 1), .8f);
     private int guardUntil;
-    private boolean counter;
+    private boolean counter, parried;
+
+    public void parried() {
+        if (scout()) return;
+        parried = true;
+        counter = false;
+        guardUntil = 0;
+    }
 
     public SaberDuelist(EntityType<? extends SaberDuelist> type, Level level) {
         super(type, level);
@@ -80,6 +91,8 @@ public final class SaberDuelist extends Monster {
             }
             Vec3 facing = getLookAngle();
             Vec3 contact = getEyePosition().add(facing.scale(.75)).add(0, -.36, 0);
+            if (SaberItem.lit(attacker.getMainHandItem()))
+                Fx.soundVar(level, contact, ForceSounds.HISS.get(), .5f, 1.22f);
             Fx.soundVar(level, contact, Sabers.CLASH.get(), .85f, 1.35f);
             Fx.send(level, contact, 48, FxKind.SABER_GUARD, Sabers.Design.SOLSTICE.ordinal(),
                     contact.x, contact.y, contact.z, facing.x, facing.y, facing.z, 1,
@@ -154,7 +167,22 @@ public final class SaberDuelist extends Monster {
     }
 
     private final class Duel extends Goal {
-        private int delay, step, windup;
+        private int delay, step, windup, nextRush;
+        private Vec3 rush;
+
+        // Only commit on a clear strip of level ground. Recheck after the tell, in case
+        // the player has put cover in the way. A sidestep can make the duelist miss.
+        private boolean clearRun(Vec3 direction) {
+            if (!onGround() || !level().noCollision(SaberDuelist.this,
+                    getBoundingBox().expandTowards(direction.scale(2.35)))) return false;
+            for (int i=1; i<=4; i++) {
+                var feet = BlockPos.containing(position().add(direction.scale(.6*i)));
+                var floor = level().getBlockState(feet.below());
+                if (!level().isEmptyBlock(feet) || !floor.isSolidRender(level(),feet.below())
+                        || floor.is(Blocks.MAGMA_BLOCK)) return false;
+            }
+            return true;
+        }
 
         Duel() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
         @Override public boolean requiresUpdateEveryTick() { return true; }
@@ -164,7 +192,8 @@ public final class SaberDuelist extends Monster {
             setAggressive(false);
             navigation.stop();
             guardUntil = 0;
-            counter = false;
+            counter = parried = false;
+            rush = null;
         }
 
         @Override public void tick() {
@@ -172,6 +201,7 @@ public final class SaberDuelist extends Monster {
             if (target == null) return;
             if (Compat.epicFight() && DuelistPatch.busy(SaberDuelist.this)) {
                 navigation.stop();
+                rush = null;
                 windup = 0;
                 return;
             }
@@ -180,6 +210,12 @@ public final class SaberDuelist extends Monster {
             setYBodyRot(getYRot());
             double dist = distanceToSqr(target);
             boolean visible = hasLineOfSight(target);
+            if (parried) {
+                parried = false;
+                rush = null;
+                step = windup = 0;
+                delay = heavy() ? 18 : 12;
+            }
             if (counter) {
                 step = 2;
                 delay = 0;
@@ -193,6 +229,16 @@ public final class SaberDuelist extends Monster {
             if (delay > 0) delay--;
             if (windup > 0) {
                 if (heavy() && windup % 3 == 0) signal(.12 + windup * .048);
+                if (rush != null) {
+                    if (windup > 4 && windup % 2 == 0) signal(.07 * windup);
+                    if (windup == 4) {
+                        if (visible && dist > 9 && clearRun(rush)) {
+                            setDeltaMovement(rush.scale(.46).add(0,.06,0));
+                            hurtMarked = true;
+                        }
+                        rush = null;
+                    }
+                }
                 if (--windup != 0) return;
                 if (!visible || dist > 13) { delay = 12; step = 0; return; }
                 if (Compat.epicFight()) {
@@ -205,6 +251,19 @@ public final class SaberDuelist extends Monster {
                 delay = step == 0 ? 27 : heavy() ? 6 : 3;
                 if (!Compat.epicFight()) delay += 10;
                 return;
+            }
+            if (!heavy() && visible && step == 0 && delay == 0 && tickCount >= nextRush
+                    && dist > 13 && dist < 27 && Math.abs(target.getY()-getY()) < .6) {
+                Vec3 line = target.position().subtract(position()).multiply(1,0,1).normalize();
+                nextRush = tickCount + 10;
+                if (clearRun(line)) {
+                    navigation.stop();
+                    rush = line;
+                    nextRush = tickCount + 72;
+                    windup = 10;
+                    Fx.soundVar((ServerLevel) level(),position(),Sabers.SURGE.get(),.62f,1.45f);
+                    return;
+                }
             }
             if (!visible || dist > (heavy() ? 6.25 : 4.85)) {
                 if (tickCount % 5 == 0) navigation.moveTo(target, 1.13);

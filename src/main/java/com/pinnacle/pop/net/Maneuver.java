@@ -7,7 +7,8 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 public enum Maneuver {
-    KICK, RIFT, LOCK, CANCEL_SLING, TOGGLE, GRIP_NEAR, GRIP_FAR, GRIP_THROW, SABER_THROW;
+    KICK, RIFT, LOCK, CANCEL_SLING, TOGGLE, GRIP_NEAR, GRIP_FAR, GRIP_THROW, SABER_THROW,
+    HEAVY, VAULT, LUNGE, DIVE, ROLL_LEFT, ROLL_RIGHT, RETREAT;
 
     static void encode(Maneuver action, FriendlyByteBuf buf) { buf.writeEnum(action); }
     static Maneuver decode(FriendlyByteBuf buf) { return buf.readEnum(Maneuver.class); }
@@ -25,7 +26,10 @@ public enum Maneuver {
                 else if (player.isPassenger()) return;
                 else if (action == KICK) Momentum.kick(player);
                 else if (action == RIFT) Momentum.release(player);
-                else if (com.pinnacle.pop.compat.Compat.epicFight()) com.pinnacle.pop.compat.SaberClash.press(player);
+                else if (com.pinnacle.pop.compat.Compat.epicFight()) {
+                    if (action == LOCK) com.pinnacle.pop.compat.SaberClash.press(player);
+                    else com.pinnacle.pop.compat.SaberFlow.press(player, action);
+                }
             }
         });
         ctx.setPacketHandled(true);

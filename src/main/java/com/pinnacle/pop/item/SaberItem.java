@@ -139,6 +139,8 @@ public final class SaberItem extends SwordItem {
             lines.add(Component.translatable(getDescriptionId() + ".skill").withStyle(ChatFormatting.GRAY));
             if (level != null && level.isClientSide)
                 lines.add(Component.translatable("tooltip.pinnacleofpower.rift", ClientEvents.RIFT.getTranslatedKeyMessage()).withStyle(ChatFormatting.AQUA));
+            lines.add(Component.translatable("tooltip.pinnacleofpower.footwork", Component.keybind("key.pinnacleofpower.heavy"),
+                    Component.keybind("key.pinnacleofpower.footwork")).withStyle(ChatFormatting.AQUA));
             lines.add(Component.translatable("tooltip.pinnacleofpower.saber_combo").withStyle(ChatFormatting.DARK_AQUA));
         }
     }

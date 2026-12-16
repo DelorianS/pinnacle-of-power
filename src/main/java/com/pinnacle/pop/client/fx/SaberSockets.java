@@ -1,5 +1,6 @@
 package com.pinnacle.pop.client.fx;
 
+import com.pinnacle.pop.client.WallFlip;
 import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,7 +22,11 @@ final class SaberSockets {
 
     static SaberTrails.Tips sampleScaled(LivingEntity player, InteractionHand hand, Design design, float extension, float partial) {
         var transform = wrist(player, hand, partial);
-        return transform == null ? null : tips(player.getPosition(partial), transform, design, extension);
+        if (transform == null) return null;
+        var tips = tips(player.getPosition(partial), transform, design, extension);
+        if (player instanceof net.minecraft.world.entity.player.Player p)
+            return new SaberTrails.Tips(WallFlip.tip(p,partial,tips.front()),WallFlip.tip(p,partial,tips.rear()));
+        return tips;
     }
 
     static Vec3 muzzle(LivingEntity player, float partial, Vec3 fallback) {

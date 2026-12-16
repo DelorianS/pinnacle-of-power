@@ -83,7 +83,7 @@ public final class SaberClash {
         }
     }
 
-    private static boolean recovering(LivingEntity e) {
+    static boolean recovering(LivingEntity e) {
         var bind = binds.get(e);
         return bind != null && bind.until > e.level().getGameTime();
     }
@@ -91,9 +91,14 @@ public final class SaberClash {
     static void crossing(LivingAttackEvent event) {
         LivingEntity defender = event.getEntity();
         if (!(defender.level() instanceof ServerLevel level) || event.getAmount() <= 0
-                || !(event.getSource() instanceof EpicFightDamageSource)
+                || !(event.getSource() instanceof EpicFightDamageSource damage)
                 || !(event.getSource().getDirectEntity() instanceof LivingEntity attacker)
                 || !opponents(attacker, defender)) return;
+        if (defender instanceof ServerPlayer p && damage.getAnimation() != null
+                && damage.getAnimation().get() instanceof AttackAnimation attack && SaberFlow.ducks(p,attack)) {
+            event.setCanceled(true);
+            return;
+        }
         Bind bind = binds.get(defender);
         if (bind != null && bind.opponent == attacker.getId() && bind.until > level.getGameTime()) {
             event.setCanceled(true);
@@ -153,6 +158,8 @@ public final class SaberClash {
     private static void lock(LivingEntity a, LivingEntity b) {
         var level = (ServerLevel)a.level();
         Grip first = brace(a, b), second = brace(b, a);
+        if (a instanceof ServerPlayer p) SaberFlow.interrupt(p);
+        if (b instanceof ServerPlayer p) SaberFlow.interrupt(p);
         touch(a, b, LOCK);
         Scheduler.repeat(() -> {
             int age = (int)(level.getGameTime() - first.start);
@@ -161,6 +168,9 @@ public final class SaberClash {
                     && !a.isSpectator() && !b.isSpectator() && !a.isPassenger() && !b.isPassenger()
                     && a.hurtTime == 0 && b.hurtTime == 0;
             if (valid && age < DURATION) {
+                if (age==7 || age==BEAT || age==BEAT+6)
+                    Fx.soundVar(level,a.getEyePosition().lerp(b.getEyePosition(),.5),
+                            ForceSounds.HISS.get(),age==BEAT ? .71f : .46f,age==BEAT ? 1.18f : .86f);
                 hold(a, b, first);
                 hold(b, a, second);
                 return false;
@@ -250,6 +260,7 @@ public final class SaberClash {
 
     public static boolean guarded(LivingEntity defender, DamageSource source, boolean perfect) {
         if (!(source.getDirectEntity() instanceof LivingEntity attacker) || !blades(attacker, defender)) return false;
+        if (perfect && attacker instanceof com.pinnacle.pop.entity.SaberDuelist duelist) duelist.parried();
         touch(attacker, defender, perfect ? PARRY : GUARD);
         return true;
     }
@@ -269,6 +280,10 @@ public final class SaberClash {
         Vec3 axis = a.position().subtract(b.position()).normalize();
         Fx.send(level, at, 56, FxKind.BLADE_CLASH, a.getId(), b.getId(), color(a), color(b), kind,
                 at.x, at.y, at.z, axis.x, axis.y, axis.z, level.getGameTime(), winnerId);
+        impact(a,kind);
+        impact(b,kind);
+        float friction = kind == GUARD ? .42f : kind == LOCK ? .78f : .61f;
+        Fx.soundVar(level,at,ForceSounds.HISS.get(),friction,kind==PARRY ? 1.22f : kind==LOCK ? .78f : 1);
         var sound = switch (kind) {
             case LOCK -> ForceSounds.LOCK;
             case BREAK -> ForceSounds.SUNDER;

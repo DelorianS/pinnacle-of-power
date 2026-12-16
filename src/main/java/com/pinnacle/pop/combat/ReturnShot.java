@@ -30,6 +30,8 @@ public final class ReturnShot {
         Vec3 aim = target.add(shooter.getDeltaMovement().multiply(1, 0, 1).scale(Math.min(8, ticks)))
                 .add(0, gravity * ticks * Math.max(0, ticks - 1) / 2, 0).normalize();
 
+        // Sneak on a perfect deflection to send the shot down the sightline, including into cover.
+        if (player.isShiftKeyDown()) aim = player.getLookAngle();
         if (!(shot.getType().create(player.serverLevel()) instanceof Projectile returned)) return aim;
         CompoundTag data = shot.saveWithoutId(new CompoundTag());
         data.remove("UUID");

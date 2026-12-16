@@ -26,6 +26,10 @@ final class ClashRebound extends GuardAnimation {
                 .get().getAnimationClip();
     }
 
+    @Override public float getPlaySpeed(LivingEntityPatch<?> patch, DynamicAnimation animation) {
+        return super.getPlaySpeed(patch,animation)*com.pinnacle.pop.combat.BladeLock.speed(patch.getOriginal());
+    }
+
     @Override public void modifyPose(DynamicAnimation anim, Pose pose, LivingEntityPatch<?> patch, float time, float partial) {
         super.modifyPose(anim, pose, patch, time, partial);
         float t = Mth.clamp(time / getTotalTime(), 0, 1);

@@ -50,6 +50,8 @@ public final class SaberCombat {
     private static final UUID GUARD_FEEDBACK = UUID.fromString("9f420007-d1ad-4349-ad80-f67851479969");
     private static AnimationAccessor<StaticAnimation> duelist, paired, highGuard, orbit, kickLeft, kickRight;
 
+    static AnimationAccessor<StaticAnimation> vault, roll, catchBlade;
+    static AnimationAccessor<FormStrike> powerCut, spinCut, cinderThrust, cinderEnd;
     static AnimationAccessor<StaticAnimation> dominion, water, fang, halo, meridian;
     static AnimationAccessor<FormStrike> slope, ascent, horizon, thrust, sundown;
     static AnimationAccessor<FormStrike> hammer, scythe, rupture, draw, spiral, point,
@@ -65,6 +67,7 @@ public final class SaberCombat {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, SaberClash::crossing);
         MinecraftForge.EVENT_BUS.addListener(SaberClash::swing);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, SaberDeflection::impact);
+        MinecraftForge.EVENT_BUS.addListener(SaberFlow::tick);
         bus.addListener(SaberCombat::presets);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, SaberCombat::hit);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, SaberCombat::onJoin);
@@ -83,6 +86,13 @@ public final class SaberCombat {
             ForcePose.pull = builder.nextAccessor("force/pull", a -> new ForcePose(a, com.pinnacle.pop.power.impl.ForceArt.Move.PULL));
             ForcePose.crush = builder.nextAccessor("force/crush", a -> new ForcePose(a, com.pinnacle.pop.power.impl.ForceArt.Move.CRUSH));
             ForcePose.aegis = builder.nextAccessor("force/aegis", a -> new ForcePose(a, com.pinnacle.pop.power.impl.ForceArt.Move.AEGIS));
+            vault = builder.nextAccessor("saber/vault", a -> new SaberStance(a, SaberStance.Form.VAULT));
+            roll = builder.nextAccessor("saber/roll", a -> new SaberStance(a, SaberStance.Form.ROLL));
+            catchBlade = builder.nextAccessor("saber/catch", a -> new SaberStance(a, SaberStance.Form.CATCH));
+            cinderThrust = builder.nextAccessor("saber/cinder_thrust", a -> new FormStrike(a, Animations.LONGSWORD_AUTO2, true, false, -1, false));
+            cinderEnd = builder.nextAccessor("saber/cinder_end", a -> new FormStrike(a, Animations.LONGSWORD_AUTO3, true, false, 1, true));
+            powerCut = builder.nextAccessor("saber/power_cut", a -> new FormStrike(a, Animations.LONGSWORD_AUTO3, true, false, 1, true));
+            spinCut = builder.nextAccessor("saber/spin_cut", a -> new FormStrike(a, Animations.TACHI_AUTO2, false, false, -1, false));
             kickLeft = builder.nextAccessor("saber/kick_left", a -> new SaberStance(a, SaberStance.Form.KICK_LEFT));
             kickRight = builder.nextAccessor("saber/kick_right", a -> new SaberStance(a, SaberStance.Form.KICK_RIGHT));
             duelist = builder.nextAccessor("saber/duelist", a -> new SaberStance(a, SaberStance.Form.DUELIST));
@@ -198,8 +208,7 @@ public final class SaberCombat {
             case CINDERWAKE -> ((WeaponCapability.Builder) WeaponCapabilityPresets.GREATSWORD.apply(item))
                     .collider(new MultiOBBCollider(5, .32, .32, .94, 0, 0, -1.02))
                     .reach(1.05f)
-                    .newStyleCombo(TWO_HAND, Animations.GREATSWORD_AUTO1, Animations.GREATSWORD_AUTO2,
-                            Animations.TACHI_AUTO1, Animations.LONGSWORD_AUTO2, Animations.LONGSWORD_AUTO3,
+                    .newStyleCombo(TWO_HAND, hammer, tower, reverse, cinderThrust, cinderEnd,
                             Animations.GREATSWORD_DASH, Animations.GREATSWORD_AIR_SLASH)
                     .livingMotionModifier(TWO_HAND, LivingMotions.IDLE, highGuard)
                     .livingMotionModifier(TWO_HAND, LivingMotions.KNEEL, Animations.BIPED_HOLD_LONGSWORD);
@@ -285,7 +294,8 @@ public final class SaberCombat {
             counter = elapsed >= 0 && elapsed <= 25;
             if (counter) event.setAmount(event.getAmount() * 1.55f);
         }
-        boolean end = animation == sundown || animation == zenith || animation == eclipse || animation == rupture || animation == point || animation == crush || animation == needle || switch (saber.design) {
+        if (animation == powerCut) event.setAmount(event.getAmount() * 1.38f);
+        boolean end = animation == powerCut || animation == cinderEnd || animation == sundown || animation == zenith || animation == eclipse || animation == rupture || animation == point || animation == crush || animation == needle || switch (saber.design) {
             case SOLSTICE -> animation == Animations.TACHI_AUTO3 || animation == Animations.SWORD_DUAL_AUTO3;
             case CINDERWAKE -> animation == Animations.LONGSWORD_AUTO3;
             case VESPER -> animation == Animations.LONGSWORD_LIECHTENAUER_AUTO3;

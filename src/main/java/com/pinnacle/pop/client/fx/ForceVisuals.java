@@ -200,6 +200,8 @@ public final class ForceVisuals {
 
     static void clash(ClientLevel level, double[] d, Vec3 pos, Vec3 axis) {
         int a = (int)d[0], b = (int)d[1], kind = (int)d[4];
+        if (level.getEntity(a) instanceof net.minecraft.world.entity.LivingEntity first) BladeLock.impact(first,kind);
+        if (level.getEntity(b) instanceof net.minecraft.world.entity.LivingEntity second) BladeLock.impact(second,kind);
         DuelCamera.contact(a, b, kind, d.length > 11 ? (long)d[11] : level.getGameTime(), d.length > 12 ? (int)d[12] : -1);
         if (kind == BladeLock.LOCK || kind == BladeLock.BREAK || kind == BladeLock.CANCEL) {
             arcs.removeIf(arc -> arc.type == STRAIN && arc.owner == a && arc.target == b);
@@ -211,7 +213,10 @@ public final class ForceVisuals {
         Vec3 at = blades(level, a, b, pos);
         boolean close = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(at) < 2.25;
         boolean heavy = kind == BladeLock.BREAK || kind == BladeLock.PLUNGE;
-        PowerFx.shake(at, heavy ? .32f : kind >= BladeLock.REBOUND ? .21f : .105f, heavy ? 8 : 5, .018f);
+        if (kind!=BladeLock.GUARD) PowerFx.shake(at,heavy ? .19f : .105f,heavy ? 5 : 3,.012f);
+        if (!close && kind!=BladeLock.GUARD) {
+            glow(level,at,Vec3.ZERO,Color.WHITE,new Color(0xFFF1BF),heavy ? 1.27f : .91f,2,.62f);
+        }
         if (kind == BladeLock.PLUNGE) Debris.ripple(level, pos.add(0, -1.2, 0), 2.75, .28f);
         glow(level, at, Vec3.ZERO, Color.WHITE, new Color(0xFFEAB9), close ? .17f : .53f, 4, .88f);
         Vec3 side = axis.cross(UP).normalize();
@@ -227,7 +232,7 @@ public final class ForceVisuals {
             if (heavy || kind == BladeLock.SCISSOR)
                 arcs.add(new Arc(SUNDER, a, b, at, kind == BladeLock.PLUNGE ? UP : axis, tint, i));
             arcs.add(new Arc(CLASH, a, b, at, axis.add(fan.scale(.48)).normalize(), tint, i));
-            for (int j = 0; j < 11 + Math.min(4, kind) * 6; j++) {
+            for (int j = 0; j < (close ? 7 : 9 + Math.min(4, kind) * 4); j++) {
                 Vec3 vel = fan.add(randomUnit().scale(.88)).scale(range(.09f, .43f));
                 spark(level, at, vel, Color.WHITE, color, .52f, close ? .016f : .034f, 6 + R.nextInt(8), 1.15f);
             }

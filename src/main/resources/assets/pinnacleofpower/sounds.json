@@ -213,6 +213,10 @@
       "pinnacleofpower:combat/rift_cut"
     ]
   },
+  "saber_hiss": {
+    "subtitle": "subtitles.pinnacleofpower.saber_hiss",
+    "sounds": ["pinnacleofpower:force/pressure_a", "pinnacleofpower:force/pressure_b", "pinnacleofpower:force/pressure_c"]
+  },
   "saber_contact": {
     "subtitle": "subtitles.pinnacleofpower.saber_contact",
     "sounds": [

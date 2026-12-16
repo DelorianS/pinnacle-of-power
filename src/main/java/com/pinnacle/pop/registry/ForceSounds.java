@@ -11,6 +11,7 @@ public final class ForceSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS =
             DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, PinnacleOfPower.MODID);
 
+    public static final RegistryObject<SoundEvent> HISS = register("saber_hiss");
     public static final RegistryObject<SoundEvent> START = register("force_start");
     public static final RegistryObject<SoundEvent> LOOP = register("force_loop");
     public static final RegistryObject<SoundEvent> RELEASE = register("force_release");

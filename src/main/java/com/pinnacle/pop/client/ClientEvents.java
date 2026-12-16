@@ -49,6 +49,8 @@ public class ClientEvents {
         public static void keys(RegisterKeyMappingsEvent e) {
             e.register(WeaponMotion.GUARD);
             e.register(WeaponMotion.MODE);
+            e.register(WeaponMotion.STEP);
+            e.register(WeaponMotion.HEAVY);
             e.register(CAST);
             e.register(HOOD);
             e.register(THROW);

@@ -27,7 +27,8 @@ final class SaberTrails {
 
     static void add(Design design, SaberStyle style, Tips from, Tips to, float subTick, float duration) {
         float thickness = (design == Design.CINDERWAKE ? .065f : .045f) * style.widthScale() * style.fine().scale(Dial.TRAIL);
-        if (thickness == 0) return;
+        if (thickness == 0 || from.front.distanceToSqr(to.front)>2.25) return;
+        while (arcs.size()>510) arcs.removeFirst();
         int life = style.fine().get(Dial.LINGER);
         arcs.addLast(new Segment(from.front, to.front, style.color(design), thickness, tick, subTick, duration, life));
         if (design == Design.VESPER)
@@ -53,7 +54,7 @@ final class SaberTrails {
             double lengthSq = arc.a.distanceToSqr(end);
             if (lengthSq < .00001 || lengthSq > 2.25) continue;
             float fade = 1 - Mth.clamp(age / arc.life, 0, 1);
-            float width = arc.thickness * fade;
+            float width = arc.thickness * fade * (.62f+.38f*fade);
             float r = (arc.color >> 16 & 255) / 255f, g = (arc.color >> 8 & 255) / 255f, b = (arc.color & 255) / 255f;
             vfx.setColorRaw(r, g, b).setAlpha(.09f * fade).renderBeam(pose, arc.a, end, width * 3.6f);
             vfx.setAlpha(.19f * fade).renderBeam(pose, arc.a, end, width * 2);

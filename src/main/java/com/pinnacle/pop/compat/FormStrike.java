@@ -70,8 +70,19 @@ final class FormStrike extends BasicAttackAnimation {
         return local;
     }
 
+    // Keep the original contact data. Only the movement and next-basic lockout change.
+    @Override protected void bindPhaseState(Phase phase) {
+        float recovery = Math.min(phase.recovery, phase.contact + .125f);
+        super.bindPhaseState(new Phase(phase.start, phase.antic, phase.preDelay, phase.contact, recovery,
+                phase.end, phase.noStateBind, phase.hand, phase.colliders));
+    }
+
     @Override public void begin(LivingEntityPatch<?> patch) {
         super.begin(patch);
+        if (patch.getOriginal() instanceof net.minecraft.server.level.ServerPlayer p) {
+            SaberFlow.interrupt(p);
+            com.pinnacle.pop.combat.BladeGuard.drop(p);
+        }
         SaberClash.windup(patch.getOriginal());
     }
 
@@ -83,8 +94,26 @@ final class FormStrike extends BasicAttackAnimation {
     }
 
     @Override public float getPlaySpeed(LivingEntityPatch<?> patch, DynamicAnimation animation) {
-        if (cut == null || !(patch instanceof PlayerPatch<?> player)) return super.getPlaySpeed(patch, animation);
-        return cut.pace * player.getAttackSpeed(InteractionHand.MAIN_HAND) / Meridian.BASIS;
+        float rate = cut != null && patch instanceof PlayerPatch<?> player
+                ? cut.pace * player.getAttackSpeed(InteractionHand.MAIN_HAND) / Meridian.BASIS
+                : super.getPlaySpeed(patch, animation);
+        if (patch instanceof PlayerPatch<?>) {
+            // During link construction the outgoing track may be empty (NaN clock) or
+            // belong to the preceding move. Start a fresh clock in either case.
+            var track = patch.getAnimator().getPlayerFor(null);
+            float time = track.getAnimation().get() == this && Float.isFinite(track.getElapsedTime())
+                    ? track.getElapsedTime() : 0;
+            if (this == SaberCombat.spinCut.get()) {
+                // The stock cut can hit on tick two, before the dash reaches its target.
+                // Keep the blade wound through the turn, then accelerate out of contact.
+                float drive = smooth(time,phases[0].preDelay,phases[0].contact+.015f);
+                rate = .91f + (rate-.91f)*drive;
+            } else if (this == SaberCombat.powerCut.get()) {
+                float contact = phases[0].preDelay;
+                rate *= .74f + .54f*smooth(time,contact-.12f,contact) - .45f*smooth(time,contact+.08f,contact+.22f);
+            } else if (cut==null && !finisher) rate *= heavy ? 1.035f : 1.095f;
+        }
+        return rate * com.pinnacle.pop.combat.BladeLock.speed(patch.getOriginal());
     }
 
     private static float smooth(float t, float a, float b) {
@@ -98,6 +127,11 @@ final class FormStrike extends BasicAttackAnimation {
         if (cut != null) {
             Meridian.strike(patch, pose, cut, time, getTotalTime());
             return;
+        }
+        if (this == SaberCombat.spinCut.get()) {
+            float coil = Mth.sin(Mth.PI*smooth(time,0,phases[0].contact));
+            rotate(pose,"Torso",.18f*coil,-.65f*coil,.24f*coil);
+            rotate(pose,"Head",-.11f*coil,.50f*coil,-.16f*coil);
         }
         var phase = getPhaseByTime(time);
         if (phase == null) return;
