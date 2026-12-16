@@ -214,6 +214,28 @@ public class SpaceTests {
         h.succeed();
     }
 
+    @GameTest(template = "arena", batch = "space")
+    public static void shuttleHangar(GameTestHelper h) {
+        var player=pilot(h,"hangar");
+        var ship=ship(h);
+        ship.claim(player);
+        var deck=Galaxy.level(player.server,com.pinnacle.pop.fleet.FleetCommand.DECK);
+        var orbit=Galaxy.level(player.server,Coruscant.ORBIT);
+        var pad=new net.minecraft.world.phys.Vec3(256.5,97,51.5);
+        player.startRiding(ship,true);
+        h.assertTrue(ship.transferEmpty(deck,pad,0)==null && !ship.isRemoved(),"Reject occupied transfer");
+        player.stopRiding();
+        var parked=ship.transferEmpty(deck,pad,0);
+        h.assertTrue(parked!=null && ship.isRemoved() && parked.getUUID().equals(ship.getUUID()),"Transfer without cloning");
+        var launched=parked.transferEmpty(orbit,pad.add(0,160,0),0);
+        h.assertTrue(parked.isRemoved() && launched.owner().equals(player.getUUID())
+                && launched.vesselId().equals(ship.vesselId()),"Preserve registry across both transfers");
+        h.assertTrue(Galaxy.surface(orbit.dimension().location()).equals(Coruscant.CITY),"Bridge destination");
+        launched.discard();
+        player.discard();
+        h.succeed();
+    }
+
     /** Full trip: refused when broke, charged on departure, crew still aboard, then home again for free. */
     @GameTest(template = "arena", batch = "space", timeoutTicks = 400)
     public static void starshipJump(GameTestHelper h) {

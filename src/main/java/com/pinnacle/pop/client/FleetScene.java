@@ -21,7 +21,14 @@ import static com.pinnacle.pop.fleet.FleetFrame.*;
 /** The bridge has its own far plane, independent of terrain distance and shader fog. */
 final class FleetScene {
     private static final RenderType SKY=material("environment/meridian_sky");
-    private static final RenderType PLANET=material("environment/coruscant");
+    private RenderType globe=material("environment/coruscant");
+    private ResourceLocation surface;
+    void orbit(ResourceLocation id) {
+        if(id.equals(surface)) return;
+        surface=id;
+        var image=GalaxyScreen.image(id);
+        globe=image==null ? material("environment/coruscant") : RenderType.entityTranslucentEmissive(image);
+    }
     private static final RenderType LIGHT=material("fx/radial_glow");
     private static RenderType material(String path) {
         return RenderType.entityTranslucentEmissive(ResourceLocation.fromNamespaceAndPath("pinnacleofpower","textures/"+path+".png"));
@@ -150,12 +157,12 @@ final class FleetScene {
             skyVertex(sky,mat,x+1,y);
         }
         buffers.endBatch(SKY);
-        var planet=buffers.getBuffer(PLANET);
+        var planet=buffers.getBuffer(globe);
         Vec3 center=new Vec3(2400,-4500,5100);
         Vec3 a=new Vec3(-1,0,0).cross(center).normalize().scale(3510);
         Vec3 b=a.cross(center).normalize().scale(3510);
         quad(planet,mat,center,b,a,0xffffff,255);
-        buffers.endBatch(PLANET);
+        buffers.endBatch(globe);
     }
     private static void skyVertex(VertexConsumer out,Matrix4f mat,int x,int y) {
         float u=x/56f,v=y/24f;

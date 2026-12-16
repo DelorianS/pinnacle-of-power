@@ -24,6 +24,23 @@ public class FleetTests {
     }
 
     @GameTest(template="arena")
+    public static void jumpInterlocks(GameTestHelper h) {
+        var battle=new FleetBattle(START,0);
+        h.assertTrue(battle.jumpReady(),"Clear to jump");
+        battle.pilot(1);
+        h.assertTrue(!battle.jumpReady(),"No jumps from a fighter");
+        battle.standDown();
+        battle.step(0,WING,-1,0,0);
+        h.assertTrue(!battle.jumpReady(),"Wait for recall");
+        battle.step(0,WING,-1,0,0);
+        advance(battle,400,0);
+        h.assertTrue(battle.jumpReady(),"Fighters recovered");
+        battle.step(0,ENGAGE,-1,0,0);
+        h.assertTrue(!battle.jumpReady(),"Combat locks hyperdrive");
+        h.succeed();
+    }
+
+    @GameTest(template="arena")
     public static void carrierManeuvers(GameTestHelper h) {
         var battle=new FleetBattle(START,0);
         h.assertTrue(battle.pilot(0) && battle.frame().phase()==READY,"Bridge ready");

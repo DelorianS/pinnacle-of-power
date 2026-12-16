@@ -47,7 +47,7 @@ public final class SpaceClient {
 
     public static void open(ConsolePacket m) {
         balance = m.balance();
-        Minecraft.getInstance().setScreen(m.page() == ConsolePacket.Page.MAP ? new GalaxyScreen(m.worlds()) : new ExchangeScreen(m.offers()));
+        Minecraft.getInstance().setScreen(m.page() != ConsolePacket.Page.EXCHANGE ? new GalaxyScreen(m.worlds(),m.page()==ConsolePacket.Page.CARRIER) : new ExchangeScreen(m.offers()));
     }
 
     @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -114,7 +114,7 @@ public final class SpaceClient {
     }
 
     /** Light streaks that rush outward as the jump charges, ending in a white-out. */
-    private static void streaks(GuiGraphics g, int w, int h, float done) {
+    static void streaks(GuiGraphics g, int w, int h, float done) {
         var pose = g.pose();
         for (int i = 0; i < 90; i++) {
             float seed = Mth.frac(i * .6180339f), run = Mth.frac(seed * 7 + done * (1 + 5 * done));

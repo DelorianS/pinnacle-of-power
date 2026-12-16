@@ -6,7 +6,15 @@ In Creative, run `/venator board` from the ground. In Survival, fly a Wayfarer i
 
 You arrive on the command deck facing the helm. Right-click the white light under the central display or use `/venator helm` on the bridge. Speak to the crew for a briefing. Take either side stairway down to the hangars and right-click the center of a parked Kite to launch it yourself. Each hangar houses four interceptors. If all pilots are already deployed, recall the wing at the helm and wait for a free pad.
 
-**Esc** releases the console and returns you to the deck. Use the red switch by the rear hatch or `/venator leave` to disembark. The crew locates your original Wayfarer and seats you aboard it. If the shuttle is gone or occupied, the emergency route goes to world spawn.
+**Esc** releases the console and returns you to the deck. Use the red switch by the rear hatch or `/venator leave` to disembark. In Survival this launches your docked Wayfarer. A Creative ground visit can return to its starting point before a jump. If you saved aboard a pre-0.27 ship with your shuttle still outside, use `/venator leave` once and board again to bring it into the hangar.
+
+## Hyperspace and shore leave
+
+1. At the flagship helm press **M**. Finish any ongoing engagement and recall the wing with **R** first. Wait for all deployed fighters to return.
+2. Select a world and click **Jump to orbit**. The five-second charge can be cancelled with **Esc**. The bridge chart offers free transfers between available surface and orbit pairs. Check the suit and temperature requirements before you leave.
+3. After arrival press **Esc**. Right-click the Wayfarer on the red-bordered center lane between the two hangars or use `/venator launch`. The eight Kites stay assigned to local defense. Creative commanders commissioning on foot receive one Wayfarer.
+4. Descend to **Y 48** to enter the atmosphere, then fly to a landing site. To return, climb 32 blocks above the build limit. The carrier stays at its last coordinates, even if you visit other planets or restart the server.
+5. Use `/venator locate` for the orbit and XYZ. In that orbit the Wayfarer shows the range, heading and altitude. Approach within **550 blocks** of the center, then use **M → Board Venator** or `/venator board`. Bring your own solo Wayfarer. If one is already docked, you can board on foot in range to retrieve it. Creative also allows remote boarding.
 
 ## Ship tour
 
@@ -43,6 +51,6 @@ The carrier can engage a selected target within 2,300 blocks. The Kite has a 1,0
 
 ## World and multiplayer behavior
 
-The server records one Venator and encounter per commander, stationed in the orbit where it was commissioned. A ground start in Creative uses Coruscant orbit. Other players nearby in that orbit can see the fleet. Flight takes place in a dedicated 3D command view. The hull spans 500 world units and uses a fleet simulation independent of terrain chunks. The exterior does not collide with Minecraft terrain or Wayfarers.
+The server records one Venator and encounter per commander, stationed in the last orbit reached. A ground start in Creative uses Coruscant orbit. Other players nearby in that orbit can see the fleet. Flight takes place in a dedicated 3D command view. The hull spans 500 world units and uses a fleet simulation independent of terrain chunks. The exterior does not collide with Minecraft terrain or Wayfarers.
 
 The bridge and two hangars are walkable Minecraft builds in a separate protected dimension. The ship, cockpit and decks share the same eight fighter slots. Battle time pauses when you leave the controls, including while walking the deck. Your ship and encounter persist between sessions. Install the same mod version on the client and server.

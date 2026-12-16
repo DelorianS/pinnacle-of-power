@@ -73,6 +73,8 @@ public final class Galaxy extends SimpleJsonResourceReloadListener {
     }
 
     public static World world(ResourceLocation id) { return worlds.get(id); }
+    public static ResourceLocation surface(ResourceLocation orbit) { return orbits.getOrDefault(orbit, orbit); }
+
     public static boolean isOrbit(Level level) { return orbits.containsKey(level.dimension().location()); }
 
     /** Only follow registered surface/orbit pairs, never guess dimension IDs. */

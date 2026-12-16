@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 
 /** Client -> server: a ship console or exchange request. The server checks every rule. */
 public record ConsoleAction(Kind kind, ResourceLocation target, int amount) {
-    public enum Kind { MAP, EXCHANGE, LAUNCH, SELL, BUY, WITHDRAW, BOARD }
+    public enum Kind { MAP, EXCHANGE, LAUNCH, SELL, BUY, WITHDRAW, BOARD, CHART, JUMP }
 
     public ConsoleAction(Kind kind) { this(kind, Galaxy.HOME, 0); }
 
@@ -29,6 +29,8 @@ public record ConsoleAction(Kind kind, ResourceLocation target, int amount) {
             var p = ctx.getSender();
             if (p == null || !p.isAlive() || p.isSpectator()) return;
             switch (m.kind) {
+                case CHART -> com.pinnacle.pop.fleet.FleetCommand.chart(p);
+                case JUMP -> com.pinnacle.pop.fleet.FleetCommand.jump(p,m.target);
                 case BOARD -> com.pinnacle.pop.fleet.FleetCommand.board(p);
                 case MAP -> ConsolePacket.send(p, ConsolePacket.Page.MAP, p.getVehicle() instanceof Starship);
                 case EXCHANGE -> ConsolePacket.send(p, ConsolePacket.Page.EXCHANGE, Exchange.canUse(p));

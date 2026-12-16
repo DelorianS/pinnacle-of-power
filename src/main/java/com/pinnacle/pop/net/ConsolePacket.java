@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 
 /** Server -> client: everything the galaxy map or the exchange shows. Opens the page when asked to. */
 public record ConsolePacket(Page page, int balance, List<Galaxy.Entry> worlds, List<Exchange.Offer> offers) {
-    public enum Page { MAP, EXCHANGE }
+    public enum Page { MAP, EXCHANGE, CARRIER }
 
     public static void send(ServerPlayer p, Page page, boolean allowed) {
         if (!allowed) return;

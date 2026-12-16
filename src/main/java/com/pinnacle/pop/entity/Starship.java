@@ -7,6 +7,8 @@ import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.registry.SpaceRegistry;
 import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.space.Galaxy;
+import com.pinnacle.pop.fleet.FleetCommand;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -98,6 +100,10 @@ public final class Starship extends Entity {
         if (p.isSecondaryUseActive()) return InteractionResult.PASS;
         if (!canAddPassenger(p)) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
+        if (level().dimension().location().equals(FleetCommand.DECK)) {
+            if (p instanceof ServerPlayer pilot) FleetCommand.launchShuttle(pilot,this);
+            return InteractionResult.CONSUME;
+        }
         if (!p.startRiding(this)) return InteractionResult.PASS;
         if (owner == null && p instanceof ServerPlayer sp && getControllingPassenger() == sp) claim(sp);
         return InteractionResult.CONSUME;
@@ -156,7 +162,7 @@ public final class Starship extends Entity {
                 if (destination != null && destination != server) {
                     travel(destination);
                 } else if (tickCount % 40 == 0 && Galaxy.isOrbit(server)) {
-                    pilot.displayClientMessage(Component.translatable("starship.pinnacleofpower.orbit"), true);
+                    pilot.displayClientMessage(FleetCommand.beacon(pilot), true);
                 } else if (tickCount % 40 == 0 && getY() > server.getMaxBuildHeight() - 80
                         && Galaxy.boundary(server, Double.MAX_VALUE) != null) {
                     pilot.displayClientMessage(Component.translatable("starship.pinnacleofpower.ascent", server.getMaxBuildHeight()+32), true);
@@ -192,6 +198,22 @@ public final class Starship extends Entity {
 
     @Override public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
         lerpX = x; lerpY = y; lerpZ = z; lerpYaw = yaw; lerpPitch = pitch; lerpSteps = steps;
+    }
+
+    /** Move an unoccupied craft through the hangar boundary, retaining its hull and registry IDs. */
+    public Starship transferEmpty(ServerLevel target, Vec3 at, float yaw) {
+        if (isVehicle() || isRemoved() || jumpTicks()!=0 || level()==target
+                || !target.getWorldBorder().isWithinBounds(BlockPos.containing(at))) return null;
+        var next = ModEntities.STARSHIP.get().create(target);
+        if (next == null) return null;
+        target.getChunkAt(BlockPos.containing(at));
+        next.restoreFrom(this);
+        next.moveTo(at.x, at.y, at.z, yaw, 0);
+        next.setDeltaMovement(Vec3.ZERO);
+        if (!target.noCollision(next) || !target.addFreshEntity(next)) return null;
+        setRemoved(RemovalReason.CHANGED_DIMENSION);
+        PlayerIdentity.updateShipLocation(target.getServer(), next);
+        return next;
     }
 
     // ------------------------------------------------------------------ travel
@@ -297,7 +319,7 @@ public final class Starship extends Entity {
     // ------------------------------------------------------------------ hull
 
     @Override public boolean hurt(DamageSource source, float amount) {
-        if (isInvulnerableTo(source) || source.getEntity() != null && hasPassenger(source.getEntity())) return false;
+        if (level().dimension().location().equals(FleetCommand.DECK) || isInvulnerableTo(source) || source.getEntity() != null && hasPassenger(source.getEntity())) return false;
         if (level().isClientSide || isRemoved()) return true;
         boolean creative = source.getEntity() instanceof Player p && p.getAbilities().instabuild;
         entityData.set(DAMAGE, damage() + amount * 2);

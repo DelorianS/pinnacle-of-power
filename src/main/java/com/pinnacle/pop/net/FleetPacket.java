@@ -22,15 +22,16 @@ public record FleetPacket(int keys,int action,int target,byte steer,byte pitch) 
         ctx.setPacketHandled(true);
     }
 
-    public record View(int mode,long berth,ResourceLocation orbit,FleetFrame frame) {
-        public static final int OPEN=1, UPDATE=2, CLOSE=3, OUTSIDE=4;
+    public record View(int mode,long berth,ResourceLocation orbit,ResourceLocation planet,int charge,FleetFrame frame) {
+        public static final int OPEN=1, UPDATE=2, CLOSE=3, OUTSIDE=4, WINDOW=5;
         static void encode(View m,FriendlyByteBuf b) {
             b.writeByte(m.mode).writeLong(m.berth);b.writeResourceLocation(m.orbit);
-            if(m.mode!=CLOSE) m.frame.write(b);
+            b.writeResourceLocation(m.planet);b.writeVarInt(m.charge);
+            if(m.mode!=CLOSE && m.mode!=WINDOW) m.frame.write(b);
         }
         static View decode(FriendlyByteBuf b) {
             int mode=b.readByte();
-            return new View(mode,b.readLong(),b.readResourceLocation(),mode==CLOSE?null:FleetFrame.read(b));
+            return new View(mode,b.readLong(),b.readResourceLocation(),b.readResourceLocation(),b.readVarInt(),mode==CLOSE || mode==WINDOW?null:FleetFrame.read(b));
         }
         static void handle(View m,Supplier<NetworkEvent.Context> s) {
             var ctx=s.get();

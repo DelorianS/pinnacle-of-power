@@ -31,6 +31,13 @@ public final class CapitalSky {
             PinnacleOfPower.MODID,"textures/fx/white.png");
     private static final ResourceLocation PLANET = ResourceLocation.fromNamespaceAndPath(
             PinnacleOfPower.MODID,"textures/environment/coruscant.png");
+    private static ResourceLocation window=PLANET;
+
+    static void setWindow(ResourceLocation surface) {
+        var texture=GalaxyScreen.image(surface);
+        window=texture==null ? PLANET : texture;
+    }
+
     private static final int[] PAINT = {0xB8BCC2,0xAF4737,0xC49436,0x51778B,0x8F9290,0xE3D5BB};
     private static final Vec3[] STARS = new Vec3[1450];
 
@@ -127,13 +134,14 @@ public final class CapitalSky {
         starfield(event, ps.last().pose(), buffers.getBuffer(stars), distance*.90f);
         buffers.endBatch(stars);
 
-        var type = RenderType.entityTranslucentEmissive(PLANET);
+        boolean onDeck=Minecraft.getInstance().level.dimension().location().equals(com.pinnacle.pop.fleet.FleetCommand.DECK);
+        var type = RenderType.entityTranslucentEmissive(onDeck?window:PLANET);
         var out = buffers.getBuffer(type);
         // A sky object follows the observer. Grow the disc during atmospheric descent.
         float depth = far * .40f;
         float radius = depth*Mth.clamp(1.05f - ((float)event.getCamera().getPosition().y-48)/270, .35f,1.35f);
         var mat = ps.last().pose();
-        if(Minecraft.getInstance().level.dimension().location().equals(com.pinnacle.pop.fleet.FleetCommand.DECK)) {
+        if(onDeck) {
             float r=depth*.48f;
             vertex(out,mat,r,r*.78f,depth,0,0,0xFFFFFF);
             vertex(out,mat,r,-r*1.22f,depth,0,1,0xFFFFFF);

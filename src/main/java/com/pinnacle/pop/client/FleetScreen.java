@@ -48,6 +48,10 @@ public final class FleetScreen extends Screen {
     public static void receive(View view) {
         var mc=Minecraft.getInstance();
         if(mc.level==null || mc.player==null) return;
+        if(view.mode()==View.WINDOW) {
+            CapitalSky.setWindow(view.planet());
+            return;
+        }
         if(view.mode()==View.OUTSIDE) {
             if(mc.level.dimension().location().equals(view.orbit())) {
                 lastWorld=view.orbit();
@@ -62,16 +66,23 @@ public final class FleetScreen extends Screen {
         if(view.mode()==View.OPEN && mc.level.dimension().location().equals(FleetCommand.DECK)) {
             var screen=new FleetScreen();
             if(view.frame().seat()!=0){screen.azimuth=0;screen.elevation=11;}
-            screen.update(view.frame());
+            screen.update(view);
             mc.setScreen(screen);
             mc.getSoundManager().play(new Drive(screen));
-        } else if(mc.screen instanceof FleetScreen screen) screen.update(view.frame());
+        } else if(mc.screen instanceof FleetScreen screen) screen.update(view);
     }
 
     private static void play(SoundEvent sound,float pitch,float volume) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound,pitch,volume));
     }
-    private void update(FleetFrame f) {
+    private int charge;
+    private String destination="";
+    private void update(View view) {
+        var f=view.frame();
+        charge=view.charge();
+        if(charge==0) scene.orbit(view.planet());
+        destination=view.planet().getPath().replace('_',' ').toUpperCase(java.util.Locale.ROOT);
+        if(destination.equals("OVERWORLD")) destination="EARTH";
         if(scene.frame!=null && f.seat()!=scene.frame.seat()) {
             mode=0;azimuth=20;elevation=25;zoom=1;
         }
@@ -161,6 +172,10 @@ public final class FleetScreen extends Screen {
     @Override public boolean keyPressed(int key,int scan,int mods) {
         controls|=motion(key);
         switch(key) {
+            case GLFW_KEY_M->{
+                if(charge==0 && scene.frame.seat()==0)
+                    SpaceClient.send(new com.pinnacle.pop.net.ConsoleAction(com.pinnacle.pop.net.ConsoleAction.Kind.CHART));
+            }
             case GLFW_KEY_F->pending|=ENGAGE;
             case GLFW_KEY_R->pending|=WING;
             case GLFW_KEY_TAB->pending|=CYCLE;
@@ -212,6 +227,19 @@ public final class FleetScreen extends Screen {
         g.fill(0,0,width,height,0xff010515);
         g.flush();
         scene.draw(width,height,clock(),mode,azimuth,elevation,zoom);
+        if(charge>0) {
+            float done=Mth.clamp(1-(charge-partial)/FleetCommand.CHARGE,0,1);
+            g.fill(0,0,width,height,((int)(done*155)<<24)|0x06235a);
+            SpaceClient.streaks(g,width,height,done);
+            if(!clean && done<.95f) {
+                int y=height-48;
+                g.fill(width/2-98,y-9,width/2+98,y+29,0xcd040d20);
+                g.drawCenteredString(font,"HYPERSPACE   /   "+destination,width/2,y-3,AQUA);
+                bar(g,width/2-84,y+9,168,done,AQUA);
+                g.drawCenteredString(font,"Esc   Abort",width/2,y+16,INK);
+            }
+            return;
+        }
         if(clean) return;
         var f=scene.frame;
         var cap=f.find(0);
@@ -237,6 +265,11 @@ public final class FleetScreen extends Screen {
         g.fillGradient(0,height-53,width,height,0x00081022,0xea07101f);
         String name=f.seat()==0?"VENATOR   /   01":"KITE   /   0"+f.seat();
         text(g,name,10,9,AQUA);
+        if(f.seat()==0) {
+            boolean ready=f.phase()==READY || f.phase()==WON;
+            String drive=!ready?"Drive locked":deployed>0 || f.launching()?"Recover wing":"M  Hyperdrive";
+            text(g,destination+"   /   "+drive,10,35,INK);
+        }
         String status=switch(f.phase()){
             case ACTIVE->"WAVE "+f.wave()+" / 3   ·   "+enemies+" HOSTILE";
             case REFORM->"REGROUP";

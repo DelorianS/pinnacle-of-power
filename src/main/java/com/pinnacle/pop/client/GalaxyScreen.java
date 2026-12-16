@@ -31,8 +31,11 @@ public final class GalaxyScreen extends Screen {
     private boolean dragged, panning;
     private Button launch;
 
-    public GalaxyScreen(List<Galaxy.Entry> worlds) {
+    private final boolean carrier;
+    public GalaxyScreen(List<Galaxy.Entry> worlds) { this(worlds,false); }
+    GalaxyScreen(List<Galaxy.Entry> worlds,boolean carrier) {
         super(Component.translatable("screen.pinnacleofpower.galaxy"));
+        this.carrier=carrier;
         this.worlds = worlds;
         var systems = new LinkedHashMap<ResourceLocation, List<Galaxy.Entry>>();
         worlds.stream().sorted(Comparator.comparing((Galaxy.Entry e) -> !e.world().dimension().equals(Galaxy.HOME))
@@ -51,7 +54,7 @@ public final class GalaxyScreen extends Screen {
     }
 
     /** Planet images already shipped by the mod that owns the world, or null for a drawn disc. */
-    private static ResourceLocation image(ResourceLocation id) {
+    static ResourceLocation image(ResourceLocation id) {
         var resources = Minecraft.getInstance().getResourceManager();
         var options = id.equals(Galaxy.HOME) ? List.of(new ResourceLocation("ad_astra", "textures/environment/earth.png"))
                 : List.of(new ResourceLocation(id.getNamespace(), "textures/environment/" + id.getPath() + ".png"),
@@ -72,17 +75,17 @@ public final class GalaxyScreen extends Screen {
     }
 
     @Override protected void init() {
-        addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.board"), b -> {
+        if(!carrier) addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.board"), b -> {
             SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.BOARD));
             onClose();
         }).bounds(8,height-40,Math.min(view()-16,115),19).build());
         int x = width - PANEL + 10;
-        launch = addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.launch"), b -> {
+        launch = addRenderableWidget(Button.builder(carrier?Component.literal("Jump to orbit"):Component.translatable("screen.pinnacleofpower.launch"), b -> {
             if (selected == null) return;
-            SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.LAUNCH, selected.world().dimension(), 0));
+            SpaceClient.send(new ConsoleAction(carrier?ConsoleAction.Kind.JUMP:ConsoleAction.Kind.LAUNCH, selected.world().dimension(), 0));
             onClose();
         }).bounds(x, height - 54, PANEL - 20, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.exchange"),
+        if(!carrier) addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.exchange"),
                 b -> SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.EXCHANGE))).bounds(x, height - 30, PANEL - 20, 20).build());
     }
 
@@ -114,7 +117,7 @@ public final class GalaxyScreen extends Screen {
     }
 
     @Override public void tick() {
-        if (minecraft.player == null || !(minecraft.player.getVehicle() instanceof Starship)) onClose();
+        if (minecraft.player == null || !carrier && !(minecraft.player.getVehicle() instanceof Starship)) onClose();
     }
 
     @Override public void render(GuiGraphics g, int mx, int my, float delta) {
@@ -132,7 +135,7 @@ public final class GalaxyScreen extends Screen {
         var hovered = at(mx, my, partial);
         for (var star : stars) system(g, star, time, hovered);
         g.disableScissor();
-        g.drawString(font, title, 8, 8, 0xFFE8FFFB);
+        g.drawString(font, carrier?Component.literal("VENATOR   /   HYPERSPACE"):title, 8, 8, 0xFFE8FFFB);
         g.drawString(font, Component.translatable("screen.pinnacleofpower.galaxy.hint"), 8, height - 14, 0xFF63758A);
         panel(g);
         super.render(g, mx, my, delta);
@@ -222,7 +225,7 @@ public final class GalaxyScreen extends Screen {
         g.fill(x, 0, x + 1, height, 0xFF62E6D3);
         g.drawString(font, SpaceClient.credits(SpaceClient.balance()), left, y, 0xFFFFD58A);
         y += 18;
-        boolean pilot = minecraft.player.getVehicle() instanceof Starship ship && ship.getControllingPassenger() == minecraft.player;
+        boolean pilot = carrier || minecraft.player.getVehicle() instanceof Starship ship && ship.getControllingPassenger() == minecraft.player;
         launch.active = pilot && selected != null && !selected.here() && selected.fare() <= SpaceClient.balance();
         if (selected == null) {
             g.drawWordWrap(font, Component.translatable(worlds.size() < 2 ? "screen.pinnacleofpower.galaxy.empty"

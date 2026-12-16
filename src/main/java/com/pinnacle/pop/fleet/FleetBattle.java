@@ -49,6 +49,11 @@ public final class FleetBattle {
     }
 
     public Vec3 position(){return carrier.pos;}
+    public boolean jumpReady() {
+        if(helm!=0 || wing || (phase!=READY && phase!=WON)) return false;
+        for(int i=1;i<=8;i++) if(fleet[i]!=null) return false;
+        return true;
+    }
     public int seat(){return helm;}
     public boolean parked(int bay){return bay>=1 && bay<=8 && repairs[bay]==0 && fleet[bay]==null;}
     public int parkedMask(){
