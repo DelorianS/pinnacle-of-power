@@ -19,23 +19,39 @@ public final class WallFlip {
     }
 
     static void render(RenderPlayerEvent.Pre event) {
-        Player player = event.getEntity();
+        var player = event.getEntity();
+        var rotation = rotation(player, event.getPartialTick());
+        if (rotation == null) return;
+        var pose = event.getPoseStack();
+        double pivot = pivot(player);
+        pose.translate(0, pivot, 0);
+        pose.mulPose(rotation);
+        pose.translate(0, -pivot, 0);
+    }
+
+    private static float pivot(Player player) { return player.getBbHeight() * .53f; }
+
+    // The robe is batched after entities, with its vertices already relative to the camera.
+    static org.joml.Matrix4f robeMatrix(Player player, float partial, Vec3 origin, org.joml.Matrix4f view) {
+        var rotation = rotation(player, partial);
+        if (rotation == null) return view;
+        return new org.joml.Matrix4f(view).rotateAround(rotation, (float)origin.x,
+                (float)origin.y + pivot(player), (float)origin.z);
+    }
+
+    private static Quaternionf rotation(Player player, float partial) {
         Spin spin = spins.get(player);
-        if (spin == null) return;
-        float t = (player.tickCount - spin.tick + event.getPartialTick()) / 12f;
+        if (spin == null) return null;
+        float t = (player.tickCount - spin.tick + partial) / 12f;
         if (t >= 1 || t < 0 || player.isPassenger() || !player.isAlive()) {
             spins.remove(player);
-            return;
+            return null;
         }
         var mc = Minecraft.getInstance();
-        if (player == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return;
-        if (mc.screen != null && (event.getPartialTick() == 0 || event.getPartialTick() == 1)) return;
-        var pose = event.getPoseStack();
-        double pivot = player.getBbHeight() * .53;
+        if (player == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return null;
+        if (mc.screen != null && (partial == 0 || partial == 1)) return null;
         float angle = (float)(Math.PI * 2 * t * t * (3 - 2 * t));
-        pose.translate(0, pivot, 0);
-        pose.mulPose(new Quaternionf().rotationAxis(angle, (float)spin.axis.x, 0, (float)spin.axis.z));
-        pose.translate(0, -pivot, 0);
+        return new Quaternionf().rotationAxis(angle, (float)spin.axis.x, 0, (float)spin.axis.z);
     }
 
     private WallFlip() {}

@@ -46,6 +46,7 @@ public final class RobeScreen extends Screen {
     static boolean control(Minecraft mc) {
         Style current=style(mc.player);
         if(current==null) mc.player.displayClientMessage(Component.translatable("robe.pop.empty"),true);
+        else if(hasControlDown() && !hasShiftDown()) Network.CH.sendToServer(new RobePacket(-1));
         else if(mc.options.keyShift.isDown() || hasShiftDown()) mc.setScreen(new RobeScreen(mc,current));
         else Network.CH.sendToServer(new RobePacket(-2));
         return true;

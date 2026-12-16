@@ -5,6 +5,7 @@ import com.pinnacle.pop.compat.DuelistPatch;
 import com.pinnacle.pop.compat.SaberClash;
 import com.pinnacle.pop.entity.PlasmaBolt;
 import com.pinnacle.pop.entity.ReturningSaber;
+import com.pinnacle.pop.item.JediCloak;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberStyle;
@@ -75,11 +76,19 @@ public class ForceTests {
             player.setItemSlot(chest,armor);
             player.setItemInHand(hand,cloak.getDefaultInstance());
             cloak.use(h.getLevel(),player,hand);
-            h.assertTrue(player.getItemBySlot(chest)==armor && com.pinnacle.pop.item.JediCloak.worn(player).is(cloak),"Robe over armor");
-            com.pinnacle.pop.item.JediCloak.change(player,-2);
-            h.assertTrue(com.pinnacle.pop.item.JediCloak.appearance(player)==1024,"Hood up");
-            com.pinnacle.pop.item.JediCloak.change(player,-1);
-            h.assertTrue(com.pinnacle.pop.item.JediCloak.worn(player).isEmpty() && player.getInventory().countItem(cloak)==1,"Return one robe");
+            h.assertTrue(player.getItemBySlot(chest)==armor && JediCloak.worn(player).is(cloak),"Robe over armor");
+            JediCloak.change(player,-2);
+            h.assertTrue(JediCloak.appearance(player)==1024,"Hood up");
+            JediCloak.change(player,-1);
+            h.assertTrue(JediCloak.worn(player).isEmpty() && player.getInventory().countItem(cloak)==1, "Return one robe");
+
+            cloak.use(h.getLevel(), player, hand);
+            for (int slot = 0; slot < player.getInventory().items.size(); slot++)
+                player.getInventory().setItem(slot, Blocks.STONE.asItem().getDefaultInstance());
+            player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), "cloak remove");
+            h.assertTrue(JediCloak.worn(player).isEmpty() && player.getOffhandItem().is(cloak)
+                    && player.getOffhandItem().hasTag() && player.getItemBySlot(chest) == armor,
+                    "Remove customized cloak with a full inventory and preserve armor");
         } finally { remove(player); }
         h.succeed();
     }

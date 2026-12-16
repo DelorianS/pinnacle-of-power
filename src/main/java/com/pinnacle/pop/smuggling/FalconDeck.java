@@ -2,6 +2,8 @@ package com.pinnacle.pop.smuggling;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,6 +22,70 @@ final class FalconDeck {
 
     static void build(ServerLevel level,BlockPos base) {
         new FalconDeck(level,base).build();
+    }
+
+    /** Refurnish only original fixtures, including decks generated before the expansion was installed. */
+    static void furnish(ServerLevel level, BlockPos base) {
+        var deck = new FalconDeck(level, base);
+        for (int x : new int[]{7, 9}) {
+            deck.replace(x, 1, -12, POLISHED_BLACKSTONE_STAIRS, "modern_chair", NORTH);
+            deck.console(x, -14, DEEPSLATE_TILES, COMPARATOR, "computer_station", SOUTH);
+            deck.console(x, -10, IRON_BLOCK, BLACK_CARPET, "control_panel", SOUTH);
+        }
+        for (int side : new int[]{-1, 1}) {
+            deck.replace(side, 2, 9, SEA_LANTERN, "modern_lantern", NORTH);
+            deck.replace(side * 4, 2, 8, SEA_LANTERN, "imperial_lantern", NORTH);
+            for (int z = -11; z <= -5; z++) {
+                deck.replace(8 + side * 2, 1, z, GRAY_CONCRETE, "metal_block", NORTH);
+            }
+            for (int k : new int[]{-9,-6,-3,3,6,9}) {
+                deck.replace(k, 2, side * 2, QUARTZ_PILLAR, "modern_pillar", NORTH);
+                deck.replace(side * 2, 2, k, QUARTZ_PILLAR, "modern_pillar", NORTH);
+            }
+        }
+        for (int k = -9; k <= 9; k++) {
+            deck.replace(k, 0, 0, SMOOTH_STONE, "grid_metal_block", NORTH);
+            deck.replace(0, 0, k, SMOOTH_STONE, "grid_metal_block", NORTH);
+        }
+        String[] crates = {"modern_crate", "modern_crate_2", "modern_crate_3", "modern_crate_4"};
+        for (int i = 0; i < 5; i++) {
+            for (int y = 1; y <= 1 + i % 3; y++) {
+                Block original = (i+y)%2 == 0 ? STRIPPED_SPRUCE_LOG : WAXED_CUT_COPPER;
+                deck.replace(4+i, y, 8-i, original, crates[(i+y)%4], NORTH);
+            }
+        }
+        deck.replace(-8, 2, -7, SHROOMLIGHT, "modern_lantern", EAST);
+        deck.replace(-6, 1, -7, POLISHED_BLACKSTONE_STAIRS, "modern_chair", SOUTH);
+        deck.replace(-8, 1, -5, POLISHED_BLACKSTONE_STAIRS, "modern_chair", EAST);
+    }
+
+    private void console(int x, int z, Block cabinet, Block top, String id, Direction facing) {
+        var upper = level.getBlockState(base.offset(x, 2, z));
+        if (upper.is(top) && replace(x, 1, z, cabinet, id, facing)) {
+            put(x, 2, z, AIR);
+        } else if (upper.isAir() && level.isEmptyBlock(base.offset(x, 1, z))) {
+            put(x, 1, z, cabinet);
+            put(x, 2, z, top);
+        }
+    }
+
+    private boolean replace(int x, int y, int z, Block original, String id, Direction facing) {
+        var current = level.getBlockState(base.offset(x, y, z));
+        // Forge turns missing mod blocks into air. Restore the deck surface and fittings on re-entry.
+        if (current.isAir()) {
+            if (original == POLISHED_BLACKSTONE_STAIRS) seat(x, z, facing.getOpposite());
+            else put(x, y, z, original);
+            return false;
+        }
+        if (!current.is(original)) return false;
+        var key = ResourceLocation.fromNamespaceAndPath("star_wars_expansion", id);
+        var block = ForgeRegistries.BLOCKS.getValue(key);
+        if (block == null || block == AIR) return false;
+        var state = block.defaultBlockState();
+        if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
+            state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, facing);
+        set(x, y, z, state);
+        return true;
     }
 
     private void set(int x,int y,int z,BlockState state) {

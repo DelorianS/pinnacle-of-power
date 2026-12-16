@@ -98,6 +98,12 @@ public final class FalconCabin extends SavedData {
         }
         track(ship);
         var at=origin(room);
+        boolean expansion = net.minecraftforge.fml.ModList.get().isLoaded("star_wars_expansion");
+        if (room.getBoolean("expansion") != expansion) {
+            FalconDeck.furnish(deck, at);
+            room.putBoolean("expansion", expansion);
+            book.setDirty();
+        }
         p.getPersistentData().putUUID(ABOARD,id);
         p.teleportTo(deck,at.getX()-9.5,at.getY()+1,at.getZ()+.5,-90,0);
         for(int i=0;i<FalconDeck.PANELS.length;i++) refresh(p.server,room,i);

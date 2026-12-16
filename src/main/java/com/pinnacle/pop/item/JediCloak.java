@@ -3,6 +3,8 @@ package com.pinnacle.pop.item;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.net.RobePacket;
 import net.minecraft.network.chat.Component;
+import net.minecraft.commands.Commands;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -67,16 +69,34 @@ public final class JediCloak extends Item {
         Network.CH.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->p),new RobePacket.View(p.getUUID(),appearance(p)));
     }
 
+    @SubscribeEvent public static void commands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("cloak").then(Commands.literal("remove").executes(ctx -> {
+            var player = ctx.getSource().getPlayerOrException();
+            if (worn(player).isEmpty()) {
+                player.sendSystemMessage(Component.translatable("robe.pop.empty"));
+                return 0;
+            }
+            change(player, -1);
+            return worn(player).isEmpty() ? 1 : 0;
+        })));
+    }
+
     public static void change(ServerPlayer p,int requested) {
         var stack=worn(p);
         if(!(stack.getItem() instanceof JediCloak) || !p.isAlive() || p.isSpectator()) return;
         if(requested==-1) {
-            if(p.getInventory().getFreeSlot()<0) {
-                p.displayClientMessage(Component.translatable("robe.pop.full"),true);
+            int slot = p.getInventory().getFreeSlot();
+            if (slot >= 0) {
+                p.getInventory().setItem(slot, stack);
+            } else if (p.getOffhandItem().isEmpty()) {
+                p.setItemInHand(InteractionHand.OFF_HAND, stack);
+            } else {
+                p.sendSystemMessage(Component.translatable("robe.pop.full"));
                 return;
             }
-            store(p,ItemStack.EMPTY);
-            p.getInventory().add(stack);
+            store(p, ItemStack.EMPTY);
+            p.containerMenu.broadcastChanges();
+            p.displayClientMessage(Component.translatable("robe.pop.removed"), true);
         } else {
             int next=requested==-2?appearance(p)^1024:requested;
             if(next<0 || Style.read(next).pack()!=next) return;
@@ -94,6 +114,7 @@ public final class JediCloak extends Item {
             // Set the hand explicitly so Creative mode cannot restore the consumed item.
             p.setItemInHand(hand,previous);
             level.playSound(null,p.blockPosition(),SoundEvents.ARMOR_EQUIP_LEATHER,SoundSource.PLAYERS,.7f,.9f);
+            p.displayClientMessage(Component.translatable("robe.pop.worn"), true);
             return InteractionResultHolder.consume(previous);
         }
         return InteractionResultHolder.success(held);

@@ -158,14 +158,16 @@ public final class CloakRenderer {
         if(mc.level==null) return;
         float f=e.getPartialTick();
         var buffers=mc.renderBuffers().bufferSource();
-        var matrix=e.getPoseStack().last().pose();
+        var view=e.getPoseStack().last().pose();
         for(var p:mc.level.players()) {
             var cloth=worn.get(p);
             var style=RobeScreen.style(p);
+            if(p.getVehicle() instanceof com.pinnacle.pop.entity.Starship ship && ship.isFalcon()) continue;
             if(cloth==null || p.isInvisible() || p.isSpectator() || p.isSleeping()
                     || p==mc.getCameraEntity() && !e.getCamera().isDetached()
                     || style==null || com.pinnacle.pop.client.fx.VoxelSwarms.isPlayerHidden(p.getId())) continue;
             Vec3 origin=p.getPosition(f).subtract(e.getCamera().getPosition());
+            var matrix=WallFlip.robeMatrix(p,f,origin,view);
             Body body=Compat.epicFight()?Epic.body(p,f,origin):null;
             if(body==null) body=vanilla(p,f,origin);
             var frame=body.chest;
