@@ -33,6 +33,9 @@ public class ModEntities {
     public static final RegistryObject<EntityType<com.pinnacle.pop.entity.PlasmaBolt>> BOLT = ENTITIES.register("plasma_bolt", () ->
             EntityType.Builder.<com.pinnacle.pop.entity.PlasmaBolt>of(com.pinnacle.pop.entity.PlasmaBolt::new, MobCategory.MISC)
                     .sized(.18f, .18f).clientTrackingRange(8).updateInterval(1).build("plasma_bolt"));
+    public static final RegistryObject<EntityType<com.pinnacle.pop.entity.JetpackMissile>> JETPACK_MISSILE = ENTITIES.register("jetpack_missile", () ->
+            EntityType.Builder.<com.pinnacle.pop.entity.JetpackMissile>of(com.pinnacle.pop.entity.JetpackMissile::new, MobCategory.MISC)
+                    .sized(.32f, .32f).clientTrackingRange(10).updateInterval(1).fireImmune().build("jetpack_missile"));
     public static final RegistryObject<EntityType<SaberDuelist>> SCOUT = duelist("rift_scout");
     public static final RegistryObject<EntityType<SaberDuelist>> ASH = duelist("ash_knight");
     public static final RegistryObject<EntityType<SaberDuelist>> TIDE = duelist("tide_duelist");

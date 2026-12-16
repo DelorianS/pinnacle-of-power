@@ -714,5 +714,20 @@
   "screen.pinnacleofpower.region.outer_rim": "Outer Rim",
   "screen.pinnacleofpower.region.orion_spur": "Orion Spur",
   "screen.pinnacleofpower.region.frontier": "Galactic Rim",
-  "screen.pinnacleofpower.row.region": "Region"
+  "screen.pinnacleofpower.row.region": "Region",
+  "item.pinnacleofpower.jt12_jetpack": "Jango Fett's JT-12 Jetpack",
+  "item.pinnacleofpower.z6_jetpack": "Mandalorian Z-6 Jetpack",
+  "entity.pinnacleofpower.jetpack_missile": "Concussion Missile",
+  "key.pinnacleofpower.jetpack_missile": "Fire Jetpack Missile",
+  "key.pinnacleofpower.jetpack_hover": "Toggle Jetpack Hover",
+  "tooltip.pinnacleofpower.jetpack.stats": "Fuel: %s / %s  ·  Missile: %s",
+  "tooltip.pinnacleofpower.jetpack.controls": "Hold Jump in air to thrust · [%s] or Sneak+Jump to hover · [%s] Missile",
+  "hud.pinnacleofpower.jetpack.fuel": "FUEL",
+  "hud.pinnacleofpower.jetpack.ready": "READY",
+  "hud.pinnacleofpower.jetpack.missile_ready": "MISSILE READY [%s]",
+  "hud.pinnacleofpower.jetpack.missile_reload": "RELOAD %ss",
+  "subtitles.pinnacleofpower.jetpack_ignite": "Jetpack ignites",
+  "subtitles.pinnacleofpower.jetpack_loop": "Jetpack thrusters roar",
+  "subtitles.pinnacleofpower.jetpack_missile": "Jetpack missile launches",
+  "subtitles.pinnacleofpower.jetpack_explode": "Concussion missile detonates"
 }

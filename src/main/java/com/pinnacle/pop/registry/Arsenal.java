@@ -3,6 +3,7 @@ package com.pinnacle.pop.registry;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.item.BlasterItem;
 import com.pinnacle.pop.item.JediCloak;
+import com.pinnacle.pop.item.JetpackItem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -22,6 +23,8 @@ public final class Arsenal {
     public static final RegistryObject<BlasterItem> AURORA = ITEMS.register("aurora", () -> new BlasterItem(true));
     public static final RegistryObject<BlasterItem> E11_BLASTER = ITEMS.register("e11_blaster", () -> new BlasterItem(BlasterItem.Profile.E11));
     public static final RegistryObject<BlasterItem> DL44_BLASTER = ITEMS.register("dl44_blaster", () -> new BlasterItem(BlasterItem.Profile.DL44));
+    public static final RegistryObject<JetpackItem> JT12_JETPACK = ITEMS.register("jt12_jetpack", () -> new JetpackItem(JetpackItem.Variant.JT12));
+    public static final RegistryObject<JetpackItem> Z6_JETPACK = ITEMS.register("z6_jetpack", () -> new JetpackItem(JetpackItem.Variant.Z6));
     private static final RegistryObject<Item> SCOUT = ITEMS.register("rift_scout_spawn_egg", () ->
             new ForgeSpawnEggItem(ModEntities.SCOUT, 0x342C44, 0xFF9B40, new Item.Properties()));
     private static final RegistryObject<Item> B1 = ITEMS.register("b1_battle_droid_spawn_egg", () ->
@@ -33,6 +36,10 @@ public final class Arsenal {
 
     public static final RegistryObject<SoundEvent> ENGINE=sound("fleet_engine"), SALVO=sound("fleet_salvo"),
             COLLAPSE=sound("fleet_collapse"), LAUNCH=sound("fleet_launch"), SHIELD=sound("fleet_shield");
+    public static final RegistryObject<SoundEvent> JETPACK_IGNITE = sound("jetpack_ignite"),
+            JETPACK_LOOP = sound("jetpack_loop"),
+            JETPACK_MISSILE = sound("jetpack_missile"),
+            JETPACK_EXPLODE = sound("jetpack_explode");
 
     private static RegistryObject<SoundEvent> sound(String id) {
         return SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, id)));
@@ -53,6 +60,8 @@ public final class Arsenal {
             event.accept(AURORA.get());
             event.accept(E11_BLASTER.get());
             event.accept(DL44_BLASTER.get());
+            event.accept(JT12_JETPACK.get());
+            event.accept(Z6_JETPACK.get());
         }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(SCOUT.get());

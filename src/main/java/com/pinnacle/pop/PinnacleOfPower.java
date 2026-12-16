@@ -46,6 +46,7 @@ public class PinnacleOfPower {
             if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) {
                 com.pinnacle.pop.client.DuelistRenderCompat.register(modBus);
                 com.pinnacle.pop.client.helmet.EpicFightHelmetCompat.register();
+                com.pinnacle.pop.client.jetpack.EpicFightJetpackCompat.register();
             }
         }
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
