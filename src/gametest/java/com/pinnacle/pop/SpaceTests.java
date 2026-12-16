@@ -359,6 +359,91 @@ public class SpaceTests {
         h.succeed();
     }
 
+    @GameTest(template = "arena", batch = "capital", timeoutTicks = 400)
+    public static void nabooArchitecture(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var level = Galaxy.level(server, Naboo.WORLD);
+        h.assertTrue(level != null, "Naboo dimension loaded");
+        var gen = level.getChunkSource().getGenerator();
+        var rand = level.getChunkSource().randomState();
+        var height = Heightmap.Types.WORLD_SURFACE;
+
+        // 1. Grand Rotunda dome slope & cornice overhang slabs + consistent live vs base height
+        int domeSlabs = 0;
+        var shadedBlocks = new java.util.HashSet<net.minecraft.world.level.block.Block>();
+        for (int r = 4; r <= 24; r++) {
+            int dOff = (int) Math.round(r * 0.707);
+            for (int[] pt : new int[][]{
+                    {r, -6}, {-r, -6}, {0, -6 + r}, {0, -6 - r},
+                    {dOff, -6 + dOff}, {-dOff, -6 + dOff}, {-dOff, -6 - dOff}, {dOff, -6 - dOff}}) {
+                int sx = pt[0], sz = pt[1];
+                level.getChunk(sx >> 4, sz >> 4);
+                int top = level.getHeight(height, sx, sz);
+                int base = gen.getBaseHeight(sx, sz, height, level, rand);
+                h.assertTrue(top == base, "Consistent heightmap on Naboo dome at (" + sx + "," + sz + "): " + top + "/" + base);
+                var st = level.getBlockState(new BlockPos(sx, top - 1, sz));
+                shadedBlocks.add(st.getBlock());
+                if (st.getBlock() instanceof net.minecraft.world.level.block.SlabBlock) domeSlabs++;
+            }
+        }
+        h.assertTrue(domeSlabs >= 12, "Smooth half-slab steps on Grand Rotunda dome (got " + domeSlabs + ")");
+        h.assertTrue(shadedBlocks.size() >= 4, "Multi-tone shading on Grand Rotunda dome (got " + shadedBlocks.size() + ")");
+
+        // Cornice overhang slabs at unobstructed north exterior of Grand Rotunda (x=0, z=-35, d=29)
+        level.getChunk(0, -35 >> 4);
+        int corniceTop = level.getHeight(height, 0, -35);
+        int corniceBase = gen.getBaseHeight(0, -35, height, level, rand);
+        h.assertTrue(corniceTop == corniceBase, "Consistent heightmap on cornice overhang");
+        boolean hasCorniceSlab = false;
+        for (int y = 148; y <= 149; y++) {
+            if (level.getBlockState(new BlockPos(0, y, -35)).getBlock() instanceof net.minecraft.world.level.block.SlabBlock) {
+                hasCorniceSlab = true;
+            }
+        }
+        h.assertTrue(hasCorniceSlab, "Overhanging slab cornice on Grand Rotunda");
+
+        // Drum wall multi-tone stone shading across sunlit south-west and shadowed north-east wall bays
+        var wallTones = new java.util.HashSet<net.minecraft.world.level.block.Block>();
+        for (int k = 0; k < 8; k++) {
+            double ang = (k * 2 + 1) * Math.PI / 16.0;
+            int wx = (int) Math.round(27.8 * Math.cos(ang));
+            int wz = -6 + (int) Math.round(27.8 * Math.sin(ang));
+            var col = gen.getBaseColumn(wx, wz, level, rand);
+            for (int y = 124; y <= 148; y++) {
+                var b = col.getBlock(y).getBlock();
+                if (!col.getBlock(y).isAir()) wallTones.add(b);
+            }
+        }
+        h.assertTrue(wallTones.size() >= 4, "Multi-tone shading on Rotunda drum walls (got " + wallTones.size() + ")");
+
+        // 2. Viaduct arch underside smooth slabs along x=7, z=44..60
+        int archSlabs = 0;
+        for (int z = 44; z <= 60; z++) {
+            var col = gen.getBaseColumn(7, z, level, rand);
+            for (int y = 104; y <= 122; y++) {
+                if (col.getBlock(y).getBlock() instanceof net.minecraft.world.level.block.SlabBlock) archSlabs++;
+            }
+        }
+        h.assertTrue(archSlabs >= 2, "Smooth slab curves under viaduct arches (got " + archSlabs + ")");
+
+        // 3. Theed Venetian townhouse dome & overhang slabs
+        int townSlabs = 0;
+        for (int cx = -5; cx <= -2 && townSlabs == 0; cx++) {
+            for (int cz = -5; cz <= -2 && townSlabs == 0; cz++) {
+                int ox = cx * 24 + 14, oz = cz * 24 + 14;
+                if (Math.hypot(ox, oz + 6.0) <= 64.0) continue;
+                for (int dx = 1; dx <= 6; dx++) {
+                    var col = gen.getBaseColumn(ox + dx, oz, level, rand);
+                    for (int y = 125; y <= 145; y++) {
+                        if (col.getBlock(y).getBlock() instanceof net.minecraft.world.level.block.SlabBlock) townSlabs++;
+                    }
+                }
+            }
+        }
+        h.assertTrue(townSlabs >= 2, "Smooth slabs on Venetian Theed townhouse roofs/cornices");
+        h.succeed();
+    }
+
     /** Full trip: refused when broke, charged on departure, crew still aboard, then home again for free. */
     @GameTest(template = "arena", batch = "space", timeoutTicks = 400)
     public static void starshipJump(GameTestHelper h) {
