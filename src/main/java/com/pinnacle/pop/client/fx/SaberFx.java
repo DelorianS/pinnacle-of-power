@@ -370,7 +370,10 @@ public final class SaberFx {
         if (parried) PowerFx.shake(contact, .17f, 6, .025f);
     }
 
-    static void impact(ClientLevel level, int index, Vec3 at, Vec3 direction, boolean finisher, int packed, int owner) {
+    static void impact(ClientLevel level, int index, Vec3 at, Vec3 direction, int strength, int packed, int owner) {
+        boolean finisher = strength > 0;
+        if (strength == 2 && level.getEntity(owner) instanceof LivingEntity wielder)
+            com.pinnacle.pop.combat.BladeLock.impact(wielder,com.pinnacle.pop.combat.BladeLock.REBOUND);
         var style = effectStyle(level, owner, index, packed);
         Design design = Design.values()[index];
         Color hot = new Color(style.color(design)), edge = new Color(style.edge(design));
@@ -390,7 +393,7 @@ public final class SaberFx {
                     6 + R.nextInt(6), design == Design.CINDERWAKE ? 1.2f : .3f);
         }
         if (!finisher) return;
-        com.pinnacle.pop.client.DuelCamera.finisher(owner);
+        com.pinnacle.pop.client.DuelCamera.finisher(owner,strength == 2);
         PowerFx.shake(at, design == Design.CINDERWAKE ? .43f : .24f, 9, .045f);
         var floor = Debris.surface(level, at.x, at.y, at.z);
         if (floor == null) return;

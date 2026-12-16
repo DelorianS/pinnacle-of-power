@@ -196,8 +196,9 @@ public class ClientEvents {
             if (WORKSHOP.consumeClick() && (SaberWorkshop.open(mc) || com.pinnacle.pop.client.helmet.HelmetWorkshopScreen.open(mc))) return;
             if (SKILLS.consumeClick()) { mc.setScreen(new SkillTreeScreen()); return; }
             if (RIFT.consumeClick()) {
-                if (!CombatHud.press(mc.player) && mc.player.isShiftKeyDown() && mc.player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem)
-                    Network.CH.sendToServer(com.pinnacle.pop.net.Maneuver.RIFT);
+                if (!CombatHud.press(mc.player) && Compat.epicFight()
+                        && com.pinnacle.pop.item.SaberItem.lit(mc.player.getMainHandItem()))
+                    Network.CH.sendToServer(mc.player.isShiftKeyDown() ? Maneuver.RIFT : Maneuver.FINISH);
             }
 
             Power sel = Powers.count() > 0 ? Powers.get(ClientState.selected) : null;

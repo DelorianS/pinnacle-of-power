@@ -237,4 +237,122 @@ public class TempoTests {
             h.succeed();
         } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
     }
+
+    private static ServerPlayer equipped(GameTestHelper h, Sabers.Design design, boolean paired) {
+        var p = fighter(h);
+        h.setBlock(new BlockPos(5,2,4),Blocks.STONE);
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(design.item.get()));
+        if (paired) p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(design.item.get()));
+        p.doTick();
+        p.setOnGround(true);
+        p.setYBodyRot(0);
+        p.setYHeadRot(0);
+        p.setYRot(0);
+        p.setXRot(0);
+        return p;
+    }
+
+    private static void finish(GameTestHelper h, Sabers.Design design, boolean paired, FinishingCut.Style style) {
+        var p = equipped(h,design,paired);
+        try {
+            var patch = EpicFightCapabilities.getEntityPatch(p,ServerPlayerPatch.class);
+            var foe = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,6);
+            foe.setPos(p.position().add(0,0,1.85));
+            foe.setHealth(20);
+            var bystander = h.spawnWithNoFreeWill(EntityType.ZOMBIE,6,3,6);
+            bystander.setPos(p.position().add(.85,0,1.5));
+            bystander.setHealth(5);
+            h.assertTrue(FinishingCut.select(p).get().style==style,"Wrong finisher for loadout");
+            float before = patch.getStamina();
+            SaberFlow.press(p,Maneuver.FINISH);
+            float paid = patch.getStamina();
+            h.assertTrue(Math.abs(before-paid-patch.getMaxStamina()*.25f)<.01,"Finisher stamina cost");
+            boolean animated = false;
+            for (int tick=0;tick<20;tick++) {
+                p.tickCount++;
+                p.setOldPosAndRot();
+                patch.getAnimator().tick();
+                if (patch.getAnimator().getPlayerFor(null).getAnimation().get() == FinishingCut.select(p).get())
+                    animated = true;
+                if (tick<2) h.assertTrue(foe.getHealth()==20,"No damage before contact");
+            }
+            h.assertTrue(animated,"Finishing move plays");
+            h.assertTrue(foe.isDeadOrDying(),"Finish weakened target, remaining health " + foe.getHealth());
+            h.assertTrue(bystander.getHealth()==5,"No incidental finisher hits");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena",batch="saber_finish")
+    public static void lastLight(GameTestHelper h) {
+        finish(h,Sabers.Design.SOLSTICE,false,FinishingCut.Style.LAST_LIGHT);
+    }
+
+    @GameTest(template="arena",batch="saber_finish")
+    public static void crosscut(GameTestHelper h) {
+        finish(h,Sabers.Design.SOLSTICE,true,FinishingCut.Style.CROSSCUT);
+    }
+
+    @GameTest(template="arena",batch="saber_finish")
+    public static void faultLine(GameTestHelper h) {
+        finish(h,Sabers.Design.CINDERWAKE,false,FinishingCut.Style.FAULT_LINE);
+    }
+
+    @GameTest(template="arena",batch="saber_finish")
+    public static void finalOrbit(GameTestHelper h) {
+        finish(h,Sabers.Design.VESPER,false,FinishingCut.Style.FINAL_ORBIT);
+    }
+
+    @GameTest(template="arena",batch="saber_finish")
+    public static void finisherEligibility(GameTestHelper h) {
+        var p = equipped(h,Sabers.Design.SOLSTICE,false);
+        try {
+            var patch = EpicFightCapabilities.getEntityPatch(p,ServerPlayerPatch.class);
+            var foe = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,6);
+            foe.setPos(p.position().add(0,0,2));
+            float full = patch.getStamina();
+            SaberFlow.press(p,Maneuver.FINISH);
+            h.assertTrue(patch.getStamina()==full,"Healthy opponents cannot be finished");
+            foe.setHealth(30);
+            var wall = new BlockPos(5,4,5);
+            h.setBlock(wall,Blocks.STONE);
+            p.tickCount++;
+            SaberFlow.press(p,Maneuver.FINISH);
+            h.assertTrue(patch.getStamina()==full,"Cannot initiate through cover");
+            h.setBlock(wall,Blocks.AIR);
+            p.tickCount++;
+            patch.setStamina(1);
+            SaberFlow.press(p,Maneuver.FINISH);
+            h.assertTrue(patch.getStamina()==1,"Insufficient stamina");
+            p.tickCount++;
+            patch.setStamina(full);
+            SaberFlow.press(p,Maneuver.FINISH);
+            h.assertTrue(patch.getStamina()<full,"Threshold is inclusive");
+            h.setBlock(wall,Blocks.STONE);
+            for (int i=0;i<19;i++) { p.tickCount++; patch.getAnimator().tick(); }
+            h.assertTrue(foe.getHealth()==30,"New cover blocks impact");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena",batch="saber_finish")
+    public static void sidestepFinisher(GameTestHelper h) {
+        var p = equipped(h,Sabers.Design.CINDERWAKE,false);
+        try {
+            var patch = EpicFightCapabilities.getEntityPatch(p,ServerPlayerPatch.class);
+            var foe = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,6);
+            foe.setPos(p.position().add(0,0,1.8));
+            foe.setHealth(15);
+            float before = patch.getStamina();
+            SaberFlow.press(p,Maneuver.FINISH);
+            h.assertTrue(patch.getStamina()<before,"Finisher started");
+            foe.setPos(p.position().add(3,0,1.8));
+            var replacement = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,6);
+            replacement.setPos(p.position().add(0,0,1.8));
+            replacement.setHealth(15);
+            for (int i=0;i<20;i++) { p.tickCount++; patch.getAnimator().tick(); }
+            h.assertTrue(foe.getHealth()==15 && replacement.getHealth()==15,"Miss cannot jump to another victim");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
 }

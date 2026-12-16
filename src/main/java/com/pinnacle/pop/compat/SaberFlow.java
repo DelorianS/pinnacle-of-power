@@ -6,7 +6,10 @@ import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.net.Maneuver;
 import com.pinnacle.pop.registry.Arsenal;
 import com.pinnacle.pop.util.Fx;
+import com.pinnacle.pop.registry.Sabers;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -32,6 +35,52 @@ public final class SaberFlow {
         ItemStack blade;
         int expiry, moveReady, heavyReady, rollStart = -100, lastPress = -1;
         boolean flipped;
+        int pendingTarget;
+        Mark mark;
+    }
+
+    private record Mark(int id, ItemStack blade, int until) {}
+
+    private static boolean vulnerable(Player p, LivingEntity foe) {
+        if (foe == p || !foe.isAlive() || foe.isInvulnerable() || foe.isSpectator() || p.isAlliedTo(foe)
+                || foe.getHealth()+foe.getAbsorptionAmount() > foe.getMaxHealth()*.30f
+                || !(foe instanceof Mob || foe instanceof Player other && !other.isCreative() && p.canHarmPlayer(other))
+                || !p.canAttack(foe) || p.distanceToSqr(foe)>2.65*2.65) return false;
+        return p.hasLineOfSight(foe);
+    }
+
+    // Selection is authoritative on the server. Aim stops at the first body or solid cover.
+    private static LivingEntity aimed(Player p) {
+        Vec3 eye = p.getEyePosition(), end = p.pick(3,1,false).getLocation();
+        var lane = p.getBoundingBox().expandTowards(end.subtract(eye)).inflate(.4);
+        double nearest = eye.distanceToSqr(end);
+        LivingEntity target = null;
+        for (var entity : p.level().getEntities(p,lane,e -> e.isPickable() && !e.isSpectator())) {
+            var box = entity.getBoundingBox().inflate(.1);
+            var point = box.contains(eye) ? eye : box.clip(eye,end).orElse(null);
+            if (point == null || eye.distanceToSqr(point) >= nearest) continue;
+            nearest = eye.distanceToSqr(point);
+            target = entity instanceof LivingEntity living ? living : null;
+        }
+        return target != null && vulnerable(p,target) ? target : null;
+    }
+
+    public static Component hint(Player p, Component key) {
+        if (!SaberItem.lit(p.getMainHandItem()) || p.isShiftKeyDown() || p.isPassenger() || p.isUsingItem()) return null;
+        var patch = EpicFightCapabilities.getEntityPatch(p,PlayerPatch.class);
+        if (patch == null || !patch.isEpicFightMode() || patch.getEntityState().hurt()
+                || patch.getEntityState().inaction() || aimed(p)==null) return null;
+        var style = FinishingCut.select(p).get().style;
+        return Component.translatable("hud.pinnacleofpower.finish." + style.name().toLowerCase(java.util.Locale.ROOT),key);
+    }
+
+    static LivingEntity markedTarget(ServerPlayer p, AttackAnimation clip) {
+        State s = states.get(p);
+        if (s == null || s.mark == null || p.tickCount > s.mark.until || p.getMainHandItem() != s.mark.blade
+                || !SaberItem.lit(s.mark.blade) || !p.isAlive() || p.isPassenger() || p.isSpectator()
+                || FinishingCut.select(p).get() != clip || SaberClash.locked(p) || SaberClash.recovering(p)
+                || !(p.level().getEntity(s.mark.id) instanceof LivingEntity foe) || !vulnerable(p,foe)) return null;
+        return foe;
     }
 
     private static boolean valid(ServerPlayer p, ServerPlayerPatch patch) {
@@ -47,6 +96,15 @@ public final class SaberFlow {
         State s = states.computeIfAbsent(p, k -> new State());
         if (s.lastPress == p.tickCount) return;
         s.lastPress = p.tickCount;
+        if (move == FINISH) {
+            var target = aimed(p);
+            if (target == null || p.tickCount+7 < s.heavyReady) {
+                p.displayClientMessage(Component.translatable(target == null
+                        ? "hud.pinnacleofpower.finish.aim" : "hud.pinnacleofpower.finish.recover"),true);
+                return;
+            }
+            s.pendingTarget = target.getId();
+        }
         s.blade = p.getMainHandItem();
         s.next = move;
         s.expiry = p.tickCount + 7;
@@ -70,7 +128,7 @@ public final class SaberFlow {
     static boolean cancelable(ServerPlayerPatch patch, boolean guard) {
         var track = patch.getAnimator().getPlayerFor(null);
         if (!(track.getAnimation().get() instanceof AttackAnimation clip)
-                || !(clip instanceof BasicAttackAnimation || clip instanceof AirSlashAnimation)) return false;
+                || clip instanceof FinishingCut || !(clip instanceof BasicAttackAnimation || clip instanceof AirSlashAnimation)) return false;
         var phase = clip.phases[clip.phases.length-1];
         float delay = clip == SaberCombat.powerCut.get() ? .115f : guard ? .025f : .065f;
         return track.getElapsedTime() >= phase.contact + delay;
@@ -101,13 +159,27 @@ public final class SaberFlow {
         int now = p.tickCount;
         if (patch.getEntityState().inaction() && !cancelable(patch,false)) return;
         Maneuver move = s.next;
-        if (move == HEAVY) {
+        if (move == HEAVY || move == FINISH) {
             if (now < s.heavyReady || now-s.rollStart < 5) return;
             s.next = null;
-            if (!pay(p,patch,.22f)) return;
-            BladeGuard.drop(p);
-            s.heavyReady = now+15;
-            patch.playAnimationSynchronized(SaberCombat.powerCut,0);
+            if (move == FINISH) {
+                var target = aimed(p);
+                if (target == null || target.getId() != s.pendingTarget) return;
+                if (!pay(p,patch,.25f)) {
+                    p.displayClientMessage(Component.translatable("hud.pinnacleofpower.finish.stamina"),true);
+                    return;
+                }
+                s.mark = new Mark(target.getId(),s.blade,now+18);
+                s.heavyReady = now+24;
+                BladeGuard.drop(p);
+                patch.playAnimationSynchronized(FinishingCut.select(p),0);
+                Fx.soundVar(p.serverLevel(),p.position(),Sabers.SURGE.get(),.72f,.68f);
+            } else {
+                if (!pay(p,patch,.22f)) return;
+                BladeGuard.drop(p);
+                s.heavyReady = now+15;
+                patch.playAnimationSynchronized(SaberCombat.powerCut,0);
+            }
             return;
         }
         if (now < s.moveReady) return;

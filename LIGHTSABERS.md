@@ -27,6 +27,21 @@ Tap heavy or footwork up to seven ticks early. The most recent of those two inpu
 
 Roll as a high sweep starts. Ticks one through five evade specific high cuts, including the Tide Duelist's wheel. Overheads, thrusts and other hazards can still connect. A nearby one-block obstacle converts a step into a vault when there is room above it. A full wall blocks the move. Watch the landing beyond the obstacle. To rebound, tap jump again beside a wall or as you fall past a ledge.
 
+## Finishing attacks
+
+Aim at a visible opponent within 2.65 blocks in Epic Fight battle mode. At **30% health or less**, including absorption, a gold prompt above the crosshair shows your move and binding. Tap **H** without sneaking. A blade lock takes priority over a finisher. **Sneak + H** still spends Resonance on Rift Cut.
+
+| Loadout | Finisher | Motion |
+| --- | --- | --- |
+| Solstice | Last Light | A quick turn through a single diagonal cut |
+| Solstice with a second lit saber | Crosscut | Both hands close and sweep apart |
+| Cinderwake | Fault Line | A long windup and a heavy forward drop |
+| Vesper | Final Orbit | A twisting staff strike and a full wrist roll |
+
+A finisher costs 25% of maximum stamina. It shares recovery with the heavy cut for 24 ticks. Time it after a parry or during an opponent's recovery. You can buffer it near the end of a swing. Keep the same saber equipped and the target in reach.
+
+The blade must connect. Cover, a sidestep or a timed defense can spoil the move. A miss cannot transfer to someone else. The strike multiplies damage by 2.15 against mobs or 1.6 against players, so armored or high-health foes can survive. Normal PvP and team protections still apply.
+
 ## Saber guard
 
 Hold **Z** with an ignited main-hand saber to guard. This works with all four loadouts, including fresh characters without a guard skill. Face the incoming strike. Each ordinary block costs guard strength. Lower the blade between volleys to refill the five segments. Emptying them lets that hit through and breaks guard for 1.5 seconds. Attacking, using an item or switching the blade off drops the guard. Rear hits, explosions and shield-bypassing damage still get through.

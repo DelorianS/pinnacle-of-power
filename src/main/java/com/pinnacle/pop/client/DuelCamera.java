@@ -53,9 +53,11 @@ public final class DuelCamera {
         direction = p.getMainHandItem().getItem() instanceof SaberItem item && item.design == Design.VESPER ? -1 : 1;
     }
 
-    public static void finisher(int owner) {
-        if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.getId() == owner)
+    public static void finisher(int owner, boolean finishingCut) {
+        if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.getId() == owner) {
+            if (finishingCut) DuelRumble.pulse(BREAK);
             contact(owner, -1, FINISH, 0, -1);
+        }
     }
 
     private static int lifetime() { return cue == LOCK ? DURATION + 5 : cue == BREAK ? 20 : 10; }

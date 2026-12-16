@@ -16,6 +16,7 @@ public final class CombatHud {
     private static boolean jumping;
     private static int charge, air;
     private static float recoil;
+    private static Component finisher;
 
     private static long lockStart;
     private static int pressed = -1;
@@ -54,6 +55,9 @@ public final class CombatHud {
         var p = mc.player;
         if (p == null || mc.isPaused()) return;
         if (locking && lockAge(p) >= DURATION) locking = false;
+        finisher = !locking && mc.screen == null && !p.isSpectator() && SaberItem.lit(p.getMainHandItem())
+                && com.pinnacle.pop.compat.Compat.epicFight()
+                ? com.pinnacle.pop.compat.SaberFlow.hint(p,ClientEvents.RIFT.getTranslatedKeyMessage()) : null;
         if (air > 0) air--;
         recoil *= .59f;
         boolean pressed = mc.options.keyJump.isDown();
@@ -85,6 +89,13 @@ public final class CombatHud {
             return;
         }
         if (com.pinnacle.pop.client.fx.SlingFx.hud(mc, g, w, h)) return;
+        if (finisher != null && SaberItem.lit(held)) {
+            int width = mc.font.width(finisher)/2 + 6;
+            int top = h/2 - 34;
+            g.fill(x-width,top,x+width,top+14,0xBC0B1019);
+            g.fill(x-width,top+13,x+width,top+14,0xFFFFB949);
+            g.drawCenteredString(mc.font,finisher,x,top+3,0xFFFFE6AB);
+        }
         if (WeaponMotion.draw(mc,g,x,h/2)) return;
         if (held.getItem() instanceof BlasterItem gun) {
             int heat = BlasterItem.heat(held, p.level());

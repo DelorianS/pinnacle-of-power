@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 
 public enum Maneuver {
     KICK, RIFT, LOCK, CANCEL_SLING, TOGGLE, GRIP_NEAR, GRIP_FAR, GRIP_THROW, SABER_THROW,
-    HEAVY, VAULT, LUNGE, DIVE, ROLL_LEFT, ROLL_RIGHT, RETREAT;
+    HEAVY, VAULT, LUNGE, DIVE, ROLL_LEFT, ROLL_RIGHT, RETREAT, FINISH;
 
     static void encode(Maneuver action, FriendlyByteBuf buf) { buf.writeEnum(action); }
     static Maneuver decode(FriendlyByteBuf buf) { return buf.readEnum(Maneuver.class); }

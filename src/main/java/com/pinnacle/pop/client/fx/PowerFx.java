@@ -48,7 +48,7 @@ public final class PowerFx {
             case FxKind.PLASMA -> CombatFx.plasma(level, v(d, 0), v(d, 3), (int)d[6], (float)d[7], (int)d[8]);
             case FxKind.RIFT -> CombatFx.rift(level, v(d, 0), v(d, 3), (int)d[6], d[7], d[8]);
             case FxKind.WALL_KICK -> CombatFx.kick(level, v(d, 0), v(d, 3), (int)d[6], (int)d[7]);
-            case FxKind.SABER_HIT -> SaberFx.impact(level, (int) d[0], v(d, 1), v(d, 4), d[7] > 0, (int) d[8], (int) d[9]);
+            case FxKind.SABER_HIT -> SaberFx.impact(level, (int) d[0], v(d, 1), v(d, 4), (int) d[7], (int) d[8], (int) d[9]);
             case FxKind.SABER_GUARD -> SaberFx.guard(level, (int) d[0], v(d, 1), v(d, 4), (int) d[7], (int) d[8], (int) d[9]);
             case FxKind.INSTINCT_STATE -> InstinctFx.state(level, (int) d[0], (int) d[1], (int) d[2]);
             case FxKind.INSTINCT_AWAKEN -> InstinctFx.awaken(level, v(d, 0));

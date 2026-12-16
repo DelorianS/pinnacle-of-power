@@ -97,11 +97,16 @@ public final class Sabers {
     }
 
     public static void impact(ServerLevel level, Design design, SaberStyle style, LivingEntity attacker, LivingEntity target, boolean finisher) {
+        impact(level,design,style,attacker,target,finisher,false);
+    }
+
+    public static void impact(ServerLevel level, Design design, SaberStyle style, LivingEntity attacker,
+                              LivingEntity target, boolean strong, boolean finishingCut) {
         Vec3 center = target.getBoundingBox().getCenter();
         Vec3 direction = center.subtract(attacker.getBoundingBox().getCenter()).normalize();
         Vec3 at = center.subtract(direction.scale(Math.min(.65, target.getBbWidth() * .46)));
         Fx.send(level, at, 60, FxKind.SABER_HIT, design.ordinal(), at.x, at.y, at.z,
-                direction.x, direction.y, direction.z, finisher ? 1 : 0, style.packed(), attacker.getId());
+                direction.x, direction.y, direction.z, finishingCut ? 2 : strong ? 1 : 0, style.packed(), attacker.getId());
     }
 
     private Sabers() {}

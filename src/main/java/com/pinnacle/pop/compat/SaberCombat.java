@@ -135,6 +135,14 @@ public final class SaberCombat {
             crush = builder.nextAccessor("saber/crush", a -> new FormStrike(a, Animations.SWORD_DUAL_AUTO3, true, true, 1, true));
             flick = builder.nextAccessor("saber/flick", a -> new FormStrike(a, Animations.DAGGER_DUAL_AUTO1, false, true, 1, false));
             wheel = builder.nextAccessor("saber/wheel", a -> new FormStrike(a, Animations.DAGGER_DUAL_AUTO2, false, true, -1, false));
+            FinishingCut.single = builder.nextAccessor("saber/last_light",
+                    a -> new FinishingCut(a,Animations.TACHI_AUTO3,FinishingCut.Style.LAST_LIGHT));
+            FinishingCut.paired = builder.nextAccessor("saber/crosscut",
+                    a -> new FinishingCut(a,Animations.SWORD_DUAL_AUTO3,FinishingCut.Style.CROSSCUT));
+            FinishingCut.heavy = builder.nextAccessor("saber/fault_line",
+                    a -> new FinishingCut(a,Animations.GREATSWORD_AUTO2,FinishingCut.Style.FAULT_LINE));
+            FinishingCut.staff = builder.nextAccessor("saber/final_orbit",
+                    a -> new FinishingCut(a,Animations.SPEAR_TWOHAND_AUTO2,FinishingCut.Style.FINAL_ORBIT));
             needle = builder.nextAccessor("saber/needle", a -> new FormStrike(a, Animations.DAGGER_DUAL_AUTO4, false, true, 1, true));
         });
     }
@@ -294,8 +302,15 @@ public final class SaberCombat {
             counter = elapsed >= 0 && elapsed <= 25;
             if (counter) event.setAmount(event.getAmount() * 1.55f);
         }
+        boolean finishing = animation != null && animation.get() instanceof FinishingCut;
+        if (finishing) {
+            event.setAmount(event.getAmount() * (event.getEntity() instanceof ServerPlayer ? 1.6f : 2.15f));
+            com.pinnacle.pop.combat.BladeLock.impact(player,com.pinnacle.pop.combat.BladeLock.REBOUND);
+            Fx.soundVar(player.serverLevel(),event.getEntity().position(),
+                    com.pinnacle.pop.registry.ForceSounds.SUNDER.get(),.85f,saber.design.pitch);
+        }
         if (animation == powerCut) event.setAmount(event.getAmount() * 1.38f);
-        boolean end = animation == powerCut || animation == cinderEnd || animation == sundown || animation == zenith || animation == eclipse || animation == rupture || animation == point || animation == crush || animation == needle || switch (saber.design) {
+        boolean end = finishing || animation == powerCut || animation == cinderEnd || animation == sundown || animation == zenith || animation == eclipse || animation == rupture || animation == point || animation == crush || animation == needle || switch (saber.design) {
             case SOLSTICE -> animation == Animations.TACHI_AUTO3 || animation == Animations.SWORD_DUAL_AUTO3;
             case CINDERWAKE -> animation == Animations.LONGSWORD_AUTO3;
             case VESPER -> animation == Animations.LONGSWORD_LIECHTENAUER_AUTO3;
@@ -309,7 +324,7 @@ public final class SaberCombat {
         }
         if (end && lead == SaberForm.DOMINION)
             Compat.stun(event.getEntity(), Compat.Stun.KNOCKDOWN, .7f);
-        Sabers.impact(player.serverLevel(), saber.design, SaberStyle.read(source.getUsedItem()), player, event.getEntity(), end || counter || vault);
+        Sabers.impact(player.serverLevel(), saber.design, SaberStyle.read(source.getUsedItem()), player, event.getEntity(), end || counter || vault, finishing);
         if (counter) Fx.soundVar(player.serverLevel(), event.getEntity().position(), Sabers.RICOCHET.get(), .76f, 1.25f);
         if (end) {
             Fx.soundVar(player.serverLevel(), event.getEntity().position(), Sabers.SURGE.get(), .85f, saber.design.pitch);
