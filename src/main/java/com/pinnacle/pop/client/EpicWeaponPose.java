@@ -76,7 +76,7 @@ public final class EpicWeaponPose {
         a = a*a*(3-2*a);
         float kick = m.kick(age);
         int side = off?-1:1;
-        boolean brace = gun.charged && !off && player.getOffhandItem().isEmpty();
+        boolean brace = gun.twoHanded && !off && player.getOffhandItem().isEmpty();
         float breath = .009f*Mth.sin(age*.121f);
         // A bent carry while moving, then level with the eyes for a shot.
         var carry = new Vector3f(.345f*side,-.32f+breath,-.27f);

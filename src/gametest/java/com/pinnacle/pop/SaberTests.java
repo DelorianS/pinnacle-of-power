@@ -367,6 +367,47 @@ public class SaberTests {
     }
 
     @GameTest(template = "arena")
+    public static void imperialBlasters(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "BlasterTest"));
+        player.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player) {
+            @Override public void send(Packet<?> packet) {}
+        };
+        player.setPos(h.absoluteVec(new Vec3(5.5, 3, 2.5)));
+        level.addNewPlayer(player);
+        try {
+            for (var gun : java.util.List.of(Arsenal.E11_BLASTER, Arsenal.DL44_BLASTER)) {
+                var r = level.getRecipeManager().byKey(gun.getId());
+                h.assertTrue(r.isPresent() && r.get().getResultItem(level.registryAccess()).is(gun.get()),
+                        "Recipe registered for " + gun.getId());
+            }
+            var e11 = Arsenal.E11_BLASTER.get();
+            var dl44 = Arsenal.DL44_BLASTER.get();
+            h.assertTrue(e11.twoHanded && !e11.charged, "E-11 uses two-handed rapid carbine profile");
+            h.assertTrue(!dl44.twoHanded && !dl44.charged, "DL-44 uses one-handed heavy pistol profile");
+
+            var e11Stack = new ItemStack(e11);
+            player.setItemInHand(InteractionHand.MAIN_HAND, e11Stack);
+            e11Stack.use(level, player, InteractionHand.MAIN_HAND);
+            h.assertTrue(BlasterItem.heat(e11Stack, level) == 17, "E-11 adds 17 heat per shot");
+            h.assertTrue(player.getCooldowns().isOnCooldown(e11), "E-11 applies rapid cooldown");
+
+            var dl44Stack = new ItemStack(dl44);
+            player.setItemInHand(InteractionHand.MAIN_HAND, dl44Stack);
+            dl44Stack.use(level, player, InteractionHand.MAIN_HAND);
+            h.assertTrue(BlasterItem.heat(dl44Stack, level) == 28, "DL-44 adds 28 heat per shot");
+            h.assertTrue(player.getCooldowns().isOnCooldown(dl44), "DL-44 applies heavy cooldown");
+
+            var bolts = level.getEntitiesOfClass(PlasmaBolt.class, player.getBoundingBox().inflate(8));
+            h.assertTrue(bolts.size() == 2, "Both blasters spawned PlasmaBolts");
+            bolts.forEach(PlasmaBolt::discard);
+            h.succeed();
+        } finally {
+            level.removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        }
+    }
+
+    @GameTest(template = "arena")
     public static void wallKick(GameTestHelper h) {
         var level = h.getLevel();
         var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "WallTest"));

@@ -7,6 +7,7 @@ import com.pinnacle.pop.util.Fx;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
@@ -18,24 +19,39 @@ public final class PlasmaBolt extends ThrowableProjectile {
     private static final EntityDataAccessor<Float> POWER = SynchedEntityData.defineId(PlasmaBolt.class, EntityDataSerializers.FLOAT);
     public static final int RED = 0xFF101C, GREEN = 0x18FF54, SCARLET = 0xFF3048;
 
+    private float customDamage = -1f, customKnockback = 0f;
+
     public PlasmaBolt(EntityType<? extends PlasmaBolt> type, Level level) {
         super(type, level);
         setNoGravity(true);
     }
 
     public static PlasmaBolt fire(LivingEntity owner, Vec3 aim, float power) {
+        boolean npc = !(owner instanceof Player);
+        return fire(owner, aim, power,
+                npc ? SCARLET : power > 0 ? GREEN : RED,
+                -1f,
+                npc ? 1.24f : 2.25f + power * .9f,
+                npc ? .65f : .08f,
+                power > 0 ? Arsenal.LANCE.get() : Arsenal.PULSE.get(),
+                0f);
+    }
+
+    public static PlasmaBolt fire(LivingEntity owner, Vec3 aim, float power, int color, float damage,
+                                  float speed, float spread, SoundEvent shotSound, float knockback) {
         ServerLevel level = (ServerLevel) owner.level();
         PlasmaBolt bolt = new PlasmaBolt(ModEntities.BOLT.get(), level);
         boolean npc = !(owner instanceof Player);
         bolt.setOwner(owner);
+        bolt.customDamage = damage;
+        bolt.customKnockback = knockback;
         bolt.entityData.set(POWER, power);
-        bolt.entityData.set(COLOR, npc ? SCARLET : power > 0 ? GREEN : RED);
+        bolt.entityData.set(COLOR, color);
         Vec3 start = owner.getEyePosition().add(0, -.14, 0);
         bolt.setPos(start);
-        bolt.shoot(aim.x, aim.y, aim.z, npc ? 1.24f : 2.25f + power * .9f, npc ? .65f : .08f);
+        bolt.shoot(aim.x, aim.y, aim.z, speed, spread);
         level.addFreshEntity(bolt);
-        Fx.soundVar(level, start, power > 0 ? Arsenal.LANCE.get() : Arsenal.PULSE.get(), .95f,
-                npc ? .8f : 1.06f - power * .29f);
+        Fx.soundVar(level, start, shotSound, .95f, npc ? .8f : 1.04f - power * .22f);
         Fx.send(level, start, 64, FxKind.PLASMA, start.x, start.y, start.z, aim.x, aim.y, aim.z,
                 bolt.color(), power, owner.getId());
         return bolt;
@@ -53,12 +69,16 @@ public final class PlasmaBolt extends ThrowableProjectile {
         super.addAdditionalSaveData(tag);
         tag.putInt("Spectrum", color());
         tag.putFloat("Plasma", power());
+        if (customDamage > 0) tag.putFloat("CustomDmg", customDamage);
+        if (customKnockback > 0) tag.putFloat("CustomKb", customKnockback);
     }
 
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(COLOR, tag.getInt("Spectrum"));
         entityData.set(POWER, tag.getFloat("Plasma"));
+        customDamage = tag.contains("CustomDmg") ? tag.getFloat("CustomDmg") : -1f;
+        customKnockback = tag.getFloat("CustomKb");
     }
 
     @Override protected boolean canHitEntity(Entity target) {
@@ -73,10 +93,12 @@ public final class PlasmaBolt extends ThrowableProjectile {
         Vec3 dir = getDeltaMovement().normalize();
         if (result instanceof EntityHitResult hit) {
             var victim = hit.getEntity();
-            float damage = color() == SCARLET ? (getOwner() instanceof Player ? 15 : 6)
+            float damage = customDamage > 0 ? customDamage
+                    : color() == SCARLET ? (getOwner() instanceof Player ? 15 : 6)
                     : power() > 0 ? 8 + power() * 21 : 9;
-            if (victim.hurt(damageSources().thrown(this, getOwner()), damage) && power() > .75) {
-                victim.push(dir.x * .84, .23, dir.z * .84);
+            float push = customDamage > 0 ? customKnockback : (power() > .75 ? .84f : 0f);
+            if (victim.hurt(damageSources().thrown(this, getOwner()), damage) && push > 0) {
+                victim.push(dir.x * push, .16 + push * .08, dir.z * push);
                 victim.hurtMarked = true;
             }
         } else if (result instanceof BlockHitResult block) {

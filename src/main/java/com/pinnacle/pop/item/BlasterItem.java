@@ -12,15 +12,52 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 
+import net.minecraft.sounds.SoundEvent;
 import java.util.List;
+import java.util.function.Supplier;
 
 public final class BlasterItem extends Item {
+    public enum Profile {
+        KESTREL(false, false, 10, 24, 10, 9f, 2.25f, .08f, 0f, PlasmaBolt.RED, () -> Arsenal.PULSE.get()),
+        AURORA(true, true, 12, 29, 12, 8f, 2.25f, .08f, 0f, PlasmaBolt.GREEN, () -> Arsenal.LANCE.get()),
+        E11(false, true, 7, 17, 7, 10f, 2.55f, .10f, .12f, PlasmaBolt.RED, () -> Arsenal.E11_SHOT.get()),
+        DL44(false, false, 13, 28, 13, 15f, 2.65f, .04f, .48f, 0xFF2818, () -> Arsenal.DL44_SHOT.get());
+
+        public final boolean charged, twoHanded;
+        public final int cadence, heatPerShot, cooldown, color;
+        public final float damage, speed, spread, knockback;
+        private final Supplier<SoundEvent> sound;
+
+        Profile(boolean charged, boolean twoHanded, int cadence, int heatPerShot, int cooldown,
+                float damage, float speed, float spread, float knockback, int color, Supplier<SoundEvent> sound) {
+            this.charged = charged;
+            this.twoHanded = twoHanded;
+            this.cadence = cadence;
+            this.heatPerShot = heatPerShot;
+            this.cooldown = cooldown;
+            this.damage = damage;
+            this.speed = speed;
+            this.spread = spread;
+            this.knockback = knockback;
+            this.color = color;
+            this.sound = sound;
+        }
+    }
+
+    public final Profile profile;
     public final boolean charged;
+    public final boolean twoHanded;
     private static final String COOL = "PopCoolAt";
 
     public BlasterItem(boolean charged) {
+        this(charged ? Profile.AURORA : Profile.KESTREL);
+    }
+
+    public BlasterItem(Profile profile) {
         super(new Properties().stacksTo(1).rarity(Rarity.RARE));
-        this.charged = charged;
+        this.profile = profile;
+        this.charged = profile.charged;
+        this.twoHanded = profile.twoHanded;
     }
 
     public static int heat(ItemStack item, Level level) {
@@ -41,7 +78,8 @@ public final class BlasterItem extends Item {
     }
 
     @Override public void onUseTick(Level level, LivingEntity living, ItemStack stack, int remaining) {
-        if (!charged && !level.isClientSide && living instanceof Player p && (getUseDuration(stack) - remaining) % 10 == 0
+        if (!charged && !level.isClientSide && living instanceof Player p
+                && (getUseDuration(stack) - remaining) % profile.cadence == 0
                 && !p.getCooldowns().isOnCooldown(this)) fire(p, stack, 0);
     }
 
@@ -53,11 +91,16 @@ public final class BlasterItem extends Item {
 
     private void fire(Player p, ItemStack stack, float power) {
         ServerLevel level = (ServerLevel) p.level();
-        PlasmaBolt.fire(p, p.getLookAngle(), power);
-        int heat = Math.min(100, heat(stack, level) + (charged ? 29 + Math.round(26 * power) : 24));
+        if (profile == Profile.KESTREL || profile == Profile.AURORA) {
+            PlasmaBolt.fire(p, p.getLookAngle(), power);
+        } else {
+            PlasmaBolt.fire(p, p.getLookAngle(), power, profile.color, profile.damage,
+                    profile.speed, profile.spread, profile.sound.get(), profile.knockback);
+        }
+        int heat = Math.min(100, heat(stack, level) + (charged ? 29 + Math.round(26 * power) : profile.heatPerShot));
         stack.getOrCreateTag().putLong(COOL, level.getGameTime() + heat);
         boolean vent = heat >= 100;
-        p.getCooldowns().addCooldown(this, vent ? 44 : charged ? 12 : 10);
+        p.getCooldowns().addCooldown(this, vent ? 44 : profile.cooldown);
         if (vent) {
             stack.getOrCreateTag().putLong("PopVentUntil", level.getGameTime() + 44);
             Fx.sound(level, p.position(), Arsenal.VENT.get(), .83f, 1);
