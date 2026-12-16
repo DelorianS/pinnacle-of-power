@@ -6,12 +6,14 @@ import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.world.InteractionHand;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.Pose;
+import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.BasicAttackAnimation;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 import static com.pinnacle.pop.compat.SaberStance.rotate;
 
@@ -22,11 +24,25 @@ final class FormStrike extends BasicAttackAnimation {
     private final boolean heavy, twin;
     private final float side;
     private final boolean finisher;
-    private Meridian.Cut cut;
+    private final Meridian.Cut cut;
 
     FormStrike(AnimationAccessor<FormStrike> id, AnimationAccessor<? extends AttackAnimation> base, Meridian.Cut cut) {
-        this(id,base,true,false,1,cut==Meridian.Cut.SUNDOWN);
-        this.cut=cut;
+        super(.1f, id, Armatures.BIPED, phasesFor(base, cut));
+        this.base = base;
+        this.cut = cut;
+        heavy = true;
+        twin = false;
+        side = 1;
+        finisher = cut == Meridian.Cut.SUNDOWN;
+    }
+
+    boolean meridian() { return cut != null; }
+
+    /** Time contact from the authored blade path. The hand and collider still come from the source clip. */
+    private static Phase[] phasesFor(AnimationAccessor<? extends AttackAnimation> base, Meridian.Cut cut) {
+        Phase first = base.get().phases[0];
+        return new Phase[]{new Phase(0, cut.strike, cut.strike, cut.contact, cut.recovery, Float.MAX_VALUE,
+                first.noStateBind, first.hand, first.colliders)};
     }
 
     FormStrike(AnimationAccessor<FormStrike> id, AnimationAccessor<? extends AttackAnimation> base,
@@ -37,6 +53,7 @@ final class FormStrike extends BasicAttackAnimation {
         this.twin = twin;
         this.side = side;
         this.finisher = finisher;
+        cut = null;
     }
 
     private static Phase[] phasesFor(AnimationAccessor<? extends AttackAnimation> base) {
@@ -60,6 +77,14 @@ final class FormStrike extends BasicAttackAnimation {
 
     @Override public void loadAnimation() {
         animationClip = base.get().getAnimationClip();
+        // Loading the source clip also reads its forward step, which belongs to that animation alone.
+        if (cut != null) base.get().getProperty(ActionAnimationProperty.COORD)
+                .ifPresent(step -> addProperty(ActionAnimationProperty.COORD, step));
+    }
+
+    @Override public float getPlaySpeed(LivingEntityPatch<?> patch, DynamicAnimation animation) {
+        if (cut == null || !(patch instanceof PlayerPatch<?> player)) return super.getPlaySpeed(patch, animation);
+        return cut.pace * player.getAttackSpeed(InteractionHand.MAIN_HAND) / Meridian.BASIS;
     }
 
     private static float smooth(float t, float a, float b) {
@@ -70,6 +95,10 @@ final class FormStrike extends BasicAttackAnimation {
     @Override public void modifyPose(DynamicAnimation animation, Pose pose, LivingEntityPatch<?> patch,
                                      float time, float partial) {
         super.modifyPose(animation, pose, patch, time, partial);
+        if (cut != null) {
+            Meridian.strike(patch, pose, cut, time, getTotalTime());
+            return;
+        }
         var phase = getPhaseByTime(time);
         if (phase == null) return;
         float end = Math.min(getTotalTime(), phase.end);
@@ -78,10 +107,6 @@ final class FormStrike extends BasicAttackAnimation {
         float reset = smooth(time, phase.contact, end);
         float load = wind * (1 - drive);
         float follow = drive * (1 - reset);
-        if (cut!=null) {
-            Meridian.strike(patch,pose,cut,wind,drive,reset);
-            return;
-        }
         float turn = side * (load - follow) * (heavy ? .41f : .23f);
         float bend = heavy ? .21f * load - .18f * follow : .08f * (follow - load);
         float roll = (finisher ? .29f : .14f) * side * (load + follow);

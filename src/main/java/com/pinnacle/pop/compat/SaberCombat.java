@@ -96,9 +96,9 @@ public final class SaberCombat {
             meridian = builder.nextAccessor("saber/meridian", a -> new SaberStance(a, SaberStance.Form.MERIDIAN));
             slope = builder.nextAccessor("saber/slope", a -> new FormStrike(a, Animations.LONGSWORD_AUTO1, Meridian.Cut.SLOPE));
             ascent = builder.nextAccessor("saber/ascent", a -> new FormStrike(a, Animations.TACHI_AUTO2, Meridian.Cut.ASCENT));
-            horizon = builder.nextAccessor("saber/horizon", a -> new FormStrike(a, Animations.LONGSWORD_AUTO2, Meridian.Cut.HORIZON));
-            thrust = builder.nextAccessor("saber/thrust", a -> new FormStrike(a, Animations.SPEAR_TWOHAND_AUTO1, Meridian.Cut.THRUST));
-            sundown = builder.nextAccessor("saber/sundown", a -> new FormStrike(a, Animations.GREATSWORD_AUTO2, Meridian.Cut.SUNDOWN));
+            horizon = builder.nextAccessor("saber/horizon", a -> new FormStrike(a, Animations.TACHI_AUTO1, Meridian.Cut.HORIZON));
+            thrust = builder.nextAccessor("saber/thrust", a -> new FormStrike(a, Animations.LONGSWORD_AUTO2, Meridian.Cut.THRUST));
+            sundown = builder.nextAccessor("saber/sundown", a -> new FormStrike(a, Animations.TACHI_AUTO3, Meridian.Cut.SUNDOWN));
             // Use the same windup and keyed poses for native chains and form variants.
             sunrise = builder.nextAccessor("saber/sunrise", a -> new FormStrike(a, Animations.SWORD_AUTO1, false, false, 1, false));
             sunset = builder.nextAccessor("saber/sunset", a -> new FormStrike(a, Animations.SWORD_AUTO2, false, false, -1, false));
