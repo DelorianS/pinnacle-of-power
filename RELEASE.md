@@ -7,6 +7,12 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 0.37.4
+
+Naboo, Coruscant and Tatooine each have eight numbered ship bays and one Venator strip. Fly in from orbit or hyperspace for automatic descent. The first arrival may hover while the pier is built. Use `/dock cancel` for manual flight or `/dock` on a high approach to request a new bay. Use `/spaceport` on foot to travel between the bays and the local landing plaza.
+
+Aboard your Venator in a secure orbit, run `/venator land`. After touchdown use `/venator leave`. Return to the gold gate and right-click it or use `/venator board`, then `/venator takeoff` to lift the carrier. The block exterior is a 1:6 adaptation of the supplied Venator world. The hatch leads to the existing flight deck. Keep the strip clear during operations. Install protocol 41 on both client and server.
+
 ## 0.36.2
 
 Core and Mid Rim patrols, passing Venators and ordinary visitors now stay on public routes. Kamino is hidden. Native creatures, named palace staff and bounty contacts stay in place. Look for lake terns over Naboo by day and breaking waves on Kamino. The optional AmbientSounds basic engine gets quiet zones for space, ship interiors and selected planets. Update both sides for the new bird entity.

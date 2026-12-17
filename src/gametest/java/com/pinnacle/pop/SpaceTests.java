@@ -181,7 +181,7 @@ public class SpaceTests {
         var stale = new ServerboundMoveVehiclePacket(departed);
         player.startRiding(shuttle,true);
         var arrival = shuttle.travel(level);
-        h.assertTrue(player.getVehicle()==arrival && arrival.getBlockX()==96 && arrival.getBlockZ()==0
+        h.assertTrue(player.getVehicle()==arrival && arrival.inbound(arrival.blockPosition().below(46))
                 && level.noCollision(arrival), "Flight arrives above the port");
         // An old-world backlog must produce one correction and no collision sweep,
         // even before the listener's next tick has recorded the new vehicle.
@@ -351,8 +351,8 @@ public class SpaceTests {
         player.startRiding(shuttle, true);
         var arrival = shuttle.travel(level);
         h.assertTrue(player.getVehicle() == arrival
-                && arrival.getBlockX() == Naboo.PORT.getX() && arrival.getBlockZ() == Naboo.PORT.getZ()
-                && level.noCollision(arrival), "Flight arrives above Naboo Royal Landing Plaza");
+                && arrival.inbound(arrival.blockPosition().below(46))
+                && level.noCollision(arrival), "Flight arrives above its assigned Naboo bay");
         var gen = level.getChunkSource().getGenerator();
         var height = Heightmap.Types.WORLD_SURFACE;
         int[][] landmarks = {{0, 96}, {0, -6}, {-22, 32}};

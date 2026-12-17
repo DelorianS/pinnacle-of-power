@@ -14,6 +14,7 @@ import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.space.Galaxy;
 import com.pinnacle.pop.space.IonDrive;
 import com.pinnacle.pop.fleet.FleetCommand;
+import com.pinnacle.pop.fleet.Starport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -83,6 +84,7 @@ public final class Starship extends Entity {
 
     @Override protected void defineSynchedData() {
         entityData.define(FALCON,false);
+        entityData.define(FIX,BlockPos.ZERO);
         entityData.define(JUMP, 0);
         entityData.define(DRIVE, IonDrive.FULL);
         entityData.define(DAMAGE, 0f);
@@ -196,13 +198,114 @@ public final class Starship extends Entity {
         return new Vec3(getX(), getBoundingBox().maxY + .1, getZ());
     }
 
+    // Vehicle movement belongs to the local pilot. The server assigns and rechecks the
+    // actual bay, with a holding fix above it until both the deck and corridor are ready.
+    private static final EntityDataAccessor<BlockPos> FIX = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.BLOCK_POS);
+    private BlockPos bay;
+    private int approachTicks;
+
+    public static int dock(ServerPlayer p, boolean cancel) {
+        if (!(p.getVehicle() instanceof Starship ship) || ship.getControllingPassenger()!=p) {
+            p.sendSystemMessage(Component.literal("Take the pilot seat first."));
+            return 0;
+        }
+        if (cancel) {
+            ship.release();
+            p.sendSystemMessage(Component.literal("Manual flight."));
+            return 1;
+        }
+        var port=Starport.get(p.serverLevel());
+        if (port==null || ship.jumpTicks()>0 || ship.bay!=null) {
+            p.sendSystemMessage(Component.literal("No new approach available. Use /dock cancel for manual flight."));
+            return 0;
+        }
+        var at=port.assign(ship);
+        if (at==null || !ship.blockPosition().closerThan(at,165) || ship.getY()<at.getY()+42) {
+            p.sendSystemMessage(Component.literal(at==null ? "No clear bays." :
+                    "Approach within 165 m and at or above "+at.above(42).toShortString()+"."));
+            return 0;
+        }
+        ship.approach(port,at,p);
+        return 1;
+    }
+
+    private void approach(Starport port,BlockPos at,ServerPlayer pilot) {
+        bay=at;
+        approachTicks=0;
+        entityData.set(FIX,at.above(46));
+        pilot.sendSystemMessage(Component.literal("Automatic landing  •  Bay "+port.number(at)+"  •  /dock cancel for manual flight."));
+    }
+
+    private void release() {
+        bay=null;
+        entityData.set(FIX,BlockPos.ZERO);
+    }
+
+    public boolean inbound(BlockPos at) { return at.equals(bay); }
+
+    private void guide(ServerLevel level) {
+        if (bay==null) return;
+        if (!(getControllingPassenger() instanceof ServerPlayer p) || jumpTicks()>0) {
+            release();
+            return;
+        }
+        if (++approachTicks%5!=0) return;
+        var port=Starport.get(level);
+        boolean clear=port!=null && port.clear(this,bay);
+        if (!clear && port!=null && approachTicks<=600 && getY()>=bay.getY()+40) {
+            // On a cold arrival the parked entities can load after terrain. Reassign at altitude.
+            var alternate=port.assign(this);
+            if (alternate!=null) {
+                bay=alternate;
+                entityData.set(FIX,bay.above(46));
+                p.sendSystemMessage(Component.literal("Traffic on the pad. Diverting to bay "+port.number(bay)+"."));
+                return;
+            }
+        }
+        if (!clear || approachTicks>600) {
+            p.sendSystemMessage(Component.literal("Approach interrupted. Manual flight. Retry with /dock."));
+            release();
+            return;
+        }
+        if (approachTicks>=15 && port.ready() && Math.hypot(getX()-bay.getX()-.5,getZ()-bay.getZ()-.5)<.5) {
+            entityData.set(FIX,bay);
+            if (position().distanceToSqr(Vec3.atBottomCenterOf(bay))<.0001) {
+                p.sendSystemMessage(Component.literal("Bay "+port.number(bay)+"  •  Dismount and use /spaceport to reach town."));
+                release();
+                return;
+            }
+        }
+        if (approachTicks%20==0) p.displayClientMessage(Component.literal("Bay "+port.number(bay)+
+                (port.ready()?"   ↓  "+Math.max(0,getBlockY()-bay.getY())+" m":"   •   Preparing pier")),true);
+    }
+
+    public static Vec3 guidance(Vec3 position,BlockPos fix) {
+        Vec3 delta=Vec3.atBottomCenterOf(fix).subtract(position);
+        double horizontal=Math.hypot(delta.x,delta.z);
+        double gain=Math.min(.18,1.35/Math.max(.01,horizontal));
+        double dy=horizontal>.5 && delta.y<0 ? 0 : Mth.clamp(delta.y*.12,-.82,.8);
+        return new Vec3(delta.x*gain,Math.abs(delta.y)<.075 && horizontal<.5 ? delta.y : dy,delta.z*gain);
+    }
+
+    private void autopilot() {
+        var fix=entityData.get(FIX);
+        if (fix.equals(BlockPos.ZERO)) return;
+        setXRot(Mth.approach(getXRot(),0,4));
+        setYRot(Mth.approachDegrees(getYRot(),180,5));
+        setDeltaMovement(guidance(position(),fix));
+    }
+
     // ------------------------------------------------------------------ flight
 
     @Override public void tick() {
         super.tick();
         lerp();
         if (isControlledByLocalInstance()) {
-            if (level().isClientSide) client(true);
+            if (level().isClientSide) {
+                boolean manual=entityData.get(FIX).equals(BlockPos.ZERO);
+                client(manual);
+                if (!manual) autopilot();
+            }
             else drift();
             move(MoverType.SELF, getDeltaMovement());
         } else {
@@ -212,6 +315,7 @@ public final class Starship extends Entity {
         checkInsideBlocks();
         if (level() instanceof ServerLevel server) {
             if (jumpTicks()>0 || getControllingPassenger()==null) boostUntil = 0;
+            guide(server);
             drive.tick(tickCount < boostUntil);
             int status = drive.status() | (Galaxy.isOrbit(server) ? IonDrive.ORBIT : 0);
             if (tickCount%4==0 || ((driveStatus()^status)&~127)!=0) entityData.set(DRIVE,status);
@@ -379,6 +483,12 @@ public final class Starship extends Entity {
             x = .5;
             z = 64.5;
         }
+        var port=Starport.get(target);
+        var pad=port!=null && getControllingPassenger() instanceof ServerPlayer ? port.assign(this) : null;
+        if (pad!=null) {
+            x=pad.getX()+.5;
+            z=pad.getZ()+.5;
+        }
         if (isFalcon()) next.setFalcon();
         target.getChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4);
         int surface = target.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
@@ -388,10 +498,12 @@ public final class Starship extends Entity {
         else if (naboo) y = Math.max(surface + 12, 156);
         else if (Galaxy.isOrbit(target)) y = Math.max(160, surface + 8);
         else if (Galaxy.isOrbit(level())) y = Math.max(surface + 8, target.getMaxBuildHeight() - 48);
+        if (pad!=null) y=pad.getY()+46;
         while (!target.noCollision(next, next.getBoundingBox().move(x-next.getX(), y-next.getY(), z-next.getZ()))
                 && y < target.getMaxBuildHeight()) y += 4;
 
         level().playSound(null, this, ShipSounds.HYPERSPACE_JUMP.get(), getSoundSource(), 3, isFalcon() ? .82f : 1);
+        var captain=getControllingPassenger();
         List<Entity> crew = List.copyOf(getPassengers());
         jumping = true;
         ejectPassengers();
@@ -401,6 +513,13 @@ public final class Starship extends Entity {
         boolean faceNorth = naboo || tatooine || expedition;
         float arriveYaw = capital ? 90 : faceNorth ? 180 : getYRot();
         float arrivePitch = capital ? 19 : naboo ? 14 : tatooine ? 31 : orbitalJump ? 62 : expedition ? 29 : 0;
+        if (pad!=null) {
+            arriveYaw=180;
+            arrivePitch=23;
+            next.approach(port,pad,(ServerPlayer)captain);
+        } else if (port!=null && captain instanceof ServerPlayer pilot) {
+            pilot.sendSystemMessage(Component.literal("No free bay. Manual approach. Retry with /dock."));
+        }
         next.moveTo(x, y, z, arriveYaw, 0);
         setRemoved(RemovalReason.CHANGED_DIMENSION);
         target.addDuringTeleport(next);
@@ -408,7 +527,7 @@ public final class Starship extends Entity {
         PlayerIdentity.updateShipLocation(target.getServer(), next);
         for (Entity e : crew) {
             if (!(e instanceof ServerPlayer p)) continue;
-            p.teleportTo(target, x, y, z, capital || faceNorth ? arriveYaw : p.getYRot(), arrivePitch);
+            p.teleportTo(target, x, y, z, pad!=null || capital || faceNorth ? arriveYaw : p.getYRot(), arrivePitch);
             if (p.level() != target) continue;
             p.startRiding(next, true);
             p.resetFallDistance();

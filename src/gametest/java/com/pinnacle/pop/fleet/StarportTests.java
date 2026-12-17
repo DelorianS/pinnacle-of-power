@@ -1,0 +1,115 @@
+package com.pinnacle.pop.fleet;
+
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.entity.Starship;
+import com.pinnacle.pop.naboo.Naboo;
+import com.pinnacle.pop.planet.TatooineTowns;
+import com.pinnacle.pop.registry.ModEntities;
+import com.pinnacle.pop.space.Galaxy;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+
+@GameTestHolder(PinnacleOfPower.MODID)
+@PrefixGameTestTemplate(false)
+public class StarportTests {
+    @GameTest(template="arena",batch="port_build",timeoutTicks=1300)
+    public static void piers(GameTestHelper h) {
+        var server=h.getLevel().getServer();
+        h.assertTrue(Starport.get(server.overworld())==null,"No port on unrelated worlds");
+        var ports=new ArrayList<Starport>();
+        for(var id:java.util.List.of(Naboo.WORLD,Coruscant.CITY,TatooineTowns.WORLD)) {
+            var level=Galaxy.level(server,id);
+            if(level==null && id.equals(TatooineTowns.WORLD)) continue;
+            var port=Starport.get(level);
+            h.assertTrue(port.request(),"Port within world border "+id);
+            level.setChunkForced(port.pad(1).getX()>>4,port.pad(1).getZ()>>4,true);
+            ports.add(port);
+        }
+        h.succeedWhen(()->{
+            for(var port:ports) h.assertTrue(port.ready(),"Pier assembly "+port.origin);
+            for(var port:ports) {
+                var level=port.level;
+                var ship=ModEntities.STARSHIP.get().create(level);
+                for(int i=0;i<8;i++) {
+                    var at=port.pad(i);
+                    h.assertTrue(port.clear(ship,at),"Clear approach "+at+" on "+level.dimension());
+                    var position=Vec3.atBottomCenterOf(at.above(46)).add(24,0,14);
+                    for(int t=0;t<200;t++) position=position.add(Starship.guidance(position,at));
+                    h.assertTrue(position.distanceTo(Vec3.atBottomCenterOf(at))<.01,"Guidance converges");
+                }
+                var parked=port.pad(1);
+                ship.moveTo(Vec3.atBottomCenterOf(parked));
+                level.addFreshEntity(ship);
+                try {
+                    var second=ModEntities.STARSHIP.get().create(level);
+                    second.setFalcon();
+                    var actual=port.assign(second);
+                    h.assertTrue(actual!=null && !actual.equals(parked),"Second ship avoids occupied bay on "+level.dimension()+
+                            ", actual "+actual+" parked "+parked+" loaded "+(level.getEntity(ship.getUUID())!=null));
+                } finally { ship.discard(); }
+            }
+            for (var port:ports) port.level.setChunkForced(port.pad(1).getX()>>4,port.pad(1).getZ()>>4,false);
+        });
+    }
+
+    @GameTest(template="arena",batch="port_carrier",timeoutTicks=1300)
+    public static void carrier(GameTestHelper h) {
+        var server=h.getLevel().getServer();
+        var deck=Galaxy.level(server,FleetCommand.DECK);
+        var port=Starport.get(Galaxy.level(server,Coruscant.CITY));
+        var storage=server.overworld().getDataStorage();
+        var previous=FleetCommand.get(server);
+        var origin=new BlockPos(0,96,0);
+        var captain=FleetCrewTests.player(deck,"Dockmaster",Vec3.atBottomCenterOf(origin.offset(FlightDeck.ENTRY)),new ArrayList<>());
+        var other=FleetCrewTests.player(deck,"Waiting",Vec3.atBottomCenterOf(origin.offset(1024,0,0)),new ArrayList<>());
+        var t=new CompoundTag();
+        var ships=new ListTag();
+        ships.add(FleetCrewTests.berth(captain.getUUID(),origin));
+        ships.add(FleetCrewTests.berth(other.getUUID(),origin.offset(1024,0,0)));
+        t.put("Ships",ships);
+        storage.set("pop_venators",FleetCommand.load(t));
+        var hatch=port.origin.offset(22,13,0);
+        var obstruction=port.origin.offset(31,1,0);
+        h.assertTrue(FleetCommand.land(captain)==1 && FleetCommand.land(other)==0,"Exclusive strip");
+        h.assertTrue(FleetCommand.get(server).surfaceCounts().get(Coruscant.CITY)==1,"No duplicate sky hull");
+        h.startSequence().thenWaitUntil(()->h.assertTrue(port.ready(),"Preparing strip"))
+            .thenWaitUntil(()->h.assertTrue(port.hull(hatch),"Ship reaches pier"))
+            .thenWaitUntil(()->h.assertTrue(FleetCommand.leave(captain)==1,"Disembark"))
+            .thenExecute(()->{
+                var data=FleetCommand.get(server);
+                storage.set("pop_venators",FleetCommand.load(data.save(new CompoundTag())));
+                h.assertTrue(port.hull(obstruction) && captain.level()==port.level,"Stairs survive reload");
+                for(int x=23;x<=31;x++) {
+                    var step=port.origin.offset(x,32-x,0);
+                    h.assertTrue(port.hull(step) && port.level.isEmptyBlock(step.above()) && port.level.isEmptyBlock(step.above(2)),
+                            "Clear step "+step);
+                }
+                h.assertTrue(port.transfer(captain) && port.transfer(captain),"Return transit");
+                h.assertTrue(FleetCommand.board(captain)==1 && captain.level()==deck,"Reboard");
+                h.assertTrue(FleetCommand.takeoff(captain)==1,"Take off");
+            }).thenWaitUntil(()->h.assertTrue(FleetCommand.get(server).surfaceCounts().get(Coruscant.CITY)==2,"Orbit restored"))
+            .thenExecute(()->{
+                h.assertTrue(port.level.isEmptyBlock(hatch) && port.level.isEmptyBlock(obstruction),"Hull and boarding stairs removed");
+                port.level.setBlock(obstruction,Blocks.EMERALD_BLOCK.defaultBlockState(),2);
+                h.assertTrue(FleetCommand.land(captain)==1,"Retry with obstruction");
+            }).thenWaitUntil(()->h.assertTrue(FleetCommand.get(server).surfaceCounts().get(Coruscant.CITY)==2,"Abort and roll back"))
+            .thenExecute(()->{
+                h.assertTrue(port.level.isEmptyBlock(hatch) && port.level.getBlockState(obstruction).is(Blocks.EMERALD_BLOCK),
+                        "Preserve obstruction without leaving a partial hull");
+                port.level.removeBlock(obstruction,false);
+                storage.set("pop_venators",previous);
+                captain.discard();
+                other.discard();
+            }).thenSucceed();
+    }
+}

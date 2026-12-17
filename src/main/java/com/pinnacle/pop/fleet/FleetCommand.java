@@ -61,6 +61,7 @@ public final class FleetCommand extends SavedData {
     /** Walking spaces stay fixed on their own grid. Only the fleet in orbit moves. */
     private static class Berth {
         final BlockPos origin;
+        final Starport.Docking strip=new Starport.Docking();
         FleetBattle battle;
         ResourceLocation orbit,home;
         Vec3 returnTo;
@@ -142,6 +143,7 @@ public final class FleetCommand extends SavedData {
             p.resetFallDistance();
         }
         void open(ServerPlayer p,int seat,BlockPos pos) {
+            if(strip.reserved()) {tell(p,"Surface moorings engaged. Use /venator takeoff first.");return;}
             if(live || evacuation>0 || !p.isAlive() || p.isSpectator() || p.isPassenger() || !contains(p)
                     || !p.blockPosition().closerThan(pos,14) || !battle.pilot(seat)) return;
             if(seat==0) stationCaptain(p);
@@ -178,7 +180,12 @@ public final class FleetCommand extends SavedData {
     }
 
     @SubscribeEvent public static void commands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("spaceport").executes(ctx->transit(ctx.getSource().getPlayerOrException())));
+        e.getDispatcher().register(Commands.literal("dock").executes(ctx->Starship.dock(ctx.getSource().getPlayerOrException(),false))
+                .then(Commands.literal("cancel").executes(ctx->Starship.dock(ctx.getSource().getPlayerOrException(),true))));
         e.getDispatcher().register(Commands.literal("venator")
+            .then(Commands.literal("land").executes(ctx->land(ctx.getSource().getPlayerOrException())))
+            .then(Commands.literal("takeoff").executes(ctx->takeoff(ctx.getSource().getPlayerOrException())))
             .then(Commands.literal("board").executes(ctx->board(ctx.getSource().getPlayerOrException())))
             .then(Commands.literal("leave").executes(ctx->leave(ctx.getSource().getPlayerOrException())))
             .then(Commands.literal("launch").executes(ctx->launchShuttle(ctx.getSource().getPlayerOrException(),null)))
@@ -192,6 +199,11 @@ public final class FleetCommand extends SavedData {
                 var p=ctx.getSource().getPlayerOrException();
                 var b=get(p.server).current(p);
                 if(b==null) return tell(p,"Commission your Venator with /venator board from orbit.");
+                if(b.strip.reserved()) {
+                    var port=homePort(p.server,b);
+                    return tell(p,"VENATOR  /  "+Galaxy.surface(b.orbit)+"  "+(b.strip.moving()?"In transit":"Gold gate")+
+                            (port==null?"":"  "+port.gate().toShortString()));
+                }
                 tell(p,"VENATOR  /  "+b.orbit+"   XYZ  "+BlockPos.containing(b.battle.position()).toShortString());
                 return 1;
             }))
@@ -203,6 +215,69 @@ public final class FleetCommand extends SavedData {
                 if(!p.blockPosition().closerThan(pos,14)) return tell(p,"Go to the bridge and use the lit helm.");
                 b.open(p,0,pos);return 1;
             })));
+    }
+
+    private static Starport homePort(MinecraftServer server,Berth b) {
+        var world=Galaxy.level(server,Galaxy.surface(b.orbit));
+        return world==null ? null : Starport.get(world);
+    }
+
+    private boolean occupied(Starport port) {
+        for(var b:ships.values()) if(b.strip.reserved() && Galaxy.surface(b.orbit).equals(port.level.dimension().location())) return true;
+        return false;
+    }
+
+    static int land(ServerPlayer p) {
+        var data=get(p.server);
+        var b=data.command(p);
+        if(b==null || !p.isAlive() || p.isSpectator() || p.isPassenger()) return tell(p,"Board your Venator as captain first.");
+        if(b.strip.reserved()) return tell(p,"Already assigned to this strip. Use /venator leave after touchdown.");
+        if(b.charge>0 || b.evacuation>0 || !b.battle.jumpReady())
+            return tell(p,"Finish the jump or battle and recover your fighters first.");
+        var port=homePort(p.server,b);
+        if(port==null || !port.request()) return tell(p,"Venator strips are available at Naboo, Coruscant and Tatooine only.");
+        if(data.occupied(port)) return tell(p,"Capital strip occupied. Stay in orbit or launch a shuttle.");
+        b.close(p);
+        b.strip.start();
+        data.setDirty();
+        tell(p,"Clearance granted. Automatic descent to "+port.gate().toShortString()+".");
+        return 1;
+    }
+
+    static int takeoff(ServerPlayer p) {
+        var data=get(p.server);
+        var b=data.command(p);
+        if(b==null || !p.isAlive() || p.isSpectator() || !b.strip.landed())
+            return tell(p,"Board your landed Venator at the gold gate first.");
+        b.strip.depart();
+        data.setDirty();
+        tell(p,"Retracting boarding stairs. Launch will wait for players to clear the strip.");
+        return 1;
+    }
+
+    private static int transit(ServerPlayer p) {
+        var port=Starport.get(p.serverLevel());
+        if(port==null) return tell(p,"No spaceport on this world.");
+        return port.transfer(p)?1:0;
+    }
+
+    private void ports(MinecraftServer server,int now) {
+        for(var level:server.getAllLevels()) {
+            var port=Starport.get(level);
+            if(port==null) continue;
+            if(now%40==0 && !port.ready() && level.players().stream().anyMatch(p ->
+                    p.blockPosition().closerThan(port.town,96) || p.blockPosition().closerThan(port.origin,180))) port.request();
+            port.build();
+        }
+        ships.forEach((id,b)->{
+            if(!b.strip.moving()) return;
+            var port=homePort(server,b);
+            if(port==null || !port.request() || !port.ready()) return;
+            var result=b.strip.advance(port);
+            setDirty();
+            var captain=server.getPlayerList().getPlayer(id);
+            if(captain!=null && result!=null) tell(captain,result);
+        });
     }
 
     private static int tell(ServerPlayer p,String text){p.sendSystemMessage(Component.literal(text));return 0;}
@@ -302,6 +377,20 @@ public final class FleetCommand extends SavedData {
         var registry=get(p.server);
         registry.forgetGuest(p.getUUID());
         var b=registry.ships.get(p.getUUID());
+        if(b!=null && b.strip.reserved()) {
+            var port=homePort(p.server,b);
+            if(!b.strip.landed()) return tell(p,"Landing or takeoff in progress.");
+            if(port==null || port.level!=p.level() || p.isPassenger() || !p.blockPosition().closerThan(port.gate(),18))
+                return tell(p,"Board on foot at your gold gate. Use /venator locate.");
+            var entry=b.origin.offset(FlightDeck.ENTRY);
+            deck.getChunkAt(entry);
+            if(!deck.noCollision(new AABB(entry).expandTowards(0,1,0))) return tell(p,"Bridge entrance obstructed.");
+            p.teleportTo(deck,entry.getX()+.5,entry.getY(),entry.getZ()+.5,0,0);
+            p.resetFallDistance();
+            b.windowPilot=-1;
+            tell(p,"Surface berth. /venator takeoff for orbit or /venator leave for the pier.");
+            return 1;
+        }
         boolean recovery=b!=null && b.docked!=null && shuttle==null;
         if(!p.isCreative() && (!orbit || shuttle==null && !recovery))
             return tell(p,"Fly a Wayfarer into orbit, then use /venator board.");
@@ -369,6 +458,7 @@ public final class FleetCommand extends SavedData {
     public static Component beacon(ServerPlayer p) {
         var b=get(p.server).ships.get(p.getUUID());
         if(b==null) return Component.translatable("starship.pinnacleofpower.orbit");
+        if(b.strip.reserved()) return Component.literal("VENATOR  /  Surface berth    /venator locate");
         if(!b.orbit.equals(p.level().dimension().location()))
             return Component.literal("VENATOR  /  "+b.orbit.getPath()+"    /venator locate");
         Vec3 delta=b.battle.position().subtract(p.position());
@@ -382,6 +472,7 @@ public final class FleetCommand extends SavedData {
         var data=get(p.server);
         var b=data.command(p);
         if(b==null || !p.isAlive() || p.isSpectator() || p.isPassenger() || b.live) return 0;
+        if(b.strip.reserved()) return tell(p,"Use /venator takeoff before launching a shuttle.");
         if(b.docked==null) return tell(p,"No shuttle docked. Use /venator leave.");
         var deck=p.serverLevel();
         deck.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.POST_TELEPORT,
@@ -450,7 +541,7 @@ public final class FleetCommand extends SavedData {
             b.jumped=true;
             b.windowPilot=-1;
             p.playNotifySound(SoundEvents.ENDERMAN_TELEPORT,SoundSource.PLAYERS,.85f,.55f);
-            tell(p,"Orbit established. Use /venator launch for surface flight.");
+            tell(p,"Orbit established. Use /venator launch for surface flight."+(homePort(p.server,b)==null?"":"   /venator land for the capital strip."));
         }
         b.course=null;
         b.keys=0;b.steer=b.tilt=0;
@@ -459,7 +550,7 @@ public final class FleetCommand extends SavedData {
     // A sortie keeps the captain's Wayfarer and original return coordinates aboard.
     static ResourceLocation surfaceForDrop(ServerPlayer p) {
         var b=get(p.server).command(p);
-        return b==null || b.live || b.evacuation>0 ? null : Galaxy.surface(b.orbit);
+        return b==null || b.strip.reserved() || b.live || b.evacuation>0 ? null : Galaxy.surface(b.orbit);
     }
 
     static boolean dropCaptain(ServerPlayer p,ServerLevel level,BlockPos feet) {
@@ -506,6 +597,11 @@ public final class FleetCommand extends SavedData {
         var b=data.ships.get(p.getUUID());
         if(b==null) return 0;
         b.close(p);
+        if(b.strip.moving()) return tell(p,"Wait for docking operations to finish.");
+        if(b.strip.landed()) {
+            var port=homePort(p.server,b);
+            return port!=null && port.walk(p,port.gate())?1:0;
+        }
         if(b.docked!=null && (!p.isCreative() || b.jumped || b.orbit.equals(b.home)))
             return launchShuttle(p,null);
         var world=Galaxy.level(p.server,b.home);
@@ -541,8 +637,25 @@ public final class FleetCommand extends SavedData {
     }
 
     @SubscribeEvent public static void use(PlayerInteractEvent.RightClickBlock e) {
-        if(e.getHand()!=InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p) || !onDeck(p)) return;
+        if(e.getHand()!=InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p)) return;
         var data=get(p.server);
+        if(!onDeck(p)) {
+            if(!p.blockPosition().closerThan(e.getPos(),7)) return;
+            var port=Starport.get(p.serverLevel());
+            if(port==null || !port.ready()) return;
+            var local=e.getPos().subtract(port.origin);
+            if(Math.abs(local.getZ())>3) return;
+            if(Math.abs(local.getX()-40)<=1 && local.getY()>=0 && local.getY()<=6) transit(p);
+            else if(data.occupied(port) && (port.hull(e.getPos()) ||
+                    Math.abs(local.getX()-32)<=1 && local.getY()>=0 && local.getY()<=6)) {
+                var own=data.ships.get(p.getUUID());
+                if(own==null || !own.strip.landed() || homePort(p.server,own)!=port) return;
+                board(p);
+            } else return;
+            e.setCancellationResult(InteractionResult.SUCCESS);
+            e.setCanceled(true);
+            return;
+        }
         var b=data.current(p);
         if(b==null || !b.contains(p)) return;
         var local=e.getPos().subtract(b.origin);
@@ -566,7 +679,17 @@ public final class FleetCommand extends SavedData {
         e.setCancellationResult(InteractionResult.SUCCESS);
         e.setCanceled(true);
     }
+    private static boolean hull(Starport port,BlockPos pos) {
+        return port!=null && get(port.level.getServer()).occupied(port) && port.hull(pos);
+    }
+    @SubscribeEvent public static void blast(net.minecraftforge.event.level.ExplosionEvent.Detonate e) {
+        if(e.getLevel() instanceof ServerLevel level) {
+            var port=Starport.get(level);
+            if(port!=null && get(level.getServer()).occupied(port)) e.getAffectedBlocks().removeIf(port::hull);
+        }
+    }
     @SubscribeEvent public static void protect(BlockEvent.BreakEvent e){
+        if(e.getLevel() instanceof ServerLevel level && hull(Starport.get(level),e.getPos())) e.setCanceled(true);
         if(e.getPlayer().level().dimension().location().equals(DECK)) e.setCanceled(true);
     }
     @SubscribeEvent public static void protect(BlockEvent.EntityPlaceEvent e){
@@ -641,6 +764,7 @@ public final class FleetCommand extends SavedData {
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e) {
         if(e.phase!=TickEvent.Phase.END) return;
         var server=e.getServer();
+        get(server).ports(server,server.getTickCount());
         update(server,server.getTickCount(),server.getPlayerList().getPlayers());
     }
 
@@ -696,7 +820,7 @@ public final class FleetCommand extends SavedData {
     HashMap<ResourceLocation,Integer> surfaceCounts() {
         var counts=new HashMap<ResourceLocation,Integer>();
         for(var berth:ships.values()) {
-            if(!berth.battle.visibleFromSurface()) continue;
+            if(berth.strip.reserved() || !berth.battle.visibleFromSurface()) continue;
             var surface=Galaxy.surface(berth.orbit);
             if(!surface.equals(berth.orbit)) counts.merge(surface,1,Integer::sum);
         }
@@ -717,6 +841,7 @@ public final class FleetCommand extends SavedData {
         }
     }
     private static void nearby(MinecraftServer server,Berth b,FleetFrame frame) {
+        if(b.strip.reserved()) return;
         var orbit=Galaxy.level(server,b.orbit);
         if(orbit==null) return;
         for(var player:orbit.players()) if(player.position().distanceToSqr(b.battle.position())<1800*1800) {
@@ -737,6 +862,7 @@ public final class FleetCommand extends SavedData {
             ship.putBoolean("OnSortie",b.onSortie);
             ship.putBoolean("Issued",b.issued);
             if(b.docked!=null) ship.putUUID("Docked",b.docked);
+            b.strip.save(ship);
             ship.put("Battle",b.battle.save());list.add(ship);
         });
         t.put("Ships",list);
@@ -759,6 +885,7 @@ public final class FleetCommand extends SavedData {
             b.onSortie=s.getBoolean("OnSortie");
             b.issued=s.getBoolean("Issued");
             if(s.hasUUID("Docked")) b.docked=s.getUUID("Docked");
+            b.strip.load(s);
             b.battle=FleetBattle.load(s.getCompound("Battle"));
             data.ships.put(s.getUUID("Owner"),b);
         }
