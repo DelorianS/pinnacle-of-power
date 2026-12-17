@@ -1,6 +1,8 @@
 package com.pinnacle.pop.entity;
 
 import com.pinnacle.pop.net.FxKind;
+import com.pinnacle.pop.law.Constable;
+import net.minecraft.server.level.ServerPlayer;
 import com.pinnacle.pop.fleet.FieldClone;
 import com.pinnacle.pop.fleet.GroundBattle;
 import com.pinnacle.pop.registry.Arsenal;
@@ -45,6 +47,7 @@ public final class PlasmaBolt extends ThrowableProjectile {
         PlasmaBolt bolt = new PlasmaBolt(ModEntities.BOLT.get(), level);
         boolean npc = !(owner instanceof Player);
         bolt.setOwner(owner);
+        if (owner instanceof Constable) bolt.getPersistentData().putBoolean("WatchStun",true);
         bolt.customDamage = damage;
         bolt.customKnockback = knockback;
         bolt.entityData.set(POWER, power);
@@ -85,6 +88,11 @@ public final class PlasmaBolt extends ThrowableProjectile {
 
     @Override protected boolean canHitEntity(Entity target) {
         Entity owner = getOwner();
+        if (getPersistentData().getBoolean("WatchStun")) {
+            // Even if the shooter unloads or a saber reflects the bolt, it cannot hit a bystander.
+            return super.canHitEntity(target) && (owner instanceof Constable guard && target instanceof ServerPlayer p && guard.canStun(p)
+                    || owner instanceof Player && target instanceof Constable);
+        }
         if(owner instanceof FieldClone && (!(target instanceof BattleDroid)
                 || !target.getPersistentData().getBoolean(GroundBattle.UNIT))) return false;
         return super.canHitEntity(target) && target != owner && (owner == null || !owner.isAlliedTo(target))
@@ -101,7 +109,12 @@ public final class PlasmaBolt extends ThrowableProjectile {
                     : color() == SCARLET ? (getOwner() instanceof Player ? 15 : 6)
                     : power() > 0 ? 8 + power() * 21 : 9;
             float push = customDamage > 0 ? customKnockback : (power() > .75 ? .84f : 0f);
-            if (victim.hurt(damageSources().thrown(this, getOwner()), damage) && push > 0) {
+            if (getPersistentData().getBoolean("WatchStun")) {
+                if (getOwner() instanceof Constable guard && victim instanceof ServerPlayer p)
+                    guard.hit(p);
+                else if (getOwner() instanceof Player && victim instanceof Constable)
+                    victim.hurt(damageSources().thrown(this,getOwner()),6);
+            } else if (victim.hurt(damageSources().thrown(this, getOwner()), damage) && push > 0) {
                 victim.push(dir.x * push, .16 + push * .08, dir.z * push);
                 victim.hurtMarked = true;
             }

@@ -31,7 +31,7 @@ public class PowerManager {
     public static void cast(ServerPlayer p) { cast(p, false); }
 
     private static void cast(ServerPlayer p, boolean held) {
-        if (p.isSpectator() || !p.isAlive()) return;
+        if (p.isSpectator() || !p.isAlive() || com.pinnacle.pop.law.Police.detained(p)) return;
         Power power = Powers.get(PowerData.selected(p));
         float mana = PowerData.mana(p);
 
@@ -81,7 +81,7 @@ public class PowerManager {
             Powers.FORCE_CHOKE.release(p);
             return;
         }
-        if (p.isSpectator() || !p.isAlive()) return;
+        if (p.isSpectator() || !p.isAlive() || com.pinnacle.pop.law.Police.detained(p)) return;
         Power power = Powers.get(PowerData.selected(p));
         if (!power.isChanneled() || !SkillTree.isUnlocked(p, power)) return;
         if (PowerData.cooldownLeft(p, power) > 0) { deny(p, "On cooldown"); return; }

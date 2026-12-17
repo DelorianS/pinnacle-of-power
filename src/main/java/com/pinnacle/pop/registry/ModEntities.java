@@ -2,6 +2,7 @@ package com.pinnacle.pop.registry;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.racing.Pod;
+import com.pinnacle.pop.law.Constable;
 import com.pinnacle.pop.fleet.CloneCrew;
 import com.pinnacle.pop.fleet.FieldClone;
 import com.pinnacle.pop.fleet.TroopTransport;
@@ -26,6 +27,14 @@ public class ModEntities {
     public static final RegistryObject<EntityType<Pod>> POD = ENTITIES.register("racing_pod", () ->
             EntityType.Builder.<Pod>of(Pod::new,MobCategory.MISC).sized(1.45f,1.1f)
                     .noSave().noSummon().fireImmune().clientTrackingRange(12).updateInterval(1).build("racing_pod"));
+
+    public static final RegistryObject<EntityType<Constable>> NABOO_SECURITY = officer("naboo_security");
+    public static final RegistryObject<EntityType<Constable>> CORUSCANT_GUARD = officer("coruscant_guard");
+
+    private static RegistryObject<EntityType<Constable>> officer(String id) {
+        return ENTITIES.register(id, () -> EntityType.Builder.of(Constable::new,MobCategory.CREATURE)
+                .sized(.62f,1.95f).noSave().clientTrackingRange(8).build(id));
+    }
 
     public static final RegistryObject<EntityType<FieldClone>> FIELD_CLONE = ENTITIES.register("field_clone", () ->
             EntityType.Builder.of(FieldClone::new,MobCategory.CREATURE).sized(.6f,1.95f)
@@ -67,6 +76,8 @@ public class ModEntities {
     }
 
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(NABOO_SECURITY.get(),Constable.attributes().build());
+        event.put(CORUSCANT_GUARD.get(),Constable.attributes().build());
         event.put(FIELD_CLONE.get(), FieldClone.attributes().build());
         event.put(CLONE_CREW.get(), CloneCrew.attributes().build());
         event.put(SCOUT.get(), SaberDuelist.attributes(false).add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 28).build());

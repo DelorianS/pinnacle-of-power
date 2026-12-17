@@ -25,7 +25,7 @@ public record JetpackPacket(byte flags) {
         var c = ctx.get();
         c.enqueueWork(() -> {
             ServerPlayer sp = c.getSender();
-            if (sp != null) {
+            if (sp != null && !com.pinnacle.pop.law.Police.detained(sp)) {
                 JetpackFlight.applyInput(
                         sp,
                         (msg.flags & FLAG_THRUST) != 0,

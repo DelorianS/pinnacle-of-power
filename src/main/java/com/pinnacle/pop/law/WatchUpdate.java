@@ -1,0 +1,43 @@
+package com.pinnacle.pop.law;
+
+import com.pinnacle.pop.net.Network;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+import java.util.Optional;
+
+/** Private status for the suspect only. The server never accepts a wanted level from a client. */
+public record WatchUpdate(Phase phase, int rank, int stun, int seconds, boolean identified, boolean capital) {
+    public enum Phase { CLEAR, SEARCH, PURSUIT, HIDDEN, HELD }
+
+    static void show(ServerPlayer p, Phase phase, int rank, int stun, int seconds, boolean identified) {
+        if (p.connection!=null) Network.CH.send(PacketDistributor.PLAYER.with(()->p),
+                new WatchUpdate(phase,rank,stun,seconds,identified,Police.capital(p.level())));
+    }
+
+    static void clear(ServerPlayer player) { show(player,Phase.CLEAR,0,0,0,false); }
+
+    void encode(FriendlyByteBuf b) {
+        b.writeEnum(phase);
+        b.writeByte(rank).writeByte(stun).writeByte(seconds).writeBoolean(identified).writeBoolean(capital);
+    }
+
+    static WatchUpdate decode(FriendlyByteBuf b) {
+        return new WatchUpdate(b.readEnum(Phase.class),b.readUnsignedByte(),b.readUnsignedByte(),
+                b.readUnsignedByte(),b.readBoolean(),b.readBoolean());
+    }
+
+    public static void register(SimpleChannel channel,int index) {
+        channel.registerMessage(index,WatchUpdate.class,WatchUpdate::encode,WatchUpdate::decode,(m,ctx)->{
+            var context=ctx.get();
+            context.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->
+                    com.pinnacle.pop.client.WatchHud.accept(m)));
+            context.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+}

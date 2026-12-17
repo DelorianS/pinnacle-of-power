@@ -46,7 +46,7 @@ public record HomePacket(int selected, int deal, int balance, int cheap, int lux
             var ctx = s.get();
             ctx.enqueueWork(() -> {
                 var p = ctx.getSender();
-                if (p == null || !p.isAlive() || p.isSpectator()) return;
+                if (p == null || !p.isAlive() || p.isSpectator() || com.pinnacle.pop.law.Police.detained(p)) return;
                 Homes.show(p,m.unit,m.buy ? Homes.buy(p,m.unit,m.price) : null);
             });
             ctx.setPacketHandled(true);

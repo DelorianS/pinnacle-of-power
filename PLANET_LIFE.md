@@ -10,7 +10,26 @@ Right-click a resident with an empty hand to hear them speak and read their dial
 | Seln Surveyor | Four eyes, mobile ears and an instrument pack | Tatooine markets, Kamino, Coruscant or a field expedition |
 | Veyr Navigator | Facial tendrils, blue eyes and a light mantle | Naboo's quays, Kamino's atriums or Coruscant |
 
-Creative mode has a spawn egg for each species. Each citizen species has six palettes, each animal has three. Their appearance and voice register follow the individual across saves.
+Creative mode has a spawn egg for each species. Each citizen species has six outfits, including a cross-body wrap, field vest, ceremonial robe, workshop apron and shoulder mantle alongside their usual uniform. Look for split hems that move with the legs, buckles, contrast stitching and tools. Each animal has three palettes. Appearance and voice stay with the individual across saves.
+
+## Royal Naboo Security and the Coruscant Guard
+
+In Survival and Adventure, type `/law` to check your warrant, which disguises the patrol has identified, and the time left to escape or serve. The two worlds share warrants. On Naboo, look for burgundy coats and silver-scoped pistols. Red-striped clone guards carry carbines on Coruscant. Police operate on the two planet surfaces. You can still fight invading battle droids freely.
+
+| Incident | Initial alert | Time out of sight | Maximum assigned officers |
+| --- | --- | --- | --- |
+| Assaulting a citizen, villager, iron golem or player without a warrant | 1 | 45 seconds | 2 |
+| Attacking a guard or field clone | 2 | 60 seconds | 3 |
+| Killing a protected person | 3 | 75 seconds | 4 |
+
+Repeated incidents can raise your alert. The top-right display shows the current level, whether guards see you and how much stun has built up. A patrol that loses you goes to your last known position. Time spent offline or away from both planets does not count toward escape.
+
+- **Hide.** Equip a Jedi Cloak or wear a Forged Helmet. Committing a crime identifies every type of disguise worn at the time. Swapping helmets, dyeing a cloak or changing its hood leaves that type flagged for the case. Remove flagged gear before switching to a clean type. Use `/cloak remove` to take off the cloak.
+- **Fight or flee.** Dodge or deflect stun bolts. Four hits in quick succession lead to 22 seconds of on-site detention once you reach safe ground. Stun fades between volleys. Officers can be injured or killed, which raises your alert.
+- **Surrender.** Dismount on safe ground and use `/surrender`, click the surrender link in chat, or right-click an officer with an empty hand. Cooperating cuts detention to 12 seconds. Your inventory stays with you. The countdown pauses offline.
+- **Customs.** A failed spice inspection also opens a warrant. A spoofed ID can hide a customs case. Outrunning a patrol leaves customs charges open until you pay a bribe or serve time. A bribe only settles customs charges. Serving time closes all active warrants and preserves unrelated history on your ID.
+
+The officer textures can be rebuilt with Python and Pillow using `python tools/gen_watch.py`.
 
 ## Watching wildlife
 

@@ -27,7 +27,7 @@ public record ConsoleAction(Kind kind, ResourceLocation target, int amount) {
         var ctx = s.get();
         ctx.enqueueWork(() -> {
             var p = ctx.getSender();
-            if (p == null || !p.isAlive() || p.isSpectator()) return;
+            if (p == null || !p.isAlive() || p.isSpectator() || com.pinnacle.pop.law.Police.detained(p)) return;
             switch (m.kind) {
                 case CHART -> com.pinnacle.pop.fleet.FleetCommand.chart(p);
                 case JUMP -> com.pinnacle.pop.fleet.FleetCommand.jump(p,m.target);

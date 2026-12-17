@@ -193,6 +193,11 @@ public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRen
         }
 
         @Override public void setupAnim(T trooper, float stride, float amount, float age, float yaw, float pitch) {
+            if(trooper instanceof com.pinnacle.pop.law.Constable guard) {
+                patrol(age,guard.getId(),stride,amount,yaw,pitch,guard.isAggressive(),
+                        guard.isAggressive() ? Mth.sin(guard.attackAnim*Mth.PI) : 0);
+                return;
+            }
             if(trooper instanceof FieldClone field) {
                 float recoil=field.isAggressive() ? Mth.sin(field.attackAnim*Mth.PI) : 0;
                 patrol(age,field.slot(),stride,amount,yaw,pitch,field.isAggressive(),recoil);
