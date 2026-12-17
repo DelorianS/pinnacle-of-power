@@ -45,7 +45,9 @@ public final class StandingClient {
     }
 
     @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-    public static class ModBus {
+    // Forge 1.20.1 generates handlers from the package, simple class name and method.
+    // Keep both names distinct from ClientEvents so neither keys nor client ticks alias.
+    public static class StandingKeyRegistration {
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent e) {
             e.register(OPEN_STANDING);
@@ -53,7 +55,7 @@ public final class StandingClient {
     }
 
     @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
-    public static class ForgeBus {
+    public static class StandingInput {
         @SubscribeEvent
         public static void tick(TickEvent.ClientTickEvent e) {
             Minecraft mc = Minecraft.getInstance();
