@@ -348,6 +348,52 @@ public class TempoTests {
     }
 
     @GameTest(template="arena",batch="saber_tempo")
+    public static void defensiveExchange(GameTestHelper h) {
+        var p = fighter(h);
+        var foe = h.spawn(EntityType.ZOMBIE,5,3,6);
+        foe.setNoAi(true);
+        foe.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Sabers.Design.CINDERWAKE.item.get()));
+        var held = new GuardInput(true,false,0,0,0);
+        try {
+            h.setBlock(new BlockPos(5,2,3), Blocks.STONE);
+            h.setBlock(new BlockPos(5,2,4), Blocks.STONE);
+            var source = foe.damageSources().mobAttack(foe);
+            double previous = 0;
+            for (int beat = 1; beat <= 3; beat++) {
+                BladeGuard.input(p,held);
+                p.tickCount += 8;
+                p.setDeltaMovement(Vec3.ZERO);
+                h.assertTrue(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,source,14)), "Held block " + beat);
+                h.assertTrue(-p.getDeltaMovement().z > previous,"Pressure grows on hit " + beat);
+                h.assertFalse(SaberClash.locked(p),"A catch leaves movement and counterattack available");
+                previous = -p.getDeltaMovement().z;
+            }
+            p.setDeltaMovement(Vec3.ZERO);
+            p.setShiftKeyDown(true);
+            BladeGuard.input(p,held);
+            p.tickCount += 8;
+            h.assertTrue(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,source,14))
+                    && p.getDeltaMovement().lengthSqr() == 0, "Braced block holds ground");
+            p.setShiftKeyDown(false);
+            BladeGuard.drop(p);
+            p.tickCount += 16;
+            BladeGuard.input(p,held);
+            h.assertTrue(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,source,14))
+                    && foe.getDeltaMovement().z > 0 && p.getDeltaMovement().z == 0,"Perfect catch reverses pressure");
+            for (int hit = 0; hit < 3; hit++) {
+                p.tickCount += 8;
+                BladeGuard.input(p,held);
+                h.assertTrue(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,source,14)) == (hit < 1),
+                        "Sustained strikes eventually break guard, then prevent immediate rearming");
+            }
+            h.succeed();
+        } finally {
+            foe.discard();
+            h.getLevel().removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
+        }
+    }
+
+    @GameTest(template="arena",batch="saber_tempo")
     public static void blockedKick(GameTestHelper h) {
         var p=equipped(h,Sabers.Design.SOLSTICE,false);
         var defender=fighter(h);

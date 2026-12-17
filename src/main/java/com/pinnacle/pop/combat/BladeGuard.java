@@ -180,6 +180,9 @@ public final class BladeGuard {
         boolean perfect = p.tickCount < s.perfectUntil;
         s.perfectUntil = 0;
         if (!perfect) {
+            // A held blade can carry a full flurry, with a finite reserve even against light strikes.
+            if (attacker != null && Compat.epicFight() && SaberClash.bladeStrike(p, source))
+                cost = Mth.clamp((cost + 1) / 2, 12, 19);
             if (pose.manual() && alignment > .93) cost = (cost+1)/2;
             s.reserve = Math.max(0,s.reserve-cost);
             s.recoverAt = p.tickCount+12;

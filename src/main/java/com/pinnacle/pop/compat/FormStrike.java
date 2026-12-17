@@ -112,6 +112,12 @@ final class FormStrike extends BasicAttackAnimation {
                 float contact = phases[0].preDelay;
                 rate *= .74f + .54f*smooth(time,contact-.12f,contact) - .45f*smooth(time,contact+.08f,contact+.22f);
             } else if (cut==null && !finisher) rate *= heavy ? 1.035f : 1.095f;
+        } else if (patch.getOriginal() instanceof com.pinnacle.pop.entity.SaberDuelist && !finisher) {
+            // Keep the windup readable. Accelerate the reset after the blade has passed the target.
+            var track = patch.getAnimator().getPlayerFor(null);
+            float end = phases[phases.length - 1].contact;
+            if (track.getAnimation().get() == this && Float.isFinite(track.getElapsedTime()))
+                rate *= 1 + .55f * smooth(track.getElapsedTime(), end + .06f, end + .26f);
         }
         return rate * com.pinnacle.pop.combat.BladeLock.speed(patch.getOriginal());
     }

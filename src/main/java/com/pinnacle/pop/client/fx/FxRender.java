@@ -48,13 +48,14 @@ public final class FxRender {
         float partial = e.getPartialTick();
         ps.pushPose();
         if (solid) {
-            boolean needHalos = SaberFx.hasHalos() || ForceLightningFx.hasHalos();
+            boolean needHalos = SaberFx.hasHalos() || ForceLightningFx.hasHalos() || BladeSparks.active();
             boolean needEmissive = GlowBatch.OCULUS && (Bolts.hasActive() || ForceLightningFx.hasEmissive());
             if (needHalos || needEmissive) {
                 var batch = new GlowBatch(buffers, ps.last().pose(), cam);
                 if (needHalos) {
                     batch.begin(true);
                     if (SaberFx.hasHalos()) SaberFx.halos(batch, partial);
+                    if (BladeSparks.active()) BladeSparks.draw(batch, partial);
                     if (ForceLightningFx.hasHalos()) ForceLightningFx.halos(batch, ps, partial);
                     batch.end();
                 }

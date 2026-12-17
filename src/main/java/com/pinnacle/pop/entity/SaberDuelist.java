@@ -39,7 +39,16 @@ public final class SaberDuelist extends Monster {
     private int guardUntil;
     private boolean counter, parried;
 
+    private int followThrough = -1, pressTarget;
+
+    public void pressGuard(LivingEntity defender, int beat) {
+        if (scout() || getTarget() != defender || parried) return;
+        pressTarget = defender.getId();
+        followThrough = beat < 3 ? tickCount + 36 : -1;
+    }
+
     public void parried() {
+        followThrough = -1;
         if (scout()) return;
         parried = true;
         counter = false;
@@ -193,6 +202,7 @@ public final class SaberDuelist extends Monster {
             navigation.stop();
             guardUntil = 0;
             counter = parried = false;
+            followThrough = -1;
             rush = null;
         }
 
@@ -221,6 +231,10 @@ public final class SaberDuelist extends Monster {
                 delay = 0;
                 counter = false;
             }
+            boolean press = tickCount <= followThrough && target.getId() == pressTarget
+                    && visible && dist < 13 && hurtTime == 0 && SaberItem.lit(target.getMainHandItem());
+            if (!press) followThrough = -1;
+            else if (step != 0) delay = Math.min(delay, heavy() ? 3 : 1);
             if (!heavy() && delay == 27 && visible && dist < 20) {
                 guardUntil = tickCount + 12;
                 signal(.69);
@@ -265,8 +279,11 @@ public final class SaberDuelist extends Monster {
                     return;
                 }
             }
-            if (!visible || dist > (heavy() ? 6.25 : 4.85)) {
-                if (tickCount % 5 == 0) navigation.moveTo(target, 1.13);
+            // Close the gap left by the backward step before committing to a follow-up.
+            double reach = press || step == 0 && SaberItem.lit(target.getMainHandItem()) ? 3.80 : heavy() ? 6.25 : 4.85;
+            if (!visible || dist > reach) {
+                if (tickCount % 5 == 0 || press && navigation.isDone())
+                    navigation.moveTo(target, press ? 1.27 : 1.13);
                 return;
             }
             navigation.stop();
@@ -274,7 +291,8 @@ public final class SaberDuelist extends Monster {
                 if (!heavy() && delay > 6) getMoveControl().strafe(-.32f, (tickCount / 40) % 2 == 0 ? .62f : -.62f);
                 return;
             }
-            windup = step == 0 ? (heavy() ? 12 : 8) : (heavy() ? 6 : 3);
+            windup = step == 0 ? (heavy() ? 12 : 8) : press ? (heavy() ? 3 : 2) : (heavy() ? 6 : 3);
+            followThrough = -1;
             if (step == 0) Fx.soundVar((ServerLevel) level(), position(), Sabers.SURGE.get(), .62f, heavy() ? .65f : 1.32f);
         }
     }

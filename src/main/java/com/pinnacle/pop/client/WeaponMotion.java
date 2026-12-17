@@ -45,9 +45,10 @@ public final class WeaponMotion {
     private static GuardInput previous = GuardInput.DOWN;
 
     static final class Motion {
+        int braceAt = -100, beat;
         int aimUntil, raisedUntil, shotAt=-100, shotAtR=-100, shotAtL=-100, hitAt=-100, contact, reserve=100, broken;
         float power, horizontal, vertical, angle, oldX, oldY, oldRoll, oldAim, oldGuard, aim, guard;
-        float targetX, targetY, targetRoll;
+        float targetX, targetY, targetRoll, oldShoulder, shoulder;
         boolean precise;
         int releaseAt=-100,catchAt=-100;
         boolean thrown;
@@ -80,6 +81,12 @@ public final class WeaponMotion {
         m.power = power;
         // A quick tap may be entirely between two item-use syncs.
         m.aim = m.oldAim = 1;
+    }
+
+    public static void brace(Player player, int beat) {
+        var m = state(player);
+        m.beat = beat;
+        m.braceAt = player.tickCount;
     }
 
     public static void guard(ClientLevel level, double[] data) {
@@ -119,6 +126,7 @@ public final class WeaponMotion {
         }
         m.oldAim = m.aim;
         m.oldGuard = m.guard;
+        m.oldShoulder = m.shoulder;
         m.oldX = m.horizontal;
         m.oldY = m.vertical;
         m.oldRoll = m.angle;
@@ -128,6 +136,7 @@ public final class WeaponMotion {
         boolean defending = p.tickCount<m.raisedUntil && SaberItem.lit(p.getMainHandItem());
         m.aim = Mth.approach(m.aim,aim?1:0,aim?.32f:.17f);
         m.guard = Mth.approach(m.guard,defending?1:0,defending?.39f:.25f);
+        m.shoulder = Mth.approach(m.shoulder,defending?1:0,defending?.16f:.19f);
         m.horizontal += (m.targetX-m.horizontal)*.58f;
         m.vertical += (m.targetY-m.vertical)*.58f;
         m.angle += (m.targetRoll-m.angle)*.58f;

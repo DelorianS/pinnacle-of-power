@@ -24,6 +24,23 @@ final class SaberSockets {
         var transform = wrist(player, hand, partial);
         if (transform == null) return null;
         var tips = tips(player.getPosition(partial), transform, design, extension);
+        if (hand == InteractionHand.MAIN_HAND && player.level() instanceof net.minecraft.client.multiplayer.ClientLevel level) {
+            var contact = BladeSparks.catchFor(level,player.getMainHandItem());
+            if (contact != null) {
+                // Carry the tip halo and trail with the same pivot and rotation used by the held item.
+                Vec3 pivot = player.getPosition(partial).add(OpenMatrix4f.transform(transform,new Vec3(0,0,-.13)));
+                Vec3 blade = tips.front().subtract(pivot);
+                Vec3 target = contact.point(level, partial).subtract(pivot);
+                if (target.lengthSqr() > .0025 && target.lengthSqr() < 9) {
+                    var turn = new org.joml.Quaternionf().rotationTo(blade.toVector3f(),target.toVector3f());
+                    turn = new org.joml.Quaternionf().slerp(turn, contact.weight(partial));
+                    var front = pivot.add(new Vec3(turn.transform(blade.toVector3f())));
+                    var rear = tips.rear() == null ? null :
+                            pivot.add(new Vec3(turn.transform(tips.rear().subtract(pivot).toVector3f())));
+                    return new SaberTrails.Tips(front,rear);
+                }
+            }
+        }
         if (player instanceof net.minecraft.world.entity.player.Player p)
             return new SaberTrails.Tips(WallFlip.tip(p,partial,tips.front()),WallFlip.tip(p,partial,tips.rear()));
         return tips;

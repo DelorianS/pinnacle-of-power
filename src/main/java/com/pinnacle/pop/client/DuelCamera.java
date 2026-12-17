@@ -38,7 +38,7 @@ public final class DuelCamera {
         var p = Minecraft.getInstance().player;
         if (p == null || p.isSpectator() || (p.getId() != a && p.getId() != b)) return;
         if (kind != FINISH) DuelRumble.pulse(kind);
-        if (kind == GUARD || (kind == PARRY && p.getId() != b)) return;
+        if ((kind == GUARD || kind == PARRY) && p.getId() != b) return;
         if (kind == CANCEL) {
             clear();
             return;
@@ -97,6 +97,7 @@ public final class DuelCamera {
         float t = frame(mc, event.getPartialTick());
         if (t < 0) return;
         float delta = switch (cue) {
+            case GUARD -> -.028f * ease(t/2) * (1-ease((t-2)/7));
             case LOCK -> -.205f * pressure(t);
             case BREAK -> -.16f * (1-ease(t/4)) + .065f * ease(t/4) * (1-ease((t-4)/7));
             case FINISH -> -.092f * ease(t/2) * (1-ease((t-2)/8));
@@ -116,13 +117,19 @@ public final class DuelCamera {
             return;
         }
         float t = frame(mc, event.getPartialTick());
-        if (t < 0 || mc.options.getCameraType().isFirstPerson()) return;
+        if (mc.options.getCameraType().isFirstPerson()) return;
+        if (mc.player != null && mc.getCameraEntity() == mc.player && mc.screen == null
+                && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK
+                && SaberItem.lit(mc.player.getMainHandItem()) && cue != LOCK && cue != BREAK && cue != FINISH)
+            guardView(mc, event);
+        if (t < 0) return;
         if (opponent>=0 && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
             float blend = cue == LOCK ? pressure(t) : cue==BREAK ? .78f * (1-ease(t/9))
                     : .105f * ease(t/2) * (1-ease((t-2)/6));
             shoulder(mc, event, blend * mc.options.fovEffectScale().get().floatValue());
         }
         float angle = switch (cue) {
+            case GUARD -> -.65f * Mth.sin(Mth.PI * Math.min(1,t/8));
             case LOCK -> pressure(t) * (2.3f - 1.4f*ease((t-BEAT)/4));
             case BREAK -> .7f*(1-ease(t/3)) - 2.6f*Mth.sin(Mth.PI * Math.min(1,t/9));
             default -> .48f*Mth.sin(Mth.PI * Math.min(1,t/8));
@@ -154,6 +161,23 @@ public final class DuelCamera {
         Vec3 offset = view.normalize().cross(new Vec3(0,1,0)).scale(staff ? -2.85 : -3.56)
                 .add(view.scale(staff ? .31 : .58)).add(0, .31, 0).scale(blend);
         move(mc,event,blend,eye,offset,focus);
+    }
+
+    private static void guardView(Minecraft mc, ViewportEvent.ComputeCameraAngles event) {
+        var motion = WeaponMotion.get(mc.player);
+        var camera = event.getCamera();
+        if (motion == null || unavailable || !camera.isDetached() || camera.getPosition() == lastPosition) return;
+        float frame = (float)event.getPartialTick();
+        float blend = ease(Mth.lerp(frame, motion.oldShoulder, motion.shoulder)) * mc.options.fovEffectScale().get().floatValue();
+        if (blend < .001f) return;
+        Vec3 eye = mc.player.getEyePosition(frame);
+        Vec3 view = eye.subtract(camera.getPosition());
+        Vec3 forward = mc.player.getViewVector(frame);
+        if (view.lengthSqr() < 2.25 || view.normalize().dot(forward) < .995) return;
+        // A steady over-shoulder view while holding guard keeps the defender's head out of the crossing.
+        Vec3 offset = view.normalize().cross(new Vec3(0,1,0)).scale(-2.42)
+                .add(view.scale(.55)).add(0,.28,0).scale(blend);
+        move(mc,event,blend,eye,offset,eye.add(forward.scale(1.65)).add(0,-.24,0));
     }
 
     private static void aim(Minecraft mc, ViewportEvent.ComputeCameraAngles event) {

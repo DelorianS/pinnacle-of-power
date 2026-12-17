@@ -75,6 +75,10 @@ Advanced guard narrows coverage and shifts it toward your hand and blade angle. 
 
 ## Blade clashes
 
+Hold **Z** and face an Ash Knight or Tide Duelist to fight on the back foot. The first two cuts slide across opposite sides of your guard. The third drives the saber high across your face with a deeper crack. Each catch costs 12–19 guard strength before the advanced guard discount. Sneak to plant your feet. Release and raise **Z** on the next cut to parry and take the initiative. The attacker has a recovery window after a complete string.
+
+In rear third person, raising your guard slides the camera over your shoulder. FOV Effects controls this movement. Watch the white flash where the blades meet. Sparks pick up both crystal colors, bounce off the floor and fade. A fast blade grazing a wall or the ground throws a smaller spray. In a sustained lock, the flare travels with the blades and brightens on the timing beat.
+
 In Epic Fight battle mode, face another saber wielder and time a cut so that both attacks reach their contact windows together. Crossed attacks cancel the exchange and throw sparks in both crystal colors. At reach, each player gains **21 Resonance** as the blades rebound. Paired sabers cut sideways into a second crack of contact. A descending attack drives a heavier shockwave into the ground.
 
 Listen for a short pressure hiss when blades scrape and a series of tightening pulses during a lock. Contact briefly slows the involved attack or rebound animations for one or two ticks. The world, input and lock timer keep running.
@@ -83,9 +87,9 @@ First person keeps your view upright through rolls and flips. FOV Effects scales
 
 ### Blade locks
 
-Solstice, paired Solstice and Vesper can catch an opposing saber as soon as both fighters commit to a close ground swing within two ticks of each other. Solstice reaches forward behind the lead wrist, paired blades sweep into a cross, and Vesper pivots around the staff and rolls the rear blade through the release. Fast Solstice openers allow a short windup before the first hit. Sprint and aerial attacks still use their original contact windows.
+Solstice, paired Solstice and Vesper can catch an opposing saber as soon as both fighters commit to a close ground swing within three ticks of each other. Solstice reaches forward behind the lead wrist, paired blades sweep into a cross, and Vesper pivots around the staff and rolls the rear blade through the release. Fast Solstice openers allow a short windup before the first hit. Sprint and aerial attacks still use their original contact windows.
 
-When both fighters are grounded, facing each other squarely and within 2.6 blocks at the start and contact of a swing, the blades lock for **1.4 seconds**. Press **H** once as the marker crosses the gold band and the pitch peaks. Use the key bound to Rift Cut if you remapped it. No sneak key is needed. The server scores the first press from each fighter. A press inside the gold band beats an NPC. Against a player, the closer press wins.
+When both fighters are grounded, facing each other squarely and within 2.75 blocks at the start and contact of a swing, the blades lock for **1.4 seconds**. Press **H** once as the marker crosses the gold band and the pitch peaks. Use the key bound to Rift Cut if you remapped it. No sneak key is needed. The server scores the first press from each fighter. A press inside the gold band beats an NPC. Against a player, the closer press wins.
 
 The winner recovers **25% stamina** and gains **32 Resonance** while the opponent is knocked down. A draw sends both fighters back with **21 Resonance** each. Damage from a third party, separation, losing sight or putting the saber away breaks the hold. The sound changes from a short crackle on a guard to a rising ring on a timed parry or a sustained tearing sound on a clash.
 

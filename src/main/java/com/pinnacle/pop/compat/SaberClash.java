@@ -1,6 +1,7 @@
 package com.pinnacle.pop.compat;
 
 import com.pinnacle.pop.combat.Momentum;
+import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.net.FxKind;
@@ -38,9 +39,9 @@ public final class SaberClash {
         windups.put(fighter, new Windup(fighter.position(), now, fighter.onGround()));
         // At point blank, two lunges can pass through each other before the hitboxes open.
         // Catch simultaneous commitments here, then replace the clips at the end of the tick.
-        for (var other : level.getEntitiesOfClass(LivingEntity.class, fighter.getBoundingBox().inflate(2.6))) {
+        for (var other : level.getEntitiesOfClass(LivingEntity.class, fighter.getBoundingBox().inflate(2.75))) {
             var cut = windups.get(other);
-            if (cut == null || now - cut.tick > 2 || !opponents(fighter, other) || recovering(other)) continue;
+            if (cut == null || now - cut.tick > 3 || !opponents(fighter, other) || recovering(other)) continue;
             if (bind(fighter, other, true)) break;
         }
     }
@@ -76,9 +77,9 @@ public final class SaberClash {
         LivingEntity a = event.getEntity();
         if (!(a.level() instanceof ServerLevel level) || !SaberItem.lit(a.getMainHandItem())
                 || !a.isAlive() || a.isSpectator() || recovering(a) || !cutting(a)) return;
-        for (var b : level.getEntitiesOfClass(LivingEntity.class, a.getBoundingBox().inflate(3.25),
+        for (var b : level.getEntitiesOfClass(LivingEntity.class, a.getBoundingBox().inflate(3.6),
                 e -> e != a && SaberItem.lit(e.getMainHandItem()))) {
-            if (a.distanceToSqr(b) > 10.56 || !opponents(a, b) || recovering(b) || !cutting(b)) continue;
+            if (a.distanceToSqr(b) > 12.96 || !opponents(a, b) || recovering(b) || !cutting(b)) continue;
             if (bind(a, b, false)) break;
         }
     }
@@ -118,7 +119,7 @@ public final class SaberClash {
         if (fighter.onGround()) return true;
         // Epic Fight root motion clears onGround during horizontal travel, even on a flat floor.
         Windup cut = windups.get(fighter);
-        return windup && cut != null && cut.grounded && fighter.level().getGameTime() - cut.tick <= 2
+        return windup && cut != null && cut.grounded && fighter.level().getGameTime() - cut.tick <= 3
                 && Math.abs(fighter.getY() - cut.origin.y) < .08 && fighter.getDeltaMovement().y < .1
                 && !fighter.level().noCollision(fighter, fighter.getBoundingBox().move(0, -.09, 0));
     }
@@ -128,8 +129,8 @@ public final class SaberClash {
         if (line.dot(defender.getLookAngle()) < .25 || line.dot(attacker.getLookAngle()) > -.05
                 || !defender.hasLineOfSight(attacker)) return false;
         boolean plunge = attacker.fallDistance > .45f || defender.fallDistance > .45f;
-        if (!plunge && grounded(attacker, windup) && grounded(defender, windup) && attacker.distanceToSqr(defender) < 6.76
-                && start(attacker).distanceToSqr(start(defender)) < 6.76
+        if (!plunge && grounded(attacker, windup) && grounded(defender, windup) && attacker.distanceToSqr(defender) < 7.56
+                && start(attacker).distanceToSqr(start(defender)) < 7.56
                 && attacker.hurtTime == 0 && defender.hurtTime == 0
                 && Math.abs(line.y) < .34 && line.dot(defender.getLookAngle()) > .62
                 && line.dot(attacker.getLookAngle()) < -.62) {
@@ -139,7 +140,10 @@ public final class SaberClash {
         if (windup) return false;
         boolean scissors = !plunge && (paired(attacker) || paired(defender));
         touch(attacker, defender, plunge ? PLUNGE : scissors ? SCISSOR : REBOUND);
+        // Keep enough separation to clear the incoming lunge. At the tips a lighter recoil suffices.
+        boolean glancing = !plunge && attacker.distanceToSqr(defender) > 10.56;
         Vec3 push = scissors ? line.scale(.82).add(-line.z, 0, line.x) : line.scale(plunge ? 1.63 : 1);
+        if (glancing) push = push.scale(.62);
         recoil(attacker, defender, push);
         recoil(defender, attacker, push.reverse());
         return true;
@@ -235,7 +239,7 @@ public final class SaberClash {
         if (clip instanceof MartialStrike strike && strike.kick()) return false;
         float t = player.getElapsedTime();
         var phase = clip.getPhaseByTime(t);
-        return phase != null && t >= phase.preDelay - .115f && t <= phase.contact + .055f;
+        return phase != null && t >= phase.preDelay - .155f && t <= phase.contact + .095f;
     }
 
     private static boolean blades(LivingEntity a, LivingEntity b) {
@@ -255,16 +259,53 @@ public final class SaberClash {
                 boolean twin = paired(fighter);
                 patch.playAnimationSynchronized(twin ? ClashRebound.paired : ClashRebound.single, 0);
             }
-            fighter.push(direction.x * .39, .105, direction.z * .39);
+            fighter.push(direction.x * .39, direction.lengthSqr() < .85 ? 0 : .105, direction.z * .39);
             fighter.hurtMarked = true;
         });
     }
 
+    private record Pressure(int attacker, int tick, int beat) {}
+    private static final WeakHashMap<LivingEntity, Pressure> pressure = new WeakHashMap<>();
+
+    public static boolean bladeStrike(LivingEntity defender, DamageSource source) {
+        if (!(source.getDirectEntity() instanceof LivingEntity attacker) || attacker != source.getEntity()
+                || !opponents(attacker, defender) || !defender.hasLineOfSight(attacker)) return false;
+        return !(source instanceof EpicFightDamageSource damage && damage.getAnimation() != null
+                && damage.getAnimation().get() instanceof MartialStrike strike && strike.kick());
+    }
+
     public static boolean guarded(LivingEntity defender, DamageSource source, boolean perfect) {
-        if (!(source.getDirectEntity() instanceof LivingEntity attacker) || !blades(attacker, defender)) return false;
-        if (perfect && attacker instanceof com.pinnacle.pop.entity.SaberDuelist duelist) duelist.parried();
-        touch(attacker, defender, perfect ? PARRY : GUARD);
+        if (!bladeStrike(defender, source)) return false;
+        var attacker = (LivingEntity)source.getDirectEntity();
+        var last = pressure.get(defender);
+        int beat = 1;
+        if (last != null && last.attacker == attacker.getId() && defender.tickCount - last.tick <= 42) {
+            // Multiple colliders can report one strike. Only advance the exchange once.
+            if (last.tick == defender.tickCount) return true;
+            beat = last.beat % 3 + 1;
+        }
+        pressure.put(defender, new Pressure(attacker.getId(), defender.tickCount, perfect ? 0 : beat));
+        if (attacker instanceof SaberDuelist duelist) {
+            if (perfect) duelist.parried();
+            else duelist.pressGuard(defender, beat);
+        }
+        if (!perfect) giveGround(defender, attacker, beat);
+        touch(attacker, defender, perfect ? PARRY : GUARD, -1, perfect ? 0 : beat);
         return true;
+    }
+
+    // Preserve the defender's strafe. Skip the forced step at a wall or an unsupported edge.
+    private static void giveGround(LivingEntity defender, LivingEntity attacker, int beat) {
+        if (!defender.onGround() || defender.isPassenger() || defender.isShiftKeyDown()) return;
+        Vec3 away = defender.position().subtract(attacker.position()).multiply(1,0,1).normalize();
+        double impulse = .105 + beat * .045 - Math.max(0, defender.getDeltaMovement().dot(away));
+        if (impulse <= 0) return;
+        var landing = defender.getBoundingBox().move(away.scale(.65)).deflate(.08, 0, .08);
+        var level = defender.level();
+        if (!level.noCollision(defender, landing)
+                || !level.getBlockCollisions(defender, landing.move(0, -.18, 0)).iterator().hasNext()) return;
+        defender.push(away.x * impulse, 0, away.z * impulse);
+        defender.hurtMarked = true;
     }
 
     private static int color(LivingEntity e) {
@@ -277,23 +318,28 @@ public final class SaberClash {
     }
 
     private static void touch(LivingEntity a, LivingEntity b, int kind, int winnerId) {
+        touch(a, b, kind, winnerId, 0);
+    }
+
+    private static void touch(LivingEntity a, LivingEntity b, int kind, int winnerId, int beat) {
         ServerLevel level = (ServerLevel) b.level();
         Vec3 at = a.getEyePosition().lerp(b.getEyePosition(), .5).add(0, -.34, 0);
         Vec3 axis = a.position().subtract(b.position()).normalize();
         Fx.send(level, at, 56, FxKind.BLADE_CLASH, a.getId(), b.getId(), color(a), color(b), kind,
-                at.x, at.y, at.z, axis.x, axis.y, axis.z, level.getGameTime(), winnerId);
+                at.x, at.y, at.z, axis.x, axis.y, axis.z, level.getGameTime(), winnerId, beat);
         impact(a,kind);
         impact(b,kind);
-        float friction = kind == GUARD ? .42f : kind == LOCK ? .78f : .61f;
+        float friction = kind == GUARD ? .38f + beat * .09f : kind == LOCK ? .78f : .61f;
         Fx.soundVar(level,at,ForceSounds.HISS.get(),friction,kind==PARRY ? 1.22f : kind==LOCK ? .78f : 1);
         var sound = switch (kind) {
             case LOCK -> ForceSounds.LOCK;
             case BREAK -> ForceSounds.SUNDER;
+            case GUARD -> beat == 3 ? ForceSounds.BIND : ForceSounds.CONTACT;
             case PLUNGE, REBOUND -> ForceSounds.BIND;
             case SCISSOR, PARRY -> ForceSounds.REPEL;
             default -> ForceSounds.CONTACT;
         };
-        float pitch = kind == PLUNGE ? .68f : kind == SCISSOR ? 1.22f : 1;
+        float pitch = beat == 3 ? .78f : beat == 2 ? 1.13f : kind == PLUNGE ? .68f : kind == SCISSOR ? 1.22f : 1;
         // The lock tone peaks on the timing marker. Keep that sample at its authored speed.
         if (kind == LOCK) Fx.sound(level, at, sound.get(), 1.17f, 1);
         else Fx.soundVar(level, at, sound.get(), kind >= REBOUND ? 1.17f : .96f, pitch);

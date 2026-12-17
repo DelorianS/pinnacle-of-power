@@ -58,7 +58,7 @@ public final class ForceVisuals {
 
     /** Aim the rendered weapon after Epic Fight, the item transform and camera mods have posed the hand. */
     public static float alignBlade(PoseStack pose, net.minecraft.world.item.ItemStack stack, float partial) {
-        if (arcs.isEmpty()) return 0;
+        if (arcs.isEmpty() && !BladeSparks.active()) return 0;
         var mc = Minecraft.getInstance();
         if (mc.level == null) return 0;
         for (var arc : arcs) {
@@ -69,27 +69,33 @@ public final class ForceVisuals {
                 if (!offhand && fighter.getMainHandItem() != stack) continue;
                 var contact = lockContact(fighter, partial);
                 if (contact == null) return 0;
-                var local = contact.subtract(mc.gameRenderer.getMainCamera().getPosition());
-                var dir = new Matrix4f(pose.last().pose()).invert().mul(view)
-                        .transformPosition((float)local.x, (float)local.y, (float)local.z, new org.joml.Vector3f());
-                if (dir.lengthSquared() < .0025f || dir.lengthSquared() > 9) return 0;
-                float reach = dir.length() + .31f;
-                dir.normalize();
-                var aim = new org.joml.Quaternionf().rotationTo(0, 1, 0, dir.x, dir.y, dir.z);
                 // The paired blade sweeps up from below to catch the rival at the timing beat.
                 float age = arc.age + partial;
                 float enter = offhand ? (age - 4) / 10 : age / 3;
                 float exit = (BladeLock.DURATION - age) / (offhand ? 6 : 3);
                 float weight = (float)Mth.smoothstep(Mth.clamp(Math.min(enter, exit), 0, 1));
-                pose.mulPose(new org.joml.Quaternionf().slerp(aim, weight));
-                return reach * weight;
+                return aimBlade(pose, contact, weight);
             }
         }
-        return 0;
+        var brief = BladeSparks.catchFor(mc.level, stack);
+        return brief == null ? 0 : aimBlade(pose, brief.point(mc.level,partial), brief.weight(partial));
+    }
+
+    private static float aimBlade(PoseStack pose, Vec3 contact, float weight) {
+        var mc = Minecraft.getInstance();
+        var local = contact.subtract(mc.gameRenderer.getMainCamera().getPosition());
+        var dir = new Matrix4f(pose.last().pose()).invert().mul(view)
+                .transformPosition((float)local.x, (float)local.y, (float)local.z, new org.joml.Vector3f());
+        if (dir.lengthSquared() < .0025f || dir.lengthSquared() > 9) return 0;
+        float reach = dir.length() + .31f;
+        dir.normalize();
+        var aim = new org.joml.Quaternionf().rotationTo(0, 1, 0, dir.x, dir.y, dir.z);
+        pose.mulPose(new org.joml.Quaternionf().slerp(aim, weight));
+        return reach * weight;
     }
 
     /** The same moving point drives both blades and the contact flare. */
-    private static Vec3 lockContact(LivingEntity fighter, float partial) {
+    static Vec3 lockContact(LivingEntity fighter, float partial) {
         for (var arc : arcs) {
             if (arc.type != STRAIN || arc.facets != 0) continue;
             int id = fighter.getId();
@@ -115,6 +121,7 @@ public final class ForceVisuals {
         }
         var level = Minecraft.getInstance().level;
         if (level != null) {
+            BladeSparks.tick(level);
             for (var a : arcs) {
                 if (a.type == ForceChoke.EFFECT && level.getEntity(a.target) instanceof LivingEntity victim && victim.isAlive()) {
                     // Dark-crimson levitation Force aura beneath the suspended victim's feet
@@ -160,7 +167,7 @@ public final class ForceVisuals {
         return -1f;
     }
 
-    static void clear() { arcs.clear(); DuelCamera.clear(); CombatHud.lock(false, 0); }
+    static void clear() { arcs.clear(); BladeSparks.clear(); DuelCamera.clear(); CombatHud.lock(false, 0); }
 
     static void martial(ClientLevel level,int owner,int kind,Vec3 at,Vec3 axis,int rgb,double power) {
         if (level.getEntity(owner)==Minecraft.getInstance().player) CombatHud.link(kind==0);
@@ -216,29 +223,45 @@ public final class ForceVisuals {
         arcs.add(new Arc(type, caster, target, origin, axis, TINT[type], facets));
     }
 
-    // Find the closest point on the two rendered blade spans. Fall back to the
-    // server contact for first person, late packets or a missing animated rig.
+    private record Edge(Vec3 base, Vec3 delta) {}
+
+    private static List<Edge> edges(LivingEntity fighter) {
+        List<Edge> spans = new ArrayList<>(2);
+        for (var hand : InteractionHand.values()) {
+            var held = fighter.getItemInHand(hand);
+            if (!(held.getItem() instanceof SaberItem saber) || !SaberItem.lit(held)) continue;
+            var base = SaberSockets.sample(fighter, hand, saber.design, 0, 1);
+            var tip = SaberSockets.sample(fighter, hand, saber.design, 1, 1);
+            if (base == null || tip == null) continue;
+            spans.add(new Edge(base.front(), tip.front().subtract(base.front())));
+            if (tip.rear() != null) spans.add(new Edge(base.rear(), tip.rear().subtract(base.rear())));
+        }
+        return spans;
+    }
+
+    // Closest pair on two finite spans, including the rear emitter of a staff and offhand sabers.
     private static Vec3 blades(ClientLevel level, int a, int b, Vec3 fallback) {
-        if (!(level.getEntity(a) instanceof LivingEntity one) || !(level.getEntity(b) instanceof LivingEntity two)
-                || !(one.getMainHandItem().getItem() instanceof SaberItem first)
-                || !(two.getMainHandItem().getItem() instanceof SaberItem second)) return fallback;
+        if (!(level.getEntity(a) instanceof LivingEntity one)
+                || !(level.getEntity(b) instanceof LivingEntity two)) return fallback;
         var mc = Minecraft.getInstance();
         if ((mc.player == one || mc.player == two) && mc.options.getCameraType().isFirstPerson()) return fallback;
-        var a0 = SaberSockets.sample(one, InteractionHand.MAIN_HAND, first.design, 0, 1);
-        var b0 = SaberSockets.sample(two, InteractionHand.MAIN_HAND, second.design, 0, 1);
-        if (a0 == null || b0 == null) return fallback;
-        var a1 = SaberSockets.sample(one, InteractionHand.MAIN_HAND, first.design, 1, 1);
-        var b1 = SaberSockets.sample(two, InteractionHand.MAIN_HAND, second.design, 1, 1);
-        if (a1 == null || b1 == null) return fallback;
-        Vec3 edge = b1.front().subtract(b0.front());
+        var first = edges(one);
+        var second = edges(two);
         Vec3 best = fallback;
         double closest = .49;
-        for (int i = 0; i <= 12; i++) {
-            Vec3 x = a0.front().lerp(a1.front(), i / 12d);
-            Vec3 y = b0.front().add(edge.scale(Mth.clamp(x.subtract(b0.front()).dot(edge)/Math.max(.01,edge.lengthSqr()), 0, 1)));
-            if (x.distanceToSqr(y) < closest) {
-                closest = x.distanceToSqr(y);
-                best = x.lerp(y, .5);
+        for (var u : first) for (var v : second) {
+            Vec3 offset = u.base.subtract(v.base);
+            double uu = u.delta.lengthSqr(), vv = v.delta.lengthSqr(), uv = u.delta.dot(v.delta);
+            if (uu < .0001 || vv < .0001) continue;
+            double du = u.delta.dot(offset), dv = v.delta.dot(offset);
+            double determinant = uu * vv - uv * uv;
+            double x = determinant < 1e-7 ? .5 : Mth.clamp((uv * dv - vv * du) / determinant, 0, 1);
+            double y = Mth.clamp((uv * x + dv) / vv, 0, 1);
+            x = Mth.clamp((uv * y - du) / uu, 0, 1);
+            Vec3 p = u.base.add(u.delta.scale(x)), q = v.base.add(v.delta.scale(y));
+            if (p.distanceToSqr(q) < closest) {
+                closest = p.distanceToSqr(q);
+                best = p.lerp(q, .5);
             }
         }
         return best;
@@ -254,9 +277,13 @@ public final class ForceVisuals {
             var local = Minecraft.getInstance().player;
             if (local != null && (local.getId() == a || local.getId() == b))
                 CombatHud.lock(kind == BladeLock.LOCK, kind == BladeLock.LOCK ? (long)d[11] : 0);
-            if (kind == BladeLock.CANCEL) return;
         }
-        Vec3 at = blades(level, a, b, pos);
+        int beat = d.length > 13 ? (int)d[13] : 0;
+        boolean caught = kind == BladeLock.GUARD || kind == BladeLock.PARRY;
+        int lockAge = kind == BladeLock.LOCK ? (int)Mth.clamp(level.getGameTime() - (long)d[11], 0L, BladeLock.DURATION-1L) : 0;
+        Vec3 hit = caught || kind == BladeLock.CANCEL ? pos : blades(level, a, b, pos);
+        Vec3 at = BladeSparks.collide(level,a,b,(int)d[2],(int)d[3],kind,beat,hit,axis,lockAge);
+        if (kind == BladeLock.CANCEL) return;
         boolean close = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(at) < 2.25;
         boolean heavy = kind == BladeLock.BREAK || kind == BladeLock.PLUNGE;
         if (kind!=BladeLock.GUARD) PowerFx.shake(at,heavy ? .19f : .105f,heavy ? 5 : 3,.012f);
@@ -264,7 +291,7 @@ public final class ForceVisuals {
             glow(level,at,Vec3.ZERO,Color.WHITE,new Color(0xFFF1BF),heavy ? 1.27f : .91f,2,.62f);
         }
         if (kind == BladeLock.PLUNGE) Debris.ripple(level, pos.add(0, -1.2, 0), 2.75, .28f);
-        glow(level, at, Vec3.ZERO, Color.WHITE, new Color(0xFFEAB9), close ? .17f : .53f, 4, .88f);
+        if (!caught) glow(level, at, Vec3.ZERO, Color.WHITE, new Color(0xFFEAB9), close ? .17f : .53f, 4, .88f);
         Vec3 side = axis.cross(UP).normalize();
         for (int i = 0; i < 2; i++) {
             int tint = (int)d[2+i];
@@ -272,13 +299,13 @@ public final class ForceVisuals {
             Vec3 fan = side.scale(i == 0 ? 1 : -1).add(0, .38, 0);
             if (kind == BladeLock.LOCK) {
                 var strain = new Arc(STRAIN, a, b, pos, axis, tint, i);
-                strain.age = (int)Mth.clamp(level.getGameTime() - (long)d[11], 0L, BladeLock.DURATION-1L);
+                strain.age = lockAge;
                 arcs.add(strain);
             }
             if (heavy || kind == BladeLock.SCISSOR)
                 arcs.add(new Arc(SUNDER, a, b, at, kind == BladeLock.PLUNGE ? UP : axis, tint, i));
-            arcs.add(new Arc(CLASH, a, b, at, axis.add(fan.scale(.48)).normalize(), tint, i));
-            for (int j = 0; j < (close ? 7 : 9 + Math.min(4, kind) * 4); j++) {
+            if (!caught) arcs.add(new Arc(CLASH, a, b, at, axis.add(fan.scale(.48)).normalize(), tint, i));
+            for (int j = 0; j < (close ? 2 : heavy ? 9 : 4); j++) {
                 Vec3 vel = fan.add(randomUnit().scale(.88)).scale(range(.09f, .43f));
                 spark(level, at, vel, Color.WHITE, color, .52f, close ? .016f : .034f, 6 + R.nextInt(8), 1.15f);
             }

@@ -209,6 +209,7 @@ public final class SaberFx {
         boolean closing;
         float prevYaw, prevPitch;
         SaberTrails.Tips last;
+        int nextScrape;
 
         Draw(LivingEntity player, Design design, SaberStyle style) {
             this.design = design;
@@ -283,6 +284,11 @@ public final class SaberFx {
                     float part = (float) i / steps;
                     var next = i == steps ? tips : SaberSockets.sampleScaled(player, hand.slot, design, length, part);
                     if (next == null) break;
+                    if (age >= nextScrape && player.distanceToSqr(mc.player) < 16 * 16
+                            && (BladeSparks.scrape(level,player,prev.front(),next.front(),style.color(design))
+                            || prev.rear()!=null && next.rear()!=null
+                            && BladeSparks.scrape(level,player,prev.rear(),next.rear(),style.edge(design))))
+                        nextScrape = age + 6;
                     SaberTrails.add(design, style, prev, next, part, 1f / steps);
                     prev = next;
                 }

@@ -161,7 +161,16 @@ public final class EpicWeaponPose {
         var design=((SaberItem)p.getMainHandItem().getItem()).design;
         boolean paired=design==Design.SOLSTICE && SaberItem.lit(p.getOffhandItem());
         boolean staff=design==Design.VESPER;
-        float angle = (m.precise ? roll : staff ? -1.05f : -.60f) + recoil*.36f;
+        // Alternate shoulder catches, then fold the elbows into a high cross on the third impact.
+        float phase = Mth.clamp((age - m.braceAt) / (m.beat == 3 ? 11 : 8),0,1);
+        float brace = Mth.sin(Mth.PI * Mth.sqrt(phase));
+        float side = m.beat == 2 ? -1 : 1;
+        if (!m.precise) {
+            x += side * brace * (m.beat == 3 ? .39f : .62f);
+            y += brace * (m.beat == 3 ? .93f : m.beat == 2 ? .24f : .52f);
+        }
+        recoil += brace * .42f;
+        float angle = (m.precise ? roll : (staff ? -1.05f : -.60f) + side * brace * .57f) + recoil*.36f;
         var axis = new Quaternionf(view).rotateZ(-angle).rotateX(1.32f+breath+recoil*.18f);
         var hand = view.transform(new Vector3f((paired?.305f:staff?.075f:.17f)+x*.285f,
                 (staff?-.09f:-.24f)+y*.315f+breath,-.40f+recoil*.2f));
