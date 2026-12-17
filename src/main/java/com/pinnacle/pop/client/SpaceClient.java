@@ -61,6 +61,10 @@ public final class SpaceClient {
     public static class SpaceSetup {
         @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e) { e.register(MAP); e.register(FREIGHT); }
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+            e.registerEntityRenderer(ModEntities.NABOO_SECURITY.get(),ctx -> new ConstableRenderer(ctx,false));
+            e.registerEntityRenderer(ModEntities.CORUSCANT_GUARD.get(),ctx -> new ConstableRenderer(ctx,true));
+            e.registerEntityRenderer(ModEntities.FIELD_CLONE.get(), FieldCloneRenderer::new);
+            e.registerEntityRenderer(ModEntities.TROOP_TRANSPORT.get(), TroopTransportRenderer::new);
             e.registerEntityRenderer(ModEntities.CLONE_CREW.get(), CloneCrewRenderer::new);
             e.registerEntityRenderer(ModEntities.FIGHTER.get(), FleetModels.DockRenderer::new);
             e.registerEntityRenderer(ModEntities.POD.get(), PodRenderer::new);
@@ -111,6 +115,7 @@ public final class SpaceClient {
     private static void hud(GuiGraphics g, float partial, int w, int h) {
         var mc = Minecraft.getInstance();
         if (mc.player==null || mc.options.hideGui) return;
+        WatchHud.draw(g,w);
         SpiceScreen.drawScan(g,w,partial);
         if (mc.player.level().dimension().location().equals(FleetCommand.DECK)) DeckView.hud(mc,g,w);
         if (!(mc.player.getVehicle() instanceof Starship ship)) return;

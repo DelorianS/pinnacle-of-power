@@ -38,7 +38,7 @@ public final class TrialWire {
                     var context = ctx.get();
                     ServerPlayer sender = context.getSender();
                     context.enqueueWork(() -> {
-                        if (sender != null) JediTrials.request(sender,m.action(),m.choice());
+                        if (sender != null && !com.pinnacle.pop.law.Police.detained(sender)) JediTrials.request(sender,m.action(),m.choice());
                     });
                     context.setPacketHandled(true);
                 }, Optional.of(NetworkDirection.PLAY_TO_SERVER));

@@ -53,6 +53,11 @@ public final class JediCloak extends Item {
         return tag.contains(SLOT)?ItemStack.of(tag.getCompound(SLOT)):ItemStack.EMPTY;
     }
 
+    /** The server only stores equipped cloaks here. Patrol sight checks need no stack allocation. */
+    public static boolean equipped(Player p) {
+        return data(p).contains(SLOT,net.minecraft.nbt.Tag.TAG_COMPOUND);
+    }
+
     public static int appearance(Player p) {
         var stack=worn(p);
         if(!(stack.getItem() instanceof JediCloak cloak)) return -1;
@@ -121,6 +126,7 @@ public final class JediCloak extends Item {
     }
 
     @Override public void appendHoverText(ItemStack s,Level level,List<Component> lines,TooltipFlag flags) {
+        lines.add(Component.translatable("law.pinnacleofpower.cover").withStyle(net.minecraft.ChatFormatting.DARK_AQUA));
         lines.add(Component.translatable("robe.pop.use").withStyle(net.minecraft.ChatFormatting.GOLD));
     }
 

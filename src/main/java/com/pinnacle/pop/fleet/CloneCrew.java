@@ -67,7 +67,13 @@ public final class CloneCrew extends PathfinderMob {
 
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        station(tag.getInt("CrewPost"), tag.contains("CrewBerth") ? BlockPos.of(tag.getLong("CrewBerth")) : blockPosition());
+        int index=tag.getInt("CrewPost");
+        BlockPos home=tag.contains("CrewBerth") ? BlockPos.of(tag.getLong("CrewBerth")) : blockPosition();
+        // A saved watch officer can load after the ship has already been refitted.
+        if ((index==1 || index==2) && home.getY()==96+14 && level().dimension().location().equals(FleetCommand.DECK)) {
+            home=home.offset(0,-3,2);
+        }
+        station(index,home);
     }
 
     @Override public boolean canBreatheUnderwater() { return true; }

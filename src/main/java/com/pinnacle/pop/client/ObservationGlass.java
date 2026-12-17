@@ -24,8 +24,7 @@ import org.lwjgl.opengl.GL30;
  */
 final class ObservationGlass {
     private record Window(float plane,float bottom,float top,float[] edges,boolean bow) {}
-    private static final Window BRIDGE=new Window(10,15,20,
-            new float[]{-12.5f,-11.5f,-10.5f,-5.5f,-4.5f,4.5f,5.5f,10.5f,11.5f,12.5f},false);
+    private static final Window BRIDGE=new Window(10,15,20,new float[]{-12.5f,12.5f},false);
     private static final Window BOW=new Window(399,2,9,
             new float[]{-9.5f,-8.5f,-7.5f,-4.5f,-3.5f,-.5f,.5f,3.5f,4.5f,7.5f,8.5f,9.5f},true);
     private static TextureTarget target;

@@ -215,7 +215,11 @@
   },
   "saber_hiss": {
     "subtitle": "subtitles.pinnacleofpower.saber_hiss",
-    "sounds": ["pinnacleofpower:force/pressure_a", "pinnacleofpower:force/pressure_b", "pinnacleofpower:force/pressure_c"]
+    "sounds": [
+      "pinnacleofpower:force/pressure_a",
+      "pinnacleofpower:force/pressure_b",
+      "pinnacleofpower:force/pressure_c"
+    ]
   },
   "saber_contact": {
     "subtitle": "subtitles.pinnacleofpower.saber_contact",
@@ -575,6 +579,231 @@
     "subtitle": "subtitles.pinnacleofpower.jetpack_explode",
     "sounds": [
       "pinnacleofpower:jetpack/missile_explode"
+    ]
+  },
+  "ithorian_botanist_call": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_call",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_call_0",
+      "pinnacleofpower:life/ithorian_botanist_call_1",
+      "pinnacleofpower:life/ithorian_botanist_call_2"
+    ]
+  },
+  "ithorian_botanist_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_alarm",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_alarm_0",
+      "pinnacleofpower:life/ithorian_botanist_alarm_1"
+    ]
+  },
+  "seln_surveyor_call": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_call",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_call_0",
+      "pinnacleofpower:life/seln_surveyor_call_1",
+      "pinnacleofpower:life/seln_surveyor_call_2"
+    ]
+  },
+  "seln_surveyor_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_alarm",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_alarm_0",
+      "pinnacleofpower:life/seln_surveyor_alarm_1"
+    ]
+  },
+  "veyr_navigator_call": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_call",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_call_0",
+      "pinnacleofpower:life/veyr_navigator_call_1",
+      "pinnacleofpower:life/veyr_navigator_call_2"
+    ]
+  },
+  "veyr_navigator_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_alarm",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_alarm_0",
+      "pinnacleofpower:life/veyr_navigator_alarm_1"
+    ]
+  },
+  "ithorian_botanist_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_speech",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_speech_0"
+    ]
+  },
+  "ithorian_botanist_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_speech",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_speech_1"
+    ]
+  },
+  "ithorian_botanist_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_speech",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_speech_2"
+    ]
+  },
+  "ithorian_botanist_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_speech",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_speech_3"
+    ]
+  },
+  "ithorian_botanist_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_speech",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_speech_4"
+    ]
+  },
+  "seln_surveyor_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_speech",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_speech_0"
+    ]
+  },
+  "seln_surveyor_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_speech",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_speech_1"
+    ]
+  },
+  "seln_surveyor_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_speech",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_speech_2"
+    ]
+  },
+  "seln_surveyor_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_speech",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_speech_3"
+    ]
+  },
+  "seln_surveyor_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_speech",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_speech_4"
+    ]
+  },
+  "veyr_navigator_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_speech",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_speech_0"
+    ]
+  },
+  "veyr_navigator_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_speech",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_speech_1"
+    ]
+  },
+  "veyr_navigator_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_speech",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_speech_2"
+    ]
+  },
+  "veyr_navigator_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_speech",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_speech_3"
+    ]
+  },
+  "veyr_navigator_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_speech",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_speech_4"
+    ]
+  },
+  "veli_guide_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.veli_guide_speech",
+    "sounds": [
+      "pinnacleofpower:life/veli_guide_speech_0"
+    ]
+  },
+  "veli_guide_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.veli_guide_speech",
+    "sounds": [
+      "pinnacleofpower:life/veli_guide_speech_1"
+    ]
+  },
+  "veli_guide_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.veli_guide_speech",
+    "sounds": [
+      "pinnacleofpower:life/veli_guide_speech_2"
+    ]
+  },
+  "veli_guide_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.veli_guide_speech",
+    "sounds": [
+      "pinnacleofpower:life/veli_guide_speech_3"
+    ]
+  },
+  "veli_guide_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.veli_guide_speech",
+    "sounds": [
+      "pinnacleofpower:life/veli_guide_speech_4"
+    ]
+  },
+  "orri_broker_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.orri_broker_speech",
+    "sounds": [
+      "pinnacleofpower:life/orri_broker_speech_0"
+    ]
+  },
+  "orri_broker_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.orri_broker_speech",
+    "sounds": [
+      "pinnacleofpower:life/orri_broker_speech_1"
+    ]
+  },
+  "orri_broker_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.orri_broker_speech",
+    "sounds": [
+      "pinnacleofpower:life/orri_broker_speech_2"
+    ]
+  },
+  "orri_broker_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.orri_broker_speech",
+    "sounds": [
+      "pinnacleofpower:life/orri_broker_speech_3"
+    ]
+  },
+  "orri_broker_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.orri_broker_speech",
+    "sounds": [
+      "pinnacleofpower:life/orri_broker_speech_4"
+    ]
+  },
+  "kesh_courier_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.kesh_courier_speech",
+    "sounds": [
+      "pinnacleofpower:life/kesh_courier_speech_0"
+    ]
+  },
+  "kesh_courier_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.kesh_courier_speech",
+    "sounds": [
+      "pinnacleofpower:life/kesh_courier_speech_1"
+    ]
+  },
+  "kesh_courier_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.kesh_courier_speech",
+    "sounds": [
+      "pinnacleofpower:life/kesh_courier_speech_2"
+    ]
+  },
+  "kesh_courier_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.kesh_courier_speech",
+    "sounds": [
+      "pinnacleofpower:life/kesh_courier_speech_3"
+    ]
+  },
+  "kesh_courier_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.kesh_courier_speech",
+    "sounds": [
+      "pinnacleofpower:life/kesh_courier_speech_4"
     ]
   }
 }

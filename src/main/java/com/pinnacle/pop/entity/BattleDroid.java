@@ -1,6 +1,7 @@
 package com.pinnacle.pop.entity;
 
 import com.pinnacle.pop.compat.AdAstraCompat;
+import com.pinnacle.pop.fleet.FieldClone;
 import com.pinnacle.pop.registry.Arsenal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -72,6 +73,11 @@ public final class BattleDroid extends Monster {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, false));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
+    }
+
+    /** Director opts in only B1s deployed for a ground incursion. */
+    public void selectFieldTargets() {
+        targetSelector.addGoal(2,new NearestAttackableTargetGoal<>(this,FieldClone.class,true));
     }
 
     // Droids are machines: no breath, no poison, no healing potions.

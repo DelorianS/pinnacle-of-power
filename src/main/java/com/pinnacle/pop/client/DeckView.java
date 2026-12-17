@@ -101,6 +101,22 @@ final class DeckView {
         if(origin==null || mc.screen!=null) return;
         BridgeFeedback.edges(g,width,mc.getWindow().getGuiScaledHeight());
         if(!atWindow(mc)) return;
+        if(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) {
+            var local=hit.getBlockPos().subtract(origin);
+            String use=mc.options.keyUse.getTranslatedKeyMessage().getString();
+            String sneak=mc.options.keyShift.getTranslatedKeyMessage().getString();
+            String hint=null;
+            if(com.pinnacle.pop.fleet.FlightDeck.isDropTable(local))
+                hint="GROUND OPS   "+use+"  Report   /   "+sneak+" + "+use+"  Deploy";
+            else if(local.equals(com.pinnacle.pop.fleet.FlightDeck.HELM)) hint="HELM   "+use+"  Take command";
+            if(hint!=null) {
+                int y=mc.getWindow().getGuiScaledHeight()/2+16;
+                hint=mc.font.plainSubstrByWidth(hint,width-18);
+                int half=mc.font.width(hint)/2+6;
+                g.fill(width/2-half,y-4,width/2+half,y+12,0xe0081422);
+                g.drawCenteredString(mc.font,hint,width/2,y,0xff86eafe);
+            }
+        }
         boolean bow=mc.player.getZ()-origin.getZ()>354;
         String label=(bow?"BOW":"BRIDGE")+"    "+(charge>0?"JUMP  /  "+destination:location);
         var f=sky.frame;

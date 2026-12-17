@@ -43,7 +43,7 @@ public record SpicePacket(Action action, int index, long stamp) {
         var ctx=supplier.get();
         ctx.enqueueWork(() -> {
             var p=ctx.getSender();
-            if (p!=null && p.isAlive() && !p.isSpectator()) {
+            if (p!=null && p.isAlive() && !p.isSpectator() && !com.pinnacle.pop.law.Police.detained(p)) {
                 if (m.action==Action.OPEN) Smuggling.open(p);
                 else Smuggling.request(p,m);
             }

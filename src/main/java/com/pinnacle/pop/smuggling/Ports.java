@@ -101,7 +101,8 @@ public final class Ports {
         var terminal=inspector ? customs(id) : broker(id);
         if (terminal==null || !terminal.closerToCenterThan(p.position(),6) || !p.level().hasChunkAt(terminal)
                 || !p.level().getBlockState(terminal).is(inspector ? SmugglingRegistry.CUSTOMS.get() : SmugglingRegistry.BROKER.get())) return;
-        mob.playSound(SoundEvents.AMETHYST_BLOCK_HIT,.4f,inspector ? 1.4f : .75f);
+        if (mob instanceof com.pinnacle.pop.life.Inhabitant factor) factor.speakToVisitor();
+        else mob.playSound(SoundEvents.AMETHYST_BLOCK_HIT,.4f,1.4f);
         Smuggling.open(p);
     }
 

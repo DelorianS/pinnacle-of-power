@@ -61,6 +61,7 @@ public class Network {
                 JetpackSyncPacket::handle, java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT));
         CH.registerMessage(id++, BoostPacket.class, BoostPacket::encode, BoostPacket::decode,
                 BoostPacket::handle, java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER));
+        com.pinnacle.pop.law.WatchUpdate.register(CH, id++);
         com.pinnacle.pop.trials.TrialWire.register(CH, id);
     }
 }

@@ -1,0 +1,54 @@
+{
+  "variants": {
+    "left=true,section=0": {
+      "model": "pinnacleofpower:block/bridge_rib_0",
+      "x": 0,
+      "y": 180
+    },
+    "left=true,section=1": {
+      "model": "pinnacleofpower:block/bridge_rib_1",
+      "x": 0,
+      "y": 180
+    },
+    "left=true,section=2": {
+      "model": "pinnacleofpower:block/bridge_rib_2",
+      "x": 0,
+      "y": 180
+    },
+    "left=true,section=3": {
+      "model": "pinnacleofpower:block/bridge_rib_1",
+      "x": 180,
+      "y": 0
+    },
+    "left=true,section=4": {
+      "model": "pinnacleofpower:block/bridge_rib_0",
+      "x": 180,
+      "y": 0
+    },
+    "left=false,section=0": {
+      "model": "pinnacleofpower:block/bridge_rib_0",
+      "x": 0,
+      "y": 0
+    },
+    "left=false,section=1": {
+      "model": "pinnacleofpower:block/bridge_rib_1",
+      "x": 0,
+      "y": 0
+    },
+    "left=false,section=2": {
+      "model": "pinnacleofpower:block/bridge_rib_2",
+      "x": 0,
+      "y": 0
+    },
+    "left=false,section=3": {
+      "model": "pinnacleofpower:block/bridge_rib_1",
+      "x": 180,
+      "y": 180
+    },
+    "left=false,section=4": {
+      "model": "pinnacleofpower:block/bridge_rib_0",
+      "x": 180,
+      "y": 180
+    }
+  }
+}

@@ -17,6 +17,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -25,6 +26,9 @@ public enum Species {
     VELI_GUIDE(.62f, 2.05f, 1, 22, .27, 0x197571,0xe3b666),
     ORRI_BROKER(.68f, 1.89f, .92f, 24, .24, 0x8d3654,0xffb0a6),
     KESH_COURIER(.58f, 1.57f, .76f, 18, .32, 0x9d5b2d,0x71eaff),
+    ITHORIAN_BOTANIST(.76f, 2.15f, .95f, 26, .22, 0x86623c,0xeed68a),
+    SELN_SURVEYOR(.68f, 1.73f, .78f, 20, .30, 0xac875e,0x375569),
+    VEYR_NAVIGATOR(.71f, 2.10f, .96f, 24, .26, 0xbd784c,0x7be7f0),
     DUNE_BELLOW(1.62f, 1.85f, 1.36f, 46, .19, 0x906041,0xf5d092),
     RIME_STRIDER(1.1f, 1.84f, 1.13f, 30, .29, 0xe9e7da,0x3b6375),
     CANOPY_VIX( .73f, .83f, .76f, 14, .33, 0x415839,0xfbbb3b),
@@ -48,6 +52,8 @@ public enum Species {
     private final int shell, accent;
     private RegistryObject<EntityType<Inhabitant>> type;
     private RegistryObject<SoundEvent> call, alarm;
+    private List<RegistryObject<SoundEvent>> speech;
+    private List<String> tracks;
     private RegistryObject<ForgeSpawnEggItem> egg;
 
     Species(float width, float height, float scale, double health, double speed, int shell, int accent) {
@@ -60,9 +66,17 @@ public enum Species {
         this.accent = accent;
     }
 
-    public boolean citizen() { return this == VELI_GUIDE || this == ORRI_BROKER || this == KESH_COURIER; }
+    public boolean citizen() {
+        return switch (this) {
+            case VELI_GUIDE, ORRI_BROKER, KESH_COURIER, ITHORIAN_BOTANIST, SELN_SURVEYOR, VEYR_NAVIGATOR -> true;
+            default -> false;
+        };
+    }
     public EntityType<Inhabitant> type() { return type.get(); }
     public SoundEvent call() { return call.get(); }
+    public SoundEvent speech(int index) { return speech.get(index).get(); }
+    int phrases() { return tracks.size(); }
+    String track(int index) { return tracks.get(index); }
     public SoundEvent alarm() { return alarm.get(); }
 
     private static RegistryObject<SoundEvent> voice(String key) {
@@ -79,6 +93,9 @@ public enum Species {
                 return builder.build(kind.id);
             });
             kind.call = voice(kind.id + "_call");
+            kind.tracks = SpeechTiming.forSpecies(kind);
+            kind.speech = java.util.stream.IntStream.range(0,kind.phrases())
+                    .mapToObj(i -> voice(kind.id + "_speech_" + i)).toList();
             kind.alarm = voice(kind.id + "_alarm");
             kind.egg = ITEMS.register(kind.id + "_spawn_egg", () ->
                     new ForgeSpawnEggItem(kind.type, kind.shell, kind.accent, new Item.Properties()));

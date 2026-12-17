@@ -100,11 +100,21 @@ public final class CapitalSky {
         double cx=Math.rint(cam.x/1024)*1024+.5, base=Math.rint(cam.z/1024)*1024+.5;
         var ps=e.getPoseStack();
         float t=Minecraft.getInstance().player.tickCount+e.getPartialTick();
-        for(int z:new int[]{-35,6,112,343}) {
-            if(z==6 && DeckView.inFlight()) continue;
-            double y=z==-35?112.45:z==6?113:z==112?100.5:99.45;
+        // Leave the helm sightline clear. The landing table projects the craft it dispatches.
+        double tableX=cx+9, tableZ=base-6.5;
+        if(cam.distanceToSqr(tableX,112,tableZ)<24*24 &&
+                e.getFrustum().isVisible(new AABB(tableX-1.6,111,tableZ-1.6,tableX+1.6,113,tableZ+1.6))) {
+            ps.pushPose();
+            ps.translate(tableX-cam.x,111.4+.06*Mth.sin(t*.08f)-cam.y,tableZ-cam.z);
+            ps.mulPose(Axis.YP.rotationDegrees(t*.63f));
+            ps.scale(.18f,.18f,.18f);
+            TroopTransportRenderer.project(ps,buffers);
+            ps.popPose();
+        }
+        for(int z:new int[]{-35,112,343}) {
+            double y=z==-35?112.45:z==112?100.5:99.45;
             if(cam.distanceToSqr(cx,y,base+z)>52*52) continue;
-            float r=z==6?.006f:z==112?.018f:.011f;
+            float r=z==112?.018f:.011f;
             // Enclose the rotating 500-block hull, including its pitch and bob.
             double size=300*r+.15;
             if(!e.getFrustum().isVisible(new AABB(cx-size,y-size,base+z-size,cx+size,y+size,base+z+size))) continue;

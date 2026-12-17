@@ -1,0 +1,128 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#all",
+    "all": "pinnacleofpower:block/titanium_panel",
+    "trim": "pinnacleofpower:block/dark_panel"
+  },
+  "elements": [
+    {
+      "rotation": {
+        "origin": [
+          8.0,
+          8,
+          8
+        ],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "from": [
+        2.0,
+        -0.65914,
+        4
+      ],
+      "to": [
+        14.0,
+        16.65914,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#trim"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#trim"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#trim"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "rotation": {
+        "origin": [
+          8.0,
+          8,
+          8
+        ],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "from": [
+        3.1,
+        -0.65914,
+        2
+      ],
+      "to": [
+        12.9,
+        16.65914,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 package com.pinnacle.pop.identity;
 
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.registry.SpaceRegistry;
@@ -155,15 +156,18 @@ public final class PlayerIdentity {
         }
         list.add(0,StringTag.valueOf(SPICE+city));
         data(p).put("crimes",list);
+        if (p instanceof ServerPlayer sp) Police.customs(sp);
     }
 
     public static void clearSpiceCharges(Player p) {
         var list=data(p).getList("crimes",Tag.TAG_STRING);
         for (int i=list.size()-1;i>=0;i--) if (spiceCharge(list.getString(i))) list.remove(i);
+        Police.clearCustoms(p);
     }
 
     public static void clearCrimes(Player p) {
         data(p).remove("crimes");
+        Police.clear(p);
     }
 
     public static String chainCode(UUID id) {

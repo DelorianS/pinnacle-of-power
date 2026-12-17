@@ -66,7 +66,7 @@ public class SpiceTests {
         return s;
     }
 
-    private static void stow(GameTestHelper h,ServerPlayer p,Starship s,int index) {
+    private static void stow(GameTestHelper h,ServerPlayer p,Starship s,int index,Runnable aboard) {
         press(p,Action.PACK,Stash.FALCON.ordinal());
         h.assertTrue(!cargo(p).contains("locker") && !cargo(p).hasUUID("hull"),"No remote packing");
         p.stopRiding();
@@ -93,7 +93,9 @@ public class SpiceTests {
         FalconCabin.locker(p,index);
         level.setBlock(panel,lid,18);
         FalconCabin.leave(p,true);
-        h.assertTrue(p.getVehicle()==s,"Helm reconnects to ship");
+        // On a cold port, FalconCabin.leave retries until the hull's entity chunk is ready.
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(p.getVehicle()==s,"Helm reconnects to ship"))
+                .thenExecute(aboard).thenSucceed();
     }
 
     private static CompoundTag cargo(ServerPlayer p) {
@@ -148,7 +150,12 @@ public class SpiceTests {
         h.assertTrue(Smuggling.view(p,"").stash()==Stash.BOTANICAL && p.getInventory().countItem(Items.FLOWERING_AZALEA)==0,
                 "Nursery crate consumes the ingredient");
         var s=mount(p,true);
-        stow(h,p,s,0);
+        stow(h,p,s,0,() -> completeDelivery(h,p,s,pay));
+    }
+
+    private static void completeDelivery(GameTestHelper h,ServerPlayer p,Starship s,int pay) {
+        var server=p.server;
+        var port=p.serverLevel();
         var manifest=Smuggling.view(p,"");
         h.assertTrue(manifest.stash()==Stash.FALCON && manifest.risks().get(3)<manifest.risks().get(1)
                 && manifest.risks().get(1)<manifest.risks().get(2),"Judicial checks favor botanical covers and hull");
@@ -197,7 +204,6 @@ public class SpiceTests {
         h.assertTrue(Credits.get(p)==before+pay && cargo(p).isEmpty() && Smuggling.view(p,"").completed()==1,"One payout");
         arrival.discard();
         p.discard();
-        h.succeed();
     }
 
     @GameTest(template="arena",batch="freight",timeoutTicks=500)
@@ -266,7 +272,11 @@ public class SpiceTests {
                 && Credits.get(p)==SpicePacket.FALCON_COST,"Hangar issues one ship per purchase");
         press(p,Action.ACCEPT,1);
         var original=mount(p,true);
-        stow(h,p,original,2);
+        stow(h,p,original,2,() -> changeHull(h,p,original));
+    }
+
+    private static void changeHull(GameTestHelper h,ServerPlayer p,Starship original) {
+        var server=p.server;
         h.assertTrue(cargo(p).hasUUID("hull"),"First hull sealed");
         p.stopRiding();
         original.discard();
@@ -287,7 +297,6 @@ public class SpiceTests {
         p.stopRiding();
         arrival.discard();
         p.discard();
-        h.succeed();
     }
 
     @GameTest(template="arena",batch="freight")

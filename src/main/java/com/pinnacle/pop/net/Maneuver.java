@@ -17,7 +17,7 @@ public enum Maneuver {
         var ctx = supplier.get();
         ctx.enqueueWork(() -> {
             var player = ctx.getSender();
-            if (player != null && player.isAlive() && !player.isSpectator()) {
+            if (player != null && player.isAlive() && !player.isSpectator() && !com.pinnacle.pop.law.Police.detained(player)) {
                 if (action == SABER_THROW) com.pinnacle.pop.entity.ReturningSaber.press(player);
                 else if (action == GRIP_THROW) com.pinnacle.pop.power.Powers.FORCE_CHOKE.fling(player);
                 else if (action == GRIP_NEAR || action == GRIP_FAR) com.pinnacle.pop.power.Powers.FORCE_CHOKE.adjust(player,action == GRIP_NEAR);

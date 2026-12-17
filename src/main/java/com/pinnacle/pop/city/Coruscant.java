@@ -43,6 +43,7 @@ public final class Coruscant {
     static final RegistryObject<Block> ROSE = panel("pink_sign", MapColor.COLOR_MAGENTA, 14);
     static final RegistryObject<Block> EMBER = panel("orange_sign", MapColor.COLOR_ORANGE, 14);
 
+    static final RegistryObject<Block> BRIDGE_RIB = BLOCKS.register("bridge_rib", com.pinnacle.pop.fleet.BridgeRib::new);
     static final RegistryObject<Block> TITANIUM_SLOPE = slope("titanium_slope", MapColor.METAL, SoundType.METAL);
     static final RegistryObject<Block> CARBON_SLOPE = slope("carbon_slope", MapColor.COLOR_GRAY, SoundType.METAL);
     static final RegistryObject<Block> TEMPLE_SLOPE = slope("sandstone_slope", MapColor.SAND, SoundType.STONE);

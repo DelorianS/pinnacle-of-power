@@ -139,12 +139,16 @@ public class SpaceTests {
             var kind = entry.getValue();
             h.assertTrue(level!=null && !Galaxy.isOrbit(level) && !kind.citizen(), "Surface habitat "+id);
             boolean found=false;
+            var surfaces = new java.util.HashSet<String>();
             for (int offset : new int[]{0,48,96}) {
                 level.getChunk(offset>>4,offset>>4);
                 for (int x=offset+3; x<offset+13 && !found; x++) for (int z=offset+3; z<offset+13 && !found; z++) {
                     var pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,new BlockPos(x,0,z));
                     var mob = Population.place(level,pos,kind);
-                    if (mob == null) continue;
+                    if (mob == null) {
+                        surfaces.add(level.getBlockState(pos.below())+" / "+level.getBlockState(pos));
+                        continue;
+                    }
                     h.assertTrue(mob.kind==kind && mob.isAddedToWorld() && mob.blockPosition().equals(pos),
                             "Native created on "+id);
                     mob.discard();
@@ -152,7 +156,7 @@ public class SpaceTests {
                 }
                 if (found) break;
             }
-            if (!found) missing.add(id.toString());
+            if (!found) missing.add(id+" "+surfaces);
         }
         h.assertTrue(missing.isEmpty(),"No valid ground on "+missing);
         h.succeed();

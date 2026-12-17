@@ -56,7 +56,7 @@ public class FleetCrewTests {
         h.succeed();
     }
 
-    private static ServerPlayer player(ServerLevel world,String name,Vec3 position,List<View> views) {
+    static ServerPlayer player(ServerLevel world,String name,Vec3 position,List<View> views) {
         var p=new ServerPlayer(world.getServer(),world,new GameProfile(UUID.randomUUID(),name));
         p.connection=new ServerGamePacketListenerImpl(p.server,new Connection(PacketFlow.SERVERBOUND) {
             @Override public void send(Packet<?> packet, PacketSendListener listener) {
@@ -76,9 +76,9 @@ public class FleetCrewTests {
         return p;
     }
 
-    private static CompoundTag berth(UUID owner,BlockPos origin) {
+    static CompoundTag berth(UUID owner,BlockPos origin) {
         var t=new CompoundTag();
-        t.putByte("Refit",(byte)4);
+        t.putByte("Refit",(byte)FleetCommand.DECK_VERSION);
         t.putUUID("Owner",owner);
         t.putLong("Origin",origin.asLong());
         t.putString("Orbit",Coruscant.ORBIT.toString());
@@ -120,9 +120,9 @@ public class FleetCrewTests {
             FleetCommand.update(server,2,players);
             h.assertTrue(window.size()==1,"No repeats while idle");
             FleetCommand.jump(captain,Naboo.WORLD);
-            h.assertTrue(captain.position().distanceTo(Vec3.atBottomCenterOf(ground.above(2)))<.01
-                    && captain.getXRot()==-6 && deck.getBlockState(ground.above()).is(FlightDeck.panel("dark_panel")),
-                    "Helm faces the forward glass from the raised station");
+            h.assertTrue(captain.position().distanceTo(Vec3.atBottomCenterOf(ground.above()))<.01
+                    && captain.getXRot()==-15 && deck.isEmptyBlock(ground.above()),
+                    "Helm faces the forward glass from the flush station");
             var exit=new FleetPacket(0,FleetFrame.EXIT,-1,(byte)0,(byte)0);
             FleetCommand.input(guest,exit);
             FleetCommand.update(server,4,players);

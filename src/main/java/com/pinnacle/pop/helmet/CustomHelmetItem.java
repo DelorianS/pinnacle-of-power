@@ -87,6 +87,7 @@ public final class CustomHelmetItem extends ArmorItem {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+        lines.add(Component.translatable("law.pinnacleofpower.cover").withStyle(net.minecraft.ChatFormatting.DARK_AQUA));
         HelmetDesign design = HelmetDesign.read(stack);
         int finish = design.get(HelmetDesign.ShellDial.FINISH);
         lines.add(Component.translatable("helmet.pinnacleofpower.tooltip.finish",

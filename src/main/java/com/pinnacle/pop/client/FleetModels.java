@@ -22,10 +22,10 @@ import static com.pinnacle.pop.fleet.FleetFrame.*;
 
 /** Shared hangar and flight meshes. All measurements are in blocks, with the bow at positive Z. */
 public final class FleetModels {
-    private static final ResourceLocation ATLAS = ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID,
+    static final ResourceLocation ATLAS = ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID,
             "textures/entity/venator.png");
 
-    private record Material(int tile, int tint) {}
+    record Material(int tile, int tint) {}
     private static final Material
             IVORY = new Material(0,0xfffcf4), MAROON = new Material(1,0xdbbfcf),
             STEEL = new Material(2,0xe0edff), SPAR = new Material(3,0xb5c8ec),
@@ -42,7 +42,7 @@ public final class FleetModels {
             STRIP = new Material(14,0xff976b), HATCH = new Material(15,0xe2f3ff);
 
     private record Face(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int rgb, float u, float v, float w, float h) {}
-    private record Frame(double x, double y, double z, double radius, double height) {
+    record Frame(double x, double y, double z, double radius, double height) {
         Vec3[] points() {
             double x0=x-radius, x1=x+radius, y0=y-height, y1=y+height;
             double w=radius*.64,h=height*.54;
@@ -53,7 +53,7 @@ public final class FleetModels {
 
     private static Vec3 p(double x,double y,double z){ return new Vec3(x,y,z); }
 
-    private static final class Mesh {
+    static final class Mesh {
         final List<Face> faces = new ArrayList<>();
         final double scale;
         Mesh(double scale) { this.scale=scale; }
@@ -138,17 +138,21 @@ public final class FleetModels {
         }
 
         void draw(Matrix4f matrix,VertexConsumer out,int opacity) {
+            draw(matrix,out,opacity,LightTexture.FULL_BRIGHT);
+        }
+
+        void draw(Matrix4f matrix,VertexConsumer out,int opacity,int light) {
             for (int i=0;i<faces.size();i++) {
                 Face q=faces.get(i);
-                vertex(out,matrix,q.a,q.rgb,opacity,q.u,q.v);
-                vertex(out,matrix,q.b,q.rgb,opacity,q.u+q.w,q.v);
-                vertex(out,matrix,q.c,q.rgb,opacity,q.u+q.w,q.v+q.h);
-                vertex(out,matrix,q.d,q.rgb,opacity,q.u,q.v+q.h);
+                vertex(out,matrix,q.a,q.rgb,opacity,light,q.u,q.v);
+                vertex(out,matrix,q.b,q.rgb,opacity,light,q.u+q.w,q.v);
+                vertex(out,matrix,q.c,q.rgb,opacity,light,q.u+q.w,q.v+q.h);
+                vertex(out,matrix,q.d,q.rgb,opacity,light,q.u,q.v+q.h);
             }
         }
-        static void vertex(VertexConsumer out,Matrix4f mat,Vec3 p,int color,int opacity,float u,float v) {
+        static void vertex(VertexConsumer out,Matrix4f mat,Vec3 p,int color,int opacity,int light,float u,float v) {
             out.vertex(mat,(float)p.x,(float)p.y,(float)p.z).color(color>>16&255,color>>8&255,color&255,opacity)
-                    .uv(u,v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT)
+                    .uv(u,v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
                     .normal(0,1,0).endVertex();
         }
     }
