@@ -22,7 +22,16 @@ public final class EpicWeaponPose {
     private EpicWeaponPose() {}
 
     public static void apply(Object animator, Object composed, float partial) {
-        if (!(((ClientAnimator)animator).getOwner() instanceof PlayerPatch<?> patch)) return;
+        var owner = ((ClientAnimator) animator).getOwner();
+        if (owner != null) {
+            var entity = owner.getOriginal();
+            if (entity != null && entity.isAlive()
+                    && com.pinnacle.pop.client.fx.ForceVisuals.isChoked(entity.getId())) {
+                EpicChokePose.apply(owner, (Pose) composed, partial);
+                return;
+            }
+        }
+        if (!(owner instanceof PlayerPatch<?> patch)) return;
         Player p = patch.getOriginal();
         if (p.isAlive() && !patch.getEntityState().hurt()) {
             com.pinnacle.pop.client.jetpack.EpicJetpackPose.apply(patch, (Pose) composed, partial);

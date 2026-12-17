@@ -17,6 +17,11 @@ import java.util.WeakHashMap;
 
 public final class ForceChoke extends Power {
     public static final int EFFECT = 7;
+    public static final double DEFAULT_HOLD_RANGE = 3.0;
+    public static final double MIN_HOLD_RANGE = 1.8;
+    public static final double MAX_HOLD_RANGE = 14.0;
+    private static final double LIFT_HEIGHT = 1.45;
+
     private static final class Grip {
         final LivingEntity target;
         final long start;
@@ -26,9 +31,9 @@ public final class ForceChoke extends Power {
             target=victim;
             start=p.level().getGameTime();
             Vec3 relative=victim.position().subtract(p.position());
-            range=net.minecraft.util.Mth.clamp(relative.dot(p.getLookAngle()),2.5,18);
-            // Keep the initial lift even when the player acquired the feet or shoulders.
-            offset=relative.subtract(p.getLookAngle().scale(range)).add(0,1.55,0);
+            // Pull targets right in front of the caster at close quarters, Lego Star Wars style.
+            range=net.minecraft.util.Mth.clamp(Math.min(relative.dot(p.getLookAngle()), DEFAULT_HOLD_RANGE), 2.1, DEFAULT_HOLD_RANGE);
+            offset=new Vec3(0, LIFT_HEIGHT, 0);
         }
     }
     private final WeakHashMap<ServerPlayer, Grip> active = new WeakHashMap<>();
@@ -71,7 +76,7 @@ public final class ForceChoke extends Power {
 
     public void adjust(ServerPlayer p,boolean closer) {
         var grip=active.get(p);
-        if(grip!=null) grip.range=net.minecraft.util.Mth.clamp(grip.range+(closer?-1.25:1.25),2.5,18);
+        if(grip!=null) grip.range=net.minecraft.util.Mth.clamp(grip.range+(closer?-1.0:1.0),MIN_HOLD_RANGE,MAX_HOLD_RANGE);
     }
 
     private boolean valid(ServerPlayer p, Grip g) {
@@ -112,8 +117,17 @@ public final class ForceChoke extends Power {
         PowerData.addMana(p, -.65f);
         Vec3 anchor=p.position().add(p.getLookAngle().scale(g.range)).add(g.offset);
         Vec3 delta=anchor.subtract(victim.position());
-        victim.setDeltaMovement(delta.scale(Math.min(.34, .65 / Math.max(.01, delta.length())))
-                .add(0, (victim.isNoGravity() ? 0 : .08) + .024 * Math.sin(age * .63), 0));
+        victim.setDeltaMovement(delta.scale(Math.min(.42, .95 / Math.max(.01, delta.length())))
+                .add(0, (victim.isNoGravity() ? 0 : .08) + .026 * Math.sin(age * .63), 0));
+        // Turn the suspended victim to face the caster so their neck-clutching struggle is clearly visible.
+        Vec3 toCaster = p.position().subtract(victim.position());
+        if (toCaster.horizontalDistanceSqr() > 1.0E-4) {
+            float targetYaw = (float) (Math.atan2(-toCaster.x, toCaster.z) * (180.0 / Math.PI));
+            float nextYaw = net.minecraft.util.Mth.rotLerp(0.35f, victim.getYRot(), targetYaw);
+            victim.setYRot(nextYaw);
+            victim.setYBodyRot(nextYaw);
+            victim.setYHeadRot(nextYaw);
+        }
         victim.hurtMarked = true;
         victim.fallDistance = 0;
         if (age % 10 == 0) {

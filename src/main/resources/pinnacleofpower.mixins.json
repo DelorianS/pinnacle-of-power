@@ -4,5 +4,5 @@
   "package": "com.pinnacle.pop.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": ["WayfarerMovementMixin"],
-  "client": ["CombatPoseMixin", "TwinSunsMixin"]
+  "client": ["CombatPoseMixin", "TwinSunsMixin", "HumanoidChokeMixin", "IllagerChokeMixin"]
 }

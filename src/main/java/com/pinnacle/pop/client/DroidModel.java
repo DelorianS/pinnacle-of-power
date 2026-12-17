@@ -66,5 +66,6 @@ public final class DroidModel extends HumanoidModel<BattleDroid> {
         // Stiff gait and a slight forward hunch.
         body.xRot = .06f;
         head.z = -.4f;
+        ChokePose.applyHumanoid(droid, age, head, hat, rightArm, leftArm, rightLeg, leftLeg);
     }
 }
