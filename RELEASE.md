@@ -7,6 +7,10 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 0.35.0
+
+Combines the Venator command deck and deployments, planetary residents and patrols, dual blasters, jetpack pose and missile effects, updated weapon textures and Force Choke reactions. Client and server both require protocol 37.
+
 ## 0.34.0
 
 Grounded saber combat adds a snap kick, turning heel, thrust kick and Obi-Ani backspin. See the [combo inputs](LIGHTSABERS.md#kick-chains-and-the-obi-ani-backspin). Update both client and server for protocol 36.
