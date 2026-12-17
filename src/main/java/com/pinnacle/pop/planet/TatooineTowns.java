@@ -18,6 +18,7 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
     public static final ResourceLocation ORBIT = ResourceLocation.fromNamespaceAndPath("swplanets", "tatooine_orbit");
     public static final int EISLEY = -2040, ESPA = -1528, LATITUDE = 1032;
     public static final int COURT_Z = LATITUDE - 256;
+    private static final int COURT_X_RADIUS = 34, COURT_Z_RADIUS = 29, CELLAR = 4;
     public static final BlockPos APPROACH = new BlockPos(EISLEY, 0, LATITUDE + 60);
     private static final int EDGE = 72, BLEND = 32;
 
@@ -28,7 +29,8 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
     }
 
     private static boolean court(BlockPos pos,int margin) {
-        return Math.abs(pos.getX()-EISLEY)<=28+BLEND+margin && Math.abs(pos.getZ()-COURT_Z)<=28+BLEND+margin;
+        return Math.abs(pos.getX()-EISLEY)<=COURT_X_RADIUS+5+BLEND+margin
+                && Math.abs(pos.getZ()-COURT_Z)<=COURT_Z_RADIUS+5+BLEND+margin;
     }
 
     public static int courtFloor(ServerLevel level) {
@@ -76,14 +78,18 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
         private static final TownPlan.Column[][] PLAN=read();
 
         static TownPlan.Column column(int x,int z) {
-            return Math.abs(x)>21 || Math.abs(z)>16 ? null : PLAN[x+21][z+16];
+            return Math.abs(x)>COURT_X_RADIUS || Math.abs(z)>COURT_Z_RADIUS ? null
+                    : PLAN[x+COURT_X_RADIUS][z+COURT_Z_RADIUS];
         }
 
         private static TownPlan.Column[][] read() {
-            var plan=new TownPlan.Column[43][33];
+            var plan=new TownPlan.Column[2*COURT_X_RADIUS+1][2*COURT_Z_RADIUS+1];
             try (var stream=Court.class.getResourceAsStream("/data/pinnacleofpower/structures/desert_court.nbt")) {
                 if (stream==null) throw new IllegalStateException("Missing desert court");
                 var root=net.minecraft.nbt.NbtIo.readCompressed(stream);
+                var size=root.getList("size",3);
+                if (size.getInt(0)!=plan.length || size.getInt(1)>42+CELLAR || size.getInt(2)!=plan[0].length)
+                    throw new IllegalStateException("Unexpected palace template bounds: "+size);
                 var entries=root.getList("palette",10);
                 var palette=new net.minecraft.world.level.block.state.BlockState[entries.size()];
                 for (int i=0;i<entries.size();i++) {
@@ -96,7 +102,7 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
                     var pos=cell.getList("pos",3);
                     int x=pos.getInt(0), z=pos.getInt(2);
                     if (plan[x][z]==null) plan[x][z]=new TownPlan.Column();
-                    plan[x][z].set(pos.getInt(1),palette[cell.getInt("state")]);
+                    plan[x][z].set(pos.getInt(1)-CELLAR,palette[cell.getInt("state")]);
                 }
                 return plan;
             } catch (java.io.IOException ex) {
@@ -121,7 +127,7 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
                 int dx = x - town, dz = z - (palace ? COURT_Z : LATITUDE);
-                double distance = palace ? Math.hypot(Math.max(0,Math.abs(dx)-21),Math.max(0,Math.abs(dz)-16))-5
+                double distance = palace ? Math.hypot(Math.max(0,Math.abs(dx)-COURT_X_RADIUS),Math.max(0,Math.abs(dz)-COURT_Z_RADIUS))-5
                         : Math.hypot(Math.max(0, Math.abs(dx) - 48), Math.max(0, Math.abs(dz) - 48)) - (EDGE - 48);
                 if (distance >= BLEND) continue;
                 int top = region.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;

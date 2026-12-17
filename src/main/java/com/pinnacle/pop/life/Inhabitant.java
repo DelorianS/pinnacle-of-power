@@ -26,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 public final class Inhabitant extends PathfinderMob {
     private static final byte SPEAK = 62;
     public final Species kind;
+    PalaceLife.Post post;
     private LivingEntity listener;
     private int until, lastGreeting = -40, nextChat, replyAt;
     private static final byte GREET = -53, TALK = -65; // -65 to -61 select a recorded phrase
@@ -88,6 +89,7 @@ public final class Inhabitant extends PathfinderMob {
         super.aiStep();
         if (level().isClientSide && !kind.citizen() && isAlive() && !isInvisible()) trail();
         if (!level().isClientSide && isEffectiveAi()) {
+            if (post!=null) PalaceLife.perform(this);
             if (kind.citizen()) socialize();
             else if (caller!=null && tickCount>=answerAt) {
                 if (caller.isAlive() && caller.level()==level() && distanceToSqr(caller)<225 && getLastHurtByMob()==null) {
@@ -175,7 +177,10 @@ public final class Inhabitant extends PathfinderMob {
         level().broadcastEntityEvent(this,(byte)(TALK+phrase));
     }
 
-    @Override public boolean removeWhenFarAway(double distance) { return true; }
+    @Override public boolean shouldBeSaved() { return post==null && super.shouldBeSaved(); }
+    @Override public boolean canChangeDimensions() { return post==null && super.canChangeDimensions(); }
+    @Override protected boolean shouldDropLoot() { return post==null && super.shouldDropLoot(); }
+    @Override public boolean removeWhenFarAway(double distance) { return post==null; }
     @Override public int getAmbientSoundInterval() { return kind.citizen() ? 360 : 255; }
     @Override protected float getSoundVolume() { return kind.citizen() ? .46f : .62f; }
     @Override protected SoundEvent getAmbientSound() { return kind.call(); }
@@ -243,6 +248,8 @@ public final class Inhabitant extends PathfinderMob {
             until=Math.max(until,quietUntil);
             if (kind == Species.ORRI_BROKER) {
                 ConsolePacket.send(visitor, ConsolePacket.Page.EXCHANGE, true);
+            } else if (post!=null) {
+                visitor.displayClientMessage(post.line(nextLine++),false);
             } else if (kind == Species.VELI_GUIDE && level().dimension().location().equals(TatooineTowns.WORLD)) {
                 boolean port = Math.abs(getBlockX()-TatooineTowns.EISLEY) < Math.abs(getBlockX()-TatooineTowns.ESPA);
                 visitor.displayClientMessage(Component.translatable(port ? "tatooine.pinnacleofpower.guide.port"
@@ -317,6 +324,16 @@ public final class Inhabitant extends PathfinderMob {
 
         @Override protected Vec3 getPosition() {
             var from = blockPosition();
+            if (post!=null) {
+                var home=getRestrictCenter();
+                if (!isWithinRestriction(from)) return Vec3.atBottomCenterOf(home);
+                int r=post.radius()-1;
+                if (r==0 || random.nextInt(3)!=0) return null;
+                var to=home.offset(random.nextInt(2*r+1)-r,0,random.nextInt(2*r+1)-r);
+                if (!isWithinRestriction(to) || !level().hasChunkAt(to) || !level().isEmptyBlock(to)
+                        || !level().isEmptyBlock(to.above()) || !level().getBlockState(to.below()).isSolid()) return null;
+                return Vec3.atBottomCenterOf(to);
+            }
             for (int attempt=0; attempt<5; attempt++) {
                 int distance = (7 + random.nextInt(10)) * (random.nextBoolean() ? -1 : 1);
                 var to = random.nextBoolean() ? from.offset(distance,0,0) : from.offset(0,0,distance);

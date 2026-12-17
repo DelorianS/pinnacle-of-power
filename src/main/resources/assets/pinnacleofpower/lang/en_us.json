@@ -1046,5 +1046,15 @@
   "entity.pinnacleofpower.bounty_actor": "Bounty contact",
   "entity.pinnacleofpower.naboo_security": "Royal Naboo Security",
   "entity.pinnacleofpower.coruscant_guard": "Coruscant Guard",
-  "law.pinnacleofpower.cover": "Conceals your identity. Committing a crime while wearing it flags this disguise."
+  "law.pinnacleofpower.cover": "Conceals your identity. Committing a crime while wearing it flags this disguise.",
+  "block.pinnacleofpower.sunbaked_plaster": "Sunbaked Plaster",
+  "block.pinnacleofpower.saltworn_plaster": "Saltworn Plaster",
+  "block.pinnacleofpower.smoked_plaster": "Smoked Plaster",
+  "block.pinnacleofpower.court_iron": "Court Iron",
+  "block.pinnacleofpower.fluted_bronze": "Fluted Bronze",
+  "block.pinnacleofpower.bronze_medallion": "Bronze Medallion",
+  "block.pinnacleofpower.pit_grille": "Pit Grille",
+  "block.pinnacleofpower.court_lamp": "Court Lamp",
+  "block.pinnacleofpower.watch_light": "Watch Light",
+  "entity.pinnacleofpower.jabba": "Jabba the Hutt"
 }

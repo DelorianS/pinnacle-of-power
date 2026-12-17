@@ -243,7 +243,7 @@ public class BountyTests {
                     int x=deskX(hard),z=deskZ(hard);
                     var at=hard ? new BlockPos(x,TatooineTowns.courtFloor(level)+2,z)
                             : new BlockPos(x,TatooineTowns.portFloor(level)+1,z);
-                    if (hard) h.assertTrue(level.getBlockState(at.below()).is(Blocks.MUD_BRICKS),"Court generated under steward");
+                    if (hard) h.assertTrue(level.getBlockState(at.below()).is(Blocks.MUD_BRICKS),"Court generated under Jabba");
                     else h.assertTrue(level.getBlockState(at.below()).is(Blocks.PACKED_MUD),"Inside the cantina");
                     var p=hunter(level,at.south(2));
                     try {
@@ -252,6 +252,7 @@ public class BountyTests {
                         var actors=level.getEntitiesOfClass(BountyActor.class,new AABB(at).inflate(6));
                         h.assertTrue(actors.size()==1 && actors.get(0).palace()==hard,"One contact at "+at+" found "+actors.size()+" floor "+level.getBlockState(at.below())+" feet "+level.getBlockState(at));
                         var agent=actors.get(0);
+                        h.assertTrue((agent instanceof Jabba)==hard,"Jabba personally handles palace contracts");
                         h.assertTrue(agent.blockPosition().equals(at),"Contact on the walkable floor");
                         var j=offer(p,hard,false);
                         var other=offer(p,hard,true);

@@ -5,11 +5,24 @@ Choose **Tatooine** on the ship's galaxy map. A direct jump from another planet 
 | Destination | X | Z | What to look for |
 | --- | ---: | ---: | --- |
 | Mos Eisley | -2040 | 1032 | Follow the towers to the circular berth. The north and south stairs lead to the landing pad. |
+| Jabba’s palace | -2040 | 776 | Follow the tall watchtower north of Mos Eisley. Enter from the south at Z 801. |
 | Cantina | -2064 | 1057 | Look west from the stalls for a blue and white sign. Enter through the east or south arch. |
 | Mos Espa | -1528 | 1032 | Travel 512 blocks east from Mos Eisley. Follow the striped sails north through the bazaar. |
 | Boonta Circuit | -1528 | 1005 | Right-click the finish stripe with an empty hand or use `/pod` to enter a race. |
 
-Right-click a Veli guide with an empty hand for directions. Orri brokers offer the exchange. Residents use the local population cap and require mob spawning to be enabled.
+Right-click a Veli guide with an empty hand for directions. Orri brokers offer the exchange. Street residents use the local population cap and require mob spawning to be enabled.
+
+## Inside Jabba’s palace
+
+Follow the bronze floor studs through the gate and cross the grille to the dais. Right-click **Jabba** himself to take a warrant or collect payment. Varko stays near the throne and gives advice. Speak to the other residents with an empty hand.
+
+- Dova runs the exchange behind the counter **east of the court**. Go around the south end of the bar to find the musicians. Their set uses the Jukebox/Note Blocks volume control. Insert a disc into the stage jukebox to give them a break.
+- A ladder between the **west booths** leads to the lookout. The low passage on the west side of the throne leads to the boilers. Look for the stairs near the back wall to get beneath the grille.
+- Take the passage under the blue lantern **east of the throne** to reach the holding cells.
+
+The palace generates in fresh chunks 256 blocks north of Mos Eisley. Existing builds stay in place. On an older save, look for Jabba on the old dais or on open ground near X -2040, Z 770. The new household and light effects need the new building.
+
+Star Wars Expansion 4.3.0 supplies Jabba’s model, idle animation and voice when installed. The mod includes a separate animated model and uses a lower-pitched local voice when those resources are absent.
 
 ## Bounty hunting
 
@@ -18,7 +31,7 @@ Use `/bounty` anywhere for directions or your current file. Both contacts work o
 | Contact | Location | Deadline | Base fee |
 | --- | --- | --- | --- |
 | Gingar | Just inside the east entrance of the Mos Eisley cantina at X -2056, Z 1057 | 12 minutes | 390–545 credits |
-| Varko, issuing Jabba's orders | Palace dais at X -2040, Z 770. Enter through the south arch | 24 minutes | 1,330–2,210 credits |
+| Jabba the Hutt | Palace dais at X -2040, Z 770. Enter through the south arch | 24 minutes | 1,330–2,210 credits |
 
 Gingar keeps you near Mos Eisley. Palace marks may be in Mos Espa, Theed or Coruscant. The tracker shows the destination, then distance and compass direction. Jobs continue across travel and saves. The clock runs while you are online, including the return journey. Your first ten deliveries each add 15 credits to future local fees and 35 to palace fees.
 
@@ -32,8 +45,6 @@ Gingar keeps you near Mos Eisley. Palace marks may be in Mos Espa, Theed or Coru
 ### Assassination
 
 The killing blow must be yours. Runners flee. Armed marks use blasters and can retreat when wounded. Attacking a mark on Naboo or Coruscant triggers local law enforcement. Check `/law` for your warrant and disguise status. **Death, surrender or forced detention at any point before collection fails an assassination**, even after the kill. Return to the issuing contact before the deadline.
-
-The palace generates in new chunks 256 blocks north of Mos Eisley. If your save already generated that area, Varko meets you on the surface at the same coordinates. Existing terrain is left intact.
 
 ## Race day
 

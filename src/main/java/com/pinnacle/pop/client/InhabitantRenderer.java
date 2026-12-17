@@ -23,6 +23,7 @@ public final class InhabitantRenderer extends MobRenderer<Inhabitant,EntityModel
     private final ResourceLocation[] skins;
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(com.pinnacle.pop.registry.ModEntities.JABBA.get(),JabbaRenderer::new);
         event.registerEntityRenderer(com.pinnacle.pop.registry.ModEntities.BOUNTY_ACTOR.get(),BountyRenderer::new);
         for (Species k : Species.values()) event.registerEntityRenderer(k.type(), ctx -> new InhabitantRenderer(ctx,k));
     }

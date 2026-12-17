@@ -28,11 +28,11 @@ import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
 /** Short-lived projection of one player's saved contract, or a fixed public broker. */
-public final class BountyActor extends PathfinderMob {
+public class BountyActor extends PathfinderMob {
     private static final EntityDataAccessor<Integer> ROLE=SynchedEntityData.defineId(BountyActor.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> RESTRAINED=SynchedEntityData.defineId(BountyActor.class,EntityDataSerializers.BOOLEAN);
     private static final Contract[] JOBS=Contract.values();
-    public static final int GINGAR=-1, STEWARD=-2;
+    public static final int GINGAR=-1, JABBA=-2;
     private UUID owner;
     private int nextFire, nextPath;
     private Vec3 post, lastSeen;
@@ -58,7 +58,7 @@ public final class BountyActor extends PathfinderMob {
     public int role() { return entityData.get(ROLE); }
     public boolean restrained() { return entityData.get(RESTRAINED); }
     public boolean broker() { return role()<0; }
-    public boolean palace() { return role()==STEWARD; }
+    public boolean palace() { return role()==JABBA; }
     public Contract job() { return JOBS[role()]; }
     public Species species() { return broker() ? palace() ? Species.ORRI_BROKER : Species.SELN_SURVEYOR : job().species; }
     public int skin() { return broker() ? palace() ? 4 : 1 : job().skin; }
@@ -72,8 +72,8 @@ public final class BountyActor extends PathfinderMob {
         moveTo(at.x,at.y,at.z,palace() ? 0 : broker() ? -90 : random.nextInt(360),0);
         setYHeadRot(getYRot());
         setYBodyRot(getYRot());
-        setCustomName(Component.literal(broker() ? palace() ? "Varko  |  Jabba's steward" : "Gingar  |  Bounties" : job().name));
-        setCustomNameVisible(true);
+        setCustomName(Component.literal(broker() ? palace() ? "Jabba the Hutt" : "Gingar  |  Bounties" : job().name));
+        setCustomNameVisible(!palace());
         if (broker()) {
             setInvulnerable(true);
             return;
@@ -88,11 +88,13 @@ public final class BountyActor extends PathfinderMob {
         }
     }
 
+    protected void greet() { playSound(species().speech(random.nextInt(3)),.75f,1.06f); }
+
     @Override protected InteractionResult mobInteract(Player player,InteractionHand hand) {
         if (hand!=InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (player instanceof ServerPlayer p) {
             if (broker()) {
-                playSound(species().speech(random.nextInt(3)),.75f, palace() ? .88f : 1.06f);
+                greet();
                 Bounties.desk(p,this);
             } else Bounties.bind(p,this);
         }
@@ -112,8 +114,10 @@ public final class BountyActor extends PathfinderMob {
         super.aiStep();
         if (!(level() instanceof ServerLevel level) || !isAlive() || post==null) return;
         if (broker()) {
-            Player visitor=level.getNearestPlayer(this,12);
-            if (visitor!=null) getLookControl().setLookAt(visitor,35,25);
+            if (!palace()) {
+                Player visitor=level.getNearestPlayer(this,12);
+                if (visitor!=null) getLookControl().setLookAt(visitor,35,25);
+            }
             if (tickCount%40==0 && (distanceToSqr(post)>4 || !level.hasNearbyAlivePlayer(getX(),getY(),getZ(),75))) discard();
             return;
         }

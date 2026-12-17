@@ -163,7 +163,7 @@ public final class Bounties {
         if (j==null) {
             tell(p,"Bounty offices • Tatooine • "+ledger(p).getInt("wins")+" completed",ChatFormatting.AQUA);
             tell(p,deskName(false)+"  •  Cantina, east entrance",ChatFormatting.GOLD);
-            tell(p,deskName(true)+"  •  Hard jobs. Speak to Varko on the dais.",ChatFormatting.GOLD);
+            tell(p,deskName(true)+"  •  Hard jobs. Speak to Jabba on the dais.",ChatFormatting.GOLD);
             if (Galaxy.level(p.server,TatooineTowns.WORLD)==null)
                 tell(p,"This server needs the Ad Astra Star Wars Planets Tatooine dimension.",ChatFormatting.RED);
             return 1;
@@ -433,21 +433,21 @@ public final class Bounties {
         var level=p.serverLevel();
         var area=new AABB(x-9,level.getMinBuildHeight(),z-9,x+10,level.getMaxBuildHeight(),z+10);
         if (!level.getEntitiesOfClass(BountyActor.class,area,b -> b.broker() && b.palace()==palace).isEmpty()) return;
-        spawn(p,palace ? BountyActor.STEWARD : BountyActor.GINGAR,x,z,null);
+        spawn(p,palace ? BountyActor.JABBA : BountyActor.GINGAR,x,z,null);
     }
 
-    /** Prefer public walking planes. In pre-palace saves, station the steward on open terrain. */
+    /** Prefer public walking planes. In pre-palace saves, station Jabba on open terrain. */
     static BountyActor spawn(ServerPlayer p,int role,int x,int z,CompoundTag a) {
         var level=p.serverLevel();
         boolean desert=TatooineTowns.WORLD.equals(level.dimension().location());
-        boolean court=role==BountyActor.STEWARD;
+        boolean court=role==BountyActor.JABBA;
         if (!level.hasChunkAt(new BlockPos(x,0,z))) return null;
         int floor=court ? TatooineTowns.courtFloor(level) : 0;
         boolean cantina=role==BountyActor.GINGAR;
         if (cantina) floor=TatooineTowns.portFloor(level);
         boolean inside=cantina && level.getBlockState(new BlockPos(x,floor,z)).is(Blocks.PACKED_MUD);
         boolean built=court && level.getBlockState(new BlockPos(x,floor+1,z)).is(Blocks.MUD_BRICKS);
-        var type=ModEntities.BOUNTY_ACTOR.get();
+        var type=court ? ModEntities.JABBA.get() : ModEntities.BOUNTY_ACTOR.get();
         for (int r=0;r<=(role<0 ? 3 : 7);r++) {
             for (int dx=-r;dx<=r;dx++) for (int dz=-r;dz<=r;dz++) {
                 if (Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
