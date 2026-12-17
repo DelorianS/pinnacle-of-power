@@ -114,11 +114,18 @@ public final class Bounties {
         if (j!=null) {
             if (j.hard!=agent.palace()) return tell(p,"This file belongs to "+issuer(j.hard)+".",ChatFormatting.GOLD);
             if (!a.getBoolean("proof")) return status(p);
-            int pay=a.getInt("pay");
+            int basePay=a.getInt("pay");
+            int pay=Math.round(basePay*com.pinnacle.pop.mmo.GalacticProfile.creditMultiplier(p,com.pinnacle.pop.mmo.GalacticFaction.BOUNTY_GUILD));
             if (pay>Credits.MAX-Credits.get(p)) return tell(p,"Make room in your credit balance before collecting.",ChatFormatting.GOLD);
             l.remove(ACTIVE);
             l.putInt("wins",l.getInt("wins")+1);
             Credits.add(p,pay);
+            com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.BOUNTY_GUILD,
+                    j.hard ? 140 : 75,"Bounty completed");
+            if (j.hard) {
+                com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.CRIMSON_SYNDICATE,45,"Palace contract");
+                if (j.kill) com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.SITH_COVENANT,30,"Assassination");
+            }
             notice(p,(j.kill ? "Elimination confirmed • " : "Prisoner delivered • ")+j.name+" • +"+pay+" credits",true);
             tell(p,"Contracts cleared  "+l.getInt("wins")+"   •   Reputation bonus grows through ten jobs.",ChatFormatting.GOLD);
             return 1;

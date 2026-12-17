@@ -109,6 +109,10 @@ public final class Smuggling {
     // Both authorities publish probabilities. Botanical cargo draws closer scrutiny on Naboo,
     // while Judicial Customs is equipped to distinguish droid parts on Coruscant.
     static int risk(CompoundTag job, Stash stash) {
+        return risk(null, job, stash);
+    }
+
+    static int risk(Player p, CompoundTag job, Stash stash) {
         boolean capital=job.getBoolean("capital");
         int base=switch (stash) {
             case LOOSE -> capital ? 53 : 49;
@@ -116,7 +120,8 @@ public final class Smuggling {
             case BOTANICAL -> capital ? 16 : 39;
             case FALCON -> capital ? 8 : 6;
         };
-        return Math.min(95,base+2*(job.getInt("units")-3)+job.getInt("heat"));
+        int delta = p != null ? com.pinnacle.pop.mmo.GalacticProfile.customsRiskDelta(p) : 0;
+        return Math.max(3, Math.min(95, base+2*(job.getInt("units")-3)+job.getInt("heat")+delta));
     }
 
     public static void open(ServerPlayer p) {
@@ -156,7 +161,7 @@ public final class Smuggling {
                 seconds(FreightBoard.PERIOD-clock%FreightBoard.PERIOD),
                 at==Place.BROKER && !active ? board.offers(player,toCapital) : List.of(),
                 booked,job.getBoolean("cleared") && id.equals(destination(job)),falcon(p),
-                active ? Arrays.stream(Stash.values()).map(s -> risk(job,s)).toList() : List.of(),stash(job),
+                active ? Arrays.stream(Stash.values()).map(s -> risk(p,job,s)).toList() : List.of(),stash(job),
                 (int)Math.max(0,job.getLong("inspect")-clock),notice);
     }
 
@@ -224,11 +229,12 @@ public final class Smuggling {
             case DELIVER -> {
                 if (!player.contains(JOB) || !job.getBoolean("cleared") || !here(p).equals(destination(job)))
                     yield "Deliver to the destination fixer after customs.";
-                int pay=job.getInt("pay");
+                int pay=Math.round(job.getInt("pay")*com.pinnacle.pop.mmo.GalacticProfile.creditMultiplier(p,com.pinnacle.pop.mmo.GalacticFaction.CRIMSON_SYNDICATE));
                 if (Credits.MAX-Credits.get(p)<pay) yield "Make room in your account first.";
                 removeJob(p,player);
                 player.putInt("completed",player.getInt("completed")+1);
                 Credits.add(p,pay);
+                com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.CRIMSON_SYNDICATE,95,"Spice delivered");
                 sound(p,true);
                 yield job.getString("name")+" delivered. Earned "+pay+" credits.";
             }
@@ -272,7 +278,7 @@ public final class Smuggling {
         }
         job.remove("hull");
         job.putInt("stash",index);
-        return "Cargo packed. Detection risk "+risk(job,cover)+"%.";
+        return "Cargo packed. Detection risk "+risk(p,job,cover)+"%.";
     }
 
     /** Called after remount, and on the first server tick for arrivals through another transport. */
@@ -293,7 +299,7 @@ public final class Smuggling {
         job.putLong("inspect",clock+SCAN);
         new Reply(false,view(p,"")).send(p);
         p.sendSystemMessage(Component.translatable("smuggling.pinnacleofpower.scan",authority(job),
-                risk(job,stash(job))).withStyle(ChatFormatting.GOLD));
+                risk(p,job,stash(job))).withStyle(ChatFormatting.GOLD));
     }
 
     private static Component authority(CompoundTag job) {
@@ -307,7 +313,7 @@ public final class Smuggling {
     }
 
     private static void resolve(ServerPlayer p,CompoundTag player,CompoundTag job,long clock) {
-        boolean caught=job.getInt("draw")<risk(job,stash(job));
+        boolean caught=job.getInt("draw")<risk(p,job,stash(job));
         job.remove("inspect");
         job.remove("draw");
         var to=destination(job);

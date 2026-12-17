@@ -27,6 +27,7 @@ public final class PlayerIdScreen extends Screen {
     private static final int W = 340, H = 196;
     private static final int SHIP_CELL_X = 229, SHIP_CELL_Y = 86, SHIP_CELL_W = 97, SHIP_CELL_H = 34;
     private static final int CRIME_CELL_X = 126, CRIME_CELL_Y = 125, CRIME_CELL_W = 200, CRIME_CELL_H = 55;
+    private static final int STANDING_BTN_X = 50, STANDING_BTN_Y = 172, STANDING_BTN_W = 64, STANDING_BTN_H = 14;
 
     private final PlayerIdentity.Snapshot snapshot;
     private final ResourceLocation skin;
@@ -82,6 +83,7 @@ public final class PlayerIdScreen extends Screen {
         drawLeftHousing(g, time);
         drawTopSpine(g, time);
         drawIdentityFields(g, time);
+        drawStandingButton(g, (mx - ox) / scale, (my - oy) / scale);
         RenderSystem.disableBlend();
 
         g.pose().popPose();
@@ -447,6 +449,38 @@ public final class PlayerIdScreen extends Screen {
         }
     }
 
+    private void drawStandingButton(GuiGraphics g, double lx, double ly) {
+        if (minecraft.player == null || !snapshot.playerId().equals(minecraft.player.getUUID())) return;
+        boolean hov = lx >= STANDING_BTN_X && lx < STANDING_BTN_X + STANDING_BTN_W
+                && ly >= STANDING_BTN_Y && ly < STANDING_BTN_Y + STANDING_BTN_H;
+        g.fill(STANDING_BTN_X, STANDING_BTN_Y, STANDING_BTN_X + STANDING_BTN_W, STANDING_BTN_Y + STANDING_BTN_H,
+                hov ? 0xDD0D3A5B : 0xCC062038);
+        g.renderOutline(STANDING_BTN_X, STANDING_BTN_Y, STANDING_BTN_W, STANDING_BTN_H,
+                hov ? 0xFF8CF6FF : 0xAA3AD8FF);
+        String label = "STANDING";
+        int tw = font.width(label);
+        g.pose().pushPose();
+        g.pose().translate(STANDING_BTN_X + STANDING_BTN_W / 2f, STANDING_BTN_Y + 4f, 0);
+        g.pose().scale(0.72f, 0.72f, 1f);
+        g.drawString(font, label, -tw / 2, 0, hov ? 0xFFFFFFFF : 0xFFB8F6FF);
+        g.pose().popPose();
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (button == 0 && minecraft.player != null && snapshot.playerId().equals(minecraft.player.getUUID())) {
+            float scale = layoutScale();
+            double lx = (mx - layoutX(scale)) / scale;
+            double ly = (my - layoutY(scale)) / scale;
+            if (lx >= STANDING_BTN_X && lx < STANDING_BTN_X + STANDING_BTN_W
+                    && ly >= STANDING_BTN_Y && ly < STANDING_BTN_Y + STANDING_BTN_H) {
+                StandingClient.requestOpen();
+                return true;
+            }
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
         if (snapshot.crimes().size() > 4) {
@@ -460,6 +494,11 @@ public final class PlayerIdScreen extends Screen {
     public boolean keyPressed(int key, int scan, int mods) {
         if (PlayerIdClient.OPEN_ID.matches(key, scan) || minecraft.options.keyInventory.matches(key, scan)) {
             onClose();
+            return true;
+        }
+        if (StandingClient.OPEN_STANDING.matches(key, scan) && minecraft.player != null
+                && snapshot.playerId().equals(minecraft.player.getUUID())) {
+            StandingClient.requestOpen();
             return true;
         }
         return super.keyPressed(key, scan, mods);
