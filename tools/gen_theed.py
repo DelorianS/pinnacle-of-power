@@ -217,7 +217,8 @@ def bell(b,h):
             for x in (-2,2):
                 f.fill(x,y,4,x,y+2,4,'gray_stained_glass')
                 f.set(x,y+3,5,'smooth_sandstone_slab[type=top]')
-                f.set(x,y+1,3,light)
+                f.set(x,y+1,4,light)
+                f.set(x,y+1,3,'dark_oak_trapdoor[open=true,facing=north]')
         f.fill(-4,h-5,5,4,h-5,5,stone)
         f.fill(-3,h-4,4,3,h-1,4,'air')
         for x in (-2,2): f.fill(x,h-4,4,x,h-1,4,shaft)
@@ -226,7 +227,21 @@ def bell(b,h):
     b.fill(-4,h-5,-4,4,h-5,4,stone)
     b.fill(-5,h,-5,5,h,5,ivory)
     b.fill(-1,h-3,-1,1,h-1,1,light)
-    b.set(0,1,0,light)
+    for x in range(-3,4):
+        for z in range(-3,4):
+            d=abs(x)+abs(z)
+            b.set(x,0,z,light if d==0 else jade if d==2 else ivory if d<2 else stone)
+            if abs(x)==abs(z)==3:
+                b.fill(x,1,z,x,h-6,z,shaft)
+                b.set(x,1,z,bronze)
+            elif abs(x)==abs(z)==2:
+                b.set(x,1,z,green)
+                b.set(x,2,z,blooms)
+    for y in range(6,h-5,6):
+        b.ring(-3,y,-3,3,y,3,'stripped_spruce_log')
+        b.ring(-2,y,-2,2,y,2,'spruce_slab[type=top]')
+    b.fill(0,5,0,0,h-6,0,'chain')
+    b.set(0,4,0,'lantern[hanging=true]')
     dome(b,0,h+1,0,5,6)
 
 
