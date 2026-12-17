@@ -2,6 +2,7 @@ package com.pinnacle.pop.fleet;
 
 import com.pinnacle.pop.registry.Arsenal;
 import com.pinnacle.pop.registry.ModEntities;
+import com.pinnacle.pop.registry.ShipSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -11,7 +12,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -25,6 +25,8 @@ public final class TroopTransport extends Entity {
     private static final EntityDataAccessor<Long> START = SynchedEntityData.defineId(TroopTransport.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<BlockPos> PAD = SynchedEntityData.defineId(TroopTransport.class, EntityDataSerializers.BLOCK_POS);
     public static final int DEPLOY = 100, LIFTOFF = 150, END = 232;
+    /** The client's engine loop, owned by TroopTransportRenderer. */
+    public Object engineSound;
 
     public TroopTransport(EntityType<? extends TroopTransport> type, Level level) {
         super(type, level);
@@ -77,15 +79,17 @@ public final class TroopTransport extends Entity {
         positionAt(t);
         if (level().isClientSide) {
             if (t>=65 && t<=170) downwash(t);
+            if (engineSound == null) net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> com.pinnacle.pop.client.TroopTransportRenderer.engine(this));
             return;
         }
-        if (t==41 || t==76 || t==111 || t==146)
-            level().playSound(null, this, Arsenal.ENGINE.get(), SoundSource.AMBIENT,
-                    t==41 ? 2.6f : 1.1f, t==41 ? .66f : .78f);
+        // The hover loop runs on clients. These mark the approach, the doors and the climb out.
+        if (t==41)
+            level().playSound(null, this, Arsenal.ENGINE.get(), SoundSource.AMBIENT, 2.6f, .66f);
         if (t==64 || t==127)
-            level().playSound(null, this, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, .62f, t==64 ? .75f : .92f);
+            level().playSound(null, this, ShipSounds.TRANSPORT_DOORS.get(), SoundSource.NEUTRAL, 1.6f, t==64 ? 1 : .9f);
         if (t==LIFTOFF)
-            level().playSound(null, this, Arsenal.LAUNCH.get(), SoundSource.AMBIENT, 1.9f, .77f);
+            level().playSound(null, this, ShipSounds.TRANSPORT_LIFTOFF.get(), SoundSource.AMBIENT, 2.4f, 1);
     }
 
     private void downwash(long t) {

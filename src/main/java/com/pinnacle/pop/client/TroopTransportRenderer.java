@@ -26,6 +26,41 @@ public final class TroopTransportRenderer extends EntityRenderer<TroopTransport>
 
     @Override public ResourceLocation getTextureLocation(TroopTransport ship) { return FleetModels.ATLAS; }
 
+    static float thrust(float t) {
+        float approach=1-smooth(t,20,77);
+        float climb=smooth(t,TroopTransport.LIFTOFF,TroopTransport.END-16);
+        return .18f+.38f*approach+.76f*climb;
+    }
+
+    public static void engine(TroopTransport ship) {
+        var loop=new Engine(ship);
+        ship.engineSound=loop;
+        net.minecraft.client.Minecraft.getInstance().getSoundManager().play(loop);
+    }
+
+    /** Turbine loop, louder and higher as the renderer's thrust rises on approach and climb-out. */
+    private static final class Engine extends net.minecraft.client.resources.sounds.AbstractTickableSoundInstance {
+        private final TroopTransport ship;
+        Engine(TroopTransport ship) {
+            super(com.pinnacle.pop.registry.ShipSounds.TRANSPORT_ENGINE.get(),net.minecraft.sounds.SoundSource.AMBIENT,
+                    net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom());
+            this.ship=ship;
+            looping=true;
+            delay=0;
+            volume=.001f;
+            x=ship.getX();y=ship.getY();z=ship.getZ();
+        }
+        @Override public boolean canStartSilent() { return true; }
+        @Override public void tick() {
+            if (ship.isRemoved() || ship.age()>=TroopTransport.END) { stop(); return; }
+            x=ship.getX();y=ship.getY();z=ship.getZ();
+            float t=ship.age(), power=thrust(t);
+            float fade=Mth.clamp(t/20f,0,1)*Mth.clamp((TroopTransport.END-t)/24f,0,1);
+            volume=Math.max(.001f,(.55f+.9f*power)*fade);
+            pitch=.72f+.42f*power;
+        }
+    }
+
     static void project(PoseStack ps,MultiBufferSource buffers) {
         var out=buffers.getBuffer(RenderType.entityTranslucentEmissive(FleetModels.ATLAS));
         var mat=ps.last().pose();
@@ -44,7 +79,7 @@ public final class TroopTransportRenderer extends EntityRenderer<TroopTransport>
         float t=ship.age()+partial;
         float approach=1-smooth(t,20,77);
         float climb=smooth(t,TroopTransport.LIFTOFF,TroopTransport.END-16);
-        float thrust=.18f+.38f*approach+.76f*climb;
+        float thrust=thrust(t);
         float doors=smooth(t,63,84)-smooth(t,127,148);
         float steps=smooth(t,74,86)-smooth(t,118,130);
         ps.pushPose();

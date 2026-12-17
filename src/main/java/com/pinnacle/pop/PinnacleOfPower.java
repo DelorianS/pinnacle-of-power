@@ -35,6 +35,7 @@ public class PinnacleOfPower {
         modBus.addListener(ModEntities::placements);
         InstinctSounds.SOUNDS.register(modBus);
         ForceSounds.SOUNDS.register(modBus);
+        com.pinnacle.pop.registry.ShipSounds.SOUNDS.register(modBus);
         Sabers.register(modBus);
         com.pinnacle.pop.registry.Helmets.register(modBus);
         com.pinnacle.pop.registry.Arsenal.register(modBus);

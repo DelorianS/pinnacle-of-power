@@ -817,5 +817,149 @@
     "sounds": [
       "pinnacleofpower:life/kesh_courier_speech_4"
     ]
+  },
+  "wayfarer_engine": {
+    "subtitle": "subtitles.pinnacleofpower.wayfarer_engine",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/wayfarer_engine",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "falcon_engine": {
+    "subtitle": "subtitles.pinnacleofpower.falcon_engine",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/falcon_engine",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "transport_engine": {
+    "subtitle": "subtitles.pinnacleofpower.transport_engine",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/transport_engine",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "wayfarer_boost": {
+    "subtitle": "subtitles.pinnacleofpower.wayfarer_boost",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/wayfarer_boost",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "falcon_boost": {
+    "subtitle": "subtitles.pinnacleofpower.falcon_boost",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/falcon_boost",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "wayfarer_takeoff": {
+    "subtitle": "subtitles.pinnacleofpower.wayfarer_takeoff",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/wayfarer_takeoff",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "falcon_takeoff": {
+    "subtitle": "subtitles.pinnacleofpower.falcon_takeoff",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/falcon_takeoff",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "wayfarer_landing": {
+    "subtitle": "subtitles.pinnacleofpower.wayfarer_landing",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/wayfarer_landing",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "falcon_landing": {
+    "subtitle": "subtitles.pinnacleofpower.falcon_landing",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/falcon_landing",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "starship_hyperspace_charge": {
+    "subtitle": "subtitles.pinnacleofpower.starship_hyperspace_charge",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/hyperspace_charge",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "starship_hyperspace_jump": {
+    "subtitle": "subtitles.pinnacleofpower.starship_hyperspace_jump",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/hyperspace_jump",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "starship_hyperspace_arrive": {
+    "subtitle": "subtitles.pinnacleofpower.starship_hyperspace_arrive",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/hyperspace_arrive",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "starship_hull_hit": {
+    "subtitle": "subtitles.pinnacleofpower.starship_hull_hit",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/hull_hit",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "starship_hull_break": {
+    "subtitle": "subtitles.pinnacleofpower.starship_hull_break",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/hull_break",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "transport_doors": {
+    "subtitle": "subtitles.pinnacleofpower.transport_doors",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/transport_doors",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "transport_liftoff": {
+    "subtitle": "subtitles.pinnacleofpower.transport_liftoff",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/transport_liftoff",
+        "attenuation_distance": 56
+      }
+    ]
   }
 }

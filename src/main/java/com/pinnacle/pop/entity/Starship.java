@@ -8,6 +8,7 @@ import com.pinnacle.pop.planet.TatooineTowns;
 import com.pinnacle.pop.identity.PlayerIdentity;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.registry.ModEntities;
+import com.pinnacle.pop.registry.ShipSounds;
 import com.pinnacle.pop.registry.SpaceRegistry;
 import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.space.Galaxy;
@@ -25,7 +26,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -70,6 +70,9 @@ public final class Starship extends Entity {
     private double lerpX, lerpY, lerpZ, lerpYaw, lerpPitch;
     /** Client visuals: bank angle and engine output. */
     public float roll, rollO, power, powerO;
+    /** Client sound instances, owned by ShipControls. Typed loosely so the server never loads client classes. */
+    public Object engineSound, chargeSound;
+    private int airborne, grounded;
 
     public Starship(EntityType<? extends Starship> type, Level level) {
         super(type, level);
@@ -214,6 +217,7 @@ public final class Starship extends Entity {
             if (tickCount%4==0 || ((driveStatus()^status)&~127)!=0) entityData.set(DRIVE,status);
             if (isFalcon() && tickCount%20==0) FalconCabin.track(this);
             if (damage() > 0 && tickCount % 40 == 0) entityData.set(DAMAGE, Math.max(0, damage() - 1));
+            touchdown();
             if (jumpTicks() > 0) charge(server);
             else if (getControllingPassenger() instanceof ServerPlayer pilot && tickCount % 4 == 0) {
                 var destination = Galaxy.boundary(server, getY());
@@ -227,6 +231,25 @@ public final class Starship extends Entity {
                 }
             }
         }
+    }
+
+    /** Lift-off and touchdown calls for a crewed ship. Resting is tested directly: a hovering pilot moves by zero. */
+    private void touchdown() {
+        if (getControllingPassenger() == null) {
+            airborne = grounded = 0;
+            return;
+        }
+        boolean resting = onGround() || !level().noCollision(this, getBoundingBox().move(0, -.2, 0).deflate(.05, 0, .05));
+        if (resting) {
+            if (airborne > 30) level().playSound(null, this, (isFalcon() ? ShipSounds.FALCON_LANDING : ShipSounds.WAYFARER_LANDING).get(),
+                    getSoundSource(), isFalcon() ? 2.2f : 1.5f, .95f + random.nextFloat() * .1f);
+            airborne = 0;
+            grounded++;
+        } else if (++airborne == 4 && grounded > 20) {
+            level().playSound(null, this, (isFalcon() ? ShipSounds.FALCON_TAKEOFF : ShipSounds.WAYFARER_TAKEOFF).get(),
+                    getSoundSource(), isFalcon() ? 2.2f : 1.5f, .95f + random.nextFloat() * .1f);
+            grounded = 0;
+        } else if (airborne > 4) grounded = 0;
     }
 
     private void client(boolean piloting) {
@@ -289,8 +312,8 @@ public final class Starship extends Entity {
         if (level().getHeight(Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()) > getY() + 2)
             return Component.translatable("starship.pinnacleofpower.roof");
         course = to;
+        // Clients play the charge from the countdown itself, so an aborted jump falls silent.
         entityData.set(JUMP, JUMP_TICKS);
-        level().playSound(null, this, SoundEvents.BEACON_ACTIVATE, getSoundSource(), 1.6f, .7f);
         return null;
     }
 
@@ -368,7 +391,7 @@ public final class Starship extends Entity {
         while (!target.noCollision(next, next.getBoundingBox().move(x-next.getX(), y-next.getY(), z-next.getZ()))
                 && y < target.getMaxBuildHeight()) y += 4;
 
-        level().playSound(null, this, SoundEvents.FIREWORK_ROCKET_BLAST_FAR, getSoundSource(), 3, .55f);
+        level().playSound(null, this, ShipSounds.HYPERSPACE_JUMP.get(), getSoundSource(), 3, isFalcon() ? .82f : 1);
         List<Entity> crew = List.copyOf(getPassengers());
         jumping = true;
         ejectPassengers();
@@ -397,7 +420,7 @@ public final class Starship extends Entity {
             else if (tatooine) p.displayClientMessage(Component.translatable("tatooine.pinnacleofpower.arrive",
                     TatooineTowns.ESPA, TatooineTowns.LATITUDE), false);
         }
-        target.playSound(null, next, SoundEvents.BEACON_DEACTIVATE, next.getSoundSource(), 1.6f, 1.3f);
+        target.playSound(null, next, ShipSounds.HYPERSPACE_ARRIVE.get(), next.getSoundSource(), 2.5f, isFalcon() ? .82f : 1);
         return next;
     }
 
@@ -422,9 +445,10 @@ public final class Starship extends Entity {
         if (creative || damage() >= HULL) {
             // A wrecked ship folds back into its item. It is too expensive to lose outright.
             if (!creative) spawnAtLocation(hullItem(), .5f);
-            level().playSound(null, this, SoundEvents.ANVIL_LAND, getSoundSource(), .7f, .7f);
+            level().playSound(null, this, ShipSounds.HULL_BREAK.get(), getSoundSource(), 1.4f, isFalcon() ? .8f : 1);
             discard();
-        } else level().playSound(null, this, SoundEvents.IRON_GOLEM_HURT, getSoundSource(), .8f, .7f);
+        } else level().playSound(null, this, ShipSounds.HULL_HIT.get(), getSoundSource(), 1,
+                (isFalcon() ? .75f : 1) * (.9f + random.nextFloat() * .2f));
         return true;
     }
 
