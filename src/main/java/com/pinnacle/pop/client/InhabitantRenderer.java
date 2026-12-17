@@ -28,7 +28,7 @@ public final class InhabitantRenderer extends MobRenderer<Inhabitant,EntityModel
 
     private InhabitantRenderer(EntityRendererProvider.Context context, Species k) {
         super(context,k.citizen() ? new CitizenModel(k) : new Rig(k),k.width*.58f);
-        skins = new ResourceLocation[k.citizen()?3:1];
+        skins = new ResourceLocation[k.citizen()?6:3];
         for (int i=0;i<skins.length;i++) skins[i] = ResourceLocation.fromNamespaceAndPath(
                 PinnacleOfPower.MODID,"textures/entity/"+k.id+(i==0?"":"_"+i)+".png");
     }

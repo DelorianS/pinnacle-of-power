@@ -1,6 +1,8 @@
 package com.pinnacle.pop.life;
 
+import com.pinnacle.pop.entity.BattleDroid;
 import com.pinnacle.pop.net.ConsolePacket;
+import net.minecraft.core.particles.ParticleTypes;
 import com.pinnacle.pop.planet.TatooineTowns;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -26,7 +28,10 @@ public final class Inhabitant extends PathfinderMob {
     public final Species kind;
     private LivingEntity listener;
     private int until, lastGreeting = -40, nextChat, replyAt;
-    private static final byte GREET = -53;
+    private static final byte GREET = -53, TALK = -65; // -65 to -61 select a recorded phrase
+    private int phrase = -1, nextLine, quietUntil, answerAt;
+    private Inhabitant caller;
+    private int avoidUntil;
     private int spokeAt = -100, greetedAt = -100;
 
     public Inhabitant(EntityType<Inhabitant> type, Level level, Species kind) {
@@ -41,6 +46,19 @@ public final class Inhabitant extends PathfinderMob {
         });
         goalSelector.addGoal(1,new PanicGoal(this,1.55));
         if (kind.citizen()) {
+            goalSelector.addGoal(1,new AvoidEntityGoal<BattleDroid>(this,BattleDroid.class,12,1.25,1.5) {
+                private int check;
+                @Override public boolean canUse() {
+                    if (tickCount < check) return false;
+                    check=tickCount+15+random.nextInt(10);
+                    return super.canUse();
+                }
+                @Override public void start() {
+                    super.start();
+                    avoidUntil=tickCount+90;
+                    nextChat=Math.max(nextChat,avoidUntil);
+                }
+            });
             goalSelector.addGoal(2,new Conversation());
             goalSelector.addGoal(3,new Promenade());
         } else {
@@ -52,7 +70,8 @@ public final class Inhabitant extends PathfinderMob {
                 default -> Items.WHEAT;
             };
             goalSelector.addGoal(2,new TemptGoal(this,1.14,Ingredient.of(lure),false));
-            goalSelector.addGoal(3,new WaterAvoidingRandomStrollGoal(this,.95));
+            goalSelector.addGoal(3,new Regroup());
+            goalSelector.addGoal(4,new WaterAvoidingRandomStrollGoal(this,.95));
         }
         goalSelector.addGoal(4,new LookAtPlayerGoal(this, Player.class,7));
         goalSelector.addGoal(5,new LookAtPlayerGoal(this, Inhabitant.class,5));
@@ -65,7 +84,18 @@ public final class Inhabitant extends PathfinderMob {
 
     @Override public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide && kind.citizen() && isEffectiveAi()) socialize();
+        if (level().isClientSide && !kind.citizen() && isAlive() && !isInvisible()) trail();
+        if (!level().isClientSide && isEffectiveAi()) {
+            if (kind.citizen()) socialize();
+            else if (caller!=null && tickCount>=answerAt) {
+                if (caller.isAlive() && caller.level()==level() && distanceToSqr(caller)<225 && getLastHurtByMob()==null) {
+                    getLookControl().setLookAt(caller,45,30);
+                    super.playAmbientSound();
+                    level().broadcastEntityEvent(this,SPEAK);
+                }
+                caller=null;
+            }
+        }
         if (kind == Species.CINDER_NEWT && isInLava()) {
             // Flowing lava has a lower surface than a full source block.
             if (getFluidTypeHeight(net.minecraftforge.common.ForgeMod.LAVA_TYPE.get()) > .18)
@@ -74,20 +104,38 @@ public final class Inhabitant extends PathfinderMob {
         }
     }
 
+    /** Local effects only. Stagger their phases without sending a particle packet for each animal. */
+    private void trail() {
+        int phase=tickCount+getId();
+        if ((kind==Species.RIME_STRIDER || kind==Species.IRON_TUSK) && phase%72<3) {
+            Vec3 facing=getLookAngle();
+            var at=getEyePosition().add(facing.scale(.9));
+            level().addParticle(ParticleTypes.POOF,at.x,at.y-.12,at.z,facing.x*.03,.012,facing.z*.03);
+        } else if (kind==Species.CINDER_NEWT && phase%18==0) {
+            level().addParticle(ParticleTypes.SMALL_FLAME,getRandomX(.4),getY(.75),getRandomZ(.4),0,.02,0);
+        } else if ((kind==Species.CRATER_MITE || kind==Species.RUST_SAIL || kind==Species.DUNE_BELLOW)
+                && phase%7==0 && onGround() && getDeltaMovement().horizontalDistanceSqr()>.001) {
+            var floor=level().getBlockState(blockPosition().below());
+            if (floor.isSolid()) level().addParticle(new net.minecraft.core.particles.BlockParticleOption(
+                    ParticleTypes.BLOCK,floor),getRandomX(.5),getY()+.08,getRandomZ(.5),0,.06,0);
+        }
+    }
+
     // Stagger the local search. Player conversations always take priority over street chatter.
     private void socialize() {
+        if (tickCount<quietUntil || tickCount<avoidUntil) return;
         if (replyAt == tickCount && listener instanceof Inhabitant other && other.listener == this && inRange())
             sayHello();
         if (listener != null || tickCount < nextChat || (tickCount+getId())%97 != 0
                 || getLastHurtByMob()!=null || !onGround()) return;
         for (var other : level().getEntitiesOfClass(Inhabitant.class,getBoundingBox().inflate(4,1,4))) {
             if (other == this || !other.kind.citizen() || !other.isEffectiveAi() || !other.onGround()
-                    || other.listener != null || other.tickCount < other.nextChat || other.getLastHurtByMob()!=null
+                    || other.listener != null || other.tickCount < other.nextChat || other.tickCount < other.quietUntil || other.getLastHurtByMob()!=null
                     || !other.isAlive() || distanceToSqr(other)<2.25 || distanceToSqr(other)>16
                     || !hasLineOfSight(other)) continue;
             startChat(other);
             other.startChat(this);
-            other.replyAt = other.tickCount+29;
+            other.replyAt = other.tickCount+38;
             sayHello();
             break;
         }
@@ -95,7 +143,7 @@ public final class Inhabitant extends PathfinderMob {
 
     private void startChat(Inhabitant other) {
         listener = other;
-        until = tickCount+63;
+        until = tickCount+78;
         nextChat = tickCount+600+random.nextInt(360);
         getNavigation().stop();
     }
@@ -105,8 +153,28 @@ public final class Inhabitant extends PathfinderMob {
         level().broadcastEntityEvent(this,GREET);
     }
 
+    /** Individual register stays stable after reloading. Small per-utterance shifts keep repeats natural. */
+    private float register() {
+        int voice = (int)((getUUID().getMostSignificantBits() >>> 8) & 15);
+        return .925f+voice*.01f;
+    }
+
+    @Override public float getVoicePitch() {
+        return register()+(random.nextFloat()-.5f)*.055f;
+    }
+
+    public void speakToVisitor() {
+        if (!kind.citizen() || tickCount < quietUntil) return;
+        // Both sides know the UUID and phrase, so timing needs only the entity event.
+        if (phrase<0) phrase=random.nextInt(kind.phrases());
+        else phrase=(phrase+1+random.nextInt(kind.phrases()-1))%kind.phrases();
+        quietUntil=tickCount+5+(int)Math.ceil(kind.track(phrase).length()/register());
+        playSound(kind.speech(phrase),.77f,register());
+        level().broadcastEntityEvent(this,(byte)(TALK+phrase));
+    }
+
     @Override public boolean removeWhenFarAway(double distance) { return true; }
-    @Override public int getAmbientSoundInterval() { return kind.citizen() ? 195 : 235; }
+    @Override public int getAmbientSoundInterval() { return kind.citizen() ? 360 : 255; }
     @Override protected float getSoundVolume() { return kind.citizen() ? .46f : .62f; }
     @Override protected SoundEvent getAmbientSound() { return kind.call(); }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return kind.alarm(); }
@@ -118,15 +186,28 @@ public final class Inhabitant extends PathfinderMob {
     }
 
     @Override public void playAmbientSound() {
-        if (listener != null || tickCount - lastGreeting < 80) return;
+        if (listener != null || tickCount < avoidUntil || tickCount < quietUntil || tickCount - lastGreeting < 80) return;
         super.playAmbientSound();
         level().broadcastEntityEvent(this,SPEAK);
+        if (kind.citizen() || random.nextInt(3)!=0) return;
+        // A single answering call with no recursive broadcast through the group.
+        for (var peer : level().getEntitiesOfClass(Inhabitant.class,getBoundingBox().inflate(14,5,14))) {
+            if (peer.kind!=kind || !peer.isEffectiveAi() || peer.caller!=null || peer.tickCount<peer.quietUntil
+                    || distanceToSqr(peer)<9 || !hasLineOfSight(peer)) continue;
+            peer.caller=this;
+            peer.answerAt=peer.tickCount+28+random.nextInt(12);
+            peer.quietUntil=peer.answerAt+100;
+            quietUntil=tickCount+125;
+            break;
+        }
     }
 
     @Override public void handleEntityEvent(byte event) {
-        if (event == SPEAK || event == GREET) {
+        boolean talking = event>=TALK && event<TALK+kind.phrases();
+        if (event == SPEAK || event == GREET || talking) {
+            phrase = talking ? event-TALK : -1;
             spokeAt = tickCount;
-            if (event == GREET) greetedAt = tickCount;
+            if (event != SPEAK) greetedAt = tickCount;
         }
         else super.handleEntityEvent(event);
     }
@@ -137,7 +218,15 @@ public final class Inhabitant extends PathfinderMob {
         return x*x*(3-2*x);
     }
 
-    public float voiceEnvelope(float age) { return envelope(age-spokeAt,kind.citizen()?18:22); }
+    public float voiceEnvelope(float age) {
+        if (phrase<0) return envelope(age-spokeAt,kind.citizen()?22:20);
+        String track=kind.track(phrase);
+        float frame=(age-spokeAt)*register();
+        int i=(int)frame;
+        if (frame<0 || i+1>=track.length()) return 0;
+        int a=Character.digit(track.charAt(i),16), b=Character.digit(track.charAt(i+1),16);
+        return (a+(b-a)*(frame-i))/15f;
+    }
     public float greetingEnvelope(float age) { return envelope(age-greetedAt,31); }
 
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
@@ -148,8 +237,8 @@ public final class Inhabitant extends PathfinderMob {
             until = tickCount + (kind == Species.ORRI_BROKER ? 600 : 70);
             lastGreeting = tickCount;
             getNavigation().stop();
-            playSound(kind.call(),.85f,getVoicePitch());
-            level().broadcastEntityEvent(this,GREET);
+            speakToVisitor();
+            until=Math.max(until,quietUntil);
             if (kind == Species.ORRI_BROKER) {
                 ConsolePacket.send(visitor, ConsolePacket.Page.EXCHANGE, true);
             } else if (kind == Species.VELI_GUIDE && level().dimension().location().equals(TatooineTowns.WORLD)) {
@@ -158,7 +247,7 @@ public final class Inhabitant extends PathfinderMob {
                         : "tatooine.pinnacleofpower.guide.market", port ? TatooineTowns.ESPA : TatooineTowns.EISLEY,
                         TatooineTowns.LATITUDE), false);
             } else {
-                visitor.displayClientMessage(Component.translatable("dialogue.pinnacleofpower."+kind.id+"."+random.nextInt(4)),false);
+                visitor.displayClientMessage(LocalTalk.line(this,nextLine++),false);
             }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
@@ -187,6 +276,36 @@ public final class Inhabitant extends PathfinderMob {
         }
     }
 
+    /** A separated animal catches up to an older member. Strict ID ordering prevents follow loops. */
+    private final class Regroup extends Goal {
+        private Inhabitant leader;
+        private int retry;
+
+        Regroup() { setFlags(java.util.EnumSet.of(Flag.MOVE)); }
+
+        @Override public boolean canUse() {
+            if (tickCount < retry) return false;
+            retry=tickCount+80+random.nextInt(60);
+            leader=null;
+            double best=256;
+            for (var peer : level().getEntitiesOfClass(Inhabitant.class,getBoundingBox().inflate(16,5,16))) {
+                if (peer.kind!=kind || peer.getId()>=getId() || !peer.isAlive() || !peer.isEffectiveAi()) continue;
+                double distance=distanceToSqr(peer);
+                if (distance<49) return false;
+                if (distance<best && hasLineOfSight(peer)) {
+                    best=distance;
+                    leader=peer;
+                }
+            }
+            return leader!=null;
+        }
+        @Override public void start() { getNavigation().moveTo(leader,1.05); }
+        @Override public boolean canContinueToUse() {
+            return leader.isAlive() && distanceToSqr(leader)>12 && !getNavigation().isDone() && tickCount<retry;
+        }
+        @Override public void stop() { leader=null; getNavigation().stop(); }
+    }
+
     /** Prefer long, straight walks along public galleries to short, aimless turns on the spot. */
     private final class Promenade extends WaterAvoidingRandomStrollGoal {
         Promenade() {
@@ -199,7 +318,7 @@ public final class Inhabitant extends PathfinderMob {
             for (int attempt=0; attempt<5; attempt++) {
                 int distance = (7 + random.nextInt(10)) * (random.nextBoolean() ? -1 : 1);
                 var to = random.nextBoolean() ? from.offset(distance,0,0) : from.offset(0,0,distance);
-                if (level().hasChunkAt(to) && level().isEmptyBlock(to) && level().isEmptyBlock(to.above())
+                if (isWithinRestriction(to) && level().hasChunkAt(to) && level().isEmptyBlock(to) && level().isEmptyBlock(to.above())
                         && level().getBlockState(to.below()).isSolidRender(level(),to.below()))
                     return Vec3.atBottomCenterOf(to);
             }

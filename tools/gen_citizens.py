@@ -22,12 +22,42 @@ colors = {
 }
 
 
+
+# Additional ranges: complexion, shade, highlight. Clothing varies independently of skin.
+pigments = {
+    'veli_guide': ['b06598 7a3863 f5bcde','73b076 387259 bce98e','d87552 953741 ffd196'],
+    'orri_broker': ['9e809f 634664 ffcddd','b36d58 7d3842 ffb180','729eb4 405974 c3eef1'],
+    'kesh_courier': ['87728c 514762 dbc0e5','93986b 605838 fbe7aa','cfba9e 8f6a50 fff0d8'],
+    'ithorian_botanist': ['c29c57 815732 f9da88','978a50 61562d ebd791','af7956 6c432e f5bc86',
+                          'd2b588 966241 ffe4a0','99816b 644738 e5bc83','b76740 773623 f59f62'],
+    'seln_surveyor': ['c7ae87 835e50 fce3bd','a5bb85 5e7841 f3fbb8','d58e5a 964e34 ffd488',
+                      'a688a3 674a72 edcddd','8ba6ad 445574 caece8','e0bf81 9c6c48 ffefc1'],
+    'veyr_navigator': ['c97f57 934539 f7d091','8a9eaf 464568 b9dbe5','8eaf92 416968 d7e6a9',
+                       '87749b 513359 d8aadd','ca9b6a 84433c ffdd96','bd797a 793a52 ffc6b0']
+}
+# Jacket, edging, hide, lining, sash.
+outfits = [
+    '59433b b7975c 36252a cab88e 795e41','30445e ebb556 342b32 e8e1bc 397772',
+    '64303c f5c268 372534 d9bda1 9d5540','384e42 f7cd82 29262e c4cbab 5c7549',
+    '544269 efb052 282439 e7d9bf 772f51','cebda1 b77e42 473334 ece2c9 70524a'
+]
+for index, (name, tones) in enumerate(pigments.items()):
+    for n, skin in enumerate(tones):
+        base, shadow, pale = skin.split()
+        jacket, trim, hide, lining, sash = outfits[(index*2+n)%6].split()
+        colors.setdefault(name, []).append(
+            f'{base} {shadow} {jacket} {trim} {hide} 93f4fd {lining} 789197 {sash} 161322 b47b41 {pale}')
+
+
 def paint(name, v, palette):
     rng = Random(name+str(v))
     atlas = Image.new('RGB',(256,192))
     pen = ImageDraw.Draw(atlas)
     ink = [tuple(bytes.fromhex(s)) for s in palette.split()]
     guide, broker = name=='veli_guide', name=='orri_broker'
+
+    if name == "ithorian_botanist":
+        ink.append((110,174,78))
 
     def shade(col, delta):
         return tuple(max(0,min(255,c+delta)) for c in ink[col])
@@ -105,7 +135,17 @@ def paint(name, v, palette):
             side(2,7,1,1,5)
             side(4,9,2,1,5)
             side(1,12,2,1,6)
-    if guide:
+    if name in ('ithorian_botanist','seln_surveyor','veyr_navigator'):
+        # Long organic surfaces use full-width swatches for UVs wider than a standard tile.
+        for i, col in enumerate((0,1,11,8)):
+            u=i*64
+            fabric(u,64,64,32,col)
+            for row in range(2,32,5):
+                for j in range(64):
+                    if (j+row)%13<9:
+                        rect(u+j,row+(j//4)%2,1,1,col,-15)
+                        rect(u+j,row+1+(j//4)%2,1,1,col,7)
+    elif guide:
         mark(7,4,2,1,11)
         mark(6,13,4,1,1,-32)
         x,y=wrap(64,64,17,4,15,4)

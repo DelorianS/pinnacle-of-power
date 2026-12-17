@@ -16,8 +16,8 @@ import net.minecraft.util.Mth;
 /** Two texels per vanilla model unit. The hip pivot and ankle targets are in that same space. */
 final class CitizenModel extends EntityModel<Inhabitant> {
     private static final int SKIN=0, SHADE=1, CLOTH=2, EDGE=3, LEATHER=4, SHINE=5, LINING=6,
-            STEEL=7, ACCENT=8, INK=9, BRASS=10, PALE=11;
-    private final boolean guide, broker;
+            STEEL=7, ACCENT=8, INK=9, BRASS=10, PALE=11, LEAF=12;
+    private final boolean guide, broker, ithorian, veyr, seln;
     private final ModelPart hips, chest, head, mouth, lids, flap, pouch;
     private final Side[] sides = new Side[2];
 
@@ -54,6 +54,9 @@ final class CitizenModel extends EntityModel<Inhabitant> {
     CitizenModel(Species kind) {
         guide = kind==Species.VELI_GUIDE;
         broker = kind==Species.ORRI_BROKER;
+        ithorian = kind==Species.ITHORIAN_BOTANIST;
+        veyr = kind==Species.VEYR_NAVIGATOR;
+        seln = kind==Species.SELN_SURVEYOR;
         MeshDefinition mesh = new MeshDefinition();
         var pelvis = new Shape().uv(64,96,-8,-5,-5,16,7,10)
                 .piece(BRASS,-2,-4,-5.6f,4,3,1).piece(SHINE,-1,-3,-5.8f,2,1,1)
@@ -67,6 +70,14 @@ final class CitizenModel extends EntityModel<Inhabitant> {
             jacket.uv(128,96,-9,-20,-5.5f,18,5,11)
                     .piece(EDGE,-7,-16,-5.3f,3,3,1)
                     .piece(SHINE,-6,-15,-5.6f,1,1,1);
+        } else if (ithorian) {
+            hide(jacket,1,-8,-23,1,16,9,12);
+            hide(jacket,0,-7,-27,1,14,7,11);
+            for(int j=0;j<3;j++) hide(jacket,0,-6+j,-27-j*2,3,12-2*j,4,8-j);
+            jacket.piece(LEATHER,-5,-21,10,10,5,3)
+                    .piece(BRASS,-2,-20,12.5f,4,3,1);
+        } else if (veyr) {
+            jacket.piece(LINING,-7,-16,5,14,17,2);
         } else {
             jacket.uv(128,96,-9,-21,-5.5f,18,5,11)
                     .uv(128,128,-8,-19,4,16,16,8)
@@ -75,8 +86,16 @@ final class CitizenModel extends EntityModel<Inhabitant> {
                     .piece(STEEL,5,-23,7,2,5,2).piece(INK,5,-31,7,1,9,1)
                     .piece(SHINE,5,-32,7,1,2,1);
         }
+        if (veyr) jacket.piece(BRASS,-5,-14,-5.85f,10,3,1)
+                .piece(SHINE,-1,-13.75f,-6,2,2,1);
+        if (ithorian || veyr) {
+            jacket.uv(128,96,-9,-20,-5.5f,18,5,11);
+        }
         var torso = jacket.on(pelvis,"chest",0,-2,0);
-        var face = new Shape().uv(0,64,-8,-16,-7,16,16,14);
+        var face = new Shape();
+        boolean sculpted = ithorian || veyr || seln;
+        if (sculpted) portrait(face);
+        else face.uv(0,64,-8,-16,-7,16,16,14);
         if (guide) {
             face.uv(64,64,-8.5f,-16.5f,-7.5f,17,4,15)
                     .piece(BRASS,-2,-16.8f,-8,4,5,1)
@@ -90,24 +109,29 @@ final class CitizenModel extends EntityModel<Inhabitant> {
                     .piece(SHADE,-2,-5,-8,4,4,2);
             for (int x=-3;x<=3;x+=2)
                 face.piece(SKIN,x-.5f,-4,-8.6f,1,4,2);
-        } else {
+        } else if (!sculpted) {
             face.uv(64,64,-8.5f,-17,-7.5f,17,5,15)
                     .piece(LINING,-4,-6,-10,8,5,4).piece(INK,-2,-6.3f,-10.6f,4,2,2);
         }
         var skull = face.on(torso,"head",0,-21,0);
-        new Shape().piece(broker?SHADE:INK,-2,-.5f,-.7f,4,1,1)
-                .on(skull,"mouth",0,broker?-1:-2.9f,guide?-7:broker?-8.1f:-10);
+        Shape lips = new Shape();
+        if (!ithorian) lips.piece(broker?SHADE:INK,-2,-.5f,-.7f,4,1,1);
+        lips.on(skull,"mouth",0,broker?-1:-2.9f,guide?-7:broker?-8.1f:veyr?-8:-9.9f);
         var blink = new Shape();
         var coat = new Shape();
-        if (broker) coat.uv(0,160,-8,0,0,16,17,2);
+        if (veyr) coat.piece(LINING,-7,0,0,14,19,2).piece(BRASS,-7,19,0,14,2,2);
+        else if (broker) coat.uv(0,160,-8,0,0,16,17,2);
         else if (guide) coat.uv(0,160,-7,0,0,14,10,2);
         else coat.uv(0,160,-4,0,0,8,8,2);
         coat.on(pelvis,"flap",0,0,4.65f);
         new Shape().uv(64,160,-2,0,-3,5,7,6)
                 .piece(BRASS,2.6f,2,-1,1,2,2).on(pelvis,"pouch",8,-4,0);
         for (int s : new int[]{-1,1}) {
-            blink.piece(SKIN,s*4-3,0,-7.16f,6,5,1);
-            ornaments(skull,s);
+            if (sculpted) appendages(skull,s,blink);
+            else {
+                blink.piece(SKIN,s*4-3,0,-7.16f,6,5,1);
+                ornaments(skull,s);
+            }
             limbs(pelvis,torso,s);
         }
         blink.on(skull,"lids",0,-8,0);
@@ -119,6 +143,102 @@ final class CitizenModel extends EntityModel<Inhabitant> {
         flap = hips.getChild("flap");
         pouch = hips.getChild("pouch");
         for (int i=0;i<2;i++) sides[i]=new Side(hips,chest,head,i*2-1);
+    }
+
+    // Organic material strips are 64 texels wide. The wider cranial plates need more than one tile.
+    private static Shape hide(Shape shape,int tone,float x,float y,float z,int w,int h,int d) {
+        return shape.uv(64*tone,64,x,y,z,w,h,d);
+    }
+
+    private void portrait(Shape face) {
+        if (ithorian) {
+            // Swept neck rises out of a mantle over the back. The eyes sit forward of the crest.
+            hide(face,1,-6,-6,-4,12,9,14);
+            hide(face,0,-7,-12,-6,14,11,15);
+            hide(face,0,-6,-17,-9,12,10,15);
+            hide(face,0,-5,-21,-12,10,9,13);
+            hide(face,2,-4,-22,-10,8,2,8);
+            hide(face,1,-4,-16,-13,8,3,4);
+            for (int j=0;j<4;j++) {
+                face.piece(j==0?PALE:SHADE,-4,-5-2*j,-6.5f-j,8,1,2);
+            }
+            for (int s : new int[]{-1,1}) {
+                float x=8*s;
+                face.piece(SKIN,s*5-3,-19,-11,6,6,7)
+                        .piece(SKIN,x-3,-20,-13,6,7,7)
+                        .piece(PALE,x-2.5f,-20.6f,-12,5,1,5)
+                        .piece(SHADE,x-2.5f,-18.8f,-13.35f,5,4,2)
+                        .piece(INK,x-2,-18,-13.7f,4,3,1)
+                        .piece(EDGE,x-1.5f,-16.5f,-13.88f,3,1,1)
+                        .piece(INK,x-.5f,-17,-14,1,2,1)
+                        .piece(PALE,x-1.4f,-17.9f,-14.1f,1,1,1);
+            }
+        } else if (veyr) {
+            hide(face,0,-8,-15,-7,16,13,14);
+            hide(face,0,-7,-18,-6,14,5,12);
+            hide(face,2,-5,-19,-4,10,2,9);
+            face.piece(SHADE,-4,-8,-8,8,6,3).piece(PALE,-1,-15,-7.3f,2,7,1)
+                    .piece(SKIN,-3,-9,-9,6,4,3);
+            for (int s : new int[]{-1,1}) {
+                float x=s*4.5f;
+                face.piece(SHADE,x-3,-13,-7.4f,6,6,1)
+                        .piece(INK,x-2.5f,-12,-7.7f,5,4,1)
+                        .piece(SHINE,x-1.5f,-11.8f,-8,3,3,1)
+                        .piece(INK,x-.5f,-11.8f,-8.2f,1,3,1)
+                        .piece(PALE,x-1.4f,-11.9f,-8.35f,1,1,1)
+                        .piece(PALE,x-3,-13,-7.88f,6,1,1);
+                for(int j=0;j<3;j++) {
+                    face.piece(SKIN,s*(8+j*2)-2,-12+j,4-j*2,4,6-j,4)
+                            .piece(SHADE,s*(8+j*2)-1,-9+j,3.7f-j*2,2,2,1);
+                }
+            }
+        } else {
+            hide(face,0,-7,-14,-6,14,13,13);
+            hide(face,0,-6,-17,-5,12,5,10);
+            hide(face,2,-5,-5,-9,10,5,6);
+            face.piece(SHADE,-3,-6,-9.6f,6,2,2);
+            for (int s : new int[]{-1,1}) {
+                face.piece(INK,1.5f*s-.5f,-5.8f,-9.85f,1,1,1);
+                for(int j=0;j<2;j++) {
+                    float x=s*(j==0?6:3);
+                    int y=-9-5*j;
+                    face.piece(SKIN,x-3,y-3,-8,6,6,5)
+                            .piece(SHADE,x-2.5f,y-2.5f,-8.3f,5,5,1)
+                            .piece(INK,x-2,y-2,-8.6f,4,4,1)
+                            .piece(EDGE,x-1.5f,y+.5f,-8.8f,3,1,1)
+                            .piece(PALE,x-1.2f,y-1.6f,-9,1,1,1);
+                }
+            }
+        }
+    }
+
+    private void appendages(PartDefinition skull,int s,Shape blink) {
+        Shape base = new Shape(), mid = new Shape(), end = new Shape();
+        PartDefinition first;
+        if (ithorian) {
+            blink.piece(SKIN,8*s-2.5f,0,-14.25f,5,4,1);
+            base.piece(SHADE,-1.5f,-2,-5,3,5,11).piece(INK,s-1,-.5f,-4.5f,2,1,10)
+                    .piece(PALE,s-1,-1.5f,-4,2,1,8);
+            mid.piece(SKIN,-1.5f,0,-5,3,2,10);
+            for(int i=-3;i<=3;i+=2) mid.piece(PALE,s-.5f,-.5f,i,1,2,1);
+            first=base.on(skull,"ear"+s,s*6.8f,-4,2);
+        } else if (veyr) {
+            blink.piece(SKIN,4.5f*s-2.5f,0,-8.5f,5,4,1);
+            // Two long barbels and a shorter inner pair, bound with rings.
+            base.piece(SKIN,-1.5f,-1,-2,3,6,4).piece(BRASS,-1.5f,3,-2.2f,3,1,4)
+                    .piece(PALE,-2*s-1,0,-2,2,7,2);
+            mid.piece(SKIN,-1,0,-1,2,6,2).piece(BRASS,-1,4,-1.1f,2,1,2);
+            end.piece(PALE,-.5f,0,-.5f,1,5,1);
+            first=base.on(skull,"ear"+s,s*4,-6,-8);
+        } else {
+            blink.piece(SKIN,6*s-2.5f,5,-9.2f,5,4,1).piece(SKIN,3*s-2.5f,0,-9.2f,5,4,1);
+            base.piece(SKIN,-2,-6,-2,4,7,5).piece(SHADE,-1,-5,-2.2f,2,5,1);
+            mid.piece(SKIN,-1.5f,-5,-1.5f,3,6,3);
+            end.piece(PALE,-1,-3,-1,2,4,2);
+            first=base.on(skull,"ear"+s,s*6,-11,1);
+        }
+        var second = mid.on(first,"fall",ithorian?s:0,ithorian?.3f:veyr?4:-5,0);
+        end.on(second,"tip",0,veyr?5:-4,0);
     }
 
     private void ornaments(PartDefinition skull,int s) {
@@ -150,14 +270,21 @@ final class CitizenModel extends EntityModel<Inhabitant> {
     }
 
     private void limbs(PartDefinition pelvis,PartDefinition torso,int s) {
-        var leg = new Shape().uv(0,128,-3.5f,-1,-3.5f,7,12,7)
-                .on(pelvis,"thigh"+s,3.85f*s,0,0);
+        Shape thigh = new Shape().uv(0,128,-3.5f,-1,-3.5f,7,12,7);
+        if (ithorian || veyr) thigh.piece(veyr?LINING:CLOTH,-4,0,-4,8,9,8)
+                .piece(veyr?BRASS:LEATHER,-4,9,-4,8,1,8);
+        var leg = thigh.on(pelvis,"thigh"+s,3.85f*s,0,0);
         var lower = new Shape().uv(32,128,-3.5f,-1,-3.5f,7,11,7)
                 .on(leg,"shin",0,11,0);
-        new Shape().uv(96,160,-3.5f,-1,-5.5f,7,4,9)
-                .on(lower,"boot",0,10,0);
+        Shape boot = new Shape();
+        if (ithorian) {
+            boot.piece(SHADE,-3.5f,-1,-4,7,4,8);
+            for(int j=-1;j<=1;j++) boot.piece(SKIN,2.5f*j-1,0,-6+Math.abs(j),2,3,4);
+        } else boot.uv(96,160,-3.5f,-1,-5.5f,7,4,9);
+        boot.on(lower,"boot",0,10,0);
         var shoulder = new Shape().uv(64,128,-3,-2.75f,-3,6,12,6);
-        if (broker || s==1) shoulder.uv(96,128,-3.5f,-3,-3.5f,7,5,7);
+        if (veyr) shoulder.piece(LINING,-4,-3.5f,-4,8,7,8).piece(BRASS,-4.25f,3.5f,-4.25f,8,2,8);
+        else if (broker || s==1) shoulder.uv(96,128,-3.5f,-3,-3.5f,7,5,7);
         if (guide && s==1) shoulder.piece(BRASS,-3.75f,-3.5f,-4,8,3,8)
                 .piece(EDGE,-3,-4,-3.5f,7,1,7);
         var upper = shoulder.on(torso,"arm"+s,s*11,-16,0);
@@ -171,6 +298,12 @@ final class CitizenModel extends EntityModel<Inhabitant> {
             hand.piece(LEATHER,-6,1,-4,9,7,2).piece(INK,-5.5f,1.5f,-4.3f,8,6,1)
                     .piece(SHINE,-5,2,-4.6f,5,1,1).piece(SHINE,-5,4,-4.6f,3,1,1)
                     .piece(EDGE,0,5,-4.6f,2,2,1);
+        }
+        if (ithorian && s>0) {
+            // A living cutting in a brass sample flask.
+            hand.piece(BRASS,-2,-2,-6,4,6,4).piece(SHINE,-1,-1,-6.2f,2,4,1)
+                    .piece(LEAF,-.5f,-8,-4,1,6,1).piece(LEAF,-2.5f,-7,-4,2,3,1)
+                    .piece(LEAF,.5f,-8,-4,2,2,1);
         }
         hand.on(lowerArm,"hand",0,8.4f,0);
     }
@@ -188,7 +321,7 @@ final class CitizenModel extends EntityModel<Inhabitant> {
         float inspection=idlePulse(t,191,38)*(1-motion)*(1-greet);
         float look=Mth.clamp(yaw*Mth.DEG_TO_RAD,-1.2f,1.2f);
         float nod=Mth.clamp(pitch*Mth.DEG_TO_RAD,-.63f,.63f);
-        float tilt=broker?.085f:guide?.015f:.13f;
+        float tilt=ithorian?.19f:veyr?.035f:broker?.085f:guide?.015f:.13f;
         float injury=Mth.clamp((e.hurtTime-(age-e.tickCount))/10f,0,1);
         float airborne=e.onGround()?0:Mth.clamp((float)Math.abs(e.getDeltaMovement().y)*4,0,1);
         float dip=motion*(.12f+1.04f*Mth.cos(cycle)*Mth.cos(cycle));
@@ -205,9 +338,14 @@ final class CitizenModel extends EntityModel<Inhabitant> {
         mouth.y=(broker?-1:-2.9f)+speech*(.38f+.33f*Mth.sin(t*1.33f));
         mouth.yScale=1+speech*(.45f+.43f*Mth.cos(t*1.33f));
         float blink=idlePulse(t,83+seed%32,4.5f);
-        lids.visible=blink>.04f && (guide || broker);
+        if (ithorian) {
+            head.z= -1.3f;
+            head.yRot*=.68f;
+            head.xRot*=.56f;
+        }
+        lids.visible=blink>.04f && (guide || broker || ithorian || veyr || seln);
         lids.yScale=blink;
-        lids.y=-10;
+        lids.y=ithorian?-18.6f:veyr?-12:seln?-16:-10;
         flap.xRot=.19f+motion*.54f+.08f*Mth.sin(t*.12f)+.12f*swing;
         flap.zRot=motion*.09f*Mth.sin(cycle-.8f);
         pouch.zRot=-.14f-.13f*swing;
@@ -252,7 +390,23 @@ final class CitizenModel extends EntityModel<Inhabitant> {
             }
             float drag=Mth.sin(cycle-.75f+s*.38f)*motion;
             float flick=idlePulse(t+i*23,113,12);
-            if (guide) {
+            if (ithorian) {
+                p.ear.zRot=s*(.09f+.022f*breathe);
+                p.fall.y=.35f+speech*(.75f+.65f*Mth.sin(t*1.42f));
+                if (s>0) {
+                    p.arm.xRot=-.3f-.18f*inspection;
+                    p.sleeve.xRot=-1.05f-.2f*inspection;
+                    p.sleeve.yRot=.44f;
+                    p.hand.xRot=1.22f;
+                }
+            } else if (veyr) {
+                p.ear.xRot=-.37f-.14f*speech-.4f*head.xRot;
+                p.ear.zRot=-s*(.26f+.06f*breathe);
+                p.fall.xRot=.22f+.14f*drag+.12f*Mth.sin(t*.24f+i);
+                p.fall.zRot=s*(.3f+.13f*speech);
+                p.tip.xRot=.2f+.22f*Mth.sin(t*.18f+i)+.24f*drag;
+                p.tip.zRot=s*(.28f+.14f*flick);
+            } else if (guide) {
                 p.ear.xRot=-.32f-.25f*head.xRot;
                 p.ear.yRot=s*(.28f+.045f*breathe);
                 p.ear.zRot=s*.08f;
@@ -261,7 +415,7 @@ final class CitizenModel extends EntityModel<Inhabitant> {
                 p.tip.xRot=.35f+.24f*Mth.sin(cycle-1.6f+s*.45f)*motion+.13f*Mth.sin(t*.095f+s);
                 p.tip.zRot=-s*.21f+look*.32f;
             } else {
-                p.ear.zRot=s*(broker?.07f:.6f-.32f*flick+.11f*drag-.19f*greet);
+                p.ear.zRot=s*(broker?.07f:seln?.99f-.22f*flick:.6f-.32f*flick+.11f*drag-.19f*greet);
                 p.ear.xRot=broker?0:-.18f+.15f*swing;
                 p.fall.zRot=broker?-head.zRot-.09f*swing:s*(.24f+flick*.45f);
                 p.fall.xRot=broker?-head.xRot+.15f*drag:-.22f-.26f*drag;

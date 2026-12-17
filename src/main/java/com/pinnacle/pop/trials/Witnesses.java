@@ -58,7 +58,7 @@ final class Witnesses {
             int index=local.getPersistentData().getInt(KEY)-1;
             if (index<0 || index>=CAST.length || p.distanceToSqr(local)>36) return;
             Mentor m=CAST[index];
-            local.playSound(m.kind.call(),.5f,1);
+            local.speakToVisitor();
             p.sendSystemMessage(Component.literal("§6"+m.name+"  §r"+m.advice));
             if (index==1 || (index>=2 && JediTrials.stage(p)==JediTrials.Stage.COUNCIL))
                 JediTrials.tip(p,"Use the gold font or open /trials.");

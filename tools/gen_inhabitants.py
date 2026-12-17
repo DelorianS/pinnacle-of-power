@@ -29,12 +29,31 @@ kinds = {
 }
 
 
-def texture(name, colors):
+# Individually chosen coats, markings and eyes for wild populations.
+coats = {
+    'dune_bellow': ['c89861 f5d8a2 875438 dcaa69 623929 f5c64d ffe7b8 ae8457 b77342',
+                    '635153 ad8263 372538 e0b276 332135 f2c48e f4e6b6 947b72 826561'],
+    'rime_strider': ['859aae c9d3db 374462 745e50 28273b f8ba63 f0ddb4 587881 495e7d',
+                     'eee2cf fff1df a79987 906755 4c4442 7ac9dc ffeacd 918170 c2b196'],
+    'canopy_vix': ['a04e2f ffd3a1 62362b ffbd42 3e2731 a0eeed ffe2ad 865843 e38144',
+                   '325a64 b2ddc9 24393e 69dbb0 202733 ffd673 e6ffe1 53858a 498f7b'],
+    'iron_tusk': ['74533c b28b63 542e24 e2bc8c 321e23 78ffe5 ffe7c1 936343 c47c42',
+                  '3c625b 7ea393 203832 96ccc1 19262b ffa654 e9dfc5 587974 8eb69a'],
+    'cinder_newt': ['302c48 854744 282138 58cddc 1c1e34 fdfc98 ebb489 644543 58cddd',
+                    '513b26 b35e30 7d432d ffad34 362721 fff588 fff0d1 90663e ffdf62'],
+    'crater_mite': ['8e7361 b29a85 563935 ffd477 36252e ffc758 fcebdd ad9779 dfac5e',
+                    '405965 688b8c 28354b b5f5ce 1b1d31 6effb9 eafbe6 647e8b 5dada8'],
+    'rust_sail': ['834339 d89153 541e2f ffbc52 381c29 fdffac ffdb9c b58b65 b85233',
+                  '7c7169 e3b989 5f3a42 b8ccfd 342235 e2f9ff ffe5bf bba78d 545c8a']
+}
+
+
+def texture(name, colors, noise=rng):
     atlas = np.zeros((96, 256, 3), dtype=np.uint8)
     for i, color in enumerate(colors.split() + ['14121c']):
         rgb = np.array(list(bytes.fromhex(color)))
         y, x = np.indices((32, 64))
-        grain = rng.normal(0, 4 if i != 5 else 1, y.shape)
+        grain = noise.normal(0, 4 if i != 5 else 1, y.shape)
         if i in (0, 1):
             grain += (y % 6 < 2) * 6 - ((x * 3 + y) % 11 < 2) * 8
         if i in (2, 4, 7):
@@ -348,6 +367,12 @@ def write_json(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
+def paint_coats():
+    for name, palettes in coats.items():
+        for n, palette in enumerate(palettes, 1):
+            texture(f'{name}_{n}', palette, np.random.default_rng(zlib.crc32(name.encode())+n))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--sounds-only', action='store_true',
@@ -392,6 +417,7 @@ def main():
             sounds[key] = {'subtitle': sub, 'sounds': files}
 
     if not args.sounds_only:
+        paint_coats()
         for who, lines in {
             'veli_guide': [
                 'Heading to the Senate? Take the silver avenue west from the skyport.',
