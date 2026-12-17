@@ -143,8 +143,8 @@ def paint(name, v, palette):
             for row in range(2,32,5):
                 for j in range(64):
                     if (j+row)%13<9:
-                        rect(u+j,row+(j//4)%2,1,1,col,-15)
-                        rect(u+j,row+1+(j//4)%2,1,1,col,7)
+                        rect(u+j,64+row+(j//4)%2,1,1,col,-15)
+                        rect(u+j,64+row+1+(j//4)%2,1,1,col,7)
     elif guide:
         mark(7,4,2,1,11)
         mark(6,13,4,1,1,-32)
@@ -200,6 +200,26 @@ def paint(name, v, palette):
     if not broker:
         mark(7,9,3,3,10)
         mark(8,10,1,1,11)
+    if v:
+        # Change the weave, closures and side panels as well as the outer silhouette.
+        x,y=wrap(0,96,16,18,9,[2,2,8,6,2,2][v])
+        for j in range(18):
+            if v==1:
+                mark(max(0,12-j//2),j,3,1,8)
+                mark(max(0,11-j//2),j,1,1,3)
+            elif v==2:
+                mark(7,j,2,1,4)
+                if j%4==1: mark(6,j,4,1,7)
+            elif v==3:
+                mark(6,j,4,1,8)
+                mark(7,j,2,1,3)
+            elif v==4:
+                for px in range(0,16,4): mark(px,j,1,1,8)
+            elif v==5:
+                mark(0,j,max(1,16-j),1,8)
+                mark(max(0,15-j),j,1,1,10)
+        for j in (1,13):
+            rect(25,y+j,25,1,3 if v in (1,3,5) else 4)
     x,y=wrap(64,96,16,7,10,4)
     for i in range(0,52,5):
         rect(64+i,y+1,2,5,7 if i%2 else 10)
@@ -214,7 +234,7 @@ def paint(name, v, palette):
     mark(1,2,5,6,7 if not broker else 8)
     mark(2,2,3,1,3)
     mark(1,7,1,2,10)
-    x,y=wrap(64,128,6,12,6,0 if guide else 2)
+    x,y=wrap(64,128,6,12,6,(0 if guide else 2,8,2,6,0,2)[v])
     rect(64,y+5,24,2,8)
     rect(64,y+6,24,1,3)
     x,y=wrap(96,128,7,5,7,7 if not broker else 2)
@@ -234,7 +254,7 @@ def paint(name, v, palette):
     rect(64,y+2,22,2,10)
     x,y=wrap(96,160,7,4,9,4)
     rect(96,y+3,32,1,9)
-    x,y=wrap(160,160,6,10,6,2 if broker else 4)
+    x,y=wrap(160,160,6,10,6,(2 if broker else 4,2,4,6,0,8)[v])
     rect(160,y+2,24,2,8)
     rect(160,y+7,24,1,10)
     mark(1,3,4,3,7)

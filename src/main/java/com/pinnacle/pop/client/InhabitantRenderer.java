@@ -34,7 +34,7 @@ public final class InhabitantRenderer extends MobRenderer<Inhabitant,EntityModel
     }
 
     @Override public ResourceLocation getTextureLocation(Inhabitant local) {
-        return skins[Math.floorMod(local.getUUID().hashCode(),skins.length)];
+        return skins[local.variant()];
     }
     @Override protected void scale(Inhabitant e, PoseStack pose, float partial) {
         float size = e.kind.scale;

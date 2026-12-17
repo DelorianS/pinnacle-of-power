@@ -78,6 +78,8 @@ public final class Inhabitant extends PathfinderMob {
         goalSelector.addGoal(6,new RandomLookAroundGoal(this));
     }
 
+    public int variant() { return Math.floorMod(getUUID().hashCode(),kind.citizen()?6:3); }
+
     @Override public boolean canStandOnFluid(net.minecraft.world.level.material.FluidState fluid) {
         return kind == Species.CINDER_NEWT && fluid.is(net.minecraft.tags.FluidTags.LAVA);
     }

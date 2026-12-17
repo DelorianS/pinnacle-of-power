@@ -134,6 +134,7 @@ final class CitizenModel extends EntityModel<Inhabitant> {
             }
             limbs(pelvis,torso,s);
         }
+        wardrobe(pelvis,torso);
         blink.on(skull,"lids",0,-8,0);
         hips = LayerDefinition.create(mesh,256,192).bakeRoot().getChild("hips");
         chest = hips.getChild("chest");
@@ -269,6 +270,78 @@ final class CitizenModel extends EntityModel<Inhabitant> {
         end.on(b,"tip",0,guide?10:broker?3:-5,0);
     }
 
+    // The six saved appearance indices select a cut as well as the palette. Attach moving
+    // panels to their actual joints so the garment opens at the knee during a stride.
+    private void wardrobe(PartDefinition hips,PartDefinition chest) {
+        Shape wrap = new Shape(), rig = new Shape(), formal = new Shape(),
+                apron = new Shape(), mantle = new Shape();
+        for (int s : new int[]{-1,1}) {
+            float x=4*s;
+            wrap.piece(ACCENT,x-4,-16,-6,8,4,2)
+                    .piece(EDGE,x-4,-12,-5.85f,8,1,1);
+            rig.piece(LEATHER,x-1.5f,-18,-5.92f,3,15,2)
+                    .piece(STEEL,x-2,-13,-6.4f,4,2,1)
+                    .piece(ACCENT,x-3,-10,-7,6,6,3)
+                    .piece(LEATHER,x-3,-10,-7.18f,6,2,1)
+                    .piece(BRASS,x-.5f,-9,-7.4f,1,2,1);
+            formal.piece(LINING,x-4,-16,-5.95f,8,12,2)
+                    .piece(EDGE,s*1.5f-1,-16,-6.1f,2,12,1);
+            mantle.piece(ACCENT,x-4,-17,-6.18f,8,6,2)
+                    .piece(LINING,x-4,-11,-6,8,1,1);
+
+            var arm=chest.getChild("arm"+s);
+            new Shape().piece(ACCENT,-4.5f,-4,-4.75f,9,7,9)
+                    .piece(EDGE,-4.5f,3,-4.75f,9,1,9)
+                    .on(arm,"mantle",0,0,0);
+            new Shape().piece(LINING,-4.5f,-3.8f,-4.65f,9,10,9)
+                    .piece(BRASS,-4.5f,6.2f,-4.65f,9,2,9)
+                    .on(arm,"bishop",0,0,0);
+            var leg=hips.getChild("thigh"+s);
+            new Shape().piece(LINING,-3.95f,-1,-4.55f,8,15,9)
+                    .piece(ACCENT,2.1f*s-1,0,-4.7f,2,14,1)
+                    .piece(BRASS,-3.95f,14,-4.55f,8,1,9)
+                    .piece(ACCENT,-3.95f,15,-4.55f,8,2,9)
+                    .on(leg,"robe",0,0,0);
+            new Shape().piece(LEATHER,-3.8f,-2,-5,8,11,2)
+                    .piece(BRASS,-3.8f,8,-5.15f,8,1,1)
+                    .on(leg,"chaps",0,0,0);
+        }
+        for (int i=0;i<5;i++) {
+            wrap.piece(ACCENT,1-i,-12+i*2,-6.2f,4,2,2);
+            mantle.piece(ACCENT,-8+i,-10+i, -6.1f,11-i,1,2)
+                    .piece(EDGE,-8+i,-10+i,-6.25f,1,1,1);
+        }
+        wrap.piece(ACCENT,-7,-18,-6.4f,14,3,2)
+                .piece(BRASS,-5,-13,-6.5f,3,3,1).on(chest,"wrap",0,0,0);
+        rig.on(chest,"rig",0,0,0);
+        for (int i=0;i<3;i++) formal.piece(BRASS,-2,-14+i*3,-6.4f,4,1,1);
+        formal.on(chest,"formal",0,0,0);
+        apron.piece(LEATHER,-6,-14,-5.5f,12,11,2)
+                .piece(ACCENT,-5,-11,-5.8f,10,5,1)
+                .piece(STEEL,-3,-13,-6,2,5,1)
+                .piece(EDGE,1,-12,-6,1,4,1)
+                .piece(LEATHER,-5,-18,-6,2,5,1).piece(LEATHER,3,-18,-6,2,5,1)
+                .on(chest,"apron",0,0,0);
+        mantle.piece(BRASS,2,-15,-6.5f,4,4,1).piece(SHINE,3,-14,-6.8f,2,2,1)
+                .on(chest,"mantle",0,0,0);
+    }
+
+    private void dress(int cut) {
+        chest.getChild("wrap").visible=cut==1;
+        chest.getChild("rig").visible=cut==2;
+        chest.getChild("formal").visible=cut==3;
+        chest.getChild("apron").visible=cut==4;
+        chest.getChild("mantle").visible=cut==5;
+        for (Side side : sides) {
+            side.arm.getChild("mantle").visible=cut==5;
+            side.arm.getChild("bishop").visible=cut==3;
+            side.thigh.getChild("robe").visible=cut==3;
+            side.thigh.getChild("chaps").visible=cut==4;
+        }
+        pouch.visible=cut!=3;
+        flap.visible=cut!=4;
+    }
+
     private void limbs(PartDefinition pelvis,PartDefinition torso,int s) {
         Shape thigh = new Shape().uv(0,128,-3.5f,-1,-3.5f,7,12,7);
         if (ithorian || veyr) thigh.piece(veyr?LINING:CLOTH,-4,0,-4,8,9,8)
@@ -309,6 +382,7 @@ final class CitizenModel extends EntityModel<Inhabitant> {
     }
 
     @Override public void setupAnim(Inhabitant e,float stride,float amount,float age,float yaw,float pitch) {
+        dress(e.variant());
         int seed=e.getUUID().hashCode() & 1023;
         float t=age+(seed*37%997);
         float motion=Mth.clamp(amount*1.45f,0,1);
