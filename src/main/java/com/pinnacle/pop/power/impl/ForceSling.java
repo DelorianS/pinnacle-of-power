@@ -31,7 +31,7 @@ import java.util.*;
  * The server sweeps each segment. No blocks are removed and no stacks are copied. */
 public final class ForceSling extends Power {
     public static final int LIFT = 0, FLIGHT = 1, IMPACT = 2, DROP = 3;
-    private static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
+    public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, "sling"));
     private final Map<UUID, Volley> active = new HashMap<>();
 

@@ -1,0 +1,177 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.droideka.deployed": {
+      "loop": true,
+      "animation_length": 2.0,
+      "bones": {
+        "spine_upper": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "1.0": [
+              2.2,
+              0,
+              0
+            ],
+            "2.0": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "head_stalk": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "1.0": [
+              -2.5,
+              0,
+              0
+            ],
+            "2.0": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.droideka.roll": {
+      "loop": true,
+      "animation_length": 0.6,
+      "bones": {
+        "wheel_root": {
+          "position": [
+            0,
+            -2.5,
+            0
+          ],
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -180,
+              0,
+              0
+            ],
+            "0.6": [
+              -360,
+              0,
+              0
+            ]
+          }
+        },
+        "spine_lower": {
+          "rotation": [
+            54,
+            0,
+            0
+          ]
+        },
+        "spine_upper": {
+          "rotation": [
+            46,
+            0,
+            0
+          ]
+        },
+        "dorsal_shell": {
+          "rotation": [
+            -18,
+            0,
+            0
+          ]
+        },
+        "head_stalk": {
+          "rotation": [
+            36,
+            0,
+            0
+          ]
+        },
+        "arm_l": {
+          "rotation": [
+            36,
+            0,
+            28
+          ]
+        },
+        "forearm_l": {
+          "rotation": [
+            -95,
+            0,
+            0
+          ]
+        },
+        "arm_r": {
+          "rotation": [
+            36,
+            0,
+            -28
+          ]
+        },
+        "forearm_r": {
+          "rotation": [
+            -95,
+            0,
+            0
+          ]
+        },
+        "leg_fl_upper": {
+          "rotation": [
+            -16,
+            62,
+            62
+          ]
+        },
+        "leg_fl_lower": {
+          "rotation": [
+            0,
+            0,
+            -112
+          ]
+        },
+        "leg_fr_upper": {
+          "rotation": [
+            -16,
+            -62,
+            -62
+          ]
+        },
+        "leg_fr_lower": {
+          "rotation": [
+            0,
+            0,
+            112
+          ]
+        },
+        "leg_back_upper": {
+          "rotation": [
+            -52,
+            0,
+            0
+          ]
+        },
+        "leg_back_lower": {
+          "rotation": [
+            -88,
+            0,
+            0
+          ]
+        }
+      }
+    }
+  }
+}

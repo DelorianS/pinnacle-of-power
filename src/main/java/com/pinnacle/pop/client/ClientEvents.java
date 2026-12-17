@@ -75,6 +75,7 @@ public class ClientEvents {
             e.registerEntityRenderer(ModEntities.ASH.get(), DuelistRenderer::new);
             e.registerEntityRenderer(ModEntities.TIDE.get(), DuelistRenderer::new);
             e.registerEntityRenderer(ModEntities.B1.get(), DroidRenderer::new);
+            e.registerEntityRenderer(ModEntities.DROIDEKA.get(), DroidekaRenderer::new);
         }
 
         @SubscribeEvent
