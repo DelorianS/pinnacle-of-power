@@ -86,7 +86,9 @@ public final class Credits {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onKill(LivingDeathEvent e) {
         if (!(e.getSource().getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
-        int paid = add(p, bounty(e.getEntity()));
+        int raw = bounty(e.getEntity());
+        int scaled = raw > 0 ? Math.round(raw * com.pinnacle.pop.mmo.GalacticProfile.creditMultiplier(p, com.pinnacle.pop.mmo.GalacticFaction.BOUNTY_GUILD)) : 0;
+        int paid = add(p, scaled);
         if (paid > 0) p.displayClientMessage(Component.literal("+").withStyle(ChatFormatting.GOLD).append(amount(paid)), true);
     }
 

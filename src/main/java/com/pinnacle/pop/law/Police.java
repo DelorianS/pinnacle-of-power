@@ -129,6 +129,10 @@ public final class Police {
         String offense=killed ? "Homicide" : officer ? "Assault on an officer" : "Assault";
         if (before==0 || killed || !repeat && now>=r.getLong("logAfter")) {
             PlayerIdentity.addCrime(p,offense+" - "+(capital(p.level()) ? "Coruscant" : "Naboo"));
+            com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.GALACTIC_AUTHORITY,
+                    killed ? -35 : -15,offense);
+            com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.CRIMSON_SYNDICATE,
+                    killed ? 15 : 8,"");
             r.putLong("logAfter",now+100);
         }
         if (rank>before || newlySeen) alert(p,r,offense);
@@ -304,6 +308,7 @@ public final class Police {
             r.remove("stun");
             p.sendSystemMessage(Component.literal("Pursuit ended. "+(r.getBoolean("spice") ?
                     "Customs warrant still open." : "Your record remains on file.")).withStyle(ChatFormatting.GREEN));
+            com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.CRIMSON_SYNDICATE,35,"Pursuit evaded");
             if (!r.getBoolean("spice")) clear(p);
             return;
         }

@@ -41,6 +41,14 @@ public class PowerManager {
 
         if (power.cast(p, (ServerLevel) p.level())) {
             PowerData.setMana(p, mana - power.cost);
+            if (power == Powers.FORCE_CHOKE || power == Powers.FORCE_CRUSH) {
+                long now = p.level().getGameTime();
+                var root = PowerData.root(p);
+                if (now >= root.getLong("sith_cast_rep_cd")) {
+                    root.putLong("sith_cast_rep_cd", now + 200);
+                    com.pinnacle.pop.mmo.GalacticProfile.addReputation(p, com.pinnacle.pop.mmo.GalacticFaction.SITH_COVENANT, 4, "");
+                }
+            }
             if (power == Powers.FORCE_SLING) {
                 if (!held) Powers.FORCE_SLING.release(p);
             } else startCooldown(p, power);
@@ -49,7 +57,8 @@ public class PowerManager {
     }
 
     public static void startCooldown(ServerPlayer p, Power power) {
-        double mult = Config.COOLDOWN_MULT.get() * PowerData.cooldownMult(p);
+        double mult = Config.COOLDOWN_MULT.get() * PowerData.cooldownMult(p)
+                * com.pinnacle.pop.mmo.GalacticProfile.cooldownMultiplier(p);
         int cd = mult <= 0.0 ? 0 : Math.max(1, (int) Math.round(power.cooldownTicks * mult));
         PowerData.setCooldown(p, power, cd);
     }
@@ -146,7 +155,7 @@ public class PowerManager {
         float mana = PowerData.mana(p);
         boolean channeling = Powers.FORCE_LIGHTNING.isChanneling(p) || Powers.FORCE_CHOKE.isHolding(p)
                 || Powers.FORCE_SLING.isHolding(p);
-        float baseRegen = channeling ? 0f : PowerData.manaRegen(p);
+        float baseRegen = channeling ? 0f : PowerData.manaRegen(p) * com.pinnacle.pop.mmo.GalacticProfile.manaRegenMultiplier(p);
         float regen = baseRegen + (p.level().getGameTime() < PowerData.manaSurgeUntil(p) ? 0.25f : 0f);
         boolean regenning = mana < max && regen > 0f;
         if (regenning) PowerData.setMana(p, Math.min(max, mana + regen));

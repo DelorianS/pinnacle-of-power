@@ -404,7 +404,10 @@ public final class Starship extends Entity {
     private static void arrive(ServerPlayer p, ServerLevel level) {
         var world = Galaxy.world(level.dimension().location());
         if (world == null || !Credits.chart(p, world.dimension())) return;
-        int paid = Credits.add(p, Galaxy.reward(world));
+        int reward = Math.round(Galaxy.reward(world)
+                * com.pinnacle.pop.mmo.GalacticProfile.creditMultiplier(p, com.pinnacle.pop.mmo.GalacticFaction.GALACTIC_AUTHORITY));
+        int paid = Credits.add(p, reward);
+        com.pinnacle.pop.mmo.GalacticProfile.addReputation(p, com.pinnacle.pop.mmo.GalacticFaction.GALACTIC_AUTHORITY, 60, "World charted");
         if (paid > 0) p.sendSystemMessage(Component.translatable("starship.pinnacleofpower.charted", Credits.amount(paid)));
     }
 

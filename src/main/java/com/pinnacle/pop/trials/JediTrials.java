@@ -174,6 +174,7 @@ public final class JediTrials {
                 if (!give(p,blade(choice,d.getInt("crystal")))) return;
                 d.putString("design",Sabers.Design.values()[choice].id);
                 advance(p,Stage.STRIKE);
+                com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.JEDI_ORDER,80,"Lightsaber forged");
                 p.playNotifySound(Sabers.IGNITE.get(),SoundSource.PLAYERS,.7f,1.2f);
             }
             case SCOUT -> {
@@ -290,6 +291,10 @@ public final class JediTrials {
         if (ticks%16==0) p.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(),SoundSource.PLAYERS,.8f,1.7f-ticks*.014f);
         if (ticks==0 && give(p,new ItemStack(Arsenal.DAWN.get()))) {
             advance(p,Stage.DEFENCE);
+            com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.JEDI_ORDER,250,"Jedi Knighthood");
+            if (com.pinnacle.pop.mmo.GalacticProfile.pledged(p)==null) {
+                com.pinnacle.pop.mmo.GalacticProfile.pledge(p,com.pinnacle.pop.mmo.GalacticFaction.JEDI_ORDER,true);
+            }
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(Component.literal("§6Jedi Knight")));
             p.sendSystemMessage(Component.literal("§eThe council grants you the Dawn cloak. A distress signal rises from Kamino."));
         }
@@ -338,6 +343,8 @@ public final class JediTrials {
         d.putInt("best",Math.max(kills,d.getInt("best")));
         if (stage(p)==Stage.DEFENCE && kills>=8) {
             advance(p,Stage.KNIGHT);
+            com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.JEDI_ORDER,180,"Kamino secured");
+            com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.GALACTIC_AUTHORITY,120,"Kamino defense");
             p.sendSystemMessage(Component.literal("§6Kamino secured. §f+"+Credits.add(p,350)+" credits. Your scout remains at your side."));
         } else tip(p,"Droids disabled   "+kills+"    •    Best   "+d.getInt("best"));
     }

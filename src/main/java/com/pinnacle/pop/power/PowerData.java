@@ -25,12 +25,13 @@ public class PowerData {
     public static void setEnergy(Player p, float v) { root(p).putFloat("energy", v); }
 
     public static float maxMana(Player p) {
+        float bonus = com.pinnacle.pop.mmo.GalacticProfile.maxManaBonus(p);
         CompoundTag r = root(p);
         if (r.contains("max_mana")) {
             float v = r.getFloat("max_mana");
-            if (v > 0f) return v;
+            if (v > 0f) return v + bonus;
         }
-        return Config.MAX_ENERGY.get().floatValue();
+        return Config.MAX_ENERGY.get().floatValue() + bonus;
     }
     public static void setMaxMana(Player p, float v) {
         float clamped = Math.max(1f, v);

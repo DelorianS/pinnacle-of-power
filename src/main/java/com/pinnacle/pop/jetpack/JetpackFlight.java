@@ -199,7 +199,12 @@ public final class JetpackFlight {
         }
 
         if (st.thrusting && (st.fuel > 0 || creative)) {
-            if (!creative) st.fuel = Math.max(0, st.fuel - 1);
+            if (!creative) {
+                float save = com.pinnacle.pop.mmo.GalacticProfile.jetpackFuelSaveChance(player);
+                if (save <= 0f || player.getRandom().nextFloat() >= save) {
+                    st.fuel = Math.max(0, st.fuel - 1);
+                }
+            }
             st.lastBurnTick = gameTime;
             player.fallDistance = 0f;
             clearAboveGround(player);
