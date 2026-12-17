@@ -36,6 +36,15 @@
     "pinnacleofpower:air_duct",
     "pinnacleofpower:ceiling_joist",
     "#pinnacleofpower:ilum_masonry",
-    "#pinnacleofpower:sanctuary"
+    "#pinnacleofpower:sanctuary",
+    "pinnacleofpower:sunbaked_plaster",
+    "pinnacleofpower:saltworn_plaster",
+    "pinnacleofpower:smoked_plaster",
+    "pinnacleofpower:court_iron",
+    "pinnacleofpower:fluted_bronze",
+    "pinnacleofpower:bronze_medallion",
+    "pinnacleofpower:pit_grille",
+    "pinnacleofpower:court_lamp",
+    "pinnacleofpower:watch_light"
   ]
 }

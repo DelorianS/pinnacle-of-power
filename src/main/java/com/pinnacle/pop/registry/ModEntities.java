@@ -3,6 +3,8 @@ package com.pinnacle.pop.registry;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.racing.Pod;
 import com.pinnacle.pop.law.Constable;
+import com.pinnacle.pop.bounty.BountyActor;
+import com.pinnacle.pop.bounty.Jabba;
 import com.pinnacle.pop.fleet.CloneCrew;
 import com.pinnacle.pop.fleet.FieldClone;
 import com.pinnacle.pop.fleet.TroopTransport;
@@ -27,6 +29,13 @@ public class ModEntities {
     public static final RegistryObject<EntityType<Pod>> POD = ENTITIES.register("racing_pod", () ->
             EntityType.Builder.<Pod>of(Pod::new,MobCategory.MISC).sized(1.45f,1.1f)
                     .noSave().noSummon().fireImmune().clientTrackingRange(12).updateInterval(1).build("racing_pod"));
+
+    public static final RegistryObject<EntityType<Jabba>> JABBA = ENTITIES.register("jabba", () ->
+            EntityType.Builder.of(Jabba::new,MobCategory.CREATURE).sized(1.85f,2.95f)
+                    .noSummon().noSave().fireImmune().clientTrackingRange(10).build("jabba"));
+    public static final RegistryObject<EntityType<BountyActor>> BOUNTY_ACTOR = ENTITIES.register("bounty_actor", () ->
+            EntityType.Builder.of(BountyActor::new,MobCategory.CREATURE).sized(.62f,1.93f)
+                    .noSummon().noSave().clientTrackingRange(10).build("bounty_actor"));
 
     public static final RegistryObject<EntityType<Constable>> NABOO_SECURITY = officer("naboo_security");
     public static final RegistryObject<EntityType<Constable>> CORUSCANT_GUARD = officer("coruscant_guard");
@@ -79,6 +88,8 @@ public class ModEntities {
     }
 
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(JABBA.get(),BountyActor.attributes().build());
+        event.put(BOUNTY_ACTOR.get(),BountyActor.attributes().build());
         event.put(NABOO_SECURITY.get(),Constable.attributes().build());
         event.put(CORUSCANT_GUARD.get(),Constable.attributes().build());
         event.put(FIELD_CLONE.get(), FieldClone.attributes().build());

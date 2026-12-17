@@ -1052,7 +1052,18 @@
   "dialogue.pinnacleofpower.endor.0": "Keep sweet berries in your hand and a canopy vix will follow you.",
   "dialogue.pinnacleofpower.endor.1": "The upper branches get a whole extra hour of sun.",
   "dialogue.pinnacleofpower.endor.2": "Hear those two calls? A vix is trying to find the rest of its family.",
+  "entity.pinnacleofpower.bounty_actor": "Bounty contact",
   "entity.pinnacleofpower.naboo_security": "Royal Naboo Security",
   "entity.pinnacleofpower.coruscant_guard": "Coruscant Guard",
-  "law.pinnacleofpower.cover": "Conceals your identity. Committing a crime while wearing it flags this disguise."
+  "law.pinnacleofpower.cover": "Conceals your identity. Committing a crime while wearing it flags this disguise.",
+  "block.pinnacleofpower.sunbaked_plaster": "Sunbaked Plaster",
+  "block.pinnacleofpower.saltworn_plaster": "Saltworn Plaster",
+  "block.pinnacleofpower.smoked_plaster": "Smoked Plaster",
+  "block.pinnacleofpower.court_iron": "Court Iron",
+  "block.pinnacleofpower.fluted_bronze": "Fluted Bronze",
+  "block.pinnacleofpower.bronze_medallion": "Bronze Medallion",
+  "block.pinnacleofpower.pit_grille": "Pit Grille",
+  "block.pinnacleofpower.court_lamp": "Court Lamp",
+  "block.pinnacleofpower.watch_light": "Watch Light",
+  "entity.pinnacleofpower.jabba": "Jabba the Hutt"
 }

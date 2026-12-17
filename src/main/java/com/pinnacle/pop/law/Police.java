@@ -88,7 +88,7 @@ public final class Police {
     private static int escape(int rank) { return 20*(30+15*rank); }
 
     private static boolean protectedPerson(LivingEntity victim) {
-        return victim instanceof Constable || victim instanceof AbstractVillager || victim instanceof IronGolem
+        return victim instanceof com.pinnacle.pop.bounty.BountyActor || victim instanceof Constable || victim instanceof AbstractVillager || victim instanceof IronGolem
                 || victim instanceof Inhabitant resident && resident.kind.citizen()
                 || victim instanceof FieldClone
                 || victim instanceof ServerPlayer other && !other.isCreative() && !other.isSpectator()

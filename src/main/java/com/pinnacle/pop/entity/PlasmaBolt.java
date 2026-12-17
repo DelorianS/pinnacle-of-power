@@ -53,6 +53,7 @@ public final class PlasmaBolt extends ThrowableProjectile {
         PlasmaBolt bolt = new PlasmaBolt(ModEntities.BOLT.get(), level);
         boolean npc = !(owner instanceof Player);
         bolt.setOwner(owner);
+        if (owner instanceof com.pinnacle.pop.bounty.BountyActor) bolt.getPersistentData().putBoolean("MarkShot",true);
         if (owner instanceof Constable) bolt.getPersistentData().putBoolean("WatchStun",true);
         bolt.customDamage = damage;
         bolt.customKnockback = knockback;
@@ -99,6 +100,11 @@ public final class PlasmaBolt extends ThrowableProjectile {
 
     @Override protected boolean canHitEntity(Entity target) {
         Entity owner = getOwner();
+        if (getPersistentData().getBoolean("MarkShot")) {
+            return super.canHitEntity(target) && (owner instanceof com.pinnacle.pop.bounty.BountyActor actor
+                    && target instanceof Player p && actor.ownedBy(p) || owner instanceof Player hunter
+                    && target instanceof com.pinnacle.pop.bounty.BountyActor mark && mark.ownedBy(hunter));
+        }
         if (getPersistentData().getBoolean("WatchStun")) {
             // Even if the shooter unloads or a saber reflects the bolt, it cannot hit a bystander.
             return super.canHitEntity(target) && (owner instanceof Constable guard && target instanceof ServerPlayer p && guard.canStun(p)
