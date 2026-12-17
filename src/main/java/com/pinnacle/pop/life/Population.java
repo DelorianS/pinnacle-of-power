@@ -35,6 +35,10 @@ public final class Population {
         return roster[random.nextInt(roster.length)];
     }
 
+    static boolean citizensAllowed(ResourceLocation id) {
+        return TatooineTowns.WORLD.equals(id) || Galaxy.publicRoutes(Galaxy.world(id));
+    }
+
     static boolean temperate(ResourceLocation id) {
         // Mustafar has breathable atmosphere in the pack but its surface is active lava.
         if (Species.HABITATS.get(id.toString())==Species.CINDER_NEWT) return false;
@@ -68,7 +72,7 @@ public final class Population {
         var random = level.getRandom();
         for (var player : level.players()) {
             if (player.isSpectator() || !player.isAlive()) continue;
-            boolean urban = city || naboo;
+            boolean urban = city || naboo || desert && TatooineTowns.inTown(player.blockPosition());
             boolean visitors = !urban && !ice && nativeKind==null;
             if (visitors && (!level.isDay() || level.getGameTime()%200!=0)) continue;
             int cap = visitors ? 2 : city ? 14 : urban ? 11 : ice ? 6 : 9;
@@ -99,12 +103,13 @@ public final class Population {
                 }
                 if (Math.abs(player.getY()-at.getY())>42 || !level.isPositionEntityTicking(at)
                         || level.hasNearbyAlivePlayer(at.getX(),at.getY(),at.getZ(),13)) continue;
-                if (desert && TatooineTowns.inTown(at)) continue;
+                boolean town = desert && TatooineTowns.inTown(at);
+                if (town && !TatooineTowns.street(level,at.below())) continue;
                 if (field && !level.getFluidState(at.below()).isEmpty()) continue;
                 if (ice && (!level.getBlockState(at.below()).is(Blocks.SNOW_BLOCK)
                         || (at.getZ()<48 && Math.abs(at.getX())<52))) continue;
                 Species kind;
-                if (city) kind = pick(CAPITAL,random);
+                if (city || town) kind = pick(CAPITAL,random);
                 else if (ice) kind = Species.RIME_STRIDER;
                 else if (naboo) {
                     String district = Naboo.districtName(at.getX(),at.getY(),at.getZ());
@@ -135,7 +140,7 @@ public final class Population {
 
     @javax.annotation.Nullable
     public static Inhabitant place(ServerLevel level, BlockPos at, Species kind) {
-        if (kind.citizen() && !Galaxy.publicRoutes(Galaxy.world(level.dimension().location()))) return null;
+        if (kind.citizen() && !citizensAllowed(level.dimension().location())) return null;
         if (!level.getWorldBorder().isWithinBounds(at) || level.isOutsideBuildHeight(at)
                 || !level.hasChunksAt(at.offset(-2,0,-2),at.offset(2,0,2))) return null;
         var ground = at.below();

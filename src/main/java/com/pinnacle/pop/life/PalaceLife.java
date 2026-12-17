@@ -78,9 +78,32 @@ public final class PalaceLife {
                 "Keep clear of the light wells. Sound carries straight down to the throne.")
     };
 
+    private static final Post SOLOIST = new Post("Nim",Species.SELN_SURVEYOR,-7,2,-1,1,-90,
+            "That rattle is the condenser on the roof. I play around it.",
+            "Drop a record in the box and I'll take a break.");
+    static final Post[] CANTINA = {
+        SOLOIST,
+        new Post("Tova",Species.KESH_COURIER,-2,1,0,2,-90,
+                "Gingar buys information. East door, just under the sign.",
+                "Leave your cup on the copper. Sand gets into everything else."),
+        new Post("Orek",Species.ITHORIAN_BOTANIST,5,1,-4,2,35,
+                "See the little cactus on the bar? It came here in my coat pocket.",
+                "I came for a berth to Naboo. Stayed for the music."),
+        new Post("Venn",Species.VEYR_NAVIGATOR,-4,1,2,2,90,
+                "I only bet on the races at Mos Espa when I know the mechanic.",
+                "The best pilots watch the shadows on the canyon wall.")
+    };
+
     @SubscribeEvent public static void visit(TickEvent.LevelTickEvent event) {
         if (event.phase!=TickEvent.Phase.END || !(event.level instanceof ServerLevel level)
                 || level.getGameTime()%40!=0 || !level.dimension().location().equals(TatooineTowns.WORLD)) return;
+        if (level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING)
+                && level.players().stream().anyMatch(p -> !p.isSpectator() && p.isAlive()
+                && Math.abs(p.getX()-(TatooineTowns.EISLEY-24))<42 && Math.abs(p.getZ()-(TatooineTowns.LATITUDE+25))<42)) {
+            var bar=new BlockPos(TatooineTowns.EISLEY-24,TatooineTowns.portFloor(level),TatooineTowns.LATITUDE+25);
+            var stage=bar.offset(-7,2,2);
+            if (level.hasChunkAt(stage) && level.getBlockState(stage).is(Blocks.JUKEBOX)) populate(level,bar,CANTINA);
+        }
         int x=TatooineTowns.EISLEY, z=TatooineTowns.COURT_Z;
         for (var player : level.players()) {
             if (player.isSpectator() || !player.isAlive() || Math.abs(player.getX()-x)>48 || Math.abs(player.getZ()-z)>48) continue;
@@ -94,7 +117,11 @@ public final class PalaceLife {
     static void populate(ServerLevel level, BlockPos origin) {
         var marker=origin.offset(0,1,-5);
         if (!level.hasChunkAt(marker) || !level.getBlockState(marker).is(PlanetRegistry.MEDALLION.get())) return;
-        for (var post : POSTS) {
+        populate(level,origin,POSTS);
+    }
+
+    static void populate(ServerLevel level, BlockPos origin, Post[] posts) {
+        for (var post : posts) {
             var feet=origin.offset(post.x,post.y,post.z);
             if (!level.isPositionEntityTicking(feet) || level.getEntity(post.id)!=null
                     || !level.getBlockState(feet.below()).isFaceSturdy(level,feet.below(),Direction.UP)) continue;
@@ -127,8 +154,10 @@ public final class PalaceLife {
             return;
         }
         long time=guest.level().getGameTime();
-        if (time%5!=0 || guest.post!=MUSICIAN || guest.getLastHurtByMob()!=null) return;
-        var stage=guest.getRestrictCenter().south(3).above();
+        boolean solo=guest.post==SOLOIST;
+        if (time%5!=0 || (!solo && guest.post!=MUSICIAN) || guest.getLastHurtByMob()!=null) return;
+        var stage=guest.getRestrictCenter().south(3);
+        if (!solo) stage=stage.above();
         var level=guest.level();
         if (!level.hasChunkAt(stage) || !level.hasNearbyAlivePlayer(stage.getX(),stage.getY(),stage.getZ(),22)) return;
         var box=level.getBlockState(stage);
@@ -138,8 +167,8 @@ public final class PalaceLife {
         if (beat%4==0) level.playSound(null,stage,SoundEvents.NOTE_BLOCK_BASS.value(),SoundSource.RECORDS,
                 .56f,pitch(BASS[beat/4%8]));
         if (beat%4==2) level.playSound(null,stage,SoundEvents.NOTE_BLOCK_HAT.value(),SoundSource.RECORDS,.19f,.86f);
-        int note=LEAD[beat%32];
-        if (note>=0) level.playSound(null,stage,SoundEvents.NOTE_BLOCK_FLUTE.value(),SoundSource.RECORDS,
+        int note=LEAD[solo ? (beat+8)%32 : beat%32];
+        if (note>=0) level.playSound(null,stage,(solo ? SoundEvents.NOTE_BLOCK_BANJO : SoundEvents.NOTE_BLOCK_FLUTE).value(),SoundSource.RECORDS,
                 .33f,pitch(beat>=32 ? note-5 : note));
     }
 

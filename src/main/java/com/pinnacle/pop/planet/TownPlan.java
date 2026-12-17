@@ -334,60 +334,25 @@ final class TownPlan {
         disk(9,3,-30,1.2,GRILLE);
     }
 
+    // Same NBT as /fixture preview cantina. Anchor the east door at the original bounty desk.
     private void cantina(int x,int z) {
-        for (int i=-9;i<=9;i++) for (int j=-10;j<=10;j++) {
-            int a=Math.abs(i), b=Math.abs(j);
-            if (a+b>16) continue;
-            boolean wall=a==9 || b==10 || a+b==16;
-            put(x+i,0,z+j,a==6 || b==7 ? RUST : PACKED_MUD);
-            if (wall) {
-                post(x+i,z+j,1,7,PLASTER);
-                post(x+i,z+j,1,2,OCHRE);
-                put(x+i,6,z+j,CLAY);
-                if ((i==9 && b<=2) || (j==10 && a<=2))
-                    post(x+i,z+j,1,Math.max(a,b)==9 ? 5-b : 5-a,AIR);
+        try (var file=TownPlan.class.getResourceAsStream("/data/pinnacleofpower/structures/cantina.nbt")) {
+            var root=net.minecraft.nbt.NbtIo.readCompressed(java.util.Objects.requireNonNull(file));
+            var size=root.getList("size",3);
+            if (size.getInt(0)!=24 || size.getInt(1)>40 || size.getInt(2)!=22)
+                throw new IllegalStateException("Unexpected cantina footprint "+size);
+            var palette=new java.util.ArrayList<BlockState>();
+            for (var entry:root.getList("palette",10))
+                palette.add(net.minecraft.nbt.NbtUtils.readBlockState(
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(),(net.minecraft.nbt.CompoundTag)entry));
+            for (var entry:root.getList("blocks",10)) {
+                var cell=(net.minecraft.nbt.CompoundTag)entry;
+                var p=cell.getList("pos",3);
+                set(x-9+p.getInt(0),p.getInt(1),z-10+p.getInt(2),palette.get(cell.getInt("state")));
             }
-            put(x+i,8,z+j,TRIM);
-            if (wall) put(x+i,9,z+j,SMOOTH_SANDSTONE_SLAB);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Unreadable cantina",e);
         }
-        dome(x,9,z,7,PLASTER);
-        // A blade sign faces both directions along the spaceport street.
-        fill(x+9,8,z,x+14,8,z,RUST);
-        fill(x+9,13,z,x+14,13,z,RUST);
-        for (int i=10;i<=14;i++) for (int y=9;y<=12;y++) {
-            boolean rim=i==10 || i==14 || y==9 || y==12;
-            put(x+i,y,z,rim ? TEAL : i==12 && y==11 ? CYAN_CONCRETE : SEA_LANTERN);
-        }
-        post(x+9,z,9,13,RUST);
-        for (int s : new int[]{-1,1}) {
-            post(x+9,z+s*3,1,7,RUST);
-            post(x+9,z+s*3,3,4,LIGHT);
-            post(x+10,z+s*3,1,5,TRIM);
-            fill(x+9,6,z-3,x+10,6,z+3,TEAL);
-            post(x+s*3,z+10,2,5,LAMP);
-            // Alcoves on opposite walls with wraparound seating.
-            for (int i : new int[]{-5,4}) {
-                fill(x+i-2,1,z+s*7,x+i+2,1,z+s*7,RED_CARPET);
-                for (int k=-2;k<=2;k++) stair(x+i+k,1,z+s*8,MUD_BRICK_STAIRS,s>0 ? SOUTH : NORTH);
-                fill(x+i-1,1,z+s*6,x+i+1,1,z+s*6,DARK_OAK_SLAB);
-                post(x+i,z+s*6,5,7,CHAIN);
-                put(x+i,4,z+s*6,LIGHT);
-            }
-            fill(x-3,1,z+s*3,x+2,1,z+s*3,STRIPPED_DARK_OAK_LOG);
-            fill(x-3,2,z+s*3,x+2,2,z+s*3,WAXED_CUT_COPPER_SLAB);
-            for (int i=-3;i<=2;i+=2) put(x+i,1,z+s*4,ACACIA_SLAB);
-            post(x+1,z+s*2,3,6,QUARTZ_PILLAR);
-            put(x+1,2,z+s*2,LAMP);
-            put(x+1,1,z+s*2,GRILLE);
-            fill(x-4,6,z+s*3,x+3,6,z+s*3,RUST);
-        }
-        fill(x+2,1,z-2,x+2,1,z+2,STRIPPED_DARK_OAK_LOG);
-        fill(x+2,2,z-2,x+2,2,z+2,WAXED_CUT_COPPER_SLAB);
-        fill(x+3,6,z-2,x+3,6,z+2,LAMP);
-        fill(x-8,1,z-4,x-8,3,z+4,BOOKSHELF);
-        for (int i=-3;i<=3;i+=2) put(x-8,4,z+i,LIGHT);
-        fill(x-1,1,z,x+1,1,z,GRILLE);
-        for (int i=-1;i<=1;i++) post(x+i,z,2,5,i==0 ? SEA_LANTERN : HONEY_BLOCK);
     }
 
     private void raceway() {

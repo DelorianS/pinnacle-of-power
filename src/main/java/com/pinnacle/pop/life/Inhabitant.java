@@ -90,8 +90,7 @@ public final class Inhabitant extends PathfinderMob {
         if (!level().isClientSide && tickCount==1 && kind.citizen() && post==null
                 && getSpawnType()==net.minecraft.world.entity.MobSpawnType.NATURAL
                 && !hasCustomName() && !isPersistenceRequired() && !isLeashed() && !isPassenger()
-                && !com.pinnacle.pop.space.Galaxy.publicRoutes(
-                        com.pinnacle.pop.space.Galaxy.world(level().dimension().location()))) {
+                && !Population.citizensAllowed(level().dimension().location())) {
             discard();
             return;
         }

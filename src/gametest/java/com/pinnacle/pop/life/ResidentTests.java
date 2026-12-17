@@ -79,6 +79,38 @@ public class ResidentTests {
         h.succeed();
     }
 
+    @GameTest(template="arena",batch="cantina",timeoutTicks=400)
+    public static void cantina(GameTestHelper h) {
+        var server=h.getLevel().getServer();
+        var world=com.pinnacle.pop.planet.TatooineTowns.WORLD;
+        var level=Galaxy.level(server,world);
+        h.assertTrue(Population.citizensAllowed(world) && !Galaxy.publicRoutes(Galaxy.world(world))
+                && !Population.citizensAllowed(TrialGenerator.KAMINO),"Only Tatooine gets the exception");
+        if(level==null) {h.succeed();return;}
+        var bar=new BlockPos(-2064,com.pinnacle.pop.planet.TatooineTowns.portFloor(level),1057);
+        var chunks=net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(bar),1).toList();
+        for(var c:chunks) level.setChunkForced(c.x,c.z,true);
+        h.startSequence().thenWaitUntil(()->{
+            for(var c:chunks) h.assertTrue(level.isPositionEntityTicking(c.getWorldPosition()),"Waiting for Mos Eisley");
+        }).thenExecute(()->{
+            try {
+                h.assertTrue(level.getBlockState(bar.offset(8,0,0)).is(net.minecraft.world.level.block.Blocks.PACKED_MUD)
+                        && level.isEmptyBlock(bar.offset(8,1,0)),"Gingar's desk");
+                h.assertTrue(level.getBlockState(bar.offset(-7,2,2)).is(net.minecraft.world.level.block.Blocks.JUKEBOX),"Bandstand");
+                for(int i=0;i<2;i++) PalaceLife.populate(level,bar,PalaceLife.CANTINA);
+                for(var role:PalaceLife.CANTINA)
+                    h.assertTrue(level.getEntity(role.id()) instanceof Inhabitant,"Missing "+role.name());
+                arrive(h,world,bar.offset(16,1,0),Species.VELI_GUIDE);
+            } finally {
+                for(var role:PalaceLife.CANTINA) {
+                    var mob=level.getEntity(role.id());
+                    if(mob!=null) mob.discard();
+                }
+                for(var c:chunks) level.setChunkForced(c.x,c.z,false);
+            }
+        }).thenSucceed();
+    }
+
     private static void arrive(GameTestHelper h, ResourceLocation id, BlockPos centre, Species kind) {
         var level=Galaxy.level(h.getLevel().getServer(),id);
         for (int x : new int[]{-8,8}) for (int z : new int[]{-8,8}) level.getChunkAt(centre.offset(x,0,z));
