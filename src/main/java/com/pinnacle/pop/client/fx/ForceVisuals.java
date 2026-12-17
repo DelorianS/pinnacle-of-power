@@ -30,9 +30,9 @@ import static com.pinnacle.pop.client.fx.Lode.*;
 
 public final class ForceVisuals {
     private static final Vec3 UP = new Vec3(0, 1, 0);
-    private static final int CLASH = 6, STRAIN = 9, SUNDER = 10;
+    private static final int CLASH = 6, STRAIN = 9, SUNDER = 10, BACKSPIN = 11, KICK = 12;
     private static final List<Arc> arcs = new ArrayList<>();
-    private static final int[] LIFE = {14, 16, 33, 120, 12, 9, 8, 13, 11, BladeLock.DURATION, 12};
+    private static final int[] LIFE = {14, 16, 33, 120, 12, 9, 8, 13, 11, BladeLock.DURATION, 12, 10, 6};
     private static final int[] TINT = {0x41D6FF, 0x38FFD1, 0xFF376B, 0xFFBE4C, 0xFF4774, 0xFFF2AF, 0, 0xDC307E, 0x8AF6FF};
 
     private static final class Arc {
@@ -134,6 +134,25 @@ public final class ForceVisuals {
     }
 
     static void clear() { arcs.clear(); DuelCamera.clear(); CombatHud.lock(false, 0); }
+
+    static void martial(ClientLevel level,int owner,int kind,Vec3 at,Vec3 axis,int rgb,double power) {
+        if (level.getEntity(owner)==Minecraft.getInstance().player) CombatHud.link(kind==0);
+        if (kind==2) return;
+        boolean spin=kind==3;
+        Color tint=new Color(rgb);
+        arcs.add(new Arc(spin?BACKSPIN:KICK,owner,-1,at,axis,rgb,(int)(power*100)));
+        int count=spin?36:kind==0?8:16;
+        for(int i=0;i<count;i++) {
+            double a=i*2*Math.PI/count;
+            Vec3 ray=spin?new Vec3(Math.cos(a),0,Math.sin(a))
+                    :axis.cross(UP).scale(Math.cos(a)).add(0,Math.sin(a),0);
+            Vec3 point=at.add(ray.scale(spin?1.25:.12));
+            Vec3 motion=spin?ray.scale(.34).add(ray.cross(UP).scale(.12))
+                    :ray.scale(.18).add(axis.scale(.08+power*.13));
+            spark(level,point,motion,tint.brighter(),tint,spin?.49f:.33f,.019f,7,.25f);
+            if(i%3==0) glow(level,point,motion.scale(.7),tint,tint,.13f,6,.4f);
+        }
+    }
 
     static void art(ClientLevel level, int type, int caster, int target, Vec3 origin, Vec3 axis, int facets) {
         if (type == ForceChoke.EFFECT) {
@@ -358,6 +377,19 @@ public final class ForceVisuals {
                     }
                     pen.ring(core, axis, radius, phase, 2.75, .027f * fade);
                     pen.ring(core, axis, radius * 1.23, -phase, 1.45, .014f * fade);
+                }
+                case BACKSPIN -> {
+                    double radius=.78+(a.facets*.01-.78)*(1-(1-t)*(1-t));
+                    Vec3 normal=UP.add(axis.cross(UP).scale(.16*(1-t))).normalize();
+                    pen.ring(at,normal,radius,age*.47,6.28,.09f*(1-t));
+                    for (int i=0;i<3;i++) {
+                        pen.ring(at.add(0,-.34*t,0),UP,radius*.81,age*.74+i*2.094,1.63,.045f*(1-t));
+                    }
+                }
+                case KICK -> {
+                    double scale=a.facets>100?1:.45;
+                    pen.ring(at.add(axis.scale(t*scale)),axis,.1+scale*(1-(1-t)*(1-t)),t*3,5.82,.072f*(1-t));
+                    if (scale==1) pen.ring(at,axis,.15+t*.55,-t*2,4.41,.039f*(1-t));
                 }
                 case SUNDER -> {
                     Vec3 normal = axis.add(0, a.facets == 0 ? .68 : -.68, 0).normalize();

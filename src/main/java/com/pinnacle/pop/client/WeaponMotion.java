@@ -29,6 +29,8 @@ public final class WeaponMotion {
     static final KeyMapping GUARD = key("guard",GLFW.GLFW_KEY_Z);
     static final KeyMapping HEAVY = new KeyMapping("key.pinnacleofpower.heavy",InputConstants.Type.MOUSE,
             GLFW.GLFW_MOUSE_BUTTON_4,"key.categories.pinnacleofpower");
+    static final KeyMapping KICK = new KeyMapping("key.pinnacleofpower.strike_kick",InputConstants.Type.MOUSE,
+            GLFW.GLFW_MOUSE_BUTTON_5,"key.categories.pinnacleofpower");
     static final KeyMapping STEP = key("footwork",GLFW.GLFW_KEY_LEFT_ALT);
     static final KeyMapping MODE = key("precision",GLFW.GLFW_KEY_Y);
     private static KeyMapping key(String name, int key) {
@@ -139,7 +141,10 @@ public final class WeaponMotion {
             p.displayClientMessage(Component.translatable("hud.pinnacleofpower."+(manual?"manual":"auto")),true);
         }
         boolean canMove = live && !p.isUsingItem() && !DuelCamera.inDuel(mc) && !p.isPassenger();
-        while (HEAVY.consumeClick()) if (canMove) Network.CH.sendToServer(Maneuver.HEAVY);
+        while (KICK.consumeClick()) if (canMove)
+            Network.CH.sendToServer(mc.options.keyDown.isDown() ? Maneuver.PUSH_KICK : Maneuver.STRIKE_KICK);
+        while (HEAVY.consumeClick()) if (canMove)
+            Network.CH.sendToServer(mc.options.keyShift.isDown() ? Maneuver.BACKSPIN : Maneuver.HEAVY);
         while (STEP.consumeClick()) if (canMove) {
             Maneuver step = mc.options.keyLeft.isDown() ? Maneuver.ROLL_LEFT
                     : mc.options.keyRight.isDown() ? Maneuver.ROLL_RIGHT

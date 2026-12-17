@@ -143,7 +143,8 @@ public final class SaberItem extends SwordItem {
                     Component.keybind("key.pinnacleofpower.footwork")).withStyle(ChatFormatting.AQUA));
             lines.add(Component.translatable("tooltip.pinnacleofpower.finisher",
                     Component.keybind("key.pinnacleofpower.flourish")).withStyle(ChatFormatting.GOLD));
-            lines.add(Component.translatable("tooltip.pinnacleofpower.saber_combo").withStyle(ChatFormatting.DARK_AQUA));
+            lines.add(Component.translatable("tooltip.pinnacleofpower.saber_combo", Component.keybind("key.pinnacleofpower.strike_kick"),
+                    Component.keybind("key.pinnacleofpower.heavy"),Component.keybind("key.sneak")).withStyle(ChatFormatting.DARK_AQUA));
         }
     }
 }

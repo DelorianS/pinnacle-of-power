@@ -52,5 +52,7 @@ public final class FxKind {
 
     public static final int SABER_MOVE = 43; // player, move, horizontal direction
 
+    public static final int MARTIAL = 44; // fighter, beat, position, direction, color, power
+
     private FxKind() {}
 }

@@ -252,6 +252,138 @@ public class TempoTests {
         return p;
     }
 
+    private static void advance(ServerPlayer p,int frames) {
+        var patch=EpicFightCapabilities.getEntityPatch(p,ServerPlayerPatch.class);
+        var tick=new TickEvent.PlayerTickEvent(TickEvent.Phase.END,p);
+        for (int i=0;i<frames;i++) {
+            p.tickCount++;
+            p.setOldPosAndRot();
+            patch.getAnimator().tick();
+            SaberFlow.tick(tick);
+        }
+    }
+
+    @GameTest(template="arena",batch="saber_tempo")
+    public static void heelLink(GameTestHelper h) {
+        var p=equipped(h,Sabers.Design.SOLSTICE,false);
+        try {
+            var foe=h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,6);
+            foe.setPos(p.position().add(0,0,1.8));
+            float hp=foe.getHealth();
+            SaberFlow.press(p,Maneuver.STRIKE_KICK);
+            advance(p,2);
+            h.assertTrue(foe.getHealth()==hp,"No kick during chamber");
+            SaberFlow.press(p,Maneuver.STRIKE_KICK);
+            advance(p,7);
+            float first=foe.getHealth();
+            h.assertTrue(first<hp,"First kick connects");
+            advance(p,13);
+            h.assertTrue(foe.getHealth()<first && foe.getDeltaMovement().z>.7 && foe.getDeltaMovement().y>.2,
+                    "Buffered heel sends the target flying "+foe.getDeltaMovement());
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena",batch="saber_tempo")
+    public static void backspinLink(GameTestHelper h) {
+        var p=equipped(h,Sabers.Design.SOLSTICE,true);
+        try {
+            var foe=h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,6);
+            foe.setPos(p.position().add(0,0,1.8));
+            var rear=h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,1);
+            rear.setPos(p.position().add(0,0,-3));
+            var far=h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,10,3,4);
+            far.setPos(p.position().add(4.9,0,0));
+            var cover=h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,2,3,4);
+            cover.setPos(p.position().add(-3,0,0));
+            h.setBlock(new BlockPos(4,4,4),Blocks.STONE);
+            h.setBlock(new BlockPos(4,5,4),Blocks.STONE);
+            SaberFlow.press(p,Maneuver.STRIKE_KICK);
+            advance(p,3);
+            SaberFlow.press(p,Maneuver.HEAVY);
+            advance(p,12);
+            h.assertTrue(SaberFlow.active(p,MartialStrike.spin.get()) && SaberFlow.charged(p),"Heavy links on contact");
+            h.assertTrue(rear.getHealth()==rear.getMaxHealth(),"No damage during the twirl");
+            advance(p,15);
+            h.assertTrue(rear.getDeltaMovement().z<-.5 && far.getDeltaMovement().x>.4,"Empowered radial launch");
+            h.assertTrue(cover.getHealth()==cover.getMaxHealth(),"Solid cover stops the burst");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena",batch="saber_tempo")
+    public static void kickMiss(GameTestHelper h) {
+        var p=equipped(h,Sabers.Design.VESPER,false);
+        try {
+            var rear=h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,3);
+            rear.setPos(p.position().add(0,0,-1.7));
+            SaberFlow.press(p,Maneuver.STRIKE_KICK);
+            advance(p,3);
+            SaberFlow.press(p,Maneuver.HEAVY);
+            advance(p,4);
+            h.assertTrue(rear.getHealth()==rear.getMaxHealth(),"Kick cannot hit behind");
+            advance(p,8);
+            h.assertFalse(SaberFlow.charged(p),"Whiff cannot charge a backspin");
+            h.assertFalse(SaberFlow.active(p,MartialStrike.spin.get()),"Follow-up stays a heavy cut");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena",batch="saber_tempo")
+    public static void kickFromSwing(GameTestHelper h) {
+        var p=equipped(h,Sabers.Design.SOLSTICE,false);
+        try {
+            var patch=EpicFightCapabilities.getEntityPatch(p,ServerPlayerPatch.class);
+            patch.playAnimationSynchronized(SaberCombat.sunrise,0);
+            advance(p,3);
+            SaberFlow.press(p,Maneuver.PUSH_KICK);
+            for (int t=0;t<11 && !SaberFlow.active(p,MartialStrike.push.get());t++) advance(p,1);
+            h.assertTrue(SaberFlow.active(p,MartialStrike.push.get()),"Thrust follows the light attack");
+            var foe=h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,6);
+            foe.setPos(p.position().add(0,0,1.8));
+            advance(p,9);
+            h.assertTrue(foe.getDeltaMovement().z>.5,"Thrust launches forward");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena",batch="saber_tempo")
+    public static void blockedKick(GameTestHelper h) {
+        var p=equipped(h,Sabers.Design.SOLSTICE,false);
+        var defender=fighter(h);
+        try {
+            defender.moveTo(p.position().add(0,0,1.6));
+            defender.setYRot(180);
+            defender.setYHeadRot(180);
+            defender.setOnGround(true);
+            BladeGuard.input(defender,new GuardInput(true,false,0,0,0));
+            SaberFlow.press(p,Maneuver.STRIKE_KICK);
+            advance(p,7);
+            h.assertTrue(defender.getHealth()==defender.getMaxHealth(),"Guard absorbs the kick");
+            SaberFlow.press(p,Maneuver.HEAVY);
+            advance(p,5);
+            h.assertFalse(SaberFlow.charged(p),"Blocked kick cannot empower the spin");
+            h.succeed();
+        } finally {
+            h.getLevel().removePlayerImmediately(defender,Entity.RemovalReason.DISCARDED);
+            h.getLevel().removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
+        }
+    }
+
+    @GameTest(template="arena",batch="saber_tempo")
+    public static void interruptedSpin(GameTestHelper h) {
+        var p=equipped(h,Sabers.Design.CINDERWAKE,false);
+        try {
+            var foe=h.spawnWithNoFreeWill(EntityType.IRON_GOLEM,5,3,6);
+            SaberFlow.press(p,Maneuver.BACKSPIN);
+            advance(p,7);
+            p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Sabers.Design.VESPER.item.get()));
+            advance(p,20);
+            h.assertTrue(foe.getHealth()==foe.getMaxHealth(),"Swapping blades cancels a pending pulse");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
     private static void finish(GameTestHelper h, Sabers.Design design, boolean paired, FinishingCut.Style style) {
         var p = equipped(h,design,paired);
         try {

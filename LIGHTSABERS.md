@@ -11,6 +11,20 @@ Find all three in the **Combat** creative tab, or pick up a netherite ingot to u
 
 Use Epic Fight's normal attack, sprint attack, aerial attack and innate skill controls. Land the last hit of a ground combo to send rings across the ground and recover 12% of maximum stamina per target. Cinderwake also kicks up a wave of debris.
 
+## Kick chains and the Obi-Ani backspin
+
+In Epic Fight battle mode, ignite your main-hand saber and plant your feet. **Kick** defaults to Mouse 5 and **Heavy** to Mouse 4. Both can be rebound under Pinnacle of Power. Back and Sneak follow your movement bindings.
+
+| Input | Result | Stamina |
+| --- | --- | --- |
+| Kick | Snap kick. A clean hit keeps the opponent close and opens a 14-tick follow-up. | 11% |
+| Kick → Kick | Turn your hips and drive a heel through a wide arc, launching up to three enemies. | 11% + 15% |
+| Back + Kick | Send one opponent straight back with a thrust kick. | 18% |
+| Sneak + Heavy | Twirl the saber, pass it behind your back and step into a circular shockwave. | 29% |
+| Kick → Heavy | A confirmed snap kick powers up the backspin. Reach grows from 4.25 to 5.5 blocks. | 11% + 20% |
+
+Try **light → light → Kick → Heavy** in a crowd or **light → Kick → Kick** to make room for a pursuit with **forward + Footwork**. Tap the follow-up during the first kick to buffer it, or watch for the shrinking colored line under the prompt. A miss or block leaves the next input as a normal kick or heavy cut. A successful guard, a stagger or changing sabers breaks the link. The spinning blade builds momentum during the twirl and releases it once on the exit cut. Cover stops the wave.
+
 ## Footwork and heavy cuts
 
 In Epic Fight battle mode, hold an ignited saber in your main hand. Rebind **Saber Heavy Cut** and **Saber Footwork** under Pinnacle of Power in Controls. Directions follow your configured movement keys.

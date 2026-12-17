@@ -51,6 +51,7 @@ public class ClientEvents {
             e.register(WeaponMotion.MODE);
             e.register(WeaponMotion.STEP);
             e.register(WeaponMotion.HEAVY);
+            e.register(WeaponMotion.KICK);
             e.register(CAST);
             e.register(HOOD);
             e.register(THROW);

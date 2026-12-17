@@ -94,6 +94,7 @@ public final class SaberClash {
                 || !(event.getSource() instanceof EpicFightDamageSource damage)
                 || !(event.getSource().getDirectEntity() instanceof LivingEntity attacker)
                 || !opponents(attacker, defender)) return;
+        if (damage.getAnimation()!=null && damage.getAnimation().get() instanceof MartialStrike strike && strike.kick()) return;
         if (defender instanceof ServerPlayer p && damage.getAnimation() != null
                 && damage.getAnimation().get() instanceof AttackAnimation attack && SaberFlow.ducks(p,attack)) {
             event.setCanceled(true);
@@ -231,6 +232,7 @@ public final class SaberClash {
         if (patch == null || patch.getEntityState().hurt()) return false;
         var player = patch.getAnimator().getPlayerFor(null);
         if (!(player.getAnimation().get() instanceof AttackAnimation clip)) return false;
+        if (clip instanceof MartialStrike strike && strike.kick()) return false;
         float t = player.getElapsedTime();
         var phase = clip.getPhaseByTime(t);
         return phase != null && t >= phase.preDelay - .115f && t <= phase.contact + .055f;

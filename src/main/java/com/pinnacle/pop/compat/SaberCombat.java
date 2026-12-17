@@ -92,6 +92,10 @@ public final class SaberCombat {
             cinderThrust = builder.nextAccessor("saber/cinder_thrust", a -> new FormStrike(a, Animations.LONGSWORD_AUTO2, true, false, -1, false));
             cinderEnd = builder.nextAccessor("saber/cinder_end", a -> new FormStrike(a, Animations.LONGSWORD_AUTO3, true, false, 1, true));
             powerCut = builder.nextAccessor("saber/power_cut", a -> new FormStrike(a, Animations.LONGSWORD_AUTO3, true, false, 1, true));
+            MartialStrike.snap = builder.nextAccessor("saber/snap_kick", a -> new MartialStrike(a, MartialStrike.Move.SNAP));
+            MartialStrike.push = builder.nextAccessor("saber/thrust_kick", a -> new MartialStrike(a, MartialStrike.Move.PUSH));
+            MartialStrike.heel = builder.nextAccessor("saber/turning_heel", a -> new MartialStrike(a, MartialStrike.Move.HEEL));
+            MartialStrike.spin = builder.nextAccessor("saber/backspin", a -> new MartialStrike(a, MartialStrike.Move.SPIN));
             spinCut = builder.nextAccessor("saber/spin_cut", a -> new FormStrike(a, Animations.TACHI_AUTO2, false, false, -1, false));
             kickLeft = builder.nextAccessor("saber/kick_left", a -> new SaberStance(a, SaberStance.Form.KICK_LEFT));
             kickRight = builder.nextAccessor("saber/kick_right", a -> new SaberStance(a, SaberStance.Form.KICK_RIGHT));
@@ -293,6 +297,10 @@ public final class SaberCombat {
                 || source.getUsedItem() == null || !SaberItem.lit(source.getUsedItem()) || !(source.getUsedItem().getItem() instanceof SaberItem saber)) return;
 
         var animation = source.getAnimation();
+        if (animation != null && animation.get() instanceof MartialStrike strike) {
+            strike.hit(player,event);
+            return;
+        }
         var lead = player.getMainHandItem().getItem() instanceof SaberItem main ? main.form : SaberForm.NATIVE;
         var data = player.getPersistentData();
         boolean counter = false;

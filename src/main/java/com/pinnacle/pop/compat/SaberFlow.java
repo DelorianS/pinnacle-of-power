@@ -37,6 +37,10 @@ public final class SaberFlow {
         boolean flipped;
         int pendingTarget;
         Mark mark;
+        ItemStack martialBlade;
+        MartialStrike active;
+        int linkUntil=-1, activeUntil=-1, kickReady;
+        boolean charged;
     }
 
     private record Mark(int id, ItemStack blade, int until) {}
@@ -107,7 +111,9 @@ public final class SaberFlow {
         }
         s.blade = p.getMainHandItem();
         s.next = move;
-        s.expiry = p.tickCount + 7;
+        // The second press can arrive while the first knee is still being raised.
+        s.expiry = p.tickCount + (move == STRIKE_KICK || move == PUSH_KICK || move == BACKSPIN
+                || move == HEAVY && s.active == MartialStrike.snap.get() ? 10 : 7);
         execute(p, patch, s);
     }
 
@@ -116,12 +122,17 @@ public final class SaberFlow {
         State s = states.get(p);
         if (s == null) return;
         if (p.onGround() || p.isInWaterOrBubble()) s.flipped = false;
+        if (s.active != null && (p.tickCount > s.activeUntil || p.getMainHandItem()!=s.martialBlade
+                || !SaberItem.lit(s.martialBlade) || !valid(p,EpicFightCapabilities.getEntityPatch(p,ServerPlayerPatch.class)))) {
+            s.active=null;
+            s.linkUntil=-1;
+        }
         if (s.next != null) {
             var patch = EpicFightCapabilities.getEntityPatch(p, ServerPlayerPatch.class);
             if (s.blade != p.getMainHandItem() || p.tickCount > s.expiry || !valid(p, patch)) s.next = null;
             else execute(p, patch, s);
         }
-        if (s.next == null && !s.flipped && p.tickCount > Math.max(s.heavyReady,s.moveReady)) states.remove(p);
+        if (s.next == null && !s.flipped && s.active==null && p.tickCount > Math.max(s.kickReady,Math.max(s.heavyReady,s.moveReady))) states.remove(p);
     }
 
     /** Only the tail of an ordinary swing may be traded away. Multi-hit cuts must finish every contact. */
@@ -143,7 +154,27 @@ public final class SaberFlow {
 
     public static void interrupt(ServerPlayer p) {
         State s = states.get(p);
-        if (s != null) s.next = null;
+        if (s != null) {
+            s.next=null;
+            s.active=null;
+            s.linkUntil=-1;
+        }
+    }
+
+    static boolean active(ServerPlayer p, MartialStrike strike) {
+        State s=states.get(p);
+        return s!=null && s.active==strike && p.tickCount<=s.activeUntil && s.martialBlade==p.getMainHandItem()
+                && valid(p,EpicFightCapabilities.getEntityPatch(p,ServerPlayerPatch.class));
+    }
+
+    static boolean charged(ServerPlayer p) {
+        State s=states.get(p);
+        return s!=null && s.charged;
+    }
+
+    static void confirm(ServerPlayer p) {
+        State s=states.get(p);
+        if (s!=null && s.active==MartialStrike.snap.get()) s.linkUntil=p.tickCount+14;
     }
 
     private static boolean pay(ServerPlayer p, ServerPlayerPatch patch, float fraction) {
@@ -159,6 +190,27 @@ public final class SaberFlow {
         int now = p.tickCount;
         if (patch.getEntityState().inaction() && !cancelable(patch,false)) return;
         Maneuver move = s.next;
+        boolean link = now<=s.linkUntil && s.martialBlade==p.getMainHandItem();
+        boolean backspin = move==BACKSPIN || move==HEAVY && link;
+        if (backspin || move==STRIKE_KICK || move==PUSH_KICK) {
+            if (now-s.rollStart<5 || (backspin ? now<s.heavyReady : now<s.kickReady)) return;
+            if (!p.onGround() || p.getAbilities().flying || p.isInWaterOrBubble() || p.isInLava() || p.onClimbable()) return;
+            s.next=null;
+            var clip = backspin ? MartialStrike.spin : move==PUSH_KICK ? MartialStrike.push
+                    : link ? MartialStrike.heel : MartialStrike.snap;
+            float cost = backspin && link ? .20f : clip.get().move.cost;
+            if (!pay(p,patch,cost)) return;
+            BladeGuard.drop(p);
+            s.martialBlade=s.blade;
+            s.active=clip.get();
+            s.activeUntil=now+30;
+            s.charged=backspin && link;
+            s.linkUntil=-1;
+            s.kickReady=now+(clip==MartialStrike.snap ? 6 : 12);
+            if (backspin) s.heavyReady=now+22;
+            patch.playAnimationSynchronized(clip,0);
+            return;
+        }
         if (move == HEAVY || move == FINISH) {
             if (now < s.heavyReady || now-s.rollStart < 5) return;
             s.next = null;
@@ -204,6 +256,7 @@ public final class SaberFlow {
         if (!pay(p,patch,roll ? .12f : spin ? .20f : .16f)) return;
         BladeGuard.drop(p);
         s.moveReady = now+(roll ? 12 : 15);
+        s.active=null; s.linkUntil=-1;
         if (!ground) s.flipped = true;
         if (roll) s.rollStart = now;
         double lift = roll ? .055 : spin ? .12 : ground ? .65 : .39;

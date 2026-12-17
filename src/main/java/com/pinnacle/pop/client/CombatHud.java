@@ -14,7 +14,9 @@ import static com.pinnacle.pop.combat.BladeLock.*;
 public final class CombatHud {
     private static LocalPlayer last;
     private static boolean jumping;
-    private static int charge, air;
+    private static int charge, air, linkTicks;
+
+    public static void link(boolean open) { linkTicks=open?14:0; }
     private static float recoil;
     private static Component finisher;
 
@@ -49,7 +51,7 @@ public final class CombatHud {
         if (last != mc.player) {
             last = mc.player;
             jumping = locking = false;
-            charge = air = 0;
+            charge = air = linkTicks = 0;
             recoil = 0;
         }
         var p = mc.player;
@@ -58,6 +60,8 @@ public final class CombatHud {
         finisher = !locking && mc.screen == null && !p.isSpectator() && SaberItem.lit(p.getMainHandItem())
                 && com.pinnacle.pop.compat.Compat.epicFight()
                 ? com.pinnacle.pop.compat.SaberFlow.hint(p,ClientEvents.RIFT.getTranslatedKeyMessage()) : null;
+        if (!SaberItem.lit(p.getMainHandItem()) || locking || p.hurtTime>0) linkTicks=0;
+        else if (linkTicks>0) linkTicks--;
         if (air > 0) air--;
         recoil *= .59f;
         boolean pressed = mc.options.keyJump.isDown();
@@ -97,6 +101,20 @@ public final class CombatHud {
             g.drawCenteredString(mc.font,finisher,x,top+3,0xFFFFE6AB);
         }
         if (WeaponMotion.draw(mc,g,x,h/2)) return;
+        if (linkTicks>0 && held.getItem() instanceof SaberItem blade) {
+            var message=Component.translatable("hud.pinnacleofpower.link",WeaponMotion.KICK.getTranslatedKeyMessage(),
+                    WeaponMotion.HEAVY.getTranslatedKeyMessage());
+            int half=mc.font.width(message)/2+5;
+            g.pose().pushPose();
+            g.pose().translate(x,h/2-22,0);
+            float size=Math.min(.8f,(w-8f)/(2*half));
+            g.pose().scale(size,size,1);
+            g.fill(-half,0,half,13,0xb307101b);
+            int bar=Math.round(half*linkTicks/14f);
+            g.fill(-bar,12,bar,13,0xff000000|SaberStyle.read(held).color(blade.design));
+            g.drawCenteredString(mc.font,message,0,2,0xffecfaff);
+            g.pose().popPose();
+        }
         if (held.getItem() instanceof BlasterItem gun) {
             int heat = BlasterItem.heat(held, p.level());
             boolean charging = gun.charged && p.getUseItem() == held;

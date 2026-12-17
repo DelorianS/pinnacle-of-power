@@ -36,6 +36,7 @@ public final class PowerFx {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         switch (kind) {
+            case FxKind.MARTIAL -> ForceVisuals.martial(level,(int)d[0],(int)d[1],v(d,2),v(d,5),(int)d[8],d[9]);
             case FxKind.SABER_MOVE -> {
                 if (level.getEntity((int)d[0]) instanceof net.minecraft.world.entity.player.Player player)
                     com.pinnacle.pop.client.WallFlip.step(player,(int)d[1],d[2],d[3]);
