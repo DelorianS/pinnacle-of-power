@@ -75,6 +75,20 @@ public final class NabooGenerator extends FlatLevelSource {
     public void spawnOriginalMobs(WorldGenRegion region) {
         Ports.staff(region);
         var chunk = region.getCenter();
+        // A small, fixed population. Each resident belongs to one chunk and spawns only once.
+        for (int side : new int[]{-1, 1}) {
+            for (int z : new int[]{-41, -55, -73, -84}) {
+                int x = side * (z == -73 ? 4 : 5);
+                if (chunk.x != (x >> 4) || chunk.z != (z >> 4)) continue;
+                var citizen = EntityType.VILLAGER.create(region.getLevel());
+                if (citizen == null) continue;
+                citizen.setVillagerData(citizen.getVillagerData().setProfession(
+                        side < 0 ? VillagerProfession.LIBRARIAN : VillagerProfession.CARTOGRAPHER));
+                citizen.moveTo(x+.5,124,z+.5,side < 0 ? 0 : 180,0);
+                citizen.setPersistenceRequired();
+                region.addFreshEntity(citizen);
+            }
+        }
         // One local per market and arcade, only on the first generation of the chunk.
         if (chunk.z==9 && (chunk.x==-3 || chunk.x==3)) {
             var local = EntityType.VILLAGER.create(region.getLevel());

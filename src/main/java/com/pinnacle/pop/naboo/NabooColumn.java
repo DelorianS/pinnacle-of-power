@@ -6,6 +6,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 
@@ -55,7 +56,6 @@ public final class NabooColumn {
     // Waxed verdigris copper dome gradient (stays stable over time with rich patina & sunlight transitions)
     private static final BlockState COPPER_W = Blocks.WAXED_WEATHERED_COPPER.defaultBlockState();
     private static final BlockState COPPER_W_CUT = Blocks.WAXED_WEATHERED_CUT_COPPER.defaultBlockState();
-    private static final BlockState COPPER_EXP = Blocks.WAXED_EXPOSED_CUT_COPPER.defaultBlockState();
     private static final BlockState COPPER_CUT = Blocks.WAXED_OXIDIZED_CUT_COPPER.defaultBlockState();
     private static final BlockState COPPER_OX = Blocks.WAXED_OXIDIZED_COPPER.defaultBlockState();
     private static final BlockState PRISMARINE_BRICK = Blocks.PRISMARINE_BRICKS.defaultBlockState();
@@ -63,10 +63,7 @@ public final class NabooColumn {
     private static final BlockState GOLD_TRIM = Blocks.RAW_GOLD_BLOCK.defaultBlockState();
 
     // Shaded warm Mediterranean terracotta roof palette
-    private static final BlockState RED_TERRA = Blocks.RED_TERRACOTTA.defaultBlockState();
-    private static final BlockState ORANGE_TERRA = Blocks.ORANGE_TERRACOTTA.defaultBlockState();
     private static final BlockState BRICKS = Blocks.BRICKS.defaultBlockState();
-    private static final BlockState GRANITE = Blocks.POLISHED_GRANITE.defaultBlockState();
 
     // Half-block slabs for smooth domes, arches, cornices, plinths & parapets
     private static final BlockState SLAB_COPPER_OX = bottomSlab(Blocks.WAXED_OXIDIZED_CUT_COPPER_SLAB);
@@ -76,22 +73,17 @@ public final class NabooColumn {
 
     private static final BlockState SLAB_SAND_B = bottomSlab(Blocks.SMOOTH_SANDSTONE_SLAB);
     private static final BlockState SLAB_SAND_T = topSlab(Blocks.SMOOTH_SANDSTONE_SLAB);
-    private static final BlockState SLAB_CUT_SAND_B = bottomSlab(Blocks.SANDSTONE_SLAB);
-    private static final BlockState SLAB_CUT_SAND_T = topSlab(Blocks.SANDSTONE_SLAB);
     private static final BlockState SLAB_QUARTZ_B = bottomSlab(Blocks.SMOOTH_QUARTZ_SLAB);
     private static final BlockState SLAB_QUARTZ_T = topSlab(Blocks.SMOOTH_QUARTZ_SLAB);
-    private static final BlockState SLAB_MUD_B = bottomSlab(Blocks.MUD_BRICK_SLAB);
-    private static final BlockState SLAB_MUD_T = topSlab(Blocks.MUD_BRICK_SLAB);
-    private static final BlockState SLAB_BRICK_B = bottomSlab(Blocks.BRICK_SLAB);
-    private static final BlockState SLAB_RED_SAND_B = bottomSlab(Blocks.SMOOTH_RED_SANDSTONE_SLAB);
 
     private static final BlockState GLASS = Blocks.LIGHT_GRAY_STAINED_GLASS.defaultBlockState();
     private static final BlockState LAMP = Blocks.OCHRE_FROGLIGHT.defaultBlockState();
     private static final BlockState LANTERN = Blocks.LANTERN.defaultBlockState();
     private static final BlockState SEA_LIGHT = Blocks.SEA_LANTERN.defaultBlockState();
     private static final BlockState LOG = Blocks.OAK_LOG.defaultBlockState();
-    private static final BlockState CYPRESS = Blocks.SPRUCE_LEAVES.defaultBlockState();
-    private static final BlockState OAK_LEAF = Blocks.OAK_LEAVES.defaultBlockState();
+    private static final BlockState CYPRESS = Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+    private static final BlockState BLOSSOM = Blocks.FLOWERING_AZALEA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+    private static final BlockState OAK_LEAF = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
     private static final BlockState[] FLOWERS = {
             Blocks.POPPY.defaultBlockState(), Blocks.DANDELION.defaultBlockState(),
             Blocks.CORNFLOWER.defaultBlockState(), Blocks.OXEYE_DAISY.defaultBlockState(),
@@ -190,12 +182,7 @@ public final class NabooColumn {
             buildLandingDeck(x, z, distPort);
         }
 
-        // 5. Theed Venetian Town Quarter on plateau around the Palace
-        if (distPalace > 56.0 && distPalace <= 172.0 && z <= cliff - 6.0) {
-            buildTheedQuarter(x, z);
-        }
-
-        // 6. Nature: Mediterranean cypress groves, oak trees, wildflower meadows & lakeside retreats
+        // 5. Nature: Mediterranean cypress groves, oak trees, wildflower meadows & lakeside retreats
         if (distPalace > 64.0 && distPort > 20.0 && !(Math.abs(x) <= 10 && z >= 20 && z <= 98)) {
             if (distPalace > 172.0 || z > cliff + 8.0) {
                 decorateNature(x, z, groundY);
@@ -207,6 +194,7 @@ public final class NabooColumn {
             if (x>0) customsPavilion(x-Ports.NABOO_CUSTOMS.getX(),z-Ports.NABOO_CUSTOMS.getZ());
             else spiceStall(Ports.NABOO_BROKER.getX()-x,z-Ports.NABOO_BROKER.getZ());
         }
+        RoyalQuarter.apply(col,x,z);
         return col;
     }
 
@@ -245,8 +233,8 @@ public final class NabooColumn {
         }
 
         double target = Mth.lerp(cliffBlend * plateauMask, valleyY, PLATEAU_Y - 1);
-        if (dz < -50.0 && distPalace > 130.0) {
-            target += 9.0 * smoothNoise(x * 0.015, z * 0.015) * Mth.clamp((distPalace - 130.0) / 70.0, 0.0, 1.0);
+        if (dz < -50.0 && distPalace > 151.0) {
+            target += 9.0 * smoothNoise(x * 0.015, z * 0.015) * Mth.clamp((distPalace - 151.0) / 49.0, 0.0, 1.0);
         }
         return (int) Math.round(target);
     }
@@ -729,131 +717,17 @@ public final class NabooColumn {
         }
     }
 
-    private void buildTheedQuarter(int x, int z) {
-        int lx = Math.floorMod(x, 24), lz = Math.floorMod(z, 24);
-        int cellX = Math.floorDiv(x, 24), cellZ = Math.floorDiv(z, 24);
-        int cellHash = hash(cellX, 17, cellZ);
-        int floorY = PLATEAU_Y - 1;
-
-        if (lx < 5 || lz < 5) {
-            if (lx == 2 && (cellX & 1) == 0 && lz >= 5) {
-                set(floorY - 1, PRISMARINE_FLOOR(x, z));
-                set(floorY, WATER);
-            } else {
-                set(floorY, (lx == 0 || lz == 0) ? QUARTZ : SANDSTONE);
-            }
-            if (lx == 4 && lz == 4) {
-                set(floorY + 1, PILLAR);
-                set(floorY + 2, PILLAR);
-                set(floorY + 3, LANTERN);
-            }
-            return;
-        }
-
-        // Courtyard cypress garden with smooth quartz fountain rim on 1 in 4 blocks
-        if ((cellHash & 3) == 0) {
-            set(floorY, GRASS);
-            if (lx == 14 && lz == 14) {
-                set(floorY, WATER);
-                set(floorY - 1, SEA_LIGHT);
-            } else if (Math.abs(lx - 14) <= 1 && Math.abs(lz - 14) <= 1) {
-                set(floorY, QUARTZ);
-                set(floorY + 1, SLAB_QUARTZ_B);
-            } else if ((lx == 9 || lx == 19) && (lz == 9 || lz == 19)) {
-                plantCypress(floorY + 1, 7 + (cellHash & 3));
-            }
-            return;
-        }
-
-        // Venetian sandstone townhouse with shaded masonry, overhanging slab eaves & smooth dome roof
-        int bx = lx - 14, bz = lz - 14;
-        int w = 7, h = 8 + (cellHash & 5);
-        int edgeDist = Math.max(Math.abs(bx), Math.abs(bz));
-        double sunDot = sunDirection(bx, bz, Math.max(1.0, Math.hypot(bx, bz)));
-
-        if (edgeDist == w + 1) {
-            // Ground plinth + overhanging cornice soffit slabs
-            set(floorY, SANDSTONE);
-            set(floorY + 1, SLAB_SAND_B);
-            set(floorY + h, SLAB_SAND_T);
-            return;
-        }
-        if (edgeDist > w) return;
-
-        set(floorY, SANDSTONE);
-        boolean wall = edgeDist == w;
-        boolean corner = Math.abs(bx) == w && Math.abs(bz) == w;
-        if (wall) {
-            for (int y = floorY + 1; y <= floorY + h; y++) {
-                double ht = (y - floorY) / (double) Math.max(1, h);
-                boolean win = (y == floorY + 3 || y == floorY + 4 || y == floorY + 7)
-                        && (Math.abs(bx) % 3 == 0 || Math.abs(bz) % 3 == 0) && !corner;
-                if (y == floorY + h) {
-                    set(y, CHISELED);
-                } else if (corner) {
-                    set(y, sunDot > 0.25 ? BONE : PILLAR);
-                } else if (win) {
-                    set(y, GLASS);
-                } else if (y == floorY + 1) {
-                    set(y, MUD_BRICK);
-                } else {
-                    set(y, stoneShade(x, y, z, ht, sunDot, y == floorY + h - 1));
-                }
-            }
-        } else {
-            set(floorY + h, SANDSTONE);
-        }
-
-        // Smooth slab-capped copper or Mediterranean terracotta dome crowning the townhouse
-        double rd = Math.hypot(bx, bz);
-        if (rd <= w - 0.15) {
-            double exactDome = floorY + h + 5.5 * Math.sqrt(Math.max(0.0, 1.0 - (rd / w) * (rd / w)));
-            int fullTop = (int) Math.floor(exactDome);
-            boolean copperRoof = (cellHash & 8) == 0;
-            for (int y = floorY + h + 1; y <= fullTop; y++) {
-                if (y < fullTop) {
-                    set(y, SANDSTONE);
-                } else if (copperRoof) {
-                    set(y, domeShade(x, y, z, (y - floorY - h) / 5.5, sunDot, false));
-                } else {
-                    set(y, terracottaShade(y - floorY - h, sunDot));
-                }
-            }
-            double rem = exactDome - fullTop;
-            if (rem >= 0.78) {
-                set(fullTop + 1, copperRoof
-                        ? domeShade(x, fullTop + 1, z, (fullTop + 1 - floorY - h) / 5.5, sunDot, false)
-                        : terracottaShade(fullTop + 1 - floorY - h, sunDot));
-            } else if (rem >= 0.25) {
-                if (copperRoof) {
-                    set(fullTop + 1, domeCapSlab((fullTop + 1 - floorY - h) / 5.5, sunDot, false));
-                } else {
-                    set(fullTop + 1, sunDot > 0.15 ? SLAB_RED_SAND_B : SLAB_BRICK_B);
-                }
-            }
-        }
-    }
-
-    private static BlockState terracottaShade(int relY, double sunDot) {
-        double tone = Mth.clamp(0.25 + 0.14 * relY + 0.26 * sunDot, 0.0, 1.0);
-        if (tone < 0.28) return RED_TERRA;
-        if (tone < 0.50) return BRICKS;
-        if (tone < 0.72) return TERRACOTTA;
-        if (tone < 0.88) return ORANGE_TERRA;
-        return GRANITE;
-    }
-
     private void decorateNature(int x, int z, int groundY) {
         if (groundY <= SEA_Y + 1) return;
         int h = hash(x, 31, z);
 
         int tx = Math.floorMod(x, 11), tz = Math.floorMod(z, 11);
         int cell = hash(Math.floorDiv(x, 11), 53, Math.floorDiv(z, 11));
-        if ((cell & 7) < 3) {
+        if ((cell & 7) < 4) {
             int cx = 3 + ((cell >> 4) & 3), cz = 3 + ((cell >> 7) & 3);
             int dx = tx - cx, dz = tz - cz;
             int ad = Math.abs(dx) + Math.abs(dz);
-            if ((cell & 1) == 0) {
+            if ((cell & 3) == 0) {
                 int trunkH = 8 + ((cell >> 10) & 3);
                 if (dx == 0 && dz == 0) {
                     plantCypress(groundY + 1, trunkH);
@@ -861,21 +735,31 @@ public final class NabooColumn {
                     for (int y = groundY + 3; y <= groundY + trunkH - 1; y++) set(y, CYPRESS);
                 }
             } else {
-                int trunkH = 5 + ((cell >> 10) & 2);
+                int trunkH = 5 + ((cell >> 10) & 3);
+                BlockState crown = (cell & 3) == 2 ? BLOSSOM : OAK_LEAF;
                 if (dx == 0 && dz == 0) {
                     for (int y = groundY + 1; y <= groundY + trunkH; y++) set(y, LOG);
-                    set(groundY + trunkH + 1, OAK_LEAF);
-                    set(groundY + trunkH + 2, OAK_LEAF);
-                } else if (Math.abs(dx) <= 2 && Math.abs(dz) <= 2 && ad <= 3) {
-                    set(groundY + trunkH - 1, OAK_LEAF);
-                    set(groundY + trunkH, OAK_LEAF);
-                    if (ad <= 2) set(groundY + trunkH + 1, OAK_LEAF);
+                    set(groundY + trunkH + 1, crown);
+                    set(groundY + trunkH + 2, crown);
+                } else if (Math.abs(dx) <= 3 && Math.abs(dz) <= 3 && ad <= 4) {
+                    set(groundY + trunkH - 1, crown);
+                    if (ad <= 3) set(groundY + trunkH, crown);
+                    if (ad <= 2) set(groundY + trunkH + 1, crown);
+                    if (ad == 1) set(groundY + trunkH - 2, crown);
                 }
             }
             return;
         }
 
-        if ((h & 31) == 0 && col[groundY + 1 - MIN] == AIR) {
+        if (col[groundY + 1 - MIN] != AIR || col[groundY - MIN] != GRASS) return;
+        // Colour drifts follow the slope. Each patch has one dominant wildflower.
+        double patch = smoothNoise(x * .083, z * .083);
+        if (patch > .28 && (h & 3) == 0) {
+            int meadow = hash(Math.floorDiv(x, 18), 19, Math.floorDiv(z, 18));
+            set(groundY + 1, FLOWERS[Math.floorMod(meadow, FLOWERS.length)]);
+        } else if (patch > -.28 && (h & 7) < 3) {
+            set(groundY + 1, Blocks.GRASS.defaultBlockState());
+        } else if ((h & 31) == 0) {
             set(groundY + 1, FLOWERS[(h >>> 5) % FLOWERS.length]);
         }
     }

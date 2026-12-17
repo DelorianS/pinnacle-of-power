@@ -23,6 +23,43 @@ import java.util.Random;
 @PrefixGameTestTemplate(false)
 public class SceneryTests {
     @GameTest(template="arena",batch="architecture")
+    public static void upperTheed(GameTestHelper h) {
+        var c = new NabooColumn();
+        var level = Galaxy.level(h.getLevel().getServer(), Naboo.WORLD);
+        int floor = NabooColumn.PLATEAU_Y - 1 - NabooColumn.MIN;
+        // Load the two halves in opposite orders on opposite banks. The windows, architraves
+        // and eaves must agree with the column preview on both sides of each chunk seam.
+        for (int side : new int[]{1,-1}) {
+            int x = 69 * side;
+            for (int dx : new int[]{-5,-6,-4,-7}) {
+                int wx = x + dx * side, z = -58;
+                level.getChunk(wx >> 4, z >> 4);
+                var col = c.build(wx,z);
+                for (int y = 1; y <= 12; y++) {
+                    var pos = new BlockPos(wx,123+y,z);
+                    h.assertTrue(!col[floor+y].isAir() && col[floor+y] == level.getBlockState(pos),
+                            "Broken canal facade at " + pos);
+                }
+            }
+            for (int z = -89; z < 21; z++) {
+                var water = c.build(side*88,z);
+                h.assertTrue(water[floor-1].is(Blocks.WATER), "Broken canal at "+z);
+            }
+        }
+        for (int z = -87; z <= -37; z++) {
+            var avenue = c.build(0,z);
+            h.assertTrue(!avenue[floor].isAir() && avenue[floor+1].isAir() && avenue[floor+2].isAir(),
+                    "Blocked promenade at "+z);
+        }
+        for (int x = -6; x <= 6; x++) {
+            var gate = c.build(x,74);
+            h.assertTrue(gate[floor+20].is(Blocks.SMOOTH_QUARTZ) && gate[floor+3].isAir(),
+                    "Missing gate lintel or blocked passage at "+x);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="architecture")
     public static void royalQuays(GameTestHelper h) {
         var c=new NabooColumn();
         for (int sign : new int[]{-1,1}) {

@@ -7,6 +7,13 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 0.33.0
+
+Theed has a fixed upper city, two canals, market houses, bell towers, the Solleu Gate and a concert hall.
+Land at the royal plaza and head north through the palace to the promenade. The canals run along X ±88.
+New construction appears in newly generated chunks. Use a fresh world for a continuous city. Existing chunks
+and player builds are left in place. No changes to protocol 35.
+
 ## 0.32.1
 
 - Ilum and Kamino have globe art, orbital skies and separate Surface and Orbit routes on the starship chart. Venators use Jump to orbit.
