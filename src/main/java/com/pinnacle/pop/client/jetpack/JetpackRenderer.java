@@ -67,7 +67,7 @@ public final class JetpackRenderer extends BlockEntityWithoutLevelRenderer {
                 ps.scale(0.68f, 0.68f, 0.68f);
             }
         }
-        renderJetpack(ps, buffers, jp.variant, armed, false, false, 0f, light, overlay);
+        renderJetpack(ps, buffers, jp.variant, armed, 1f, 0f, 0f, false, false, 0f, light, overlay);
         ps.popPose();
     }
 
@@ -78,19 +78,34 @@ public final class JetpackRenderer extends BlockEntityWithoutLevelRenderer {
         JetpackClientState.Entry state = JetpackClientState.get(entity.getId());
         boolean thrusting = state != null && state.thrusting;
         boolean hovering = state != null && state.hovering;
-        boolean armed = state != null ? state.missileCd <= 0 : JetpackItem.getMissileCd(stack) <= 0;
+        int cd = state != null ? state.missileCd : JetpackItem.getMissileCd(stack);
+        boolean armed = cd <= 0;
         float time = entity.tickCount + partialTicks;
 
+        float launchElapsed = state != null ? (time - state.launchTick) : 1000f;
+        float launchRecoil = (launchElapsed >= 0f && launchElapsed <= 10f)
+                ? Mth.sin((launchElapsed / 10f) * Mth.PI) * (1f - (launchElapsed / 10f) * 0.45f)
+                : 0f;
+        float tubeHeat = (launchElapsed >= 0f && launchElapsed <= 24f)
+                ? 1f - (launchElapsed / 24f)
+                : 0f;
+        float reloadProgress = cd <= 0 ? 1f : (cd <= 14 ? 1f - ((cd - partialTicks) / 14f) : 0f);
+        reloadProgress = Mth.clamp(reloadProgress, 0f, 1f);
+        reloadProgress = reloadProgress * reloadProgress * (3f - 2f * reloadProgress);
+
         ps.pushPose();
-        ps.translate(0.0, 0.34, 0.13);
+        ps.translate(0.0, 0.34 + launchRecoil * 0.032, 0.13 - launchRecoil * 0.025);
         // Rotate 180 deg around Z so +Y becomes UP while +Z remains pointing BACK out of the spine.
         ps.mulPose(Axis.ZP.rotationDegrees(180f));
-        renderJetpack(ps, buffers, jp.variant, armed, thrusting, hovering, time, light, overlay);
+        ps.mulPose(Axis.XP.rotationDegrees(launchRecoil * 9.5f));
+        renderJetpack(ps, buffers, jp.variant, armed, reloadProgress, tubeHeat, launchRecoil,
+                thrusting, hovering, time, light, overlay);
         ps.popPose();
     }
 
     public static void renderJetpack(PoseStack ps, MultiBufferSource buffers, JetpackItem.Variant v,
-                                     boolean missileArmed, boolean thrusting, boolean hovering,
+                                     boolean missileArmed, float reloadProgress, float tubeHeat, float launchRecoil,
+                                     boolean thrusting, boolean hovering,
                                      float time, int light, int overlay) {
         VertexConsumer solid = buffers.getBuffer(RenderType.entitySolid(WHITE));
         PoseStack.Pose pose = ps.last();
@@ -128,18 +143,23 @@ public final class JetpackRenderer extends BlockEntityWithoutLevelRenderer {
                     Math.max(s * 0.07f, s * 0.13f), 0.16f, 0.16f, v.dark, light, overlay);
         }
 
-        // 4. Dorsal concussion missile (visible on the back ONLY when armed & ready!)
-        if (missileArmed) {
-            cylinder(solid, pose, 0f, 0.28f, 0.14f, 0.036f, 0.036f, 0.22f, 8, v.primary, light, overlay);
-            cylinder(solid, pose, 0f, 0.36f, 0.14f, 0.042f, 0.042f, 0.035f, 8, v.accent, light, overlay);
-            cylinder(solid, pose, 0f, 0.50f, 0.14f, 0.036f, 0.004f, 0.135f, 8, v.warhead, light, overlay);
+        // 4. Dorsal concussion missile (mechanically rises during final 14 ticks of reload; hot tube right after fire)
+        if (missileArmed || reloadProgress > 0.01f) {
+            float yOff = missileArmed ? 0f : -0.24f * (1f - reloadProgress);
+            ps.pushPose();
+            ps.translate(0f, yOff, 0f);
+            PoseStack.Pose mPose = ps.last();
+            cylinder(solid, mPose, 0f, 0.28f, 0.14f, 0.036f, 0.036f, 0.22f, 8, v.primary, light, overlay);
+            cylinder(solid, mPose, 0f, 0.36f, 0.14f, 0.042f, 0.042f, 0.035f, 8, v.accent, light, overlay);
+            cylinder(solid, mPose, 0f, 0.50f, 0.14f, 0.036f, 0.004f, 0.135f, 8, v.warhead, light, overlay);
             // Missile collar stabilizer fins
             for (int f = 0; f < 4; f++) {
                 float a = (float) (f * Math.PI * 0.5 + Math.PI * 0.25);
                 float fx = Mth.cos(a) * 0.042f;
                 float fz = 0.14f + Mth.sin(a) * 0.042f;
-                box(solid, pose, fx - 0.012f, 0.30f, fz - 0.012f, fx + 0.012f, 0.37f, fz + 0.012f, v.secondary, light, overlay);
+                box(solid, mPose, fx - 0.012f, 0.30f, fz - 0.012f, fx + 0.012f, 0.37f, fz + 0.012f, v.secondary, light, overlay);
             }
+            ps.popPose();
         } else {
             // Empty launch tube dark recess when missile is cooling down
             cylinder(solid, pose, 0f, 0.29f, 0.14f, 0.030f, 0.030f, 0.04f, 8, 0x101216, light, overlay);
@@ -157,10 +177,24 @@ public final class JetpackRenderer extends BlockEntityWithoutLevelRenderer {
             ps.popPose();
         }
 
-        // 6. Emissive beacon LEDs + active plasma thrust plumes
+        // 6. Emissive beacon LEDs, hot dorsal launch tube throat, + active plasma thrust plumes
         VertexConsumer glow = buffers.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
-        int beaconColor = missileArmed ? 0xFF42F59B : (thrusting || hovering ? 0xFF56D8FF : 0xFFFF9038);
+        int beaconColor;
+        if (tubeHeat > 0.2f) {
+            beaconColor = 0xFFFF5A28;
+        } else if (reloadProgress > 0.01f && !missileArmed) {
+            int pulse = (int) (180 + 75 * Mth.sin(time * 0.65f));
+            beaconColor = (pulse << 24) | 0x4CE6FF;
+        } else {
+            beaconColor = missileArmed ? 0xFF42F59B : (thrusting || hovering ? 0xFF56D8FF : 0xFFFF9038);
+        }
         box(glow, pose, -0.025f, -0.02f, 0.232f, 0.025f, 0.03f, 0.242f, beaconColor, LightTexture.FULL_BRIGHT, overlay);
+
+        if (tubeHeat > 0.02f) {
+            int alpha = Math.round(tubeHeat * 225f);
+            int heatColor = (alpha << 24) | 0xFF6A1E;
+            cylinder(glow, pose, 0f, 0.292f, 0.14f, 0.028f, 0.034f, 0.055f, 8, heatColor, LightTexture.FULL_BRIGHT, overlay);
+        }
 
         if (thrusting || hovering) {
             float length = thrusting ? 0.52f + 0.16f * Mth.sin(time * 2.7f) : 0.26f + 0.07f * Mth.sin(time * 2.1f);

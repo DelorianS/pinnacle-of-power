@@ -84,6 +84,8 @@ public final class PowerFx {
             case FxKind.HORIZON_OPEN -> Cataclysm.horizonOpen(level, (int) d[0], v(d, 1), (int) d[4], d[5]);
             case FxKind.HORIZON_RIP -> Cataclysm.horizonRip(level, d);
             case FxKind.HORIZON_COLLAPSE -> Cataclysm.horizonCollapse(level, (int) d[0], v(d, 1), (int) d[4], (float) d[5], d[6]);
+            case FxKind.JETPACK_MISSILE_LAUNCH -> JetpackFx.launch(level, (int) d[0], v(d, 1), v(d, 4), (int) d[7]);
+            case FxKind.JETPACK_MISSILE_IMPACT -> JetpackFx.impact(level, v(d, 0), (float) d[3], (int) d[4]);
             default -> {}
         }
     }

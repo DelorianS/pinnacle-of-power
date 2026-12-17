@@ -51,6 +51,8 @@ public final class FxKind {
     public static final int GUARD_POSE = 42; // player, state (2/-1 aim, 1/0 guard), [manual, x, y, roll, reserve, break ticks, contact]
 
     public static final int SABER_MOVE = 43; // player, move, horizontal direction
+    public static final int JETPACK_MISSILE_LAUNCH = 46; // ownerId, x, y, z, dx, dy, dz, stage(0=eject, 1=boost)
+    public static final int JETPACK_MISSILE_IMPACT = 45; // x, y, z, radius, variantOrdinal
 
     public static final int MARTIAL = 44; // fighter, beat, position, direction, color, power
 

@@ -241,4 +241,28 @@ public class JetpackTests {
         }
         h.succeed();
     }
+
+    @GameTest(template = "arena", timeoutTicks = 40)
+    public static void jetpackMissileTwoStageIgnition(GameTestHelper h) {
+        ServerPlayer p = recruit(h, "jango_stage");
+        p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Arsenal.Z6_JETPACK.get()));
+        p.setYRot(0f);
+        p.setXRot(-35f);
+
+        JetpackMissile m = JetpackMissile.fire(p, JetpackItem.Variant.Z6);
+        h.assertTrue(m.stage() == 0, "Missile launches in Stage 0 (ejection phase)");
+        h.assertTrue(m.finDeploy(0f) < 0.25f, "Fins start stowed at launch");
+
+        h.startSequence().thenIdle(6).thenExecute(() -> {
+            try {
+                h.assertTrue(m.isAlive(), "Missile remains in flight after ignition");
+                h.assertTrue(m.stage() == 1, "Missile ignites Stage 1 booster after ejection delay");
+                h.assertTrue(m.finDeploy(0f) >= 0.99f, "Stabilizing fins are fully deployed");
+                h.assertTrue(m.getDeltaMovement().length() > 1.25, "Booster accelerates missile cleanly above ejection speed");
+            } finally {
+                m.discard();
+                p.discard();
+            }
+        }).thenSucceed();
+    }
 }
