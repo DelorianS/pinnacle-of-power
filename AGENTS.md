@@ -12,3 +12,7 @@ This is a Minecraft Forge 1.20.1 mod. Use Java 17 and the Windows Gradle wrapper
 
 - Run `.\gradlew.bat build` to compile and package. The JAR is under `build/libs`.
 - For changes to Silver Instinct combat, run `.\gradlew.bat -PinstinctTests runGameTestServer`.
+
+## Models, textures and mob animations
+
+- Read `.claude/skills/minecraft-models/SKILL.md` before designing or changing 3D item models, GeckoLib `.geo.json` rigs, or mob textures. Run `python tools/modelkit/render_model.py <model> -o <preview.png>` and visually inspect the rendered 4-angle contact sheet (or animation strip) before shipping.
