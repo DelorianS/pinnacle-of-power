@@ -85,6 +85,7 @@ public final class ForceArt extends Power {
             for (LivingEntity e : targetsAround(p, level, origin, 11, 11)) {
                 Vec3 delta = e.getBoundingBox().getCenter().subtract(origin);
                 if (delta.length() > 11 || delta.normalize().dot(aim) < .68 || !p.hasLineOfSight(e)) continue;
+                if (e instanceof com.pinnacle.pop.entity.Droideka d) d.disruptShield(120);
                 // Epic Fight's hit reactions take control of horizontal motion. Let the launch travel first.
                 Scheduler.later(FLIGHT_TICKS, () -> {
                     if (!active(p, level) || e.level() != level || !isValidTarget(p, e)) return;
@@ -104,6 +105,7 @@ public final class ForceArt extends Power {
     }
 
     private static void pull(ServerPlayer p, ServerLevel level, LivingEntity target, int bonus) {
+        if (target instanceof com.pinnacle.pop.entity.Droideka d) d.disruptShield(120);
         Fx.soundVar(level, p.position(), ForceSounds.PULL.get(), .94f, 1);
         Compat.stun(target, Compat.Stun.LONG, .7f);
         // Follow the player's hand with damped motion, keeping the target at saber reach.
@@ -127,6 +129,7 @@ public final class ForceArt extends Power {
     }
 
     private static void crush(ServerPlayer p, ServerLevel level, LivingEntity target, int bonus) {
+        if (target instanceof com.pinnacle.pop.entity.Droideka d) d.disruptShield(140);
         Vec3 anchor = target.position().add(0, 3.4, 0);
         Fx.soundVar(level, target.position(), ForceSounds.CRUSH.get(), .98f, 1);
         Compat.stun(target, Compat.Stun.LONG, 1.15f);

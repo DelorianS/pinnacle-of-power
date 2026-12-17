@@ -65,6 +65,9 @@ public class ModEntities {
     public static final RegistryObject<EntityType<com.pinnacle.pop.entity.BattleDroid>> B1 = ENTITIES.register("b1_battle_droid", () ->
             EntityType.Builder.of(com.pinnacle.pop.entity.BattleDroid::new, MobCategory.MONSTER)
                     .sized(.6f, 1.95f).clientTrackingRange(10).build("b1_battle_droid"));
+    public static final RegistryObject<EntityType<com.pinnacle.pop.entity.Droideka>> DROIDEKA = ENTITIES.register("droideka", () ->
+            EntityType.Builder.of(com.pinnacle.pop.entity.Droideka::new, MobCategory.MONSTER)
+                    .sized(1.15f, 1.85f).clientTrackingRange(12).build("droideka"));
 
     public static final RegistryObject<EntityType<com.pinnacle.pop.entity.Starship>> STARSHIP = ENTITIES.register("starship", () ->
             EntityType.Builder.<com.pinnacle.pop.entity.Starship>of(com.pinnacle.pop.entity.Starship::new, MobCategory.MISC)
@@ -84,6 +87,7 @@ public class ModEntities {
         event.put(ASH.get(), SaberDuelist.attributes(true).build());
         event.put(TIDE.get(), SaberDuelist.attributes(false).build());
         event.put(B1.get(), com.pinnacle.pop.entity.BattleDroid.attributes().build());
+        event.put(DROIDEKA.get(), com.pinnacle.pop.entity.Droideka.attributes().build());
     }
 
     public static void placements(SpawnPlacementRegisterEvent event) {
@@ -93,6 +97,8 @@ public class ModEntities {
         }
         event.register(B1.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.pinnacle.pop.entity.BattleDroid::canSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(DROIDEKA.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.pinnacle.pop.entity.Droideka::canSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 
     public static final RegistryObject<EntityType<MeteorEntity>> METEOR = ENTITIES.register("meteor", () ->

@@ -53,6 +53,7 @@ public final class ForceChoke extends Power {
             p.displayClientMessage(Component.translatable("force.pinnacleofpower.aim"), true);
             return false;
         }
+        if (victim instanceof com.pinnacle.pop.entity.Droideka d) d.disruptShield(120);
         active.put(p, new Grip(p,victim));
         pulse(p, victim, 1);
         return true;

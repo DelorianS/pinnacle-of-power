@@ -31,6 +31,8 @@ public final class Arsenal {
             new ForgeSpawnEggItem(ModEntities.SCOUT, 0x342C44, 0xFF9B40, new Item.Properties()));
     private static final RegistryObject<Item> B1 = ITEMS.register("b1_battle_droid_spawn_egg", () ->
             new ForgeSpawnEggItem(ModEntities.B1, 0xC9B68A, 0x6E5B3A, new Item.Properties()));
+    private static final RegistryObject<Item> DROIDEKA_EGG = ITEMS.register("droideka_spawn_egg", () ->
+            new ForgeSpawnEggItem(ModEntities.DROIDEKA, 0x8E542B, 0x42B8FF, new Item.Properties()));
     public static final RegistryObject<SoundEvent> PULSE = sound("pulse"), LANCE = sound("lance"),
             E11_SHOT = sound("e11_shot"), DL44_SHOT = sound("dl44_shot"), WESTAR34_SHOT = sound("westar34_shot"),
             CHARGE = sound("charge"), VENT = sound("vent"), BURST = sound("plasma_hit"),
@@ -70,6 +72,7 @@ public final class Arsenal {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(SCOUT.get());
             event.accept(B1.get());
+            event.accept(DROIDEKA_EGG.get());
         }
     }
 }
