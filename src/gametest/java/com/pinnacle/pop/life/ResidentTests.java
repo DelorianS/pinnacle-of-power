@@ -39,11 +39,30 @@ public class ResidentTests {
         h.succeed();
     }
 
+    @GameTest(template="arena",batch="residents")
+    public static void ternFlight(GameTestHelper h) {
+        var level=Galaxy.level(h.getLevel().getServer(),Naboo.WORLD);
+        var bird=com.pinnacle.pop.registry.ModEntities.LAKE_TERN.get().create(level);
+        var centre=new net.minecraft.world.phys.Vec3(0,210,0);
+        bird.beginCircuit(centre,28,0);
+        var start=bird.position();
+        level.getChunkAt(bird.blockPosition());
+        h.assertTrue(level.addFreshEntity(bird),"Tern enters Naboo");
+        try {
+            for (int i=0;i<24;i++) bird.tick();
+            h.assertTrue(bird.isAlive() && bird.position().distanceTo(start)>4 && bird.getY()>207
+                    && bird.getY()<214 && !bird.shouldBeSaved(),"Flying circuit over Theed");
+        } finally { bird.discard(); }
+        h.succeed();
+    }
+
     @GameTest(template="arena",batch="residents",timeoutTicks=300)
     public static void arrivals(GameTestHelper h) {
         arrive(h,Naboo.WORLD, Naboo.PORT,Species.ITHORIAN_BOTANIST);
-        arrive(h,TrialGenerator.KAMINO,new BlockPos(0,96,44),Species.VEYR_NAVIGATOR);
-        arrive(h,TrialGenerator.KAMINO,new BlockPos(-54,96,0),Species.SELN_SURVEYOR);
+        var station=Galaxy.level(h.getLevel().getServer(),TrialGenerator.KAMINO);
+        h.assertTrue(!Galaxy.publicRoutes(Galaxy.world(TrialGenerator.KAMINO))
+                && Population.place(station,new BlockPos(0,96,44),Species.VEYR_NAVIGATOR)==null,
+                "No visitors on Kamino");
         arrive(h,TrialGenerator.ILUM,new BlockPos(0,96,60),Species.RIME_STRIDER);
         h.succeed();
     }
@@ -55,7 +74,7 @@ public class ResidentTests {
             h.assertTrue(!Population.temperate(ResourceLocation.parse(world)),"No unsuited expeditions on "+world);
         }
         var forest=ResourceLocation.parse("swplanets:endor");
-        if (Galaxy.world(forest)!=null) h.assertTrue(Population.temperate(forest),"Forest expeditions");
+        if (Galaxy.world(forest)!=null) h.assertTrue(Population.temperate(forest),"Temperate forest");
         h.succeed();
     }
 

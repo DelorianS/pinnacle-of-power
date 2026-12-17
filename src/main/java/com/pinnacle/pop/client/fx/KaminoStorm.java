@@ -100,6 +100,10 @@ public final class KaminoStorm {
     }
 
     @SubscribeEvent public static void storm(RenderLevelStageEvent event) {
+        if (event.getStage()==RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS && visible(event.getCamera())) {
+            KaminoSurf.render(event,Minecraft.getInstance().level);
+            return;
+        }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || !visible(event.getCamera())) return;
         Minecraft mc = Minecraft.getInstance();
         Vec3 eye = event.getCamera().getPosition();

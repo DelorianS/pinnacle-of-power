@@ -86,6 +86,15 @@ public final class Inhabitant extends PathfinderMob {
     }
 
     @Override public void aiStep() {
+        // Retire legacy, naturally spawned traffic only. Keep named staff, pets and placed NPCs.
+        if (!level().isClientSide && tickCount==1 && kind.citizen() && post==null
+                && getSpawnType()==net.minecraft.world.entity.MobSpawnType.NATURAL
+                && !hasCustomName() && !isPersistenceRequired() && !isLeashed() && !isPassenger()
+                && !com.pinnacle.pop.space.Galaxy.publicRoutes(
+                        com.pinnacle.pop.space.Galaxy.world(level().dimension().location()))) {
+            discard();
+            return;
+        }
         super.aiStep();
         if (level().isClientSide && !kind.citizen() && isAlive() && !isInvisible()) trail();
         if (!level().isClientSide && isEffectiveAi()) {

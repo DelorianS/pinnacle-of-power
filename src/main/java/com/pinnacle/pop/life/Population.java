@@ -6,7 +6,6 @@ import com.pinnacle.pop.planet.TatooineTowns;
 import com.pinnacle.pop.naboo.Naboo;
 import com.pinnacle.pop.space.Galaxy;
 import com.pinnacle.pop.trials.TrialGenerator;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.BlockPos;
@@ -28,11 +27,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class Population {
     private static final Species[] CAPITAL = {Species.VELI_GUIDE, Species.ORRI_BROKER, Species.KESH_COURIER,
             Species.ITHORIAN_BOTANIST, Species.SELN_SURVEYOR, Species.VEYR_NAVIGATOR};
-    private static final Species[] MARKET = {Species.KESH_COURIER, Species.SELN_SURVEYOR, Species.VELI_GUIDE,
-            Species.ORRI_BROKER, Species.ITHORIAN_BOTANIST, Species.SELN_SURVEYOR};
     private static final Species[] THEED = {Species.ITHORIAN_BOTANIST, Species.VEYR_NAVIGATOR,
             Species.VELI_GUIDE, Species.ORRI_BROKER, Species.ITHORIAN_BOTANIST, Species.KESH_COURIER};
-    private static final Species[] STATION = {Species.VEYR_NAVIGATOR, Species.SELN_SURVEYOR, Species.KESH_COURIER};
     private static final Species[] EXPEDITION = {Species.ITHORIAN_BOTANIST, Species.SELN_SURVEYOR};
 
     private static Species pick(Species[] roster, RandomSource random) {
@@ -44,12 +40,6 @@ public final class Population {
         if (Species.HABITATS.get(id.toString())==Species.CINDER_NEWT) return false;
         var world = Galaxy.world(id);
         return world!=null && world.oxygen() && world.temperature()>=-5 && world.temperature()<=45;
-    }
-
-    private static boolean atrium(BlockPos pos) {
-        int x=pos.getX(), z=pos.getZ();
-        return Math.hypot(x,z-44)<12 || Math.hypot(x,z+60)<14
-                || Math.hypot(x+54,z)<12 || Math.hypot(x-58,z)<13;
     }
 
     private static final ResourceLocation BANTHA = ResourceLocation.fromNamespaceAndPath("swplanets","bantha");
@@ -69,28 +59,25 @@ public final class Population {
         boolean city = Coruscant.CITY.equals(id);
         boolean desert = TatooineTowns.WORLD.equals(id);
         boolean naboo = Naboo.WORLD.equals(id);
-        boolean ocean = TrialGenerator.KAMINO.equals(id);
+        if (naboo && level.getGameTime()%120==0) LakeTern.flocks(level);
         boolean ice = TrialGenerator.ILUM.equals(id);
-        boolean home = Level.OVERWORLD.location().equals(id);
         Species nativeKind = Species.HABITATS.get(id.toString());
-        boolean habitable = temperate(id);
-        if (!city && !naboo && !ocean && !ice && !home && nativeKind==null && !habitable) return;
+        boolean habitable = Galaxy.publicRoutes(Galaxy.world(id)) && temperate(id);
+        if (!city && !naboo && !ice && nativeKind==null && !habitable) return;
 
         var random = level.getRandom();
         for (var player : level.players()) {
             if (player.isSpectator() || !player.isAlive()) continue;
-            boolean market = desert && TatooineTowns.inTown(player.blockPosition());
-            boolean urban = city || naboo || market || ocean;
+            boolean urban = city || naboo;
             boolean visitors = !urban && !ice && nativeKind==null;
-            if (visitors && (!level.isDay() || level.getGameTime()%200!=0
-                    || (home && !level.isCloseToVillage(player.blockPosition(),2)))) continue;
-            int cap = visitors ? 2 : ocean ? 6 : city ? 14 : urban ? 11 : ice ? 6 : 9;
-            if (urban && !ocean && (level.isNight() || level.isRainingAt(player.blockPosition())))
+            if (visitors && (!level.isDay() || level.getGameTime()%200!=0)) continue;
+            int cap = visitors ? 2 : city ? 14 : urban ? 11 : ice ? 6 : 9;
+            if (urban && (level.isNight() || level.isRainingAt(player.blockPosition())))
                 cap = (cap*2+2)/3; // Reduce new foot traffic without removing anyone in sight.
             var nearby = level.getEntitiesOfClass(Inhabitant.class, player.getBoundingBox().inflate(64,48,64));
             if (nearby.size() >= cap) continue;
             int deck = player.getY() < -35 ? -57 : player.getY() < 34 ? -14 : 85;
-            if ((city && Math.abs(player.getY()-deck)>44) || (ocean && Math.abs(player.getY()-96)>18)) continue;
+            if (city && Math.abs(player.getY()-deck)>44) continue;
             int remaining = Math.min(cap-nearby.size(), city ? 3 : 2);
             BlockPos group = null;
             Species companion = null;
@@ -104,9 +91,6 @@ public final class Population {
                 if (city) {
                     at = at.atY(deck);
                     if (com.pinnacle.pop.city.HomePlan.roomAt(at.getX(),deck,at.getZ()) != null) continue;
-                } else if (ocean) {
-                    if (!atrium(at)) continue;
-                    at = at.atY(96);
                 } else if (naboo && Math.abs(at.getX())<150 && at.getZ()>-145 && at.getZ()<180) {
                     // Use the public walking planes even under a colonnade. Exclude palace and market roofs.
                     at = at.atY(player.getY()<95 ? 66 : 124);
@@ -115,16 +99,12 @@ public final class Population {
                 }
                 if (Math.abs(player.getY()-at.getY())>42 || !level.isPositionEntityTicking(at)
                         || level.hasNearbyAlivePlayer(at.getX(),at.getY(),at.getZ(),13)) continue;
-                boolean town = desert && TatooineTowns.inTown(at);
-                if (town && !TatooineTowns.street(level,at.below())) continue;
+                if (desert && TatooineTowns.inTown(at)) continue;
                 if (field && !level.getFluidState(at.below()).isEmpty()) continue;
-                if (home && (!level.isVillage(at) || !level.getBlockState(at.below()).is(Blocks.GRASS_BLOCK))) continue;
                 if (ice && (!level.getBlockState(at.below()).is(Blocks.SNOW_BLOCK)
                         || (at.getZ()<48 && Math.abs(at.getX())<52))) continue;
                 Species kind;
                 if (city) kind = pick(CAPITAL,random);
-                else if (town) kind = pick(MARKET,random);
-                else if (ocean) kind = pick(STATION,random);
                 else if (ice) kind = Species.RIME_STRIDER;
                 else if (naboo) {
                     String district = Naboo.districtName(at.getX(),at.getY(),at.getZ());
@@ -139,7 +119,6 @@ public final class Population {
                 var mob=place(level,at,kind);
                 if (mob!=null) {
                     remaining--;
-                    if (ocean) mob.restrictTo(at,7);
                     if (field) companion = kind==Species.SELN_SURVEYOR ? Species.ITHORIAN_BOTANIST : Species.SELN_SURVEYOR;
                     // Group the first two arrivals close enough for a greeting. Leave the third free to roam.
                     group = group==null ? at : null;
@@ -156,6 +135,7 @@ public final class Population {
 
     @javax.annotation.Nullable
     public static Inhabitant place(ServerLevel level, BlockPos at, Species kind) {
+        if (kind.citizen() && !Galaxy.publicRoutes(Galaxy.world(level.dimension().location()))) return null;
         if (!level.getWorldBorder().isWithinBounds(at) || level.isOutsideBuildHeight(at)
                 || !level.hasChunksAt(at.offset(-2,0,-2),at.offset(2,0,2))) return null;
         var ground = at.below();

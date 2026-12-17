@@ -83,6 +83,15 @@ public final class Galaxy extends SimpleJsonResourceReloadListener {
         return planet;
     }
 
+    /** Kamino shares the chart region with Naboo but its location is secret. */
+    public static boolean publicRoutes(World world) {
+        if (world==null || TrialGenerator.KAMINO.equals(world.dimension())) return false;
+        return switch (world.system().toString()) {
+            case "pinnacleofpower:core_worlds", "pinnacleofpower:mid_rim" -> true;
+            default -> false;
+        };
+    }
+
     public static World world(ResourceLocation id) { return worlds.get(id); }
     public static ResourceLocation surface(ResourceLocation orbit) { return orbits.getOrDefault(orbit, orbit); }
 

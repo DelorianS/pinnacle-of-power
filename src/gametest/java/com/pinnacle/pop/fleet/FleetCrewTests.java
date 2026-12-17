@@ -94,8 +94,15 @@ public class FleetCrewTests {
         var core=OrbitalTraffic.above(Galaxy.world(Coruscant.CITY),0);
         var rim=OrbitalTraffic.above(Galaxy.world(Naboo.WORLD),0);
         h.assertTrue(core.patrols()>rim.patrols() && rim.patrols()>0,"Core and Mid Rim patrols");
-        var visitor=OrbitalTraffic.above(Galaxy.world(Galaxy.HOME),1);
-        h.assertTrue(visitor.carriers()==1 && visitor.patrols()==0,"Carrier visible beyond patrol regions");
+        for (var id : List.of(Galaxy.HOME, com.pinnacle.pop.trials.TrialGenerator.KAMINO,
+                com.pinnacle.pop.planet.TatooineTowns.WORLD)) {
+            var world=Galaxy.world(id);
+            if (world==null) continue;
+            var hidden=OrbitalTraffic.above(world,2);
+            h.assertTrue(hidden.carriers()==0 && hidden.patrols()==0,"No traffic above "+id);
+        }
+        var visitor=OrbitalTraffic.above(Galaxy.world(Naboo.WORLD),1);
+        h.assertTrue(visitor.carriers()==1 && visitor.patrols()==3,"Carrier joins Mid Rim patrols");
         h.assertTrue(OrbitalTraffic.visibility(0)==0 && OrbitalTraffic.visibility(.25f)==0
                 && OrbitalTraffic.visibility(.5f)==1 && OrbitalTraffic.visibility(.75f)==0,"Night only");
         h.assertTrue(OrbitalTraffic.visibility(.28f)>0 && OrbitalTraffic.visibility(.28f)<1,"Twilight fade");

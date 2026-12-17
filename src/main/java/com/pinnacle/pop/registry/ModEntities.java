@@ -5,6 +5,7 @@ import com.pinnacle.pop.racing.Pod;
 import com.pinnacle.pop.law.Constable;
 import com.pinnacle.pop.bounty.BountyActor;
 import com.pinnacle.pop.bounty.Jabba;
+import com.pinnacle.pop.life.LakeTern;
 import com.pinnacle.pop.fleet.CloneCrew;
 import com.pinnacle.pop.fleet.FieldClone;
 import com.pinnacle.pop.fleet.TroopTransport;
@@ -25,6 +26,10 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, PinnacleOfPower.MODID);
+
+    public static final RegistryObject<EntityType<LakeTern>> LAKE_TERN = ENTITIES.register("lake_tern", () ->
+            EntityType.Builder.of(LakeTern::new,MobCategory.AMBIENT).sized(.64f,.52f)
+                    .noSummon().noSave().clientTrackingRange(10).updateInterval(2).build("lake_tern"));
 
     public static final RegistryObject<EntityType<Pod>> POD = ENTITIES.register("racing_pod", () ->
             EntityType.Builder.<Pod>of(Pod::new,MobCategory.MISC).sized(1.45f,1.1f)
@@ -88,6 +93,7 @@ public class ModEntities {
     }
 
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(LAKE_TERN.get(),LakeTern.createMobAttributes().build());
         event.put(JABBA.get(),BountyActor.attributes().build());
         event.put(BOUNTY_ACTOR.get(),BountyActor.attributes().build());
         event.put(NABOO_SECURITY.get(),Constable.attributes().build());

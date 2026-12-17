@@ -15,6 +15,7 @@ public record OrbitalTraffic(ResourceLocation surface, int patrols, int carriers
     public static final int MAX_CARRIERS = 6;
 
     public static OrbitalTraffic above(Galaxy.World planet, int carriers) {
+        if (!Galaxy.publicRoutes(planet)) return new OrbitalTraffic(planet.dimension(),0,0);
         int patrols = switch (planet.system().getPath()) {
             case "core_worlds" -> 5;
             case "mid_rim" -> 3;

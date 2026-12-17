@@ -5,6 +5,10 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.life.Inhabitant;
 import com.pinnacle.pop.life.Species;
+import com.pinnacle.pop.life.LakeTern;
+import com.pinnacle.pop.registry.ModEntities;
+import software.bernie.geckolib.model.DefaultedEntityGeoModel;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -23,6 +27,9 @@ public final class InhabitantRenderer extends MobRenderer<Inhabitant,EntityModel
     private final ResourceLocation[] skins;
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.LAKE_TERN.get(),ctx ->
+                new GeoEntityRenderer<LakeTern>(ctx,new DefaultedEntityGeoModel<>(
+                        ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID,"lake_tern"))));
         event.registerEntityRenderer(com.pinnacle.pop.registry.ModEntities.JABBA.get(),JabbaRenderer::new);
         event.registerEntityRenderer(com.pinnacle.pop.registry.ModEntities.BOUNTY_ACTOR.get(),BountyRenderer::new);
         for (Species k : Species.values()) event.registerEntityRenderer(k.type(), ctx -> new InhabitantRenderer(ctx,k));
