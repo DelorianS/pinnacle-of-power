@@ -91,14 +91,18 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             }
         }
         float thickness = gui ? (staff ? 2.35f : 1.85f) : 1;
-        renderSaber(ps, buffers, design, style, time, thickness, extension, 0,saber.form==com.pinnacle.pop.item.SaberForm.MERIDIAN);
+        renderSaber(ps, buffers, design, style, time, thickness, extension, 0,saber.form==com.pinnacle.pop.item.SaberForm.MERIDIAN, gui ? PREVIEW : light);
         ps.popPose();
     }
 
+    // Inventory and workshop previews retain their authored colors independent of world lighting.
+    static final int PREVIEW = -1;
+
     static void renderSaber(PoseStack ps, MultiBufferSource buffers, Design design, SaberStyle style, float time,
-                            float thickness, float extension, float charge,boolean meridian) {
+                            float thickness, float extension, float charge,boolean meridian, int hiltLight) {
         time *= style.fine().scale(Dial.RATE);
-        var body = new Mesh(ps, buffers.getBuffer(Layers.SOLID), thickness, design, style, charge);
+        var body = new Mesh(ps, buffers.getBuffer(hiltLight == PREVIEW ? Layers.SOLID : Layers.HILT),
+                thickness, design, style, charge, hiltLight);
         switch (design) {
             case SOLSTICE -> {
                 body.solstice();
@@ -114,8 +118,9 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         }
         body.hardware(design);
         if (extension > .01f) {
-            body.blades(design, time, extension, false);
-            new Mesh(ps, buffers.getBuffer(Layers.GLOW), thickness, design, style, charge).blades(design, time, extension, true);
+            new Mesh(ps, buffers.getBuffer(Layers.SOLID), thickness, design, style, charge, PREVIEW)
+                    .blades(design, time, extension, false);
+            new Mesh(ps, buffers.getBuffer(Layers.GLOW), thickness, design, style, charge, PREVIEW).blades(design, time, extension, true);
         }
     }
 
@@ -123,13 +128,17 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         private final PoseStack ps;
         private final VertexConsumer out;
         private boolean emissive;
+        private final int hiltLight;
+        private final Vector3f normal;
         private final float width;
 
         private final SaberStyle style;
         private final int hot, rim;
         private final float charge;
 
-        Mesh(PoseStack ps, VertexConsumer out, float width, Design design, SaberStyle style, float charge) {
+        Mesh(PoseStack ps, VertexConsumer out, float width, Design design, SaberStyle style, float charge, int hiltLight) {
+            this.hiltLight = hiltLight;
+            this.normal = hiltLight == PREVIEW ? null : new Vector3f();
             this.style = style;
             this.hot = style.color(design);
             this.rim = style.edge(design);
@@ -323,14 +332,23 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             }
             r0 *= width * style.fine().scale(Dial.HILT);
             r1 *= width * style.fine().scale(Dial.HILT);
+            // Each facet of the tapered octagon has a constant outward normal.
+            // The midpoint of the two unit radii lies on the flat face, inside the circumcircle.
+            float taper = (r0 - r1) / Math.max(1e-6f, to - from);
             for (int i = 0; i < 8; i++) {
+                if (normal != null) {
+                    float nx = (X[i]+X[i+1])*.5f, nz = (Z[i]+Z[i+1])*.5f;
+                    normal.set(nx, (nx*nx + nz*nz)*taper, nz).normalize();
+                }
                 int face = shade(color, SHADE[i]);
                 point(X[i]*r0, from, Z[i]*r0, face, 255);
                 point(X[i]*r1, to, Z[i]*r1, face, 255);
                 point(X[i+1]*r1, to, Z[i+1]*r1, face, 255);
                 point(X[i+1]*r0, from, Z[i+1]*r0, face, 255);
             }
+            if (normal != null) normal.set(0,-1,0);
             cap(from, r0, shade(color, .62f));
+            if (normal != null) normal.set(0,1,0);
             cap(to, r1, color);
         }
 
@@ -565,7 +583,10 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             }
             var vertex = out.vertex(ps.last().pose(), x, y, z)
                     .color(color >> 16 & 255, color >> 8 & 255, color & 255, alpha);
-            if (emissive) vertex.uv(.5f,.5f).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+            if (normal != null) {
+                vertex.uv(.5f,.5f).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                        .uv2(hiltLight).normal(ps.last().normal(),normal.x,normal.y,normal.z);
+            } else if (emissive) vertex.uv(.5f,.5f).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
                     .uv2(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).normal(0,0,1);
             vertex.endVertex();
         }
@@ -582,6 +603,8 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                     false, false, () -> {}, () -> {});
         }
 
+        static final RenderType HILT = RenderType.entityCutoutNoCull(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("pinnacleofpower","textures/fx/white.png"));
         static final RenderType SOLID = create("pop_saber_core", DefaultVertexFormat.POSITION_COLOR,
                 VertexFormat.Mode.QUADS, 131072, false, false, CompositeState.builder()
                         .setShaderState(POSITION_COLOR_SHADER).setCullState(NO_CULL).createCompositeState(false));

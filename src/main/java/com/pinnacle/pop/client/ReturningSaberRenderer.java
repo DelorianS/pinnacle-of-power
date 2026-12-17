@@ -30,7 +30,7 @@ public final class ReturningSaberRenderer extends EntityRenderer<ReturningSaber>
         ps.mulPose(Axis.YP.rotation(t*.082f));
         ps.mulPose(Axis.XP.rotation(.79f+.22f*Mth.sin(t*.27f)));
         ps.mulPose(Axis.ZP.rotation(t*1.09f));
-        SaberRenderer.renderSaber(ps,buffers,item.design,style,t,1,1,0,item.form==com.pinnacle.pop.item.SaberForm.MERIDIAN);
+        SaberRenderer.renderSaber(ps,buffers,item.design,style,t,1,1,0,item.form==com.pinnacle.pop.item.SaberForm.MERIDIAN,light);
         var out=buffers.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
         float length=style.fine().scale(Dial.LENGTH);
         float tip=switch(item.design) {

@@ -427,7 +427,7 @@ public final class SaberWorkshop extends Screen {
         pose.mulPose(Axis.YP.rotationDegrees(spin + 24 * Mth.sin(time * .06f)));
         pose.translate(0, design() == Design.VESPER || panel != null && panel.group == Group.HILT ? 0 : -.65 * current().fine().scale(LENGTH), 0);
         float t = Mth.clamp((ignitionAge + partial) / current().fine().get(IGNITION), 0, 1);
-        SaberRenderer.renderSaber(pose, g.bufferSource(), design(), current(), time, 1.38f, t*t*(3-2*t), 0,forms.get(hand)==SaberForm.MERIDIAN);
+        SaberRenderer.renderSaber(pose, g.bufferSource(), design(), current(), time, 1.38f, t*t*(3-2*t), 0,forms.get(hand)==SaberForm.MERIDIAN,SaberRenderer.PREVIEW);
         g.flush();
         pose.popPose();
         g.disableScissor();
