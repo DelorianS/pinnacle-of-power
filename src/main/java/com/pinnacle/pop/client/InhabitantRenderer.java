@@ -26,8 +26,12 @@ public final class InhabitantRenderer extends MobRenderer<Inhabitant,EntityModel
         for (Species k : Species.values()) event.registerEntityRenderer(k.type(), ctx -> new InhabitantRenderer(ctx,k));
     }
 
+    @SubscribeEvent public static void reload(EntityRenderersEvent.AddLayers event) {
+        HumanRenderer.reload(event.getContext());
+    }
+
     private InhabitantRenderer(EntityRendererProvider.Context context, Species k) {
-        super(context,k.citizen() ? new CitizenModel(k) : new Rig(k),k.width*.58f);
+        super(context,k.citizen() ? new CitizenModel<>(k) : new Rig(k),k.width*.58f);
         skins = new ResourceLocation[k.citizen()?6:3];
         for (int i=0;i<skins.length;i++) skins[i] = ResourceLocation.fromNamespaceAndPath(
                 PinnacleOfPower.MODID,"textures/entity/"+k.id+(i==0?"":"_"+i)+".png");

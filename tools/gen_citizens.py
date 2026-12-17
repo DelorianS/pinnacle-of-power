@@ -33,7 +33,9 @@ pigments = {
     'seln_surveyor': ['c7ae87 835e50 fce3bd','a5bb85 5e7841 f3fbb8','d58e5a 964e34 ffd488',
                       'a688a3 674a72 edcddd','8ba6ad 445574 caece8','e0bf81 9c6c48 ffefc1'],
     'veyr_navigator': ['c97f57 934539 f7d091','8a9eaf 464568 b9dbe5','8eaf92 416968 d7e6a9',
-                       '87749b 513359 d8aadd','ca9b6a 84433c ffdd96','bd797a 793a52 ffc6b0']
+                       '87749b 513359 d8aadd','ca9b6a 84433c ffdd96','bd797a 793a52 ffc6b0'],
+    'human': ['b77955 84503d dca27b','e6ad88 ad715b ffd6af','81503d 562f29 b77a55',
+              'c88a62 975840 f5b582','ebb58a ba7055 fbd3b1','9e6248 673d35 d59266']
 }
 # Jacket, edging, hide, lining, sash.
 outfits = [
@@ -58,6 +60,10 @@ def paint(name, v, palette):
 
     if name == "ithorian_botanist":
         ink.append((110,174,78))
+
+    if name == 'human':
+        hair = ('30222a','81402c','211d24','48332d','c48a46','b9b1a1')[v]
+        ink.extend([(0,0,0),tuple(bytes.fromhex(hair))])
 
     def shade(col, delta):
         return tuple(max(0,min(255,c+delta)) for c in ink[col])
@@ -93,7 +99,23 @@ def paint(name, v, palette):
     for sign in (0,1):
         def side(u,v,w,h,c,delta=0):
             mark(16-u-w if sign else u,v,w,h,c,delta)
-        if guide:
+        if name == 'human':
+            side(0,3,1,5,13)
+            side(2,6,4,1,13,-12)
+            side(2,8,4,2,11,62)
+            side(4,8,2,2,9)
+            side(4,9,2,1,7 if v in (1,4) else 4,-15)
+            side(2,10,4,1,1,24)
+            side(7,11,1,1,1)
+            side(1,14,2,2,1,13)
+            if v in (0,5):
+                side(0,11,1,5,13)
+                side(1,13,2,3,13,7)
+                side(3,14,5,2,13,12)
+            if v in (1,4):
+                for u in (1,3,6):
+                    side(u,11+u%2,1,1,1,12)
+        elif guide:
             side(1,6,5,1,1,-27)
             side(4,7,3,1,1,-28)
             side(1,7,1,1,9)
@@ -145,6 +167,13 @@ def paint(name, v, palette):
                     if (j+row)%13<9:
                         rect(u+j,64+row+(j//4)%2,1,1,col,-15)
                         rect(u+j,64+row+1+(j//4)%2,1,1,col,7)
+    elif name == 'human':
+        for i in range(16):
+            depth = (3, 6-i//3, 3, 3+i//4, 4+abs(8-i)//3, 3)[v]
+            mark(i,0,1,depth,13,4*(i%3))
+        x,y=wrap(64,64,17,4,15,13)
+        for i in range(64):
+            rect(64+i,y,1,2+i%3,13,8*(i%4)-8)
     elif guide:
         mark(7,4,2,1,11)
         mark(6,13,4,1,1,-32)

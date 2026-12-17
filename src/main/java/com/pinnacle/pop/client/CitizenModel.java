@@ -12,12 +12,16 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
+import net.minecraft.client.model.ArmedModel;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.npc.Villager;
 
 /** Two texels per vanilla model unit. The hip pivot and ankle targets are in that same space. */
-final class CitizenModel extends EntityModel<Inhabitant> {
+final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implements ArmedModel {
     private static final int SKIN=0, SHADE=1, CLOTH=2, EDGE=3, LEATHER=4, SHINE=5, LINING=6,
-            STEEL=7, ACCENT=8, INK=9, BRASS=10, PALE=11, LEAF=12;
-    private final boolean guide, broker, ithorian, veyr, seln;
+            STEEL=7, ACCENT=8, INK=9, BRASS=10, PALE=11, LEAF=12, HAIR=13;
+    private final boolean guide, broker, ithorian, veyr, seln, human;
     private final ModelPart hips, chest, head, mouth, lids, flap, pouch;
     private final Side[] sides = new Side[2];
 
@@ -31,6 +35,10 @@ final class CitizenModel extends EntityModel<Inhabitant> {
             arm = chest.getChild("arm"+s);
             sleeve = arm.getChild("sleeve");
             hand = sleeve.getChild("hand");
+            if (!head.hasChild("ear"+s)) {
+                ear=fall=tip=null;
+                return;
+            }
             ear = head.getChild("ear"+s);
             fall = ear.getChild("fall");
             tip = fall.getChild("tip");
@@ -51,7 +59,8 @@ final class CitizenModel extends EntityModel<Inhabitant> {
         }
     }
 
-    CitizenModel(Species kind) {
+    CitizenModel(@javax.annotation.Nullable Species kind) {
+        human = kind==null;
         guide = kind==Species.VELI_GUIDE;
         broker = kind==Species.ORRI_BROKER;
         ithorian = kind==Species.ITHORIAN_BOTANIST;
@@ -63,7 +72,10 @@ final class CitizenModel extends EntityModel<Inhabitant> {
                 .on(mesh.getRoot(),"hips",0,25,0);
         var jacket = new Shape().uv(0,96,-8,-19,-4.5f,16,18,9)
                 .piece(SKIN,-4,-23,-3,8,5,6);
-        if (guide) {
+        if (human) {
+            jacket.uv(128,96,-9,-20,-5.5f,18,5,11)
+                    .piece(BRASS,-6,-17,-5.8f,3,2,1).piece(SHINE,-5,-17,-6,1,1,1);
+        } else if (guide) {
             jacket.uv(128,96,-8.5f,-20,-5,17,3,10)
                     .piece(BRASS,-1.5f,-17,-5.3f,3,4,1).piece(SHINE,-1,-16,-5.6f,2,2,1);
         } else if (broker) {
@@ -96,7 +108,15 @@ final class CitizenModel extends EntityModel<Inhabitant> {
         boolean sculpted = ithorian || veyr || seln;
         if (sculpted) portrait(face);
         else face.uv(0,64,-8,-16,-7,16,16,14);
-        if (guide) {
+        if (human) {
+            face.uv(64,64,-8.5f,-17,-7.5f,17,4,15)
+                    .piece(HAIR,-8,-14,5,16,9,3)
+                    .piece(SKIN,-1,-7,-7.65f,2,2,1);
+            for (int side : new int[]{-1,1}) {
+                face.piece(SKIN,side*8-1,-8,-1,2,4,3)
+                        .piece(HAIR,side*7.5f-1,-14,-5,2,6,12);
+            }
+        } else if (guide) {
             face.uv(64,64,-8.5f,-16.5f,-7.5f,17,4,15)
                     .piece(BRASS,-2,-16.8f,-8,4,5,1)
                     .piece(SHINE,-1,-16,-8.4f,2,3,1)
@@ -114,9 +134,22 @@ final class CitizenModel extends EntityModel<Inhabitant> {
                     .piece(LINING,-4,-6,-10,8,5,4).piece(INK,-2,-6.3f,-10.6f,4,2,2);
         }
         var skull = face.on(torso,"head",0,-21,0);
+        if (human) {
+            new Shape().piece(HAIR,-8,-17,-8,11,3,3)
+                    .piece(HAIR,-8,-15,-8,4,4,2)
+                    .piece(HAIR,-7,-16,6,14,14,3)
+                    .on(skull,"sweep",0,0,0);
+            new Shape().piece(HAIR,-7,-18,-6,14,2,12)
+                    .piece(HAIR,-5,-19,-5,10,1,10)
+                    .on(skull,"crop",0,0,0);
+            new Shape().piece(HAIR,-6,-16,6,12,12,3)
+                    .piece(HAIR,-4,-16,8,8,7,5)
+                    .piece(BRASS,-4,-11,8.15f,8,1,5)
+                    .on(skull,"knot",0,0,0);
+        }
         Shape lips = new Shape();
         if (!ithorian) lips.piece(broker?SHADE:INK,-2,-.5f,-.7f,4,1,1);
-        lips.on(skull,"mouth",0,broker?-1:-2.9f,guide?-7:broker?-8.1f:veyr?-8:-9.9f);
+        lips.on(skull,"mouth",0,broker?-1:-2.9f,human?-6.55f:guide?-7:broker?-8.1f:veyr?-8:-9.9f);
         var blink = new Shape();
         var coat = new Shape();
         if (veyr) coat.piece(LINING,-7,0,0,14,19,2).piece(BRASS,-7,19,0,14,2,2);
@@ -127,7 +160,8 @@ final class CitizenModel extends EntityModel<Inhabitant> {
         new Shape().uv(64,160,-2,0,-3,5,7,6)
                 .piece(BRASS,2.6f,2,-1,1,2,2).on(pelvis,"pouch",8,-4,0);
         for (int s : new int[]{-1,1}) {
-            if (sculpted) appendages(skull,s,blink);
+            if (human) blink.piece(SKIN,s*4-2,0,-7.18f,4,2,1);
+            else if (sculpted) appendages(skull,s,blink);
             else {
                 blink.piece(SKIN,s*4-3,0,-7.16f,6,5,1);
                 ornaments(skull,s);
@@ -381,8 +415,16 @@ final class CitizenModel extends EntityModel<Inhabitant> {
         hand.on(lowerArm,"hand",0,8.4f,0);
     }
 
-    @Override public void setupAnim(Inhabitant e,float stride,float amount,float age,float yaw,float pitch) {
-        dress(e.variant());
+    @Override public void setupAnim(T e,float stride,float amount,float age,float yaw,float pitch) {
+        Villager local=e instanceof Villager v ? v : null;
+        Inhabitant alien=e instanceof Inhabitant a ? a : null;
+        dress(local!=null ? HumanRenderer.outfit(local) : alien.variant());
+        if (local!=null) {
+            int hair=HumanRenderer.appearance(local);
+            head.getChild("sweep").visible=hair==1 || hair==3;
+            head.getChild("crop").visible=hair==2;
+            head.getChild("knot").visible=hair==4;
+        }
         int seed=e.getUUID().hashCode() & 1023;
         float t=age+(seed*37%997);
         float motion=Mth.clamp(amount*1.45f,0,1);
@@ -390,12 +432,12 @@ final class CitizenModel extends EntityModel<Inhabitant> {
         float swing=Mth.cos(cycle)*motion;
         float breathe=Mth.sin(t*.105f);
         float shift=Mth.sin(t*.052f)*(1-motion);
-        float speech=e.voiceEnvelope(age);
-        float greet=e.greetingEnvelope(age);
+        float speech=alien==null ? 0 : alien.voiceEnvelope(age);
+        float greet=alien==null ? 0 : alien.greetingEnvelope(age);
         float inspection=idlePulse(t,191,38)*(1-motion)*(1-greet);
         float look=Mth.clamp(yaw*Mth.DEG_TO_RAD,-1.2f,1.2f);
         float nod=Mth.clamp(pitch*Mth.DEG_TO_RAD,-.63f,.63f);
-        float tilt=ithorian?.19f:veyr?.035f:broker?.085f:guide?.015f:.13f;
+        float tilt=human?.03f:ithorian?.19f:veyr?.035f:broker?.085f:guide?.015f:.13f;
         float injury=Mth.clamp((e.hurtTime-(age-e.tickCount))/10f,0,1);
         float airborne=e.onGround()?0:Mth.clamp((float)Math.abs(e.getDeltaMovement().y)*4,0,1);
         float dip=motion*(.12f+1.04f*Mth.cos(cycle)*Mth.cos(cycle));
@@ -417,9 +459,9 @@ final class CitizenModel extends EntityModel<Inhabitant> {
             head.yRot*=.68f;
             head.xRot*=.56f;
         }
-        lids.visible=blink>.04f && (guide || broker || ithorian || veyr || seln);
+        lids.visible=blink>.04f && (human || guide || broker || ithorian || veyr || seln);
         lids.yScale=blink;
-        lids.y=ithorian?-18.6f:veyr?-12:seln?-16:-10;
+        lids.y=human?-8:ithorian?-18.6f:veyr?-12:seln?-16:-10;
         flap.xRot=.19f+motion*.54f+.08f*Mth.sin(t*.12f)+.12f*swing;
         flap.zRot=motion*.09f*Mth.sin(cycle-.8f);
         pouch.zRot=-.14f-.13f*swing;
@@ -462,6 +504,19 @@ final class CitizenModel extends EntityModel<Inhabitant> {
                 p.sleeve.zRot=.69f*rest;
                 p.sleeve.xRot-=.48f*rest;
             }
+            if (local!=null) {
+                boolean right=i==0;
+                boolean carrying=!(right==(local.getMainArm()==HumanoidArm.RIGHT)
+                        ? local.getMainHandItem() : local.getOffhandItem()).isEmpty();
+                if (carrying || right && local.getUnhappyCounter()>0) {
+                    p.arm.xRot=-.39f+.05f*breathe;
+                    p.arm.zRot=-s*.16f;
+                    p.sleeve.xRot=-1.04f+.09f*Mth.sin(t*.19f);
+                    p.sleeve.yRot=s*.44f;
+                    p.hand.xRot=.09f;
+                }
+                continue;
+            }
             float drag=Mth.sin(cycle-.75f+s*.38f)*motion;
             float flick=idlePulse(t+i*23,113,12);
             if (ithorian) {
@@ -503,6 +558,19 @@ final class CitizenModel extends EntityModel<Inhabitant> {
         if (phase>=length) return 0;
         float x=Mth.sin(Mth.PI*phase/length);
         return x*x;
+    }
+
+    @Override public void translateToHand(HumanoidArm arm,PoseStack pose) {
+        Side side=sides[arm==HumanoidArm.RIGHT ? 0 : 1];
+        pose.scale(.5f,.5f,.5f);
+        hips.translateAndRotate(pose);
+        chest.translateAndRotate(pose);
+        side.arm.translateAndRotate(pose);
+        side.sleeve.translateAndRotate(pose);
+        side.hand.translateAndRotate(pose);
+        pose.scale(2,2,2);
+        // Offset the vanilla item layer's ten-unit forearm translation to the palm.
+        pose.translate(0,-.55,0);
     }
 
     @Override public void renderToBuffer(PoseStack ps,VertexConsumer out,int light,int overlay,float r,float g,float b,float a) {
