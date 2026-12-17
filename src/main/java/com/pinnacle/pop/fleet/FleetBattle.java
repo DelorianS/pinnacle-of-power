@@ -52,6 +52,7 @@ public final class FleetBattle {
         boolean capital(){return kind==FLAGSHIP || kind==CRUISER || kind==ESCORT;}
     }
 
+    boolean visibleFromSurface() { return phase!=LOST && carrier.hp>0; }
     public Vec3 position(){return carrier.pos;}
     public boolean jumpReady() {
         if(helm!=0 || wing || (phase!=READY && phase!=WON)) return false;

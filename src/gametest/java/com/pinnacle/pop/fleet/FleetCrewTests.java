@@ -5,6 +5,7 @@ import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.naboo.Naboo;
 import com.pinnacle.pop.net.FleetPacket;
+import com.pinnacle.pop.net.OrbitalTraffic;
 import com.pinnacle.pop.net.FleetPacket.View;
 import com.pinnacle.pop.space.Galaxy;
 import net.minecraft.core.BlockPos;
@@ -86,6 +87,56 @@ public class FleetCrewTests {
         t.putUUID("Docked",UUID.randomUUID());
         t.put("Battle",new FleetBattle(new Vec3(0,205,425),0).save());
         return t;
+    }
+
+    @GameTest(template="arena",batch="sky_traffic")
+    public static void nightTraffic(GameTestHelper h) {
+        var core=OrbitalTraffic.above(Galaxy.world(Coruscant.CITY),0);
+        var rim=OrbitalTraffic.above(Galaxy.world(Naboo.WORLD),0);
+        h.assertTrue(core.patrols()>rim.patrols() && rim.patrols()>0,"Core and Mid Rim patrols");
+        var visitor=OrbitalTraffic.above(Galaxy.world(Galaxy.HOME),1);
+        h.assertTrue(visitor.carriers()==1 && visitor.patrols()==0,"Carrier visible beyond patrol regions");
+        h.assertTrue(OrbitalTraffic.visibility(0)==0 && OrbitalTraffic.visibility(.25f)==0
+                && OrbitalTraffic.visibility(.5f)==1 && OrbitalTraffic.visibility(.75f)==0,"Night only");
+        h.assertTrue(OrbitalTraffic.visibility(.28f)>0 && OrbitalTraffic.visibility(.28f)<1,"Twilight fade");
+        var buf=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            OrbitalTraffic.encode(visitor,buf);
+            h.assertTrue(OrbitalTraffic.decode(buf).equals(visitor) && !buf.isReadable(),"Sky packet round trip");
+        } finally { buf.release(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="sky_arrival",timeoutTicks=300)
+    public static void orbitalArrival(GameTestHelper h) {
+        var server=h.getLevel().getServer();
+        var deck=Galaxy.level(server,FleetCommand.DECK);
+        var storage=server.overworld().getDataStorage();
+        var previous=FleetCommand.get(server);
+        var origin=new BlockPos(0,96,0);
+        var captain=player(deck,"Pilot",Vec3.atBottomCenterOf(origin.offset(FlightDeck.ENTRY)),new ArrayList<>());
+        try {
+            var t=new CompoundTag();
+            var ships=new ListTag();
+            ships.add(berth(captain.getUUID(),origin));
+            ships.add(berth(UUID.randomUUID(),origin.offset(1024,0,0)));
+            t.put("Ships",ships);
+            var data=FleetCommand.load(t);
+            storage.set("pop_venators",data);
+            FleetCommand.jump(captain,Naboo.WORLD);
+            for(int i=1;i<FleetCommand.CHARGE;i++) FleetCommand.update(server,i,List.of(captain));
+            h.assertTrue(data.surfaceCounts().equals(java.util.Map.of(Coruscant.CITY,2)),
+                    "Charging does not move either carrier");
+            FleetCommand.update(server,FleetCommand.CHARGE,List.of(captain));
+            var expected=java.util.Map.of(Coruscant.CITY,1,Naboo.WORLD,1);
+            h.assertTrue(data.surfaceCounts().equals(expected),"Arrival moves only the jumping ship");
+            h.assertTrue(FleetCommand.load(data.save(new CompoundTag())).surfaceCounts().equals(expected),
+                    "Surface formations survive reload without captains present");
+        } finally {
+            storage.set("pop_venators",previous);
+            captain.discard();
+        }
+        h.succeed();
     }
 
     @GameTest(template="arena",batch="crew",timeoutTicks=300)

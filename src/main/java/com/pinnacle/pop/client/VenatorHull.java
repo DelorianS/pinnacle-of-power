@@ -79,6 +79,15 @@ public final class VenatorHull {
         ps.popPose();
     }
 
+    static void distant(Matrix4f matrix, VertexConsumer out, boolean engines) {
+        if (engines) PLUME.draw(matrix,out,255);
+        else {
+            SKIN.draw(matrix,out,255);
+            PORT.draw(matrix,out,255);
+            STARBOARD.draw(matrix,out,255);
+        }
+    }
+
     static void project(PoseStack ps,MultiBufferSource.BufferSource buffers,float time) {
         var type=RenderType.entityTranslucentEmissive(ATLAS);
         var out=buffers.getBuffer(type);

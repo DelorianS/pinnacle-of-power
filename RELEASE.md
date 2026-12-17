@@ -7,6 +7,10 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 0.36.1
+
+Look up after dark for patrols over Core and Mid Rim worlds. Player Venators fly higher and appear larger than the escorts. A carrier moves to its new sky when the jump completes and remains visible after the captain disembarks. Each surface shows up to six carriers. Both client and server require protocol 39.
+
 ## 0.36.0
 
 Adds Droidekas, updated human villagers, bounty contracts and Jabba's rebuilt palace. The bounty board changes packet IDs. Update both client and server to protocol 38.

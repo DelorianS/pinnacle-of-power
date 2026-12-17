@@ -164,6 +164,10 @@ public final class FleetModels {
     private static final Hull FAR_KITE = smallCraft(true), FAR_SCARAB = smallCraft(false),
             FAR_FORK = cruiser(false), FAR_LANCER = escort(false);
 
+    static void patrol(Matrix4f matrix, VertexConsumer out, boolean engines) {
+        (engines ? FAR_LANCER.drive : FAR_LANCER.body).draw(matrix,out,255);
+    }
+
     private static Hull interceptor() {
         Mesh b=new Mesh(9), jets=new Mesh(9);
         // Long maroon spine, pale shoulders and a faceted smoke canopy under a gold rollover hoop.

@@ -5,6 +5,7 @@ import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.net.FleetPacket;
 import com.pinnacle.pop.net.FleetPacket.View;
 import com.pinnacle.pop.net.Network;
+import com.pinnacle.pop.net.OrbitalTraffic;
 import com.pinnacle.pop.net.ConsolePacket;
 import com.pinnacle.pop.space.Credits;
 import net.minecraft.sounds.SoundEvents;
@@ -685,7 +686,35 @@ public final class FleetCommand extends SavedData {
             }
         }
         if(!data.crew.empty()) for(var p:players) data.observe(p);
-        if(now%20==0) for(var b:data.ships.values()) if(!b.live) nearby(server,b,null);
+        if(now%20==0) {
+            for(var b:data.ships.values()) if(!b.live) nearby(server,b,null);
+            data.surfaceTraffic(players);
+        }
+    }
+
+    // Read the committed orbit, not the jump course. Saved, unattended ships remain visible.
+    HashMap<ResourceLocation,Integer> surfaceCounts() {
+        var counts=new HashMap<ResourceLocation,Integer>();
+        for(var berth:ships.values()) {
+            if(!berth.battle.visibleFromSurface()) continue;
+            var surface=Galaxy.surface(berth.orbit);
+            if(!surface.equals(berth.orbit)) counts.merge(surface,1,Integer::sum);
+        }
+        return counts;
+    }
+
+    private void surfaceTraffic(List<ServerPlayer> players) {
+        if(players.isEmpty()) return;
+        var counts=surfaceCounts();
+        var messages=new HashMap<ResourceLocation,OrbitalTraffic>();
+        for(var player:players) {
+            var id=player.level().dimension().location();
+            var planet=Galaxy.world(id);
+            if(planet==null) continue;
+            // Include empty formations so departures also clear quiet outer planets.
+            var message=messages.computeIfAbsent(id,key->OrbitalTraffic.above(planet,counts.getOrDefault(key,0)));
+            Network.CH.send(PacketDistributor.PLAYER.with(()->player),message);
+        }
     }
     private static void nearby(MinecraftServer server,Berth b,FleetFrame frame) {
         var orbit=Galaxy.level(server,b.orbit);
