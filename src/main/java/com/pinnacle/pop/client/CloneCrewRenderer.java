@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.fleet.CloneCrew;
+import com.pinnacle.pop.fleet.FieldClone;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -16,7 +18,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRenderer.CrewModel> {
+public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRenderer.CrewModel<CloneCrew>> {
     private static final ResourceLocation BRIDGE = uniform("bridge"), MARSHAL = uniform("marshal"), DECK = uniform("deck");
 
     @Override public boolean shouldRender(CloneCrew entity, net.minecraft.client.renderer.culling.Frustum frustum,
@@ -24,12 +26,12 @@ public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRen
         return !DeckView.hiddenHangar(entity,x,y,z) && super.shouldRender(entity,frustum,x,y,z);
     }
 
-    private static ResourceLocation uniform(String name) {
+    static ResourceLocation uniform(String name) {
         return ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, "textures/entity/clone_" + name + ".png");
     }
 
     public CloneCrewRenderer(EntityRendererProvider.Context context) {
-        super(context, new CrewModel(), .39f);
+        super(context, new CrewModel<>(), .39f);
     }
 
     @Override public ResourceLocation getTextureLocation(CloneCrew trooper) {
@@ -37,10 +39,10 @@ public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRen
     }
 
     /** Two texture pixels per vanilla model unit. Armor is attached to its moving joint. */
-    static final class CrewModel extends EntityModel<CloneCrew> {
+    static final class CrewModel<T extends PathfinderMob> extends EntityModel<T> {
         private static final int SHELL=0, EDGE=1, JOINT=2, INSET=3, GLASS=4, PAINT=5, LAMP=6,
                 METAL=7, DARK=8, MARK=9, RIM=10, AMBER=11;
-        private final ModelPart pelvis, torso, head, comms, collar, pack;
+        private final ModelPart pelvis, torso, head, comms, collar, pack, carbine;
         private final Limb[] limbs = new Limb[2];
 
         private static final class Parts {
@@ -131,8 +133,21 @@ public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRen
                     .plate(LAMP,-.5f,-9,-2.2f,1,1,1)
                     .mount(helmet,"comms",-9,-7,0);
 
+            var grip=body.getChild("arm-1").getChild("elbow").getChild("glove");
+            new Parts()
+                    .plate(DARK,-2,-3,-4,4,14,4)
+                    .plate(METAL,-1.5f,10,-3.5f,3,9,3)
+                    .plate(INSET,-2,15,-4,4,3,4)
+                    .plate(LAMP,-1,19,-3,2,1,2)
+                    .plate(JOINT,-1,0,-5,2,5,1)
+                    .plate(METAL,-1.5f,-1,-7,3,7,2)
+                    .plate(LAMP,-1,4,-7.1f,2,1,1)
+                    .plate(PAINT,1.1f,3,-4.1f,1,5,2)
+                    .mount(grip,"carbine",0,1,0);
             pelvis = LayerDefinition.create(mesh,256,176).bakeRoot().getChild("pelvis");
             torso = pelvis.getChild("torso");
+            carbine=torso.getChild("arm-1").getChild("elbow").getChild("glove").getChild("carbine");
+            carbine.visible=false;
             head = torso.getChild("head");
             comms = head.getChild("comms");
             collar = torso.getChild("collar");
@@ -177,7 +192,13 @@ public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRen
                     .mount(shin,"foot",0,10,0);
         }
 
-        @Override public void setupAnim(CloneCrew crew, float stride, float amount, float age, float yaw, float pitch) {
+        @Override public void setupAnim(T trooper, float stride, float amount, float age, float yaw, float pitch) {
+            if(trooper instanceof FieldClone field) {
+                float recoil=field.isAggressive() ? Mth.sin(field.attackAnim*Mth.PI) : 0;
+                patrol(age,field.slot(),stride,amount,yaw,pitch,field.isAggressive(),recoil);
+                return;
+            }
+            CloneCrew crew=(CloneCrew)trooper;
             boolean bridge = crew.bridge();
             float t = age + (crew.getId()*29 & 1023);
             float phase = stride*.72f;
@@ -230,6 +251,45 @@ public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRen
                 limb.elbow.yRot = side<0 ? .08f : .68f*inspect;
                 limb.glove.xRot = -.06f+.17f*cue;
                 limb.glove.zRot = -.12f*side+.27f*wave+.21f*raise;
+            }
+        }
+
+        public void ride(float age,int seat) {
+            patrol(age,seat,0,0,0,0,false,0);
+        }
+
+        private void patrol(float age,int slot,float stride,float amount,float yaw,float pitch,
+                            boolean aiming,float recoil) {
+            float beat=age+slot*43;
+            float gait=Mth.cos(stride*.72f)*Math.min(1,amount*1.4f);
+            float breath=.02f*Mth.sin(beat*.12f);
+            float turn=Mth.clamp(yaw*Mth.DEG_TO_RAD,-1.1f,1.1f);
+            float tilt=Mth.clamp(pitch*Mth.DEG_TO_RAD,-.6f,.6f);
+            pack.visible=carbine.visible=true;
+            collar.visible=comms.visible=slot%2==0;
+            pelvis.y=25.4f+gait*gait+breath*2;
+            pelvis.yRot=.08f*gait;
+            torso.yRot=turn*.65f-pelvis.yRot;
+            torso.xRot=.11f+breath+(aiming ? tilt*.7f : 0)-recoil*.06f;
+            head.xRot=tilt-torso.xRot;
+            head.yRot=turn*.35f;
+            for(int i=0;i<2;i++) {
+                var limb=limbs[i];
+                int side=2*i-1;
+                float lift=Math.max(0,side*Mth.sin(stride*.72f))*amount;
+                limb.thigh.xRot=side*(.61f*gait+.12f)-.16f;
+                limb.thigh.zRot=-side*.09f;
+                limb.knee.xRot=.32f+.65f*lift;
+                limb.foot.xRot=-limb.thigh.xRot-limb.knee.xRot+.3f*lift;
+                limb.foot.yRot=-side*.14f;
+
+                // Brace the forward hand while the firing shoulder takes the kick.
+                limb.arm.xRot=(i==0 ? -.32f : -.82f)-(aiming ? .39f : 0)+.035f*gait;
+                limb.arm.zRot=side*(i==0 ? .34f : .56f);
+                limb.arm.yRot=side*(i==0 ? .22f : .65f);
+                limb.elbow.xRot=(aiming ? -1.78f : -1.23f)-limb.arm.xRot-.13f*recoil;
+                limb.elbow.yRot=i==0 ? .1f : .8f;
+                limb.glove.zRot=-limb.arm.zRot;
             }
         }
 

@@ -1,6 +1,8 @@
 package com.pinnacle.pop.entity;
 
 import com.pinnacle.pop.net.FxKind;
+import com.pinnacle.pop.fleet.FieldClone;
+import com.pinnacle.pop.fleet.GroundBattle;
 import com.pinnacle.pop.registry.Arsenal;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.util.Fx;
@@ -83,6 +85,8 @@ public final class PlasmaBolt extends ThrowableProjectile {
 
     @Override protected boolean canHitEntity(Entity target) {
         Entity owner = getOwner();
+        if(owner instanceof FieldClone && (!(target instanceof BattleDroid)
+                || !target.getPersistentData().getBoolean(GroundBattle.UNIT))) return false;
         return super.canHitEntity(target) && target != owner && (owner == null || !owner.isAlliedTo(target))
                 && !(owner instanceof Player a && target instanceof Player b && !a.canHarmPlayer(b));
     }

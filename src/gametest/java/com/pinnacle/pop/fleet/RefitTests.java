@@ -21,7 +21,9 @@ public class RefitTests {
         world.setBlock(origin.offset(1,15,5),Blocks.DARK_OAK_WALL_SIGN.defaultBlockState(),2);
         world.setBlock(origin.offset(8,9,48), Blocks.RED_CONCRETE.defaultBlockState(), 2);
         world.setBlock(origin.offset(6,15,0),Blocks.BLACK_CONCRETE.defaultBlockState(),2);
+        world.setBlock(origin.offset(9,11,1),Blocks.POLISHED_DEEPSLATE_STAIRS.defaultBlockState(),2);
         FlightDeck.build(world,origin);
+        h.assertTrue(world.isEmptyBlock(origin.offset(9,11,1)),"Clear old seating between the watch chairs");
         h.assertTrue(world.isEmptyBlock(origin.offset(8,9,48)), "Previous pylon cleared from sightline");
         // Allow the largest shuttle to transfer into the centre lane below the crossing.
         var pad = net.minecraft.world.phys.Vec3.atBottomCenterOf(origin.offset(0,1,51));
@@ -30,7 +32,7 @@ public class RefitTests {
             h.fail("Falcon docking obstruction at " + collision.bounds().move(-origin.getX(), -origin.getY(), -origin.getZ()));
         }
         h.assertTrue(world.getBlockEntity(origin.offset(1,15,5))==null,"Old helm placard removed");
-        for(int y=15;y<=19;y++) for(int z=-4;z<=9;z++)
+        for(int y=14;y<=19;y++) for(int z=-4;z<=8;z++)
             h.assertTrue(world.isEmptyBlock(origin.offset(0,y,z)),"Clear command sightline at "+y+", "+z);
         for(int s:new int[]{-1,1}) {
             for(int y=12;y<=16;y++)
@@ -39,8 +41,15 @@ public class RefitTests {
                     "Low operations console");
         }
         for(int x=-12;x<=12;x++)
-            h.assertTrue(world.getBlockState(origin.offset(x,17,10)).is(Blocks.GLASS)!=FlightDeck.isWindowPost(x),
+            h.assertTrue(world.getBlockState(origin.offset(x,17,10)).is(Blocks.BARRIER),
                     "Bridge glass matches projection");
+        for(int y=15;y<=19;y++) {
+            int count=0;
+            for(int x=-12;x<=12;x++)
+                if(world.getBlockState(origin.offset(x,y,9)).getBlock() instanceof BridgeRib) count++;
+            h.assertTrue(count==6,"Seven raked panes on course "+y);
+        }
+        h.assertTrue(world.getBlockState(origin.offset(FlightDeck.HELM)).is(Blocks.SEA_LANTERN),"Helm lamp");
         h.assertTrue(world.getBlockState(origin.offset(7,22,25)).is(FlightDeck.panel("titanium_slope")),"Skylight trim");
         var seen=new HashSet<BlockPos>();
         var queue=new ArrayDeque<BlockPos>();

@@ -27,7 +27,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -50,13 +49,13 @@ public final class FleetCommand extends SavedData {
     public static final ResourceLocation DECK=ResourceLocation.fromNamespaceAndPath("pinnacleofpower","venator");
     public static final int CHARGE=100;
     private static final int DOCK_RANGE=550;
-    private static final BlockPos RISER=new BlockPos(0,14,5);
+    private static final BlockPos CAPTAIN=new BlockPos(0,14,5);
     private final HashMap<UUID,Berth> ships=new HashMap<>();
     private final FleetCrew crew=new FleetCrew();
     private final HashMap<UUID,Integer> idleGuests=new HashMap<>();
 
-    // Refit was a boolean byte before the sloped deck. Version 5 lowers the operations stations.
-    static final int DECK_VERSION=5;
+    // Refit was a boolean byte before the sloped deck. Version 6 fits continuous glazing and a flush helm.
+    static final int DECK_VERSION=6;
 
     /** Walking spaces stay fixed on their own grid. Only the fleet in orbit moves. */
     private static class Berth {
@@ -66,7 +65,7 @@ public final class FleetCommand extends SavedData {
         Vec3 returnTo;
         UUID shuttle; // Legacy return craft outside the carrier.
         UUID docked;
-        boolean issued, jumped;
+        boolean issued, jumped, onSortie;
         int windowPilot=-1;
         FleetFrame broadcast;
         ResourceLocation course;
@@ -132,20 +131,12 @@ public final class FleetCommand extends SavedData {
                     && local.getY()>=-26 && local.getY()<=64;
         }
 
-        // Fit a small viewing step to older bridges too, without replacing custom blocks.
         void stationCaptain(ServerPlayer p) {
             var deck=p.serverLevel();
-            var step=origin.offset(RISER);
-            var steel=FlightDeck.panel("dark_panel");
-            var state=deck.getBlockState(step);
-            boolean add=state.isAir() && deck.getBlockState(step.below()).is(Blocks.POLISHED_DEEPSLATE)
-                    && deck.getEntities(p,new AABB(step)).isEmpty();
-            if(!add && !state.is(steel)) return;
-            var at=Vec3.atBottomCenterOf(step.above());
-            var space=new AABB(step.above()).expandTowards(0,1,0);
+            var feet=origin.offset(CAPTAIN);
+            var space=new AABB(feet).expandTowards(0,1,0);
             if(!deck.noCollision(p,space) || !deck.getEntitiesOfClass(ServerPlayer.class,space,q->q!=p).isEmpty()) return;
-            if(add && !deck.setBlockAndUpdate(step,steel.defaultBlockState())) return;
-            p.teleportTo(deck,at.x,at.y,at.z,0,-6);
+            p.teleportTo(deck,feet.getX()+.5,feet.getY(),feet.getZ()+.5,0,-15);
             p.setDeltaMovement(Vec3.ZERO);
             p.resetFallDistance();
         }
@@ -331,6 +322,7 @@ public final class FleetCommand extends SavedData {
         }
         if(b.deckVersion<DECK_VERSION) b.install(deck,true);
         b.evacuation=0;
+        b.onSortie=false;
         b.home=p.level().dimension().location();
         b.yaw=p.getYRot();b.pitch=p.getXRot();
         b.returnTo=shuttle==null?p.position():shuttle.position();
@@ -355,7 +347,7 @@ public final class FleetCommand extends SavedData {
         var entry=b.origin.offset(FlightDeck.ENTRY);
         p.teleportTo(deck,entry.getX()+.5,entry.getY(),entry.getZ()+.5,0,0);
         p.resetFallDistance();
-        tell(p,"VENATOR   /   Right-click the lit helm ahead or take the side stairs down to the fighters. Blue and gold terminals take you forward. Sneak to go back. M at the helm plots hyperspace. Right-click the central Wayfarer or use /venator launch.");
+        tell(p,"VENATOR   /   The floor light ahead is the helm. M plots hyperspace. Use the table to your left for ground operations or take the side stairs to the fighters. Blue and gold terminals link the decks.");
         tell(p,"Crew access   /venator invite <player>   /venator join <captain>");
         return 1;
     }
@@ -463,6 +455,48 @@ public final class FleetCommand extends SavedData {
         b.keys=0;b.steer=b.tilt=0;
     }
 
+    // A sortie keeps the captain's Wayfarer and original return coordinates aboard.
+    static ResourceLocation surfaceForDrop(ServerPlayer p) {
+        var b=get(p.server).command(p);
+        return b==null || b.live || b.evacuation>0 ? null : Galaxy.surface(b.orbit);
+    }
+
+    static boolean dropCaptain(ServerPlayer p,ServerLevel level,BlockPos feet) {
+        var data=get(p.server);
+        var b=data.command(p);
+        if(b==null || !level.dimension().location().equals(surfaceForDrop(p))) return false;
+        p.teleportTo(level,feet.getX()+.5,feet.getY(),feet.getZ()+.5,180,5);
+        if(p.level()!=level) return false;
+        b.onSortie=true;
+        b.windowPilot=-1;
+        p.resetFallDistance();
+        data.setDirty();
+        return true;
+    }
+
+    static boolean awaitingExtraction(ServerPlayer p) {
+        var b=get(p.server).ships.get(p.getUUID());
+        return b!=null && b.onSortie && Galaxy.surface(b.orbit).equals(p.level().dimension().location());
+    }
+
+    static int recoverDrop(ServerPlayer p) {
+        var data=get(p.server);
+        if(!awaitingExtraction(p)) return tell(p,"Extraction is for captains deployed from their Venator.");
+        var b=data.ships.get(p.getUUID());
+        var level=Galaxy.level(p.server,DECK);
+        var entry=b.origin.offset(FlightDeck.ENTRY);
+        if(level==null || !level.getWorldBorder().isWithinBounds(entry)) return tell(p,"Flight deck unavailable.");
+        level.getChunkAt(entry);
+        if(!level.noCollision(new AABB(entry).expandTowards(0,1,0))) return tell(p,"Bridge entrance obstructed.");
+        p.teleportTo(level,entry.getX()+.5,entry.getY(),entry.getZ()+.5,0,0);
+        if(p.level()!=level) return 0;
+        p.resetFallDistance();
+        b.onSortie=false;
+        b.windowPilot=-1;
+        data.setDirty();
+        return 1;
+    }
+
     public static int leave(ServerPlayer p) {
         var data=get(p.server);
         if(!onDeck(p)) return 0;
@@ -520,8 +554,10 @@ public final class FleetCommand extends SavedData {
             p.teleportTo(p.serverLevel(),at.getX()+.5,at.getY(),at.getZ()+.5, -90,0);
             p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE,net.minecraft.sounds.SoundSource.PLAYERS,.48f,1.48f);
             p.displayClientMessage(Component.literal("◆  "+ShipInterior.NAMES[next]+"   /   "+(next+1)+" of "+stations.size()),true);
-        } else if(local.equals(FlightDeck.HELM) || local.equals(RISER)
-                && p.serverLevel().getBlockState(e.getPos()).is(FlightDeck.panel("dark_panel"))) {
+        } else if(FlightDeck.isDropTable(local) && p.blockPosition().closerThan(e.getPos(),7)) {
+            if(p.isShiftKeyDown() && data.command(p)==b) GroundBattle.deploy(p);
+            else GroundBattle.status(p);
+        } else if(local.equals(FlightDeck.HELM) || local.equals(CAPTAIN.below())) {
             if(data.command(p)==b) b.open(p,0,e.getPos());
             else tell(p,"The helm is reserved for the captain.");
         } else if(local.equals(FlightDeck.EXIT) && p.blockPosition().closerThan(e.getPos(),8)) leave(p);
@@ -669,6 +705,7 @@ public final class FleetCommand extends SavedData {
             ship.putFloat("Yaw",b.yaw);ship.putFloat("Pitch",b.pitch);
             if(b.shuttle!=null) ship.putUUID("Shuttle",b.shuttle);
             ship.putBoolean("Jumped",b.jumped);
+            ship.putBoolean("OnSortie",b.onSortie);
             ship.putBoolean("Issued",b.issued);
             if(b.docked!=null) ship.putUUID("Docked",b.docked);
             ship.put("Battle",b.battle.save());list.add(ship);
@@ -690,6 +727,7 @@ public final class FleetCommand extends SavedData {
             b.yaw=s.getFloat("Yaw");b.pitch=s.getFloat("Pitch");
             if(s.hasUUID("Shuttle")) b.shuttle=s.getUUID("Shuttle");
             b.jumped=s.getBoolean("Jumped");
+            b.onSortie=s.getBoolean("OnSortie");
             b.issued=s.getBoolean("Issued");
             if(s.hasUUID("Docked")) b.docked=s.getUUID("Docked");
             b.battle=FleetBattle.load(s.getCompound("Battle"));

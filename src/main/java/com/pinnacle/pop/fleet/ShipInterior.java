@@ -6,6 +6,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 import static net.minecraft.world.level.block.Blocks.*;
@@ -30,6 +32,8 @@ final class ShipInterior {
     private final Block holoConsole=FlightDeck.panel("holotable_console"), holoEmitter=FlightDeck.panel("holotable_emitter"),
             holoDeck=FlightDeck.panel("holotable_deck");
     private static final Block RED=RED_CONCRETE, DEEP=BLACK_CONCRETE, LIGHT=SEA_LANTERN;
+    private final Block pale=FlightDeck.panel("pale_floor"), ribbed=FlightDeck.panel("corrugated_panel"),
+            strip=FlightDeck.panel("deck_light"), joist=FlightDeck.panel("ceiling_joist");
     private final ServerLevel level;
     private final BlockPos origin;
     private final BlockPos.MutableBlockPos cursor=new BlockPos.MutableBlockPos();
@@ -40,6 +44,9 @@ final class ShipInterior {
         level.setBlock(cursor.setWithOffset(origin,x,y,z),state,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
     }
     private void p(int x,int y,int z,Block b){set(x,y,z,b.defaultBlockState());}
+    private void furnishing(int x,int y,int z,String name,Direction facing){
+        set(x,y,z,FlightDeck.panel(name).defaultBlockState().setValue(HorizontalDirectionalBlock.FACING,facing));
+    }
     private void box(int x,int y,int z,int X,int Y,int Z,Block b){
         for(int a=Math.min(x,X);a<=Math.max(x,X);a++) for(int k=z;k<=Z;k++)
             for(int j=y;j<=Y;j++) p(a,j,k,b);
@@ -123,6 +130,14 @@ final class ShipInterior {
     }
 
     private void hall(int center,int w,int r,int y,int height,Block signal){
+        // Change the wayfinding band at each threshold. Keep the centre clear of cross stripes.
+        Block band=switch(center) {
+            case 202 -> CYAN_TERRACOTTA;
+            case 248,281 -> BLUE_TERRACOTTA;
+            case 317 -> GREEN_TERRACOTTA;
+            case 166,-79 -> gold;
+            default -> dark;
+        };
         // Cut away passage ribs and ceiling before constructing each vaulted compartment.
         box(-6,y+1,center-r+1,6,y+7,center+r-1,AIR);
         for(int z=center-r;z<=center+r;z++){
@@ -130,7 +145,8 @@ final class ShipInterior {
             boolean arch=d%6==0;
             for(int x=-w;x<=w;x++){
                 int a=Math.abs(x);
-                Block floor=a==w-3||a==3?(d%5==0?LIGHT:RED):a%6==0||d%6==0?dark:hull;
+                Block floor=a<3 ? pale : a==3 ? band : a>=w-3 ? dark : hull;
+                if(a==3 && d%8==0) floor=strip;
                 p(x,y,z,floor);
                 p(x,y+height,z,arch?DEEP:a==4||a==w-3?LIGHT:dark);
                 if(d==r || a==w){
@@ -141,21 +157,22 @@ final class ShipInterior {
                     } else {
                         box(x,y+1,z,x,y+height-1,z,dark);
                         box(x,y+2,z,x,y+4,z,a==w && d%6<4?signal:hull);
-                        p(x,y+5,z,RED);
+                        p(x,y+5,z,band);
                         if(d==r && a>3 && height>=9){
                             // Slotted exhaust panels above the pressure doors.
                             p(x,y+height-2,z,a%4==0?gold:DEEP);
                             if(a%4==0)box(x,y+6,z,x,y+height-3,z,DEEP);
                             if(a%4==1)p(x,y+6,z,signal);
                         }
-                        if(a==3 && d==r)box(x,y+1,z,x,y+5,z,LIGHT);
+                        if(a==3 && d==r)box(x,y+1,z,x,y+5,z,strip);
+                        if(d==r && a>=5 && a<w-1 && a%5==0)box(x,y+1,z,x,y+4,z,ribbed);
                     }
                 }
             }
             for(int s:new int[]{1,-1}){
                 if(arch){
                     box(s*(w-1),y+1,z,s*(w-1),y+height-1,z,DEEP);
-                    box(s*(w-1),y+2,z,s*(w-1),y+height-3,z,LIGHT);
+                    box(s*(w-1),y+2,z,s*(w-1),y+4,z,strip);
                     for(int i=2;i<=4;i++){
                         int x=s*(w-i);
                         box(x,y+height-5+i,z,x,y+height-1,z,hull);
@@ -217,14 +234,14 @@ final class ShipInterior {
         if(s<0) for(int z=-44;z<=-26;z+=6){
             box(s*9,14,z,s*12,19,z+2,dark);
             box(s*9,15,z,s*9,18,z+2,ice);
-            for(int i=0;i<3;i++) console(s*8,14,z+i,Direction.WEST,i!=1);
+            for(int i=0;i<3;i++) console(s*8,14,z+i,Direction.EAST,i!=1);
             box(s*9,17,z+1,s*9,17,z+1,heat);
         }
         if(s>0) {
             for(int z=-40;z<=-30;z++) {
-                console(9,14,z,Direction.EAST,z==-40 || z==-30);
+                console(9,14,z,Direction.WEST,z==-40 || z==-30);
                 p(10,14,z,z==-35?holoEmitter:holoDeck);
-                if(z%3==0)p(8,14,z,POLISHED_DEEPSLATE_SLAB);
+                if(z%3==0) furnishing(8,14,z,"steel_chair",Direction.EAST);
             }
             box(13,15,-38,13,17,-32,ice);
             box(13,14,-38,13,14,-32,dark);
@@ -232,9 +249,9 @@ final class ShipInterior {
         box(s*10,1,101,s*15,4,124,AIR);
         if(s<0) {
             for(int z=105;z<=119;z++) {
-                console(-11,1,z,Direction.WEST,z==105 || z==119);
+                console(-11,1,z,Direction.EAST,z==105 || z==119);
                 p(-12,1,z,z%5==0?holoEmitter:holoDeck);
-                if(z%3==0)p(-10,1,z,POLISHED_DEEPSLATE_SLAB);
+                if(z%3==0) furnishing(-10,1,z,"steel_chair",Direction.WEST);
             }
             return;
         }
@@ -244,7 +261,7 @@ final class ShipInterior {
                 set(x,1,z,HolotableBlock.state(holoConsole,Direction.NORTH,Math.abs(x)==14));
                 p(x,1,z+1,holoDeck);
             }
-            p(s*12,1,z-1,POLISHED_DEEPSLATE_SLAB);
+            furnishing(s*12,1,z-1,"steel_chair",Direction.SOUTH);
             box(s*15,1,z,s*15,1,z+2,dark);
             box(s*15,2,z,s*15,4,z+2,z==112?heat:ice);
         }
@@ -290,8 +307,10 @@ final class ShipInterior {
         for(int z=194;z<213;z+=5){
             box(s*5,1,z,s*9,1,z+1,SMOOTH_QUARTZ);
             box(s*6,2,z,s*8,2,z+1,LIGHT_BLUE_CARPET);
+            furnishing(s*4,1,z,"equipment_case",Direction.EAST);
             box(s*9,2,z,s*9,3,z+1,ice);
-            box(s*6,2,z-1,s*6,5,z-1,hull);
+            furnishing(s*8,3,z,"wall_monitor",Direction.EAST);
+            box(s*6,1,z-1,s*6,5,z-1,hull);
             box(s*6,5,z,s*6,5,z+1,LIGHT);
         }
         box(s*5,4,192,s*9,4,192,RED);
@@ -302,9 +321,13 @@ final class ShipInterior {
         if(s<0) {
             box(-13,1,254,-5,6,262,AIR);
             for(int x=-12;x<=-7;x++) {
-                console(x,1,261,Direction.SOUTH,x==-12 || x==-7);
-                if(x%2==0)p(x,1,260,POLISHED_DEEPSLATE_SLAB);
+                console(x,1,261,Direction.NORTH,x==-12 || x==-7);
+                if(x%2==0) furnishing(x,1,260,"tulip_chair",Direction.SOUTH);
             }
+            box(-11,1,255,-7,1,259,BLUE_CARPET);
+            furnishing(-9,1,257,"pedestal_table",Direction.NORTH);
+            furnishing(-12,1,257,"tulip_chair",Direction.EAST);
+            furnishing(-6,1,257,"tulip_chair",Direction.WEST);
             box(-13,1,255,-13,3,258,BOOKSHELF);
             box(-13,1,254,-9,7,254,dark);
             box(-12,2,254,-10,4,254,LIGHT_GRAY_STAINED_GLASS);
@@ -327,10 +350,16 @@ final class ShipInterior {
         if(s>0) {
             box(5,1,271,11,3,292,AIR);
             for(int z=273;z<=286;z++) {
-                p(7,1,z,SMOOTH_QUARTZ);
+                furnishing(7,1,z,"counter",Direction.WEST);
+                if(z%3==0) furnishing(7,2,z,"countertop",Direction.WEST);
+                set(7,6,z,joist.defaultBlockState().setValue(RotatedPillarBlock.AXIS,Direction.Axis.Z));
+                if(z==276 || z==283) {
+                    p(7,7,z,CHAIN);
+                    furnishing(7,5,z,"bell_lamp",Direction.NORTH);
+                }
                 p(10,1,z,z%4==0?POLISHED_BLACKSTONE:dark);
                 p(10,2,z,z%4==0?heat:POLISHED_ANDESITE_SLAB);
-                if(z%4==0)p(6,1,z,POLISHED_DEEPSLATE_SLAB);
+                if(z%4==0) furnishing(6,1,z,"bar_stool",Direction.EAST);
             }
             box(8,1,286,10,1,286,SMOOTH_QUARTZ);
             return;
@@ -338,9 +367,13 @@ final class ShipInterior {
         for(int z=272;z<=288;z+=5){
             for(int x=5;x<=10;x++){
                 p(s*x,1,z,SMOOTH_QUARTZ);
-                p(s*x,1,z-1,POLISHED_DEEPSLATE_SLAB);
-                p(s*x,1,z+1,POLISHED_DEEPSLATE_SLAB);
-                if(x%3==0)p(s*x,2,z,GRAY_CARPET);
+                p(s*x,1,z-1,AIR);
+                p(s*x,1,z+1,AIR);
+                if(x%2==0) {
+                    furnishing(s*x,1,z-1,"steel_chair",Direction.SOUTH);
+                    furnishing(s*x,1,z+1,"steel_chair",Direction.NORTH);
+                }
+                if(x==6 || x==9) furnishing(s*x,2,z,"countertop",Direction.NORTH);
             }
         }
         box(4*s,1,291,11*s,1,291,dark);
@@ -384,8 +417,9 @@ final class ShipInterior {
         for(int x=2;x<=8;x++){
             p(s*x,2,394,AIR);
             p(s*x,2,395,AIR);
-            console(s*x,1,394,Direction.SOUTH,x==2 || x==8);
-            box(s*x,9,398,s*x,9,398,LIGHT);
+            console(s*x,1,394,Direction.NORTH,x==2 || x==8);
+            if((x+s)%3==0) furnishing(s*x,1,393,"steel_chair",Direction.SOUTH);
+            p(s*x,9,398,x%4==0 ? strip : dark);
         }
         for(int z=371;z<395;z+=5){
             box(s*7,2,z,s*11,6,z+3,LIGHT_BLUE_STAINED_GLASS);

@@ -3,6 +3,8 @@ package com.pinnacle.pop.registry;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.racing.Pod;
 import com.pinnacle.pop.fleet.CloneCrew;
+import com.pinnacle.pop.fleet.FieldClone;
+import com.pinnacle.pop.fleet.TroopTransport;
 import com.pinnacle.pop.fleet.DockedFighter;
 import com.pinnacle.pop.entity.MeteorEntity;
 import com.pinnacle.pop.entity.ReturningSaber;
@@ -25,6 +27,12 @@ public class ModEntities {
             EntityType.Builder.<Pod>of(Pod::new,MobCategory.MISC).sized(1.45f,1.1f)
                     .noSave().noSummon().fireImmune().clientTrackingRange(12).updateInterval(1).build("racing_pod"));
 
+    public static final RegistryObject<EntityType<FieldClone>> FIELD_CLONE = ENTITIES.register("field_clone", () ->
+            EntityType.Builder.of(FieldClone::new,MobCategory.CREATURE).sized(.6f,1.95f)
+                    .noSummon().noSave().clientTrackingRange(10).build("field_clone"));
+    public static final RegistryObject<EntityType<TroopTransport>> TROOP_TRANSPORT = ENTITIES.register("troop_transport", () ->
+            EntityType.Builder.of(TroopTransport::new,MobCategory.MISC).sized(4.5f,4f)
+                    .noSummon().noSave().fireImmune().clientTrackingRange(12).updateInterval(2).build("troop_transport"));
     public static final RegistryObject<EntityType<CloneCrew>> CLONE_CREW = ENTITIES.register("clone_crew", () ->
             EntityType.Builder.of(CloneCrew::new,MobCategory.CREATURE).sized(.62f,1.93f).clientTrackingRange(8).build("clone_crew"));
     public static final RegistryObject<EntityType<DockedFighter>> FIGHTER = ENTITIES.register("interceptor", () ->
@@ -59,6 +67,7 @@ public class ModEntities {
     }
 
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(FIELD_CLONE.get(), FieldClone.attributes().build());
         event.put(CLONE_CREW.get(), CloneCrew.attributes().build());
         event.put(SCOUT.get(), SaberDuelist.attributes(false).add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 28).build());
         event.put(ASH.get(), SaberDuelist.attributes(true).build());

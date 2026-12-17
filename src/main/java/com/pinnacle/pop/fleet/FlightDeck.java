@@ -19,7 +19,7 @@ import static net.minecraft.world.level.block.Blocks.*;
 
 /** A walkable pressure deck. Coordinates are ship-local, +Z towards the launch gates. */
 public final class FlightDeck {
-    public static final BlockPos HELM = at(0,14,6), ENTRY = at(0,14,-6), EXIT = at(-6,14,-8);
+    public static final BlockPos HELM = at(0,13,6), ENTRY = at(0,14,-6), EXIT = at(-6,14,-8);
     public static final List<BlockPos> BAYS = List.of(
             at(-40,1,34),at(-18,1,34),at(18,1,34),at(40,1,34),
             at(-40,1,62),at(-18,1,62),at(18,1,62),at(40,1,62));
@@ -454,6 +454,9 @@ public final class FlightDeck {
         for (int j=11;j<=13;j++) block(x,0,z+j,j==12 ? LAMP : GOLD);
     }
 
+    private final Block pale=panel("pale_floor"), duct=panel("air_duct"), joist=panel("ceiling_joist");
+    private final Block monitor=panel("wall_monitor"), chair=panel("steel_chair");
+
     private void bridge() {
         fill(-20,13,-10,20,13,4,steel);
         fill(-13,13,5,13,13,17,steel);
@@ -467,29 +470,30 @@ public final class FlightDeck {
             for (int x=-width;x<=width;x++) {
                 for (int y=14;y<=21;y++) plan[index(x,y,z)]=AIR.defaultBlockState();
                 int a=Math.abs(x);
-                block(x,13,z,a<2 ? POLISHED_DEEPSLATE : a==2 || a==11 ? BLACK_CONCRETE : hull);
+                block(x,13,z,a<2 ? pale : a==2 || a==11 ? steel : hull);
                 block(x,21,z,a==2 || a==11 ? strip : z%5==0 ? steel : GRAY_CONCRETE);
             }
         }
-        // The physical mullions and the live scene share the same aperture boundaries.
+        // The live view fills the pressure screen. Slanted ribs in front occlude it in depth.
         fill(-12,14,10,12,21,10,hull);
-        for (int x=-12;x<=12;x++) {
-            if (isWindowPost(x)) continue;
-            fill(x,15,10,x,19,10,GLASS);
-            slope(x,20,9,titanium,Direction.SOUTH,true);
-            block(x,14,9,POLISHED_ANDESITE_SLAB);
+        fill(-12,15,10,12,19,10,BARRIER);
+        fill(-12,14,9,12,14,9,hull);
+        fill(-12,20,9,12,20,9,hull);
+        for (int z=-8;z<=8;z+=4) {
+            for (int x=-4;x<=4;x++) {
+                section(x,20,z,joist.defaultBlockState().setValue(RotatedPillarBlock.AXIS,Direction.Axis.X));
+            }
         }
         for (int side : new int[]{-1,1}) {
             bridgeWing(side);
             operationsPit(side);
+            BridgeRib.place(side,this);
+            block(side,13,6,strip);
+            for(int x=3;x<=10;x++) {
+                block(side*x,13,6,x==5 || x==9 ? LAMP : hull);
+                if(x==3 || x==6 || x==10) block(side*x,12,5,strip);
+            }
         }
-        // The low helm leaves the full centre pane clear from the captain's step.
-        block(0,14,5,steel);
-        for (int x=-2;x<=2;x++) {
-            if (x!=0) desk(x,14,6,Direction.SOUTH,Math.abs(x)==2);
-            block(x,14,7,POLISHED_DEEPSLATE_SLAB);
-        }
-
         // Recessed egress hatch and its red release. Leave the front of both controls unobstructed.
         fill(-4,14,-9,3,19,-9,steel);
         fill(-3,14,-9,2,18,-9,GRAY_CONCRETE);
@@ -503,9 +507,16 @@ public final class FlightDeck {
         block(HELM.getX(),HELM.getY(),HELM.getZ(),LAMP);
     }
 
-    public static boolean isWindowPost(int x) {
-        int a=Math.abs(x);
-        return a==3 || a==6 || a==10;
+    public static boolean isDropTable(BlockPos pos) {
+        return pos.getY()==14 && pos.getX()>=7 && pos.getX()<=11 && pos.getZ()>=-7 && pos.getZ()<=-6;
+    }
+
+    void section(int x,int y,int z,BlockState state) {
+        plan[index(x,y,z)]=state;
+    }
+
+    private void facing(int x,int y,int z,Block block,Direction front) {
+        section(x,y,z,block.defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,front));
     }
 
     private void desk(int x,int y,int z,Direction facing,boolean corner) {
@@ -520,7 +531,7 @@ public final class FlightDeck {
             for (int i : new int[]{5,6,12}) {
                 int y=i==12 ? 19 : 20;
                 plan[index(s*i,y,z)]=z%5==0 ? steel.defaultBlockState()
-                        : POLISHED_BASALT.defaultBlockState().setValue(RotatedPillarBlock.AXIS,Direction.Axis.Z);
+                        : duct.defaultBlockState().setValue(RotatedPillarBlock.AXIS,Direction.Axis.Z);
             }
             block(12*s,20,z,hull);
             if (z<4) {
@@ -535,26 +546,30 @@ public final class FlightDeck {
                 block(11*s,20,z,hull);
             }
         }
-        for (int i : new int[]{3,6,10}) {
-            int x=s*i;
-            fill(x,14,9,x,20,9,hull);
-            // A wide foot and opposing chamfers give each pane a raked reveal.
-            slope(x+s,15,9,titanium,across(-s),false);
-            slope(x-s,19,9,titanium,across(s),true);
-            block(x,20,9,strip);
-        }
-        for (int i=4;i<=11;i++) {
-            if (i==(s>0 ? 7 : 9)) continue;
-            desk(i*s,14,8,Direction.SOUTH,i==4 || i==11);
+        for (int i=3;i<=11;i++) {
+            desk(i*s,14,8,Direction.NORTH,i==3 || i==11);
+            if (i==4 || i==7 || i==10) facing(i*s,15,8,monitor,Direction.NORTH);
         }
         // A short plotting table opposite the recessed exit hatch.
         if (s>0) {
             for (int x=7;x<=11;x++) {
-                desk(x,14,-6,Direction.NORTH,x==7 || x==11);
+                desk(x,14,-6,Direction.SOUTH,x==7 || x==11);
+                block(x,13,-5,x==9 ? strip : steel);
+                fill(x,14,-9,x,19,-9,steel);
+                block(x,18,-9,x==9 ? strip : hull);
+                if(x==7 || x==11) {
+                    fill(x,15,-8,x,18,-8,hull);
+                    block(x,16,-8,strip);
+                } else if(x==9) {
+                    block(x,16,-9,display);
+                } else {
+                    facing(x,16,-8,monitor,Direction.SOUTH);
+                }
                 block(x,14,-7,x==9 ? panel("holotable_emitter") : panel("holotable_deck"));
             }
         } else {
-            for (int z=-6;z<=0;z++) desk(-16,14,z,Direction.WEST,z==-6 || z==0);
+            for (int z=-6;z<=0;z++) desk(-16,14,z,Direction.EAST,z==-6 || z==0);
+            for (int z=-6;z<=0;z+=3) facing(-15,14,z,chair,Direction.WEST);
             fill(-17,14,-6,-17,14,0,POLISHED_DEEPSLATE_SLAB);
         }
     }
@@ -564,22 +579,30 @@ public final class FlightDeck {
         fill(s*3,10,-4,s*10,10,4,POLISHED_DEEPSLATE);
         for (int z=-4;z<=4;z++) {
             for (int x=3;x<=10;x++) {
-                plan[index(s*x,13,z)]=AIR.defaultBlockState();
+                // Clear the previous seating layout as well as the old solid floor.
+                for (int y=11;y<=13;y++) section(s*x,y,z,AIR.defaultBlockState());
                 block(s*x,10,z,x==5 || x==8 ? steel : GRAY_CONCRETE);
             }
             for (int wall : new int[]{2,11}) {
                 int sign=wall==2 ? -1 : 1;
                 int x=s*wall;
                 fill(x,10,z,x,12,z,steel);
-                block(x,12,z,z%3==0 ? strip : display);
+                block(x,12,z,z%3==0 ? steel : display);
                 if (z==-4 || z==4 || (wall==2 && z==s)) continue;
-                desk(x-sign*s,11,z,across(sign*s),Math.abs(z)==3);
-                if (z%3==s) stair(x-2*sign*s,11,z,across(-sign*s),POLISHED_DEEPSLATE_STAIRS);
+                desk(x-sign*s,11,z,across(-sign*s),Math.abs(z)==3);
+                if (Math.floorMod(z+s,3)==0) facing(x-2*sign*s,11,z,chair,across(sign*s));
+                if (z%3==0) facing(x-sign*s,12,z,monitor,across(-sign*s));
             }
         }
         for (int z : new int[]{-5,5}) {
             fill(s*3,10,z,s*10,12,z,steel);
-            fill(s*4,12,z,s*9,12,z,z<0 ? display : strip);
+            for (int x=3;x<=10;x++) {
+                block(x*s,12,z,x==4 || x==7 || x==8 ? display : steel);
+                if (z>0) {
+                    block(x*s,13,z,steel);
+                    if (x%3!=0) facing(x*s,12,4,monitor,Direction.NORTH);
+                }
+            }
         }
         for (int i=0;i<3;i++) {
             for (int x=6;x<=7;x++) {
@@ -588,7 +611,7 @@ public final class FlightDeck {
             }
         }
         if (s>0) {
-            for (int x=5;x<=8;x++) desk(x,11,4,Direction.SOUTH,x==5 || x==8);
+            for (int x=5;x<=8;x++) desk(x,11,4,Direction.NORTH,x==5 || x==8);
         } else {
             for (int z=1;z<=3;z++) desk(-6,11,z,Direction.WEST,z!=2);
         }

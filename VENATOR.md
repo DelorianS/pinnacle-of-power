@@ -17,9 +17,30 @@ You arrive on the command deck facing the helm. Right-click the white helm light
 
 Only the owner can fly the flagship, jump, launch the shuttle or take a Kite out. Visitors keep their own ships. They can rejoin the world aboard the same deck after a restart. If the captain leaves the controls, the engagement pauses until they return.
 
+## Ground operations
+
+The low plotting table to your left as you enter the bridge projects a troop transport. Right-click the console for the current fronts, port coordinates and recovery timers. The same report is available with `/venator front`.
+
+1. Orbit **Coruscant** or **Naboo** and leave the helm with **Esc**. As captain, sneak and right-click the plotting table or run `/venator deploy`. You transfer directly to the port and the transport flies in with four troopers. Your Wayfarer stays docked.
+2. Players already on foot within 48 blocks of the port can also use `/venator deploy`. Up to two commanders can field one squad each. The first deployment starts the defence if the port is quiet and ready.
+3. Aim at your destination or an invading droid, then press **comma** to open Squad orders. Right-click a trooper to select them directly. Select **All** (0), **Blue** (B), **Gold** (G), or troopers **1–4**. Use the buttons or the shortcuts below.
+4. Clear three waves in three minutes. Check the boss bar for time and remaining droids. The final wave has a marked section leader. Commanders present at victory earn 120 credits each. Surviving clones return to duty when the encounter ends.
+5. To return to your carrier, stand on foot within 16 blocks of the port and use `/venator extract`. Leaving an empty front unattended for 15 seconds ends the defence.
+
+| Order | Key | Example | Effect |
+| --- | --- | --- | --- |
+| Follow | F | `/clones follow` | Form two pairs behind you |
+| Hold | H | `/clones hold gold` | Guard the current positions |
+| Move | M | `/clones move blue` | Move to reachable terrain under your crosshair within 36 blocks |
+| Focus | X | `/clones focus 3` | Prioritize a visible invading droid within 36 blocks for ten seconds |
+
+Use `/clones` for squad health, distance and orders. The command range is 96 blocks. Keep the fight within 48 blocks of the port.
+
+On Easy, Normal or Hard, a port can come under automatic attack after five minutes of continuous nearby Survival or Adventure activity on foot with mob spawning enabled. Each port has its own cooldown. Manual deployments resume after three minutes. Automatic attacks have a fifteen-minute grace period before the presence timer starts again. Restarting the server clears active battles and retains cooldowns and captains' extraction rights.
+
 ## Reading the windows
 
-The physical bridge is the default view at the helm. Right-click the helm lamp or command step to face the forward glass. Stairs beside the aft entrance lead down to the recessed crew stations on either side of the walkway. The windows show the fleet, orbital horizon and hyperspace from the viewer's position. Hold the middle mouse button and drag to look around while steering. The view eases back to forward when you let go. Use **F1** for a clean view. The **Damage Tilt** slider controls impact motion and edge lighting. The upper-left display gives its orbit, position and compass heading. Use those coordinates to rendezvous in space. The coordinates on Minecraft's debug screen belong to the walkable deck. If a custom world supplies no planet image, use the orbit name.
+The physical bridge is the default view at the helm. Right-click the white floor light to face the forward glass. Stairs beside the aft entrance lead down to the recessed crew stations on either side of the walkway. The windows show the fleet, orbital horizon and hyperspace from the viewer's position. Hold the middle mouse button and drag to look around while steering. The view eases back to forward when you let go. Use **F1** for a clean view. The **Damage Tilt** slider controls impact motion and edge lighting. The upper-left display gives its orbit, position and compass heading. Use those coordinates to rendezvous in space. The coordinates on Minecraft's debug screen belong to the walkable deck. If a custom world supplies no planet image, use the orbit name.
 
 ## Boost and braking
 

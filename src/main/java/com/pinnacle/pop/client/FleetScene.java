@@ -163,6 +163,8 @@ final class FleetScene {
             for(int i=0;i<panes.length;i+=2)
                 if(x+dx>=panes[i] && x+dx<=panes[i+1]) {visible=true;break;}
             if(!visible) continue;
+            float fraction=1-.48f/depth;
+            if(fraction>0 && com.pinnacle.pop.fleet.BridgeRib.blocksMarker(x+dx*fraction,y+dy*fraction)) continue;
             var screen=projection.transform(new Vector4f(x+dx,y+dy,0,1));
             if(screen.w<=0 || Math.abs(screen.x)>screen.w || Math.abs(screen.y)>screen.w) continue;
             markers.add(new Marker(s,(1+screen.x/screen.w)*window.getGuiScaledWidth()*.5f,

@@ -61,6 +61,8 @@ public final class SpaceClient {
     public static class SpaceSetup {
         @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e) { e.register(MAP); e.register(FREIGHT); }
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+            e.registerEntityRenderer(ModEntities.FIELD_CLONE.get(), FieldCloneRenderer::new);
+            e.registerEntityRenderer(ModEntities.TROOP_TRANSPORT.get(), TroopTransportRenderer::new);
             e.registerEntityRenderer(ModEntities.CLONE_CREW.get(), CloneCrewRenderer::new);
             e.registerEntityRenderer(ModEntities.FIGHTER.get(), FleetModels.DockRenderer::new);
             e.registerEntityRenderer(ModEntities.POD.get(), PodRenderer::new);
