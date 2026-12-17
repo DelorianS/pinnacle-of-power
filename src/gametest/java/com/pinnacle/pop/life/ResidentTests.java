@@ -49,9 +49,10 @@ public class ResidentTests {
         level.getChunkAt(bird.blockPosition());
         h.assertTrue(level.addFreshEntity(bird),"Tern enters Naboo");
         try {
-            for (int i=0;i<24;i++) bird.tick();
+            // ServerLevel advances tickCount before dispatching the entity tick.
+            for (int i=0;i<24;i++) level.tickNonPassenger(bird);
             h.assertTrue(bird.isAlive() && bird.position().distanceTo(start)>4 && bird.getY()>207
-                    && bird.getY()<214 && !bird.shouldBeSaved(),"Flying circuit over Theed");
+                    && bird.getY()<214 && !bird.shouldBeSaved(),"Flying circuit over Theed at "+bird.position()+" age "+bird.tickCount+" alive "+bird.isAlive()+" saved "+bird.shouldBeSaved());
         } finally { bird.discard(); }
         h.succeed();
     }

@@ -98,6 +98,7 @@ public final class LakeTern extends PathfinderMob implements GeoEntity {
         if (isEffectiveAi()) move(MoverType.SELF,getDeltaMovement());
         else super.travel(input);
     }
+    @Override public boolean shouldBeSaved() { return false; }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
     @Override protected boolean shouldDropLoot() { return false; }
     @Override protected SoundEvent getAmbientSound() { return SoundEvents.PARROT_AMBIENT; }
