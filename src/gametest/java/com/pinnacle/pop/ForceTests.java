@@ -570,7 +570,8 @@ public class ForceTests {
         });
     }
 
-    @GameTest(template = "arena")
+    // Keep the combatants out of range of players and attacks in concurrent arenas.
+    @GameTest(template = "arena", batch = "blade_clash")
     public static void bladeClash(GameTestHelper h) {
         var a = h.spawnWithNoFreeWill(ModEntities.ASH.get(), 5, 3, 3);
         var b = h.spawnWithNoFreeWill(ModEntities.ASH.get(), 5, 3, 6);

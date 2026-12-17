@@ -447,7 +447,8 @@ public class SaberTests {
         }
     }
 
-    @GameTest(template = "arena", timeoutTicks = 100)
+    // Keep the combatants out of range of players and attacks in concurrent arenas.
+    @GameTest(template = "arena", batch = "scout_volley", timeoutTicks = 100)
     public static void scoutVolley(GameTestHelper h) {
         var scout = h.spawn(ModEntities.SCOUT.get(), 4, 3, 1);
         var target = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 4, 3, 9);
