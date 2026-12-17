@@ -515,6 +515,15 @@
       "pinnacleofpower:city/speeder_hum"
     ]
   },
+  "cantina_band": {
+    "subtitle": "subtitles.pinnacleofpower.cantina_band",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:city/cantina_band",
+        "stream": true
+      }
+    ]
+  },
   "dune_wind": {
     "subtitle": "subtitles.pinnacleofpower.dune_wind",
     "sounds": [

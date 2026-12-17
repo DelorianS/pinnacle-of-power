@@ -33,6 +33,8 @@ public final class Arsenal {
             new ForgeSpawnEggItem(ModEntities.B1, 0xC9B68A, 0x6E5B3A, new Item.Properties()));
     private static final RegistryObject<Item> DROIDEKA_EGG = ITEMS.register("droideka_spawn_egg", () ->
             new ForgeSpawnEggItem(ModEntities.DROIDEKA, 0x8E542B, 0x42B8FF, new Item.Properties()));
+    private static final RegistryObject<Item> CANTINA_BAND_EGG = ITEMS.register("cantina_musician_spawn_egg", () ->
+            new ForgeSpawnEggItem(ModEntities.CANTINA_MUSICIAN, 0xD8B394, 0xD6A84E, new Item.Properties()));
     public static final RegistryObject<SoundEvent> PULSE = sound("pulse"), LANCE = sound("lance"),
             E11_SHOT = sound("e11_shot"), DL44_SHOT = sound("dl44_shot"), WESTAR34_SHOT = sound("westar34_shot"),
             CHARGE = sound("charge"), VENT = sound("vent"), BURST = sound("plasma_hit"),
@@ -73,6 +75,7 @@ public final class Arsenal {
             event.accept(SCOUT.get());
             event.accept(B1.get());
             event.accept(DROIDEKA_EGG.get());
+            event.accept(CANTINA_BAND_EGG.get());
         }
     }
 }
