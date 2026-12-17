@@ -1,0 +1,285 @@
+package com.pinnacle.pop.bounty;
+
+import com.mojang.authlib.GameProfile;
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.law.Police;
+import com.pinnacle.pop.naboo.Naboo;
+import com.pinnacle.pop.planet.TatooineTowns;
+import com.pinnacle.pop.registry.ModEntities;
+import com.pinnacle.pop.space.Credits;
+import com.pinnacle.pop.space.Galaxy;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.PacketSendListener;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
+import static com.pinnacle.pop.bounty.Bounties.*;
+import static com.pinnacle.pop.bounty.Contract.*;
+
+@GameTestHolder(PinnacleOfPower.MODID)
+@PrefixGameTestTemplate(false)
+public class BountyTests {
+    private static ServerPlayer hunter(ServerLevel level,BlockPos at) {
+        level.getChunkAt(at);
+        var p=new ServerPlayer(level.getServer(),level,new GameProfile(UUID.randomUUID(),"Hunter"));
+        p.connection=new ServerGamePacketListenerImpl(p.server,new Connection(PacketFlow.SERVERBOUND) {
+            @Override public void send(Packet<?> packet,PacketSendListener listener) {}
+        },p);
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(Vec3.atBottomCenterOf(at));
+        level.addNewPlayer(p);
+        return p;
+    }
+
+    private static BountyActor mark(ServerPlayer p,Contract j,int distance) {
+        var actor=ModEntities.BOUNTY_ACTOR.get().create(p.level());
+        actor.place(j.ordinal(),p.position().add(0,0,-distance),p,0);
+        actor.setYHeadRot(0);
+        p.serverLevel().addFreshEntity(actor);
+        var a=new net.minecraft.nbt.CompoundTag();
+        a.putString("job",j.name());
+        a.putInt("left",100);
+        a.putInt("pay",j.price);
+        a.putUUID("actor",actor.getUUID());
+        ledger(p).put("active",a);
+        return actor;
+    }
+
+    @GameTest(template="arena",batch="live_hunts")
+    public static void captureSight(GameTestHelper h) {
+        var level=Galaxy.level(h.getLevel().getServer(),TatooineTowns.WORLD);
+        if (level==null) { h.succeed(); return; }
+        var p=hunter(level,new BlockPos(VALE.x,level.getMaxBuildHeight()-10,VALE.z));
+        var actor=mark(p,VALE,12);
+        try {
+            actor.setYHeadRot(180);
+            watch(p,actor);
+            h.assertTrue(matches(p,actor),"Blind approach");
+            actor.setYHeadRot(0);
+            h.assertTrue(seen(actor,p,VALE),"Distant hunter in sight");
+            watch(p,actor);
+            h.assertTrue(job(active(p))==null && !matches(p,actor),"Distant detection fails capture");
+            actor.discard();
+            actor=mark(p,VALE,7);
+            watch(p,actor);
+            h.assertTrue(active(p).getBoolean("hot") && matches(p,actor),"Near detection starts chase");
+            actor.moveTo(p.position().add(0,0,-10));
+            watch(p,actor);
+            h.assertTrue(job(active(p))==null,"Losing the chase in sight fails");
+            actor.discard();
+            actor=mark(p,IRIS,6);
+            watch(p,actor);
+            h.assertTrue(job(active(p))==null,"Tighter palace limit");
+        } finally { p.discard(); actor.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="binder_hunts")
+    public static void restraint(GameTestHelper h) {
+        var p=hunter(h.getLevel(),h.absolutePos(new BlockPos(5,8,5)));
+        var rival=hunter(h.getLevel(),p.blockPosition().east());
+        var actor=mark(p,IRIS,2);
+        try {
+            bind(rival,actor);
+            h.assertTrue(active(p).getInt("bind")==0,"Cannot steal another contract");
+            h.assertFalse(actor.hurt(rival.damageSources().playerAttack(rival),6),"Rival cannot grief target");
+            bind(p,actor);
+            watch(p,actor);
+            actor.moveTo(p.position().add(0,0,-4));
+            watch(p,actor);
+            h.assertTrue(active(p).getInt("bind")==0 && active(p).getBoolean("hot"),"Breaking range releases the target");
+            actor.moveTo(p.position().add(0,0,-2));
+            active(p).remove("reset");
+            bind(p,actor);
+            for (int i=1;i<IRIS.bindTicks();i++) watch(p,actor);
+            h.assertTrue(!actor.isRemoved(),"Full bind time");
+            watch(p,actor);
+            h.assertTrue(actor.isRemoved() && active(p).getBoolean("proof") && Credits.get(p)==0,"Live transport, deferred payment");
+            actor=mark(p,REED,2);
+            actor.hurt(p.damageSources().playerAttack(p),300);
+            h.assertTrue(job(active(p))==null,"Dead captive fails the job");
+        } finally { p.discard(); actor.discard(); rival.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="watching_hunts")
+    public static void watchTheStreet(GameTestHelper h) {
+        var level=h.getLevel();
+        var p=hunter(level,h.absolutePos(new BlockPos(4,8,8)));
+        var actor=mark(p,IRIS,2);
+        var citizen=com.pinnacle.pop.life.Species.SELN_SURVEYOR.type().create(level);
+        citizen.moveTo(p.position().add(0,0,-6));
+        level.addFreshEntity(citizen);
+        var wall=p.blockPosition().north(3).above();
+        var prior=level.getBlockState(wall);
+        try {
+            citizen.setYHeadRot(180);
+            h.assertFalse(witness(p,IRIS),"Witness looking away");
+            citizen.setYHeadRot(0);
+            h.assertTrue(witness(p,IRIS),"Witness looking towards binders, sight "+citizen.hasLineOfSight(p)+" head "+citizen.getYHeadRot()+" loaded "+level.getEntity(citizen.getUUID()));
+            level.setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
+            h.assertFalse(witness(p,IRIS),"Cover breaks sight");
+            level.setBlockAndUpdate(wall,prior);
+            bind(p,actor);
+            watch(p,actor);
+            h.assertTrue(job(active(p))==null,"Witness during capture fails job");
+        } finally {
+            level.setBlockAndUpdate(wall,prior);
+            citizen.discard();
+            actor.discard();
+            p.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="assassin_hunts")
+    public static void deathAndTime(GameTestHelper h) {
+        var p=hunter(h.getLevel(),h.absolutePos(new BlockPos(4,6,4)));
+        var actor=mark(p,RENN,2);
+        try {
+            active(p).putInt("left",1);
+            tick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END,p));
+            h.assertTrue(job(active(p))==null,"Deadline terminates job");
+            actor.discard();
+            actor=mark(p,JOR,2);
+            actor.hurt(p.damageSources().playerAttack(p),300);
+            h.assertTrue(active(p).getBoolean("proof"),"Confirmed assassination");
+            p.hurt(p.damageSources().genericKill(),1000);
+            h.assertTrue(p.isDeadOrDying() && job(active(p))==null,"Death before payout fails assassination");
+        } finally { actor.discard(); p.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="arrest_hunts")
+    public static void assassinationArrest(GameTestHelper h) {
+        var level=Galaxy.level(h.getLevel().getServer(),Naboo.WORLD);
+        var p=hunter(level,Naboo.PORT);
+        var actor=mark(p,VORA,2);
+        try {
+            actor.hurt(p.damageSources().playerAttack(p),300);
+            h.assertTrue(active(p).getBoolean("proof"),"Theed proof secured");
+            p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(),"surrender");
+            h.assertTrue(Police.detained(p) && job(active(p))==null,"Police custody voids uncollected fee");
+        } finally { actor.discard(); p.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="hunt_sites",timeoutTicks=800)
+    public static void allHidingPlaces(GameTestHelper h) {
+        var server=h.getLevel().getServer();
+        if (Galaxy.level(server,TatooineTowns.WORLD)==null) { h.succeed(); return; }
+        for (var j : Contract.values()) Galaxy.level(server,j.world).setChunkForced(j.x>>4,j.z>>4,true);
+        h.startSequence().thenWaitUntil(()->{
+            for (var j : Contract.values())
+                h.assertTrue(Galaxy.level(server,j.world).isPositionEntityTicking(new BlockPos(j.x,0,j.z)),"Sites ticking");
+        }).thenExecute(()->{
+            try {
+                for (var j : Contract.values()) {
+                    var level=Galaxy.level(server,j.world);
+                    var p=hunter(level,new BlockPos(j.x,level.getMaxBuildHeight()-10,j.z));
+                    var a=new net.minecraft.nbt.CompoundTag();
+                    a.putString("job",j.name());
+                    a.putInt("left",101);
+                    ledger(p).put("active",a);
+                    BountyActor actor=null;
+                    try {
+                        tick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END,p));
+                        h.assertTrue(a.hasUUID("actor"),"Spawn at "+j.site+" for "+j.name);
+                        actor=(BountyActor)level.getEntity(a.getUUID("actor"));
+                        h.assertTrue(actor!=null && matches(p,actor),"Correct target for "+j.name);
+                        h.assertTrue(actor.getMainHandItem().isEmpty()!=j.armed,"Correct equipment");
+                        var oldId=actor.getUUID();
+                        actor.discard();
+                        a.putFloat("hp",7);
+                        a.putInt("left",91);
+                        tick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END,p));
+                        actor=(BountyActor)level.getEntity(a.getUUID("actor"));
+                        h.assertTrue(actor!=null && !oldId.equals(actor.getUUID()) && actor.getHealth()==7,"Restore without healing");
+                        fail(p,"Retired");
+                        h.assertTrue(actor.isRemoved(),"Loaded target removed on failure");
+                    } finally {
+                        if (actor!=null) actor.discard();
+                        p.discard();
+                    }
+                }
+            } finally {
+                for (var j : Contract.values()) Galaxy.level(server,j.world).setChunkForced(j.x>>4,j.z>>4,false);
+            }
+        }).thenSucceed();
+    }
+
+    @GameTest(template="arena",batch="hunt_boards",timeoutTicks=400)
+    public static void offices(GameTestHelper h) {
+        var level=Galaxy.level(h.getLevel().getServer(),TatooineTowns.WORLD);
+        if (level==null) { h.succeed(); return; }
+        for (boolean hard : new boolean[]{false,true}) {
+            var chunk=new ChunkPos(new BlockPos(deskX(hard),0,deskZ(hard)));
+            level.setChunkForced(chunk.x,chunk.z,true);
+        }
+        h.startSequence().thenWaitUntil(()->{
+            for (boolean hard : new boolean[]{false,true})
+                h.assertTrue(level.isPositionEntityTicking(new BlockPos(deskX(hard),0,deskZ(hard))),"Offices ticking");
+        }).thenExecute(()->{
+            try {
+                for (boolean hard : new boolean[]{false,true}) {
+                    int x=deskX(hard),z=deskZ(hard);
+                    var at=hard ? new BlockPos(x,TatooineTowns.courtFloor(level)+2,z)
+                            : new BlockPos(x,TatooineTowns.portFloor(level)+1,z);
+                    if (hard) h.assertTrue(level.getBlockState(at.below()).is(Blocks.MUD_BRICKS),"Court generated under steward");
+                    else h.assertTrue(level.getBlockState(at.below()).is(Blocks.PACKED_MUD),"Inside the cantina");
+                    var p=hunter(level,at.south(2));
+                    try {
+                        contact(p,hard);
+                        contact(p,hard);
+                        var actors=level.getEntitiesOfClass(BountyActor.class,new AABB(at).inflate(6));
+                        h.assertTrue(actors.size()==1 && actors.get(0).palace()==hard,"One contact at "+at+" found "+actors.size()+" floor "+level.getBlockState(at.below())+" feet "+level.getBlockState(at));
+                        var agent=actors.get(0);
+                        h.assertTrue(agent.blockPosition().equals(at),"Contact on the walkable floor");
+                        var j=offer(p,hard,false);
+                        var other=offer(p,hard,true);
+                        var buf=new FriendlyByteBuf(Unpooled.buffer());
+                        try {
+                            var board=new Board(agent.getId(),0,0,j,other,j.price,other.price);
+                            board.encode(buf);
+                            h.assertTrue(board.equals(Board.decode(buf)) && !buf.isReadable(),"Board round trip");
+                        } finally { buf.release(); }
+                        h.assertTrue(take(p,agent.getId(),j.ordinal(),0)==1,"Accept on location");
+                        h.assertTrue(take(p,agent.getId(),other.ordinal(),0)==0,"No double signing");
+                        var actor=mark(p,j,2);
+                        actor.moveTo(p.position().add(1,0,0));
+                        bind(p,actor);
+                        for (int i=0;i<j.bindTicks();i++) watch(p,actor);
+                        h.assertTrue(desk(p,agent)==1 && Credits.get(p)==j.price,"Paid at issuing contact");
+                        desk(p,agent);
+                        h.assertTrue(Credits.get(p)==j.price && ledger(p).getInt("wins")==1,"Exactly one payout");
+                        h.assertTrue(take(p,agent.getId(),j.ordinal(),0)==0,"Old offer rejected");
+                    } finally {
+                        level.getEntitiesOfClass(BountyActor.class,new AABB(at).inflate(10)).forEach(Entity::discard);
+                        p.discard();
+                    }
+                }
+            } finally {
+                for (boolean hard : new boolean[]{false,true})
+                    level.setChunkForced(deskX(hard)>>4,deskZ(hard)>>4,false);
+            }
+        }).thenSucceed();
+    }
+}

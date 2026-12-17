@@ -17,13 +17,32 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
     public static final ResourceLocation WORLD = ResourceLocation.fromNamespaceAndPath("swplanets", "tatooine");
     public static final ResourceLocation ORBIT = ResourceLocation.fromNamespaceAndPath("swplanets", "tatooine_orbit");
     public static final int EISLEY = -2040, ESPA = -1528, LATITUDE = 1032;
+    public static final int COURT_Z = LATITUDE - 256;
     public static final BlockPos APPROACH = new BlockPos(EISLEY, 0, LATITUDE + 60);
     private static final int EDGE = 72, BLEND = 32;
 
     public TatooineTowns() { super(NoneFeatureConfiguration.CODEC); }
 
     static boolean reserved(BlockPos pos, int margin) {
-        return near(pos, EDGE + BLEND + margin);
+        return near(pos, EDGE + BLEND + margin) || court(pos,margin);
+    }
+
+    private static boolean court(BlockPos pos,int margin) {
+        return Math.abs(pos.getX()-EISLEY)<=28+BLEND+margin && Math.abs(pos.getZ()-COURT_Z)<=28+BLEND+margin;
+    }
+
+    public static int courtFloor(ServerLevel level) {
+        return groundAt(level,COURT_Z);
+    }
+
+    public static int portFloor(ServerLevel level) {
+        return groundAt(level,LATITUDE);
+    }
+
+    private static int groundAt(ServerLevel level,int z) {
+        var source=level.getChunkSource();
+        return Mth.clamp(source.getGenerator().getBaseHeight(EISLEY,z,Heightmap.Types.WORLD_SURFACE_WG,
+                level,source.randomState())-1,level.getMinBuildHeight()+12,level.getMaxBuildHeight()-45);
     }
 
     private static boolean near(BlockPos pos, int radius) {
@@ -52,28 +71,64 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
         return "dunes";
     }
 
+    /** The validated template is immutable. Each feature writes only the slice in its own chunk. */
+    static final class Court {
+        private static final TownPlan.Column[][] PLAN=read();
+
+        static TownPlan.Column column(int x,int z) {
+            return Math.abs(x)>21 || Math.abs(z)>16 ? null : PLAN[x+21][z+16];
+        }
+
+        private static TownPlan.Column[][] read() {
+            var plan=new TownPlan.Column[43][33];
+            try (var stream=Court.class.getResourceAsStream("/data/pinnacleofpower/structures/desert_court.nbt")) {
+                if (stream==null) throw new IllegalStateException("Missing desert court");
+                var root=net.minecraft.nbt.NbtIo.readCompressed(stream);
+                var entries=root.getList("palette",10);
+                var palette=new net.minecraft.world.level.block.state.BlockState[entries.size()];
+                for (int i=0;i<entries.size();i++) {
+                    palette[i]=net.minecraft.nbt.NbtUtils.readBlockState(
+                            net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(),entries.getCompound(i));
+                }
+                var blocks=root.getList("blocks",10);
+                for (int i=0;i<blocks.size();i++) {
+                    var cell=blocks.getCompound(i);
+                    var pos=cell.getList("pos",3);
+                    int x=pos.getInt(0), z=pos.getInt(2);
+                    if (plan[x][z]==null) plan[x][z]=new TownPlan.Column();
+                    plan[x][z].set(pos.getInt(1),palette[cell.getInt("state")]);
+                }
+                return plan;
+            } catch (java.io.IOException ex) {
+                throw new java.io.UncheckedIOException(ex);
+            }
+        }
+    }
+
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> c) {
         if (!reserved(c.origin(), 15) || !(c.level() instanceof WorldGenRegion region)
                 || !region.getLevel().dimension().location().equals(WORLD)) return false;
+        boolean palace=court(c.origin(),15);
         int town = c.origin().getX() < (EISLEY + ESPA) / 2 ? EISLEY : ESPA;
-        var plan = town == EISLEY ? TownPlan.Eisley.PLAN : TownPlan.Espa.PLAN;
+        var plan = palace ? null : town == EISLEY ? TownPlan.Eisley.PLAN : TownPlan.Espa.PLAN;
         var chunk = region.getCenter();
         // A single noise sample shared by every slice, independent of which chunks already exist.
         var source = region.getLevel().getChunkSource();
-        int street = c.chunkGenerator().getBaseHeight(town, LATITUDE, Heightmap.Types.WORLD_SURFACE_WG,
+        int street = palace ? courtFloor(region.getLevel()) : c.chunkGenerator().getBaseHeight(town, LATITUDE, Heightmap.Types.WORLD_SURFACE_WG,
                 region.getLevel(), source.randomState()) - 1;
         street = Mth.clamp(street, region.getMinBuildHeight() + 12, region.getMaxBuildHeight() - 45);
         var pos = new BlockPos.MutableBlockPos();
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
-                int dx = x - town, dz = z - LATITUDE;
-                double distance = Math.hypot(Math.max(0, Math.abs(dx) - 48), Math.max(0, Math.abs(dz) - 48)) - (EDGE - 48);
+                int dx = x - town, dz = z - (palace ? COURT_Z : LATITUDE);
+                double distance = palace ? Math.hypot(Math.max(0,Math.abs(dx)-21),Math.max(0,Math.abs(dz)-16))-5
+                        : Math.hypot(Math.max(0, Math.abs(dx) - 48), Math.max(0, Math.abs(dz) - 48)) - (EDGE - 48);
                 if (distance >= BLEND) continue;
                 int top = region.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
                 double t = Math.max(0, distance / BLEND);
                 int ground = (int)Math.round(Mth.lerp(t*t*(3-2*t), street, top));
                 if (distance > 0 && ground == top) continue;
-                var column = distance <= 0 ? plan.column(dx, dz) : null;
+                var column = distance > 0 ? null : palace ? Court.column(dx,dz) : plan.column(dx, dz);
                 int floor = column == null ? 0 : column.bottom;
                 int roof = column == null ? 0 : column.top;
                 // Backfill hollows below the pit as well as grading over sand and rock spires.

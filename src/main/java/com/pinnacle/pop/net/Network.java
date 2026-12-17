@@ -7,7 +7,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public class Network {
     // Both peers need the same power indices, sounds and effect vocabulary.
-    private static final String V = "36";
+    private static final String V = "37";
     public static final SimpleChannel CH = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(PinnacleOfPower.MODID, "main"), () -> V, V::equals, V::equals);
 
@@ -62,6 +62,7 @@ public class Network {
         CH.registerMessage(id++, BoostPacket.class, BoostPacket::encode, BoostPacket::decode,
                 BoostPacket::handle, java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER));
         com.pinnacle.pop.law.WatchUpdate.register(CH, id++);
+        com.pinnacle.pop.bounty.Board.register(CH,id++);
         com.pinnacle.pop.trials.TrialWire.register(CH, id);
     }
 }

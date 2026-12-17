@@ -418,9 +418,10 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
     @Override public void setupAnim(T e,float stride,float amount,float age,float yaw,float pitch) {
         Villager local=e instanceof Villager v ? v : null;
         Inhabitant alien=e instanceof Inhabitant a ? a : null;
-        dress(local!=null ? HumanRenderer.outfit(local) : alien.variant());
-        if (local!=null) {
-            int hair=HumanRenderer.appearance(local);
+        var mark=e instanceof com.pinnacle.pop.bounty.BountyActor b ? b : null;
+        dress(mark!=null ? mark.skin() : local!=null ? HumanRenderer.outfit(local) : alien.variant());
+        if (human) {
+            int hair=mark!=null ? mark.skin() : HumanRenderer.appearance(local);
             head.getChild("sweep").visible=hair==1 || hair==3;
             head.getChild("crop").visible=hair==2;
             head.getChild("knot").visible=hair==4;
@@ -504,6 +505,23 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
                 p.sleeve.zRot=.69f*rest;
                 p.sleeve.xRot-=.48f*rest;
             }
+            if (mark!=null && mark.restrained()) {
+                p.arm.xRot=-.54f;
+                p.arm.yRot=0;
+                p.arm.zRot=-s*.04f;
+                p.sleeve.xRot=-1.06f;
+                p.sleeve.yRot=s*1.03f;
+                p.hand.xRot=0;
+                p.hand.zRot=s*.32f;
+            } else if (mark!=null && !mark.broker() && i==0 && !mark.getMainHandItem().isEmpty()) {
+                p.arm.xRot=mark.isAggressive() ? -1.23f+nod : -.26f-.16f*swing;
+                p.arm.zRot=.13f;
+                p.arm.yRot=0;
+                p.sleeve.xRot=mark.isAggressive() ? -.35f : -.54f;
+                p.sleeve.yRot=0;
+                p.hand.xRot=.1f;
+            }
+            if (human && mark!=null) continue;
             if (local!=null) {
                 boolean right=i==0;
                 boolean carrying=!(right==(local.getMainArm()==HumanoidArm.RIGHT)

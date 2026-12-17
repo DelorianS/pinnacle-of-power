@@ -51,6 +51,7 @@ public final class Custody {
     }
 
     static void begin(ServerPlayer p,CompoundTag r,int duration) {
+        com.pinnacle.pop.bounty.Bounties.arrested(p);
         r.putInt("custody",duration);
         anchor(p,r);
         p.closeContainer();
