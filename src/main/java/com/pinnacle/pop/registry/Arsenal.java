@@ -25,6 +25,7 @@ public final class Arsenal {
     public static final RegistryObject<BlasterItem> DL44_BLASTER = ITEMS.register("dl44_blaster", () -> new BlasterItem(BlasterItem.Profile.DL44));
     public static final RegistryObject<BlasterItem> WESTAR34_BLASTER = ITEMS.register("westar34_blaster", () -> new BlasterItem(BlasterItem.Profile.WESTAR34));
     public static final RegistryObject<BlasterItem> DUAL_WESTAR34 = ITEMS.register("dual_westar34", () -> new BlasterItem(BlasterItem.Profile.DUAL_WESTAR34));
+    public static final RegistryObject<BlasterItem> DLT19X_SNIPER = ITEMS.register("dlt19x_sniper", () -> new BlasterItem(BlasterItem.Profile.DLT19X));
     public static final RegistryObject<JetpackItem> JT12_JETPACK = ITEMS.register("jt12_jetpack", () -> new JetpackItem(JetpackItem.Variant.JT12));
     public static final RegistryObject<JetpackItem> Z6_JETPACK = ITEMS.register("z6_jetpack", () -> new JetpackItem(JetpackItem.Variant.Z6));
     private static final RegistryObject<Item> SCOUT = ITEMS.register("rift_scout_spawn_egg", () ->
@@ -35,6 +36,7 @@ public final class Arsenal {
             new ForgeSpawnEggItem(ModEntities.DROIDEKA, 0x8E542B, 0x42B8FF, new Item.Properties()));
     public static final RegistryObject<SoundEvent> PULSE = sound("pulse"), LANCE = sound("lance"),
             E11_SHOT = sound("e11_shot"), DL44_SHOT = sound("dl44_shot"), WESTAR34_SHOT = sound("westar34_shot"),
+            DLT19X_SHOT = sound("dlt19x_shot"),
             CHARGE = sound("charge"), VENT = sound("vent"), BURST = sound("plasma_hit"),
             KICK = sound("wall_kick"), READY = sound("resonance"), RIFT = sound("rift_cut");
 
@@ -66,6 +68,7 @@ public final class Arsenal {
             event.accept(DL44_BLASTER.get());
             event.accept(WESTAR34_BLASTER.get());
             event.accept(DUAL_WESTAR34.get());
+            event.accept(DLT19X_SNIPER.get());
             event.accept(JT12_JETPACK.get());
             event.accept(Z6_JETPACK.get());
         }

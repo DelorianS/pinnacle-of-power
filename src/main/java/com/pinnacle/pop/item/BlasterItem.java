@@ -18,23 +18,25 @@ import java.util.function.Supplier;
 
 public final class BlasterItem extends Item {
     public enum Profile {
-        KESTREL(false, false, false, 10, 24, 10, 9f, 2.25f, .08f, 0f, PlasmaBolt.RED, () -> Arsenal.PULSE.get()),
-        AURORA(true, true, false, 12, 29, 12, 8f, 2.25f, .08f, 0f, PlasmaBolt.GREEN, () -> Arsenal.LANCE.get()),
-        E11(false, true, false, 7, 17, 7, 10f, 2.55f, .10f, .12f, PlasmaBolt.RED, () -> Arsenal.E11_SHOT.get()),
-        DL44(false, false, false, 13, 28, 13, 15f, 2.65f, .04f, .48f, 0xFF2818, () -> Arsenal.DL44_SHOT.get()),
-        WESTAR34(false, false, false, 6, 12, 6, 8.5f, 2.75f, .06f, .10f, 0x38C8FF, () -> Arsenal.WESTAR34_SHOT.get()),
-        DUAL_WESTAR34(false, false, true, 4, 9, 4, 8.0f, 2.80f, .07f, .10f, 0x38C8FF, () -> Arsenal.WESTAR34_SHOT.get());
+        KESTREL(false, false, false, false, 10, 24, 10, 9f, 2.25f, .08f, 0f, PlasmaBolt.RED, () -> Arsenal.PULSE.get()),
+        AURORA(true, true, false, false, 12, 29, 12, 8f, 2.25f, .08f, 0f, PlasmaBolt.GREEN, () -> Arsenal.LANCE.get()),
+        E11(false, true, false, false, 7, 17, 7, 10f, 2.55f, .10f, .12f, PlasmaBolt.RED, () -> Arsenal.E11_SHOT.get()),
+        DL44(false, false, false, false, 13, 28, 13, 15f, 2.65f, .04f, .48f, 0xFF2818, () -> Arsenal.DL44_SHOT.get()),
+        WESTAR34(false, false, false, false, 6, 12, 6, 8.5f, 2.75f, .06f, .10f, 0x38C8FF, () -> Arsenal.WESTAR34_SHOT.get()),
+        DUAL_WESTAR34(false, false, true, false, 4, 9, 4, 8.0f, 2.80f, .07f, .10f, 0x38C8FF, () -> Arsenal.WESTAR34_SHOT.get()),
+        DLT19X(false, true, false, true, 26, 34, 26, 22f, 4.6f, .004f, .55f, 0xFF2E14, () -> Arsenal.DLT19X_SHOT.get());
 
-        public final boolean charged, twoHanded, dual;
+        public final boolean charged, twoHanded, dual, sniper;
         public final int cadence, heatPerShot, cooldown, color;
         public final float damage, speed, spread, knockback;
         private final Supplier<SoundEvent> sound;
 
-        Profile(boolean charged, boolean twoHanded, boolean dual, int cadence, int heatPerShot, int cooldown,
+        Profile(boolean charged, boolean twoHanded, boolean dual, boolean sniper, int cadence, int heatPerShot, int cooldown,
                 float damage, float speed, float spread, float knockback, int color, Supplier<SoundEvent> sound) {
             this.charged = charged;
             this.twoHanded = twoHanded;
             this.dual = dual;
+            this.sniper = sniper;
             this.cadence = cadence;
             this.heatPerShot = heatPerShot;
             this.cooldown = cooldown;
@@ -51,6 +53,7 @@ public final class BlasterItem extends Item {
     public final boolean charged;
     public final boolean twoHanded;
     public final boolean dual;
+    public final boolean sniper;
     private static final String COOL = "PopCoolAt";
     public static final String DUAL_HAND_TAG = "PopDualHand";
 
@@ -64,6 +67,7 @@ public final class BlasterItem extends Item {
         this.charged = profile.charged;
         this.twoHanded = profile.twoHanded;
         this.dual = profile.dual;
+        this.sniper = profile.sniper;
     }
 
     /** True when wielding a paired dual-blaster item or two one-handed non-charged blasters akimbo. */
@@ -126,7 +130,7 @@ public final class BlasterItem extends Item {
             int handIndex = stack.getOrCreateTag().getByte(DUAL_HAND_TAG) & 1;
             handSide = handIndex == 0 ? 1 : -1;
             stack.getOrCreateTag().putByte(DUAL_HAND_TAG, (byte) (handIndex ^ 1));
-            pitchBias = handSide > 0 ? 1.05f : 0.94f;
+            pitchBias = handSide > 0 ? 1.01f : 0.96f;
             if (!dual) {
                 targetStack = handSide > 0 ? p.getMainHandItem() : p.getOffhandItem();
                 if (targetStack.getItem() instanceof BlasterItem b) {
@@ -137,15 +141,10 @@ public final class BlasterItem extends Item {
             handSide = (p.getOffhandItem() == stack && !(p.getMainHandItem().getItem() instanceof BlasterItem)) ? -1 : 1;
         }
 
-        if (shotProfile == Profile.KESTREL || shotProfile == Profile.AURORA) {
-            PlasmaBolt.fire(p, p.getLookAngle(), power,
-                    shotProfile.color, shotProfile.damage, shotProfile.speed, shotProfile.spread,
-                    shotProfile.sound.get(), shotProfile.knockback, handSide, pitchBias);
-        } else {
-            PlasmaBolt.fire(p, p.getLookAngle(), power, shotProfile.color, shotProfile.damage,
-                    shotProfile.speed, shotProfile.spread, shotProfile.sound.get(), shotProfile.knockback,
-                    handSide, pitchBias);
-        }
+        float boltPower = shotProfile.sniper ? 0.45f : power;
+        PlasmaBolt.fire(p, p.getLookAngle(), boltPower, shotProfile.color, shotProfile.damage,
+                shotProfile.speed, shotProfile.spread, shotProfile.sound.get(), shotProfile.knockback,
+                handSide, pitchBias);
 
         int heat = Math.min(100, heat(targetStack, level)
                 + (shotProfile.charged ? 29 + Math.round(26 * power) : shotProfile.heatPerShot));

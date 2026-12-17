@@ -94,7 +94,9 @@ public final class JetpackRenderer extends BlockEntityWithoutLevelRenderer {
         reloadProgress = reloadProgress * reloadProgress * (3f - 2f * reloadProgress);
 
         ps.pushPose();
-        ps.translate(0.0, 0.34 + launchRecoil * 0.032, 0.13 - launchRecoil * 0.025);
+        // Mount lower and slightly further back behind the torso/armor so neither the canisters nor the
+        // dorsal missile ever clip through the player's head or helmet (even when looking up or turning).
+        ps.translate(0.0, 0.41 + launchRecoil * 0.028, 0.19 - launchRecoil * 0.015);
         // Rotate 180 deg around Z so +Y becomes UP while +Z remains pointing BACK out of the spine.
         ps.mulPose(Axis.ZP.rotationDegrees(180f));
         ps.mulPose(Axis.XP.rotationDegrees(launchRecoil * 9.5f));
@@ -113,10 +115,10 @@ public final class JetpackRenderer extends BlockEntityWithoutLevelRenderer {
         // 1. Contoured backplate harness
         box(solid, pose, -0.22f, -0.21f, 0.00f, 0.22f, 0.23f, 0.07f, v.dark, light, overlay);
         box(solid, pose, -0.25f, 0.08f, 0.01f, 0.25f, 0.21f, 0.08f, v.primary, light, overlay);
-        // Twin shoulder harness straps gripping toward the chest
+        // Twin shoulder harness straps set wide around the shoulders (well below head/neck clearance)
         for (int s : new int[]{-1, 1}) {
-            box(solid, pose, s * 0.14f - 0.035f, 0.23f, -0.05f, s * 0.14f + 0.035f, 0.29f, 0.06f, v.secondary, light, overlay);
-            box(solid, pose, s * 0.14f - 0.03f, 0.23f, -0.14f, s * 0.14f + 0.03f, 0.27f, -0.05f, v.dark, light, overlay);
+            box(solid, pose, s * 0.175f - 0.032f, 0.21f, -0.04f, s * 0.175f + 0.032f, 0.26f, 0.06f, v.secondary, light, overlay);
+            box(solid, pose, s * 0.175f - 0.028f, 0.21f, -0.13f, s * 0.175f + 0.028f, 0.245f, -0.04f, v.dark, light, overlay);
         }
 
         // 2. Central pressurized fuel drum + ribbed bands + collar ring
@@ -143,27 +145,31 @@ public final class JetpackRenderer extends BlockEntityWithoutLevelRenderer {
                     Math.max(s * 0.07f, s * 0.13f), 0.16f, 0.16f, v.dark, light, overlay);
         }
 
-        // 4. Dorsal concussion missile (mechanically rises during final 14 ticks of reload; hot tube right after fire)
+        // 4. Dorsal concussion missile (canted 10 deg rearward away from head/helmet; rises on reload)
+        ps.pushPose();
+        ps.translate(0f, 0.27f, 0.155f);
+        ps.mulPose(Axis.XP.rotationDegrees(10f));
         if (missileArmed || reloadProgress > 0.01f) {
-            float yOff = missileArmed ? 0f : -0.24f * (1f - reloadProgress);
+            float yOff = missileArmed ? 0f : -0.22f * (1f - reloadProgress);
             ps.pushPose();
             ps.translate(0f, yOff, 0f);
             PoseStack.Pose mPose = ps.last();
-            cylinder(solid, mPose, 0f, 0.28f, 0.14f, 0.036f, 0.036f, 0.22f, 8, v.primary, light, overlay);
-            cylinder(solid, mPose, 0f, 0.36f, 0.14f, 0.042f, 0.042f, 0.035f, 8, v.accent, light, overlay);
-            cylinder(solid, mPose, 0f, 0.50f, 0.14f, 0.036f, 0.004f, 0.135f, 8, v.warhead, light, overlay);
+            cylinder(solid, mPose, 0f, 0.00f, 0f, 0.034f, 0.034f, 0.18f, 8, v.primary, light, overlay);
+            cylinder(solid, mPose, 0f, 0.07f, 0f, 0.040f, 0.040f, 0.032f, 8, v.accent, light, overlay);
+            cylinder(solid, mPose, 0f, 0.18f, 0f, 0.034f, 0.004f, 0.115f, 8, v.warhead, light, overlay);
             // Missile collar stabilizer fins
             for (int f = 0; f < 4; f++) {
                 float a = (float) (f * Math.PI * 0.5 + Math.PI * 0.25);
-                float fx = Mth.cos(a) * 0.042f;
-                float fz = 0.14f + Mth.sin(a) * 0.042f;
-                box(solid, mPose, fx - 0.012f, 0.30f, fz - 0.012f, fx + 0.012f, 0.37f, fz + 0.012f, v.secondary, light, overlay);
+                float fx = Mth.cos(a) * 0.038f;
+                float fz = Mth.sin(a) * 0.038f;
+                box(solid, mPose, fx - 0.011f, 0.02f, fz - 0.011f, fx + 0.011f, 0.08f, fz + 0.011f, v.secondary, light, overlay);
             }
             ps.popPose();
         } else {
             // Empty launch tube dark recess when missile is cooling down
-            cylinder(solid, pose, 0f, 0.29f, 0.14f, 0.030f, 0.030f, 0.04f, 8, 0x101216, light, overlay);
+            cylinder(solid, ps.last(), 0f, 0.01f, 0f, 0.028f, 0.028f, 0.04f, 8, 0x101216, light, overlay);
         }
+        ps.popPose();
 
         // 5. Gimbaled twin exhaust nozzle bells
         float bellTilt = thrusting ? -18f : hovering ? -8f : -5f;
@@ -193,7 +199,11 @@ public final class JetpackRenderer extends BlockEntityWithoutLevelRenderer {
         if (tubeHeat > 0.02f) {
             int alpha = Math.round(tubeHeat * 225f);
             int heatColor = (alpha << 24) | 0xFF6A1E;
-            cylinder(glow, pose, 0f, 0.292f, 0.14f, 0.028f, 0.034f, 0.055f, 8, heatColor, LightTexture.FULL_BRIGHT, overlay);
+            ps.pushPose();
+            ps.translate(0f, 0.27f, 0.155f);
+            ps.mulPose(Axis.XP.rotationDegrees(10f));
+            cylinder(glow, ps.last(), 0f, 0.015f, 0f, 0.026f, 0.032f, 0.052f, 8, heatColor, LightTexture.FULL_BRIGHT, overlay);
+            ps.popPose();
         }
 
         if (thrusting || hovering) {

@@ -43,6 +43,26 @@ public final class WeaponMotion {
     private static float x,y,roll,yaw,pitch;
     private static int sent;
     private static GuardInput previous = GuardInput.DOWN;
+    private static int scopeTier = 1;
+    private static float scopeBlend, oldScopeBlend;
+    private static final float[] SCOPE_ZOOM = {2.5f, 4.0f, 6.0f};
+    private static final double[] SCOPE_FOV = {0.40, 0.25, 0.165};
+
+    public static boolean isScoping(Player p) {
+        var mc = Minecraft.getInstance();
+        if (p == null || p != mc.player || mc.screen != null || !p.isAlive() || p.isSpectator()) return false;
+        if (!mc.options.getCameraType().isFirstPerson()) return false;
+        if (!(p.getMainHandItem().getItem() instanceof BlasterItem gun) || !gun.sniper) return false;
+        return GUARD.isDown() || mc.options.keyShift.isDown();
+    }
+
+    public static float scopeAmount(float partial) {
+        return Mth.lerp(partial, oldScopeBlend, scopeBlend);
+    }
+
+    public static float scopeZoom() {
+        return SCOPE_ZOOM[Mth.clamp(scopeTier, 0, SCOPE_ZOOM.length - 1)];
+    }
 
     static final class Motion {
         int aimUntil, raisedUntil, shotAt=-100, shotAtR=-100, shotAtL=-100, hitAt=-100, contact, reserve=100, broken;
@@ -123,14 +143,19 @@ public final class WeaponMotion {
         m.oldY = m.vertical;
         m.oldRoll = m.angle;
         boolean aim = blaster && (p.getUseItem().getItem() instanceof BlasterItem || p.tickCount-m.shotAt < 9 || p.tickCount<m.aimUntil
-                || p == Minecraft.getInstance().player && GUARD.isDown() && Minecraft.getInstance().screen==null
-                && p.getMainHandItem().getItem() instanceof BlasterItem);
+                || p == Minecraft.getInstance().player && (GUARD.isDown() || (p.getMainHandItem().getItem() instanceof BlasterItem g && g.sniper && Minecraft.getInstance().options.keyShift.isDown()))
+                && Minecraft.getInstance().screen==null && p.getMainHandItem().getItem() instanceof BlasterItem);
         boolean defending = p.tickCount<m.raisedUntil && SaberItem.lit(p.getMainHandItem());
         m.aim = Mth.approach(m.aim,aim?1:0,aim?.32f:.17f);
         m.guard = Mth.approach(m.guard,defending?1:0,defending?.39f:.25f);
         m.horizontal += (m.targetX-m.horizontal)*.58f;
         m.vertical += (m.targetY-m.vertical)*.58f;
         m.angle += (m.targetRoll-m.angle)*.58f;
+        if (p == Minecraft.getInstance().player) {
+            oldScopeBlend = scopeBlend;
+            boolean scoping = isScoping(p);
+            scopeBlend = Mth.approach(scopeBlend, scoping ? 1f : 0f, scoping ? 0.28f : 0.34f);
+        }
     }
 
     @SubscribeEvent public static void input(TickEvent.ClientTickEvent event) {
@@ -141,8 +166,13 @@ public final class WeaponMotion {
             last = p;
             previous = GuardInput.DOWN;
             x=y=roll=0;
+            scopeBlend = oldScopeBlend = 0f;
+            scopeTier = 1;
         }
         if (p==null || mc.isPaused()) return;
+        if (!(p.getMainHandItem().getItem() instanceof BlasterItem bg) || !bg.sniper) {
+            oldScopeBlend = scopeBlend = 0f;
+        }
         boolean active = mc.screen==null && mc.isWindowActive() && !p.isSpectator() && p.isAlive();
         boolean live = active && SaberItem.lit(p.getMainHandItem());
         while (GUARD.consumeClick()) { /* continuous input */ }
@@ -189,6 +219,11 @@ public final class WeaponMotion {
 
     @SubscribeEvent public static void scroll(InputEvent.MouseScrollingEvent e) {
         var mc = Minecraft.getInstance();
+        if (mc.screen == null && mc.player != null && isScoping(mc.player) && e.getScrollDelta() != 0) {
+            scopeTier = Mth.clamp(scopeTier + (e.getScrollDelta() > 0 ? 1 : -1), 0, SCOPE_ZOOM.length - 1);
+            e.setCanceled(true);
+            return;
+        }
         if (!manual || mc.screen!=null || !GUARD.isDown() || mc.player==null || !SaberItem.lit(mc.player.getMainHandItem())) return;
         if (mc.options.keyShift.isDown()) y = Mth.clamp(y+(float)e.getScrollDelta()*10,-100,100);
         else if (mc.options.keySprint.isDown()) x = Mth.clamp(x+(float)e.getScrollDelta()*10,-100,100);
@@ -202,8 +237,18 @@ public final class WeaponMotion {
         if (!e.usedConfiguredFov() || p==null || mc.screen!=null || p!=mc.getCameraEntity()
                 || !(p.getMainHandItem().getItem() instanceof BlasterItem gun)) return;
         var m = get(p);
-        if (m==null) return;
         float frame = (float)e.getPartialTick();
+        if (gun.sniper) {
+            float s = scopeAmount(frame);
+            if (s > 0.001f) {
+                s = s * s * (3f - 2f * s);
+                double target = SCOPE_FOV[Mth.clamp(scopeTier, 0, SCOPE_FOV.length - 1)];
+                double kick = m != null ? 0.025 * m.kick(p.tickCount + frame) : 0.0;
+                e.setFOV(e.getFOV() * Mth.lerp(s, 1.0, target) * (1.0 + kick));
+                return;
+            }
+        }
+        if (m==null) return;
         double value = -(gun.charged?.18:.095)*m.aim(frame)+.023*m.kick(p.tickCount+frame);
         e.setFOV(e.getFOV()*(1+mc.options.fovEffectScale().get()*value));
     }

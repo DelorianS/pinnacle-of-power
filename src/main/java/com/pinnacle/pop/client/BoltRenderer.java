@@ -25,25 +25,25 @@ public final class BoltRenderer extends EntityRenderer<PlasmaBolt> {
             Vec3 at = bolt.position().subtract(velocity.scale(i * .25));
             if (net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(at) < .65) continue;
             com.pinnacle.pop.client.fx.Lode.glow(bolt.level(), at, velocity.scale(.06), tint, tint,
-                    .32f + bolt.power() * .13f, 3, .66f);
+                    .15f + bolt.power() * .07f, 3, .54f);
             com.pinnacle.pop.client.fx.Lode.glow(bolt.level(), at, velocity.scale(.06), java.awt.Color.WHITE, tint,
-                    .125f, 2, .94f);
+                    .062f, 2, .88f);
         }
     }
 
     @Override public void render(PlasmaBolt bolt, float yaw, float partial, PoseStack ps, MultiBufferSource buffers, int light) {
         Vec3 dir = bolt.getDeltaMovement().normalize();
         if (dir.lengthSqr() < .5) return;
-        Vec3 tail = dir.scale(-.92 - bolt.power() * .79);
+        Vec3 tail = dir.scale(-1.02 - bolt.power() * .95);
         var type = LodestoneRenderTypeRegistry.ADDITIVE_TEXTURE.applyAndCache(RenderTypeToken.createCachedToken(WHITE));
         var beam = VFXBuilders.createWorld().replaceBufferSource(buffers).setRenderType(type).setLight(LightTexture.FULL_BRIGHT);
         var pose = ps.last().pose();
         int rgb = bolt.color();
-        float size = .056f + .045f * bolt.power();
+        float size = .026f + .020f * bolt.power();
         beam.setColorRaw((rgb >> 16 & 255)/255f, (rgb >> 8 & 255)/255f, (rgb & 255)/255f);
-        beam.setAlpha(.15f).renderBeam(pose, tail.scale(1.54), Vec3.ZERO, size * 3.4f);
-        beam.setAlpha(.46f).renderBeam(pose, tail.scale(1.2), Vec3.ZERO, size * 1.62f);
+        beam.setAlpha(.14f).renderBeam(pose, tail.scale(1.42), Vec3.ZERO, size * 2.35f);
+        beam.setAlpha(.44f).renderBeam(pose, tail.scale(1.16), Vec3.ZERO, size * 1.42f);
         beam.setAlpha(1).renderBeam(pose, tail, Vec3.ZERO, size);
-        beam.setColorRaw(1, 1, 1).renderBeam(pose, tail.scale(.88), Vec3.ZERO, size * .46f);
+        beam.setColorRaw(1, 1, 1).renderBeam(pose, tail.scale(.88), Vec3.ZERO, size * .48f);
     }
 }

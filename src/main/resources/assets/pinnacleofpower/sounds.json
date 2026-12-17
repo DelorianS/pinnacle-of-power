@@ -183,6 +183,12 @@
       "pinnacleofpower:combat/westar34_shot"
     ]
   },
+  "dlt19x_shot": {
+    "subtitle": "subtitles.pinnacleofpower.dlt19x_shot",
+    "sounds": [
+      "pinnacleofpower:combat/dlt19x_shot"
+    ]
+  },
   "charge": {
     "subtitle": "subtitles.pinnacleofpower.charge",
     "sounds": [

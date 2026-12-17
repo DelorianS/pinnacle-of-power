@@ -1,6 +1,7 @@
 package com.pinnacle.pop.client.jetpack;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.pinnacle.pop.client.compat.FirstPersonCompat;
 import com.pinnacle.pop.item.JetpackItem;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -23,6 +24,7 @@ public final class JetpackLayer<T extends LivingEntity, M extends HumanoidModel<
                        float ageInTicks, float netHeadYaw, float headPitch) {
         ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
         if (!(chest.getItem() instanceof JetpackItem)) return;
+        if (FirstPersonCompat.shouldHideInFirstPerson(entity)) return;
         ps.pushPose();
         getParentModel().body.translateAndRotate(ps);
         JetpackRenderer.renderOnBack(ps, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0f), entity, chest, partialTicks);

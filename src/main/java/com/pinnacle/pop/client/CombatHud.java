@@ -119,6 +119,11 @@ public final class CombatHud {
             int heat = BlasterItem.heat(held, p.level());
             boolean charging = gun.charged && p.getUseItem() == held;
             float progress = charging ? BlasterItem.charge(p.getTicksUsingItem()) : 0;
+            float scope = gun.sniper ? WeaponMotion.scopeAmount(mc.getFrameTime()) : 0f;
+            if (scope > 0.15f) {
+                drawSniperScope(mc, g, p, held, heat, scope, w, h);
+                return;
+            }
             int spread = 10 - (int) (progress * 5) + (int) (recoil * 6);
             int tint = heat > 78 ? 0xFFFF5349 : gun.charged ? 0xFF48FF78 : 0xFFFF3842;
             for (int i : new int[]{-1, 1}) {
@@ -141,6 +146,96 @@ public final class CombatHud {
                     mc.options.keyShift.getTranslatedKeyMessage(), ClientEvents.RIFT.getTranslatedKeyMessage())
                     : Component.translatable("hud.pinnacleofpower.vault");
             g.drawCenteredString(mc.font, hint, x, y + 8, 0xFFFFFFFF);
+        }
+    }
+
+    private static void drawSniperScope(Minecraft mc, GuiGraphics g, LocalPlayer p, net.minecraft.world.item.ItemStack held,
+                                        int heat, float scope, int w, int h) {
+        int cx = w / 2, cy = h / 2;
+        int radius = Math.min(w, h) * 40 / 100;
+        int blackA = Math.round(scope * 238f) << 24;
+        int mask = blackA | 0x05070B;
+
+        // Circular tactical scope mask via scanline strips (clean & fast, no texture asset needed)
+        int topBand = Math.max(0, cy - radius);
+        int botBand = Math.min(h, cy + radius);
+        if (topBand > 0) g.fill(0, 0, w, topBand, mask);
+        if (botBand < h) g.fill(0, botBand, w, h, mask);
+        int step = 2;
+        for (int yy = topBand; yy < botBand; yy += step) {
+            int dy = (yy + step / 2) - cy;
+            int dx = (int) Math.sqrt(Math.max(0, (double) radius * radius - (double) dy * dy));
+            int yEnd = Math.min(botBand, yy + step);
+            if (cx - dx > 0) g.fill(0, yy, cx - dx, yEnd, mask);
+            if (cx + dx < w) g.fill(cx + dx, yy, w, yEnd, mask);
+        }
+
+        int uiAlpha = Math.round(scope * 225f) << 24;
+        int lineColor = uiAlpha | 0xFF5630;
+        int softLine = (Math.round(scope * 115f) << 24) | 0xFF7048;
+        int cyanText = uiAlpha | 0x7CE8FF;
+
+        // Horizontal & vertical stadia crosshairs leaving an uncluttered center aiming pip
+        int gap = 7 + (int) (recoil * 10);
+        g.fill(cx - radius + 8, cy, cx - gap, cy + 1, softLine);
+        g.fill(cx + gap + 1, cy, cx + radius - 8, cy + 1, softLine);
+        g.fill(cx, cy - radius + 8, cx + 1, cy - gap, softLine);
+        g.fill(cx, cy + gap + 1, cx + 1, cy + radius - 8, softLine);
+
+        // Mil-dot range ticks
+        for (int t = 1; t <= 4; t++) {
+            int d = gap + t * 14;
+            int tick = t == 2 ? 4 : 2;
+            g.fill(cx - d, cy - tick, cx - d + 1, cy + tick + 1, lineColor);
+            g.fill(cx + d, cy - tick, cx + d + 1, cy + tick + 1, lineColor);
+            g.fill(cx - tick, cy + d, cx + tick + 1, cy + d + 1, lineColor);
+        }
+
+        // Live laser rangefinder & entity acquisition check out to 160 blocks
+        double maxDist = 160.0;
+        var eye = p.getEyePosition(mc.getFrameTime());
+        var look = p.getViewVector(mc.getFrameTime());
+        var end = eye.add(look.scale(maxDist));
+        var blockHit = p.level().clip(new net.minecraft.world.level.ClipContext(
+                eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+        double dist = blockHit.getType() != net.minecraft.world.phys.HitResult.Type.MISS
+                ? eye.distanceTo(blockHit.getLocation()) : maxDist;
+        var entHit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(
+                p.level(), p, eye, eye.add(look.scale(dist)),
+                p.getBoundingBox().expandTowards(look.scale(dist)).inflate(1.0),
+                e -> !e.isSpectator() && e.isPickable());
+        boolean locked = entHit != null;
+        if (locked) dist = eye.distanceTo(entHit.getLocation());
+
+        // Crisp center laser dot + target lock corner brackets when aiming at a target
+        int dotCol = locked ? (uiAlpha | 0xFF2820) : (uiAlpha | 0xFFE6A8);
+        g.fill(cx - 1, cy - 1, cx + 2, cy + 2, dotCol);
+        if (locked) {
+            int b = 12;
+            int lk = uiAlpha | 0xFF3424;
+            g.fill(cx - b, cy - b, cx - b + 5, cy - b + 1, lk);
+            g.fill(cx - b, cy - b, cx - b + 1, cy - b + 5, lk);
+            g.fill(cx + b - 4, cy - b, cx + b + 1, cy - b + 1, lk);
+            g.fill(cx + b, cy - b, cx + b + 1, cy - b + 5, lk);
+            g.fill(cx - b, cy + b, cx - b + 5, cy + b + 1, lk);
+            g.fill(cx - b, cy + b - 4, cx - b + 1, cy + b + 1, lk);
+            g.fill(cx + b - 4, cy + b, cx + b + 1, cy + b + 1, lk);
+            g.fill(cx + b, cy + b - 4, cx + b + 1, cy + b + 1, lk);
+        }
+
+        // Telemetry readouts: zoom magnification & laser rangefinder distance
+        String zoomStr = String.format("OPTIC %.1fx", WeaponMotion.scopeZoom());
+        String distStr = dist < maxDist - 0.5 ? String.format("RNG %dm", Math.round(dist)) : "RNG ---";
+        g.drawString(mc.font, zoomStr, cx - radius + 16, cy - 12, cyanText, false);
+        g.drawString(mc.font, distStr, cx + radius - mc.font.width(distStr) - 16, cy - 12,
+                locked ? (uiAlpha | 0xFF5238) : cyanText, false);
+
+        if (heat > 0) {
+            meter(g, cx, cy + radius - 22, heat, heat > 78 ? 0xFFFF5349 : 0xFFFF7A3A);
+        }
+        if (heat > 55 && held.getTag() != null && held.getTag().getLong("PopVentUntil") > p.level().getGameTime()) {
+            g.drawCenteredString(mc.font, Component.translatable("hud.pinnacleofpower.vent"), cx, cy + radius - 14, 0xFFFF9663);
         }
     }
 

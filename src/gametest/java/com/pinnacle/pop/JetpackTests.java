@@ -265,4 +265,34 @@ public class JetpackTests {
             }
         }).thenSucceed();
     }
+
+    @GameTest(template = "arena", batch = "blaster_sniper", timeoutTicks = 40)
+    public static void dlt19xSniperHighVelocityShot(GameTestHelper h) {
+        ServerPlayer p = recruit(h, "sniper_test");
+        ItemStack stack = new ItemStack(Arsenal.DLT19X_SNIPER.get());
+        p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        h.assertTrue(Arsenal.DLT19X_SNIPER.get().sniper && Arsenal.DLT19X_SNIPER.get().twoHanded,
+                "DLT-19X is registered as a two-handed sniper blaster");
+
+        var target = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 3, 2, 10);
+        Vec3 aim = target.position().add(0, 1.0, 0).subtract(p.getEyePosition());
+        double horiz = Math.hypot(aim.x, aim.z);
+        p.setYRot((float) (Math.atan2(-aim.x, aim.z) * 180.0 / Math.PI));
+        p.setXRot((float) (-Math.atan2(aim.y, horiz) * 180.0 / Math.PI));
+
+        Arsenal.DLT19X_SNIPER.get().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        var bolts = h.getLevel().getEntitiesOfClass(PlasmaBolt.class, p.getBoundingBox().inflate(12),
+                b -> b.getOwner() == p);
+        h.assertTrue(bolts.size() == 1, "Sniper spawns a single precision bolt");
+        h.assertTrue(bolts.get(0).getDeltaMovement().length() > 4.0,
+                "Sniper bolt travels at high velocity (> 4.0 blocks/tick)");
+
+        h.startSequence().thenWaitUntil(() -> {
+            h.assertTrue(target.isDeadOrDying() || target.getHealth() <= 0f,
+                    "DLT-19X high-impact sniper shot eliminates a standard zombie");
+        }).thenExecute(() -> {
+            target.discard();
+            p.discard();
+        }).thenSucceed();
+    }
 }
