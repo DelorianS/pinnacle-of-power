@@ -63,6 +63,7 @@ final class SaberSockets {
         var tip = item == com.pinnacle.pop.registry.Arsenal.DL44_BLASTER.get() ? new Vec3(0,-.615,-.10)
                 : (item == com.pinnacle.pop.registry.Arsenal.WESTAR34_BLASTER.get()
                 || item == com.pinnacle.pop.registry.Arsenal.DUAL_WESTAR34.get()) ? new Vec3(0,-.665,-.12)
+                : item == com.pinnacle.pop.registry.Arsenal.DLT19X_SNIPER.get() ? new Vec3(0,-1.18,-.16)
                 : new Vec3(0,item.charged ? -.955 : -.855,-.17);
         return player.getPosition(partial).add(OpenMatrix4f.transform(transform, tip));
     }

@@ -1,6 +1,7 @@
 package com.pinnacle.pop.client.jetpack;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.pinnacle.pop.client.compat.FirstPersonCompat;
 import com.pinnacle.pop.item.JetpackItem;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -31,13 +32,14 @@ public final class EpicFightJetpackCompat {
                                    OpenMatrix4f[] poses, float bob, float yRot, float xRot, float partialTicks) {
             ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
             if (!(chest.getItem() instanceof JetpackItem) || poses == null) return;
+            if (FirstPersonCompat.shouldHideInFirstPerson(entity)) return;
             var rig = patch.getArmature();
             int idx = rig != null && rig.hasJoint("Chest") ? rig.searchJointByName("Chest").getId() : 8;
             if (idx < 0 || idx >= poses.length) return;
 
             OpenMatrix4f mat = new OpenMatrix4f()
                     .scale(new Vec3f(-1f, -1f, 1f))
-                    .translate(new Vec3f(0f, -0.45f, -0.02f))
+                    .translate(new Vec3f(0f, -0.45f, 0.01f))
                     .mulFront(poses[idx]);
             ps.pushPose();
             MathUtils.mulStack(ps, mat);

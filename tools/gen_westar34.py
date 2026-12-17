@@ -7,6 +7,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/main/resources/assets/pinnacleofpower"
+UPLOADED_DUAL_BLASTER = Path(
+    r"C:\Users\Blake\.gemini\antigravity\brain\5077fb41-e555-4c9c-90d3-644955cb91e7\.user_uploaded\uploaded_media_1797530306024.mp3"
+)
 
 
 def make_palette(name: str, palette: str) -> None:
@@ -130,10 +133,46 @@ def save_models():
 
 def synthesize_westar34_audio():
     sr = 44100
+    out = ASSETS / "sounds/combat/westar34_shot.ogg"
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    if UPLOADED_DUAL_BLASTER.is_file():
+        y, src_sr = sf.read(UPLOADED_DUAL_BLASTER, dtype="float64")
+        mono = y.mean(axis=1) if y.ndim > 1 else y
+        if src_sr != sr:
+            t_old = np.linspace(0.0, len(mono) / src_sr, len(mono), endpoint=False)
+            t_new = np.arange(int(len(mono) * sr / src_sr)) / sr
+            mono = np.interp(t_new, t_old, mono)
+
+        # Trim leading silence right up to the attack onset for zero trigger latency
+        peak_all = max(1e-5, float(np.max(np.abs(mono))))
+        above = np.flatnonzero(np.abs(mono) > peak_all * 0.015)
+        start = max(0, int(above[0]) - int(sr * 0.002)) if len(above) else 0
+        # Trim trailing silence cleanly after the metallic tail (~1.06s max)
+        end_candidates = np.flatnonzero(np.abs(mono) > peak_all * 0.004)
+        end = min(len(mono), int(end_candidates[-1]) + int(sr * 0.03)) if len(end_candidates) else len(mono)
+        end = min(end, start + int(sr * 1.08))
+        sig = mono[start:end].copy()
+
+        fi = min(len(sig), int(sr * 0.0015))
+        fo = min(len(sig), int(sr * 0.028))
+        sig[:fi] *= np.linspace(0.0, 1.0, fi)
+        sig[-fo:] *= np.linspace(1.0, 0.0, fo)
+        sig *= 0.86 / max(1e-5, float(np.max(np.abs(sig))))
+        sf.write(out, sig.astype(np.float32), sr, format="OGG", subtype="VORBIS")
+        d, dsr = sf.read(out)
+        if float(np.max(np.abs(d))) >= 0.99:
+            sig *= 0.92 / float(np.max(np.abs(d)))
+            sf.write(out, sig.astype(np.float32), sr, format="OGG", subtype="VORBIS")
+            d, dsr = sf.read(out)
+        assert d.ndim == 1 and dsr == sr and float(np.max(np.abs(d))) < 1.0, f"peak={np.max(np.abs(d))}"
+        print(f"Converted uploaded dual blaster audio -> {out.name} ({len(d)/sr:.3f}s, peak={np.max(np.abs(d)):.3f})")
+        return
+
     dur = 0.26
     t = np.linspace(0.0, dur, int(sr * dur), endpoint=False)
 
-    # Signature Mandalorian WESTAR-34 metallic-crystalline harmonic sweep + tight plasma crack
+    # Fallback procedural WESTAR-34 metallic-crystalline harmonic sweep + tight plasma crack
     f1 = 700.0 + 2100.0 * np.exp(-t * 28.0)
     f2 = 1150.0 + 3050.0 * np.exp(-t * 32.0)
     f3 = 210.0 + 480.0 * np.exp(-t * 42.0)
@@ -157,12 +196,15 @@ def synthesize_westar34_audio():
     sig = np.tanh(sig * 1.45)
     sig /= np.max(np.abs(sig)) * 1.08
 
-    out = ASSETS / "sounds/combat/westar34_shot.ogg"
-    out.parent.mkdir(parents=True, exist_ok=True)
     sf.write(out, sig.astype(np.float32), sr, format="OGG", subtype="VORBIS")
 
 
 if __name__ == "__main__":
-    save_models()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--audio-only", action="store_true", help="Only regenerate WESTAR-34 audio.")
+    args = parser.parse_args()
+    if not args.audio_only:
+        save_models()
     synthesize_westar34_audio()
     print("Generated WESTAR-34 assets & audio successfully.")

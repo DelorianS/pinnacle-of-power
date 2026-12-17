@@ -268,6 +268,7 @@ public class ClientEvents {
             var p = Minecraft.getInstance().player;
             if (p == null) return;
             if (VoxelSwarms.isPlayerHidden(p.getId())) { e.setCanceled(true); return; }
+            if (WeaponMotion.scopeAmount(e.getPartialTick()) > 0.55f) { e.setCanceled(true); return; }
         }
 
         @SubscribeEvent

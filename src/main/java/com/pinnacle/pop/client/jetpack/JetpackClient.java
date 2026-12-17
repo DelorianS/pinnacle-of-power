@@ -131,11 +131,13 @@ public final class JetpackClient {
 
     private static void emitTubeVenting(net.minecraft.world.entity.LivingEntity entity, JetpackClientState.Entry st) {
         if (st == null || entity.tickCount < st.launchTick || entity.tickCount - st.launchTick > 22) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (entity == mc.player && mc.options.getCameraType().isFirstPerson()) return;
         float yaw = entity.yBodyRot * Mth.DEG_TO_RAD;
-        double backX = Mth.sin(yaw) * 0.30;
-        double backZ = -Mth.cos(yaw) * 0.30;
+        double backX = Mth.sin(yaw) * 0.38;
+        double backZ = -Mth.cos(yaw) * 0.38;
         double x = entity.getX() + backX;
-        double y = entity.getY() + 1.56;
+        double y = entity.getY() + 1.48;
         double z = entity.getZ() + backZ;
         if (entity.tickCount % 2 == 0) {
             entity.level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, x, y, z, backX * 0.04, 0.055, backZ * 0.04);
@@ -146,18 +148,21 @@ public final class JetpackClient {
     }
 
     private static void emitLocalExhaust(net.minecraft.world.entity.LivingEntity entity, boolean thrust) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean localFirstPerson = entity == mc.player && mc.options.getCameraType().isFirstPerson();
         float yaw = entity.yBodyRot * Mth.DEG_TO_RAD;
-        double backX = Mth.sin(yaw) * 0.34;
-        double backZ = -Mth.cos(yaw) * 0.34;
+        double backDist = localFirstPerson ? 0.50 : 0.40;
+        double backX = Mth.sin(yaw) * backDist;
+        double backZ = -Mth.cos(yaw) * backDist;
         double rightX = -Mth.cos(yaw) * 0.165;
         double rightZ = -Mth.sin(yaw) * 0.165;
-        double baseY = entity.getY() + 0.92;
+        double baseY = entity.getY() + (localFirstPerson ? 0.72 : 0.86);
         for (int s : new int[]{-1, 1}) {
             double x = entity.getX() + backX + rightX * s;
             double z = entity.getZ() + backZ + rightZ * s;
             entity.level().addParticle(ParticleTypes.FLAME, x, baseY, z,
                     backX * 0.18, thrust ? -0.26 : -0.14, backZ * 0.18);
-            if (entity.tickCount % 2 == 0) {
+            if (!localFirstPerson && entity.tickCount % 2 == 0) {
                 entity.level().addParticle(ParticleTypes.SMOKE, x, baseY - 0.15, z,
                         backX * 0.12, -0.10, backZ * 0.12);
             }
