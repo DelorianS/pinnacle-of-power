@@ -8,21 +8,22 @@ import java.awt.Color;
 import static com.pinnacle.pop.client.fx.Lode.*;
 
 final class CombatFx {
-    static void plasma(ClientLevel level, Vec3 pos, Vec3 dir, int rgb, float power, int shooter) {
+    static void plasma(ClientLevel level, Vec3 pos, Vec3 dir, int rgb, float power, int shooter, int handSide) {
         var mc = Minecraft.getInstance();
         boolean impact = shooter == -1;
         boolean local = !impact && mc.player != null && mc.player.getId() == shooter;
         if (local) CombatHud.shot(power);
         if (!impact && level.getEntity(shooter) instanceof net.minecraft.world.entity.player.Player player)
-            com.pinnacle.pop.client.WeaponMotion.fired(player,power);
+            com.pinnacle.pop.client.WeaponMotion.fired(player, power, handSide);
         if (!impact) {
             pos = pos.add(dir.scale(.92));
             if (local && mc.options.getCameraType().isFirstPerson()) {
-                double hand = mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
+                int mainSign = mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
+                double hand = handSide != 0 ? handSide * mainSign : mainSign;
                 pos = pos.add(dir.cross(new Vec3(0,1,0)).normalize().scale(hand * (.27 - power * .13))).add(0,-.08,0);
             } else if (com.pinnacle.pop.compat.Compat.epicFight()
                     && level.getEntity(shooter) instanceof net.minecraft.world.entity.player.Player player) {
-                pos = SaberSockets.muzzle(player,mc.getFrameTime(),pos);
+                pos = SaberSockets.muzzle(player, mc.getFrameTime(), pos, handSide);
             }
         }
         Color color = new Color(rgb);

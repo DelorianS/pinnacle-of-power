@@ -18,20 +18,23 @@ import java.util.function.Supplier;
 
 public final class BlasterItem extends Item {
     public enum Profile {
-        KESTREL(false, false, 10, 24, 10, 9f, 2.25f, .08f, 0f, PlasmaBolt.RED, () -> Arsenal.PULSE.get()),
-        AURORA(true, true, 12, 29, 12, 8f, 2.25f, .08f, 0f, PlasmaBolt.GREEN, () -> Arsenal.LANCE.get()),
-        E11(false, true, 7, 17, 7, 10f, 2.55f, .10f, .12f, PlasmaBolt.RED, () -> Arsenal.E11_SHOT.get()),
-        DL44(false, false, 13, 28, 13, 15f, 2.65f, .04f, .48f, 0xFF2818, () -> Arsenal.DL44_SHOT.get());
+        KESTREL(false, false, false, 10, 24, 10, 9f, 2.25f, .08f, 0f, PlasmaBolt.RED, () -> Arsenal.PULSE.get()),
+        AURORA(true, true, false, 12, 29, 12, 8f, 2.25f, .08f, 0f, PlasmaBolt.GREEN, () -> Arsenal.LANCE.get()),
+        E11(false, true, false, 7, 17, 7, 10f, 2.55f, .10f, .12f, PlasmaBolt.RED, () -> Arsenal.E11_SHOT.get()),
+        DL44(false, false, false, 13, 28, 13, 15f, 2.65f, .04f, .48f, 0xFF2818, () -> Arsenal.DL44_SHOT.get()),
+        WESTAR34(false, false, false, 6, 12, 6, 8.5f, 2.75f, .06f, .10f, 0x38C8FF, () -> Arsenal.WESTAR34_SHOT.get()),
+        DUAL_WESTAR34(false, false, true, 4, 9, 4, 8.0f, 2.80f, .07f, .10f, 0x38C8FF, () -> Arsenal.WESTAR34_SHOT.get());
 
-        public final boolean charged, twoHanded;
+        public final boolean charged, twoHanded, dual;
         public final int cadence, heatPerShot, cooldown, color;
         public final float damage, speed, spread, knockback;
         private final Supplier<SoundEvent> sound;
 
-        Profile(boolean charged, boolean twoHanded, int cadence, int heatPerShot, int cooldown,
+        Profile(boolean charged, boolean twoHanded, boolean dual, int cadence, int heatPerShot, int cooldown,
                 float damage, float speed, float spread, float knockback, int color, Supplier<SoundEvent> sound) {
             this.charged = charged;
             this.twoHanded = twoHanded;
+            this.dual = dual;
             this.cadence = cadence;
             this.heatPerShot = heatPerShot;
             this.cooldown = cooldown;
@@ -47,7 +50,9 @@ public final class BlasterItem extends Item {
     public final Profile profile;
     public final boolean charged;
     public final boolean twoHanded;
+    public final boolean dual;
     private static final String COOL = "PopCoolAt";
+    public static final String DUAL_HAND_TAG = "PopDualHand";
 
     public BlasterItem(boolean charged) {
         this(charged ? Profile.AURORA : Profile.KESTREL);
@@ -58,6 +63,17 @@ public final class BlasterItem extends Item {
         this.profile = profile;
         this.charged = profile.charged;
         this.twoHanded = profile.twoHanded;
+        this.dual = profile.dual;
+    }
+
+    /** True when wielding a paired dual-blaster item or two one-handed non-charged blasters akimbo. */
+    public static boolean isDualWielding(Player p) {
+        if (p == null) return false;
+        ItemStack main = p.getMainHandItem();
+        ItemStack off = p.getOffhandItem();
+        if (main.getItem() instanceof BlasterItem m && m.dual && off.isEmpty()) return true;
+        return main.getItem() instanceof BlasterItem m && !m.twoHanded && !m.charged && !m.dual
+                && off.getItem() instanceof BlasterItem o && !o.twoHanded && !o.charged && !o.dual;
     }
 
     public static int heat(ItemStack item, Level level) {
@@ -69,6 +85,10 @@ public final class BlasterItem extends Item {
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player p, InteractionHand hand) {
         ItemStack stack = p.getItemInHand(hand);
         if (p.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+        // When akimbo dual-wielding, let mainhand own the alternating firing loop cleanly.
+        if (hand == InteractionHand.OFF_HAND && isDualWielding(p)) {
+            return InteractionResultHolder.pass(stack);
+        }
         p.startUsingItem(hand);
         if (level instanceof ServerLevel server) {
             if (charged) Fx.sound(server, p.position(), Arsenal.CHARGE.get(), .6f, 1);
@@ -78,9 +98,14 @@ public final class BlasterItem extends Item {
     }
 
     @Override public void onUseTick(Level level, LivingEntity living, ItemStack stack, int remaining) {
-        if (!charged && !level.isClientSide && living instanceof Player p
-                && (getUseDuration(stack) - remaining) % profile.cadence == 0
-                && !p.getCooldowns().isOnCooldown(this)) fire(p, stack, 0);
+        if (!charged && !level.isClientSide && living instanceof Player p) {
+            boolean dualActive = isDualWielding(p);
+            int cadence = dualActive ? Math.min(4, profile.cadence) : profile.cadence;
+            int elapsed = getUseDuration(stack) - remaining;
+            if (elapsed > 0 && elapsed % cadence == 0 && !p.getCooldowns().isOnCooldown(this)) {
+                fire(p, stack, 0);
+            }
+        }
     }
 
     @Override public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int remaining) {
@@ -91,18 +116,49 @@ public final class BlasterItem extends Item {
 
     private void fire(Player p, ItemStack stack, float power) {
         ServerLevel level = (ServerLevel) p.level();
-        if (profile == Profile.KESTREL || profile == Profile.AURORA) {
-            PlasmaBolt.fire(p, p.getLookAngle(), power);
+        boolean dualActive = isDualWielding(p);
+        int handSide;
+        ItemStack targetStack = stack;
+        Profile shotProfile = profile;
+        float pitchBias = 1.0f;
+
+        if (dualActive) {
+            int handIndex = stack.getOrCreateTag().getByte(DUAL_HAND_TAG) & 1;
+            handSide = handIndex == 0 ? 1 : -1;
+            stack.getOrCreateTag().putByte(DUAL_HAND_TAG, (byte) (handIndex ^ 1));
+            pitchBias = handSide > 0 ? 1.05f : 0.94f;
+            if (!dual) {
+                targetStack = handSide > 0 ? p.getMainHandItem() : p.getOffhandItem();
+                if (targetStack.getItem() instanceof BlasterItem b) {
+                    shotProfile = b.profile;
+                }
+            }
         } else {
-            PlasmaBolt.fire(p, p.getLookAngle(), power, profile.color, profile.damage,
-                    profile.speed, profile.spread, profile.sound.get(), profile.knockback);
+            handSide = (p.getOffhandItem() == stack && !(p.getMainHandItem().getItem() instanceof BlasterItem)) ? -1 : 1;
         }
-        int heat = Math.min(100, heat(stack, level) + (charged ? 29 + Math.round(26 * power) : profile.heatPerShot));
-        stack.getOrCreateTag().putLong(COOL, level.getGameTime() + heat);
+
+        if (shotProfile == Profile.KESTREL || shotProfile == Profile.AURORA) {
+            PlasmaBolt.fire(p, p.getLookAngle(), power,
+                    shotProfile.color, shotProfile.damage, shotProfile.speed, shotProfile.spread,
+                    shotProfile.sound.get(), shotProfile.knockback, handSide, pitchBias);
+        } else {
+            PlasmaBolt.fire(p, p.getLookAngle(), power, shotProfile.color, shotProfile.damage,
+                    shotProfile.speed, shotProfile.spread, shotProfile.sound.get(), shotProfile.knockback,
+                    handSide, pitchBias);
+        }
+
+        int heat = Math.min(100, heat(targetStack, level)
+                + (shotProfile.charged ? 29 + Math.round(26 * power) : shotProfile.heatPerShot));
+        targetStack.getOrCreateTag().putLong(COOL, level.getGameTime() + heat);
         boolean vent = heat >= 100;
-        p.getCooldowns().addCooldown(this, vent ? 44 : profile.cooldown);
+        int cadence = dualActive ? Math.min(4, profile.cadence) : profile.cooldown;
+        int cdTicks = vent ? 44 : (dualActive ? Math.max(1, cadence - 1) : shotProfile.cooldown);
+        p.getCooldowns().addCooldown(this, cdTicks);
+        if (dualActive && targetStack.getItem() != this) {
+            p.getCooldowns().addCooldown(targetStack.getItem(), cdTicks);
+        }
         if (vent) {
-            stack.getOrCreateTag().putLong("PopVentUntil", level.getGameTime() + 44);
+            targetStack.getOrCreateTag().putLong("PopVentUntil", level.getGameTime() + 44);
             Fx.sound(level, p.position(), Arsenal.VENT.get(), .83f, 1);
             p.stopUsingItem();
         }

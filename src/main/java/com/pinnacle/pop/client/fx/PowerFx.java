@@ -46,7 +46,7 @@ public final class PowerFx {
             case FxKind.BLADE_CLASH -> ForceVisuals.clash(level, d, v(d, 5), v(d, 8));
             case FxKind.FORCE_ART -> ForceVisuals.art(level, (int)d[0], (int)d[1], (int)d[2], v(d, 3), v(d, 6), (int)d[9]);
             case FxKind.RESONANCE -> com.pinnacle.pop.client.CombatHud.sync((int)d[0], (int)d[1]);
-            case FxKind.PLASMA -> CombatFx.plasma(level, v(d, 0), v(d, 3), (int)d[6], (float)d[7], (int)d[8]);
+            case FxKind.PLASMA -> CombatFx.plasma(level, v(d, 0), v(d, 3), (int)d[6], (float)d[7], (int)d[8], d.length > 9 ? (int)d[9] : 0);
             case FxKind.RIFT -> CombatFx.rift(level, v(d, 0), v(d, 3), (int)d[6], d[7], d[8]);
             case FxKind.WALL_KICK -> CombatFx.kick(level, v(d, 0), v(d, 3), (int)d[6], (int)d[7]);
             case FxKind.SABER_HIT -> SaberFx.impact(level, (int) d[0], v(d, 1), v(d, 4), (int) d[7], (int) d[8], (int) d[9]);

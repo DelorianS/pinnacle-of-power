@@ -24,6 +24,9 @@ public final class EpicWeaponPose {
     public static void apply(Object animator, Object composed, float partial) {
         if (!(((ClientAnimator)animator).getOwner() instanceof PlayerPatch<?> patch)) return;
         Player p = patch.getOriginal();
+        if (p.isAlive() && !patch.getEntityState().hurt()) {
+            com.pinnacle.pop.client.jetpack.EpicJetpackPose.apply(patch, (Pose) composed, partial);
+        }
         if (p.isAlive() && Meridian.striking(patch)) {
             Meridian.couple(patch,(Pose)composed);
             return;
@@ -78,7 +81,23 @@ public final class EpicWeaponPose {
                                 float frame, float age, boolean off, BlasterItem gun) {
         float a = m.aim(frame);
         a = a*a*(3-2*a);
-        float kick = m.kick(age);
+        boolean dual = BlasterItem.isDualWielding(player);
+        if (dual) {
+            float breath = .009f*Mth.sin(age*.121f);
+            float weight = player.isSprinting() ? .56f+.44f*a : 1f;
+            for (int side : new int[]{1, -1}) {
+                float kick = m.kick(age, side);
+                var carry = new Vector3f(.355f*side, -.31f + breath, -.29f);
+                var grip = view.transform(new Vector3f(.285f*side, -.085f + kick*.052f, -.52f + kick*.098f));
+                grip.lerp(carry, 1-a);
+                var axis = new Quaternionf().rotationXYZ(-.58f + breath, -.10f*side, -.14f*side)
+                        .slerp(new Quaternionf(view).rotateX(.135f*kick).rotateZ(-.04f*side*kick), a);
+                var tool = new Quaternionf(axis).rotateX(Mth.HALF_PI);
+                arm(rig, pose, side, grip, tool, weight);
+            }
+            return;
+        }
+        float kick = m.kick(age, off ? -1 : 1);
         int side = off?-1:1;
         boolean brace = gun.twoHanded && !off && player.getOffhandItem().isEmpty();
         float breath = .009f*Mth.sin(age*.121f);

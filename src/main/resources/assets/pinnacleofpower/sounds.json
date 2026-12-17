@@ -177,6 +177,12 @@
       "pinnacleofpower:combat/dl44_shot"
     ]
   },
+  "westar34_shot": {
+    "subtitle": "subtitles.pinnacleofpower.westar34_shot",
+    "sounds": [
+      "pinnacleofpower:combat/westar34_shot"
+    ]
+  },
   "charge": {
     "subtitle": "subtitles.pinnacleofpower.charge",
     "sounds": [

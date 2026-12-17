@@ -45,7 +45,7 @@ public final class WeaponMotion {
     private static GuardInput previous = GuardInput.DOWN;
 
     static final class Motion {
-        int aimUntil, raisedUntil, shotAt=-100, hitAt=-100, contact, reserve=100, broken;
+        int aimUntil, raisedUntil, shotAt=-100, shotAtR=-100, shotAtL=-100, hitAt=-100, contact, reserve=100, broken;
         float power, horizontal, vertical, angle, oldX, oldY, oldRoll, oldAim, oldGuard, aim, guard;
         float targetX, targetY, targetRoll;
         boolean precise;
@@ -53,8 +53,10 @@ public final class WeaponMotion {
         boolean thrown;
         float aim(float frame) { return Mth.lerp(frame,oldAim,aim); }
         float guard(float frame) { return Mth.lerp(frame,oldGuard,guard); }
-        float kick(float time) {
-            float age = time-shotAt;
+        float kick(float time) { return Math.max(kick(time, 1), kick(time, -1)); }
+        float kick(float time, int side) {
+            int at = side > 0 ? shotAtR : side < 0 ? shotAtL : shotAt;
+            float age = time - at;
             return age<0 || age>=7 ? 0 : (.65f+power*.5f)*Mth.sin(Math.min(1,age*.85f)*1.57f)
                     *(float)Math.exp(-.49f*Math.max(0,age-1));
         }
@@ -62,9 +64,19 @@ public final class WeaponMotion {
     static Motion get(Player p) { return players.get(p); }
     private static Motion state(Player p) { return players.computeIfAbsent(p,k->new Motion()); }
 
-    public static void fired(Player p,float power) {
+    public static float kick(Player p, float time, int side) {
+        var m = get(p);
+        return m == null ? 0f : m.kick(time, side);
+    }
+
+    public static void fired(Player p,float power) { fired(p, power, 0); }
+
+    public static void fired(Player p, float power, int handSide) {
         var m = state(p);
         m.shotAt = p.tickCount;
+        if (handSide > 0) m.shotAtR = p.tickCount;
+        else if (handSide < 0) m.shotAtL = p.tickCount;
+        else m.shotAtR = p.tickCount;
         m.power = power;
         // A quick tap may be entirely between two item-use syncs.
         m.aim = m.oldAim = 1;
