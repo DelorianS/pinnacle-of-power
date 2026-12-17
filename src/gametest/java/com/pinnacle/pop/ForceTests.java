@@ -340,6 +340,36 @@ public class ForceTests {
     }
 
     @GameTest(template = "arena")
+    public static void forceChokePullsClose(GameTestHelper h) {
+        var player = caster(h);
+        SkillTree.grant(player, Powers.FORCE_CHOKE);
+        PowerData.setSelected(player, Powers.indexOf(Powers.FORCE_CHOKE));
+        PowerData.setMana(player, 100);
+        var enemy = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 5, 3, 9);
+        for (int z = 2; z <= 9; z++) h.setBlock(new BlockPos(5, 2, z), Blocks.STONE);
+        double startDist = enemy.distanceTo(player);
+        PowerManager.channel(player, true);
+        h.assertTrue(Powers.FORCE_CHOKE.isHolding(player), "Choke locks distant armed mob");
+        for (int tick = 1; tick <= 20; tick++) {
+            h.runAfterDelay(tick, () -> Powers.FORCE_CHOKE.tick(player));
+        }
+        h.runAfterDelay(21, () -> {
+            try {
+                double endDist = enemy.distanceTo(player);
+                h.assertTrue(startDist > 6.5 && endDist < 4.5,
+                        "Choke pulls victim close to player (start=" + startDist + ", end=" + endDist + ")");
+                h.assertTrue(enemy.getY() > player.getY() + 1.0,
+                        "Choke suspends victim off the ground (y=" + enemy.getY() + ")");
+                PowerManager.channel(player, false);
+            } finally {
+                enemy.discard();
+                remove(player);
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "arena")
     public static void forceRanks(GameTestHelper h) {
         var p = caster(h);
         try {

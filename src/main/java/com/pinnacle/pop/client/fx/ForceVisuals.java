@@ -114,6 +114,21 @@ public final class ForceVisuals {
                 ChannelPose.update(Minecraft.getInstance().level.getEntity(a.owner), true, a.age + 1 < LIFE[a.type]);
         }
         var level = Minecraft.getInstance().level;
+        if (level != null) {
+            for (var a : arcs) {
+                if (a.type == ForceChoke.EFFECT && level.getEntity(a.target) instanceof LivingEntity victim && victim.isAlive()) {
+                    // Dark-crimson levitation Force aura beneath the suspended victim's feet
+                    Vec3 feet = victim.position().add(0, 0.12, 0);
+                    Vec3 swirl = randomHorizontal().scale(range(0.18f, 0.52f));
+                    glow(level, feet.add(swirl), new Vec3(-swirl.z * 0.08, 0.055, swirl.x * 0.08),
+                            new Color(0xFF4568), new Color(0x8A0E2E), range(0.32f, 0.56f), 8, 0.44f);
+                    if ((a.age & 1) == 0) {
+                        smoke(level, feet.add(swirl.scale(0.8)), new Vec3(0, 0.03, 0),
+                                new Color(0x521024), range(0.28f, 0.46f), 11, 0.28f);
+                    }
+                }
+            }
+        }
         for (var a : arcs) if (a.type == STRAIN && level != null) {
             Vec3 core = level.getEntity(a.owner) instanceof LivingEntity fighter ? lockContact(fighter, 1) : null;
             Vec3 at = a.contact = core != null ? core : a.origin;
@@ -131,6 +146,18 @@ public final class ForceVisuals {
         for(var a:arcs) if(a.type==ForceChoke.EFFECT && a.owner==owner)
             return Math.max(0,80-(a.facets-1)*10-a.age);
         return 0;
+    }
+
+    public static boolean isChoked(int entityId) {
+        for (var a : arcs) if (a.type == ForceChoke.EFFECT && a.target == entityId) return true;
+        return false;
+    }
+
+    public static float chokeAge(int entityId, float partial) {
+        for (var a : arcs) if (a.type == ForceChoke.EFFECT && a.target == entityId) {
+            return (a.facets - 1) * 10f + a.age + partial;
+        }
+        return -1f;
     }
 
     static void clear() { arcs.clear(); DuelCamera.clear(); CombatHud.lock(false, 0); }
@@ -313,15 +340,21 @@ public final class ForceVisuals {
                 }
                 case ForceChoke.EFFECT -> {
                     if (target == null || !target.isAlive()) continue;
-                    Vec3 neck = target.getPosition(partial).add(0, target.getEyeHeight() * .85, 0);
-                    double radius = target.getBbWidth() * .62 + .27 * Math.exp(-age * .43);
+                    Vec3 base = target.getPosition(partial);
+                    Vec3 neck = base.add(0, target.getEyeHeight() * .85, 0);
+                    double radius = target.getBbWidth() * .56 + .24 * Math.exp(-age * .43);
                     for (int i = 0; i < 3; i++) {
                         double phase = (age + a.facets * 10) * .23 + i * 2.094;
                         pen.ring(neck, new Vec3(.14 * Math.cos(phase), 1, .14 * Math.sin(phase)).normalize(),
-                                radius, phase, 1.82, .039f);
+                                radius, phase, 1.82, .036f);
                         Vec3 streak = neck.add(radius * Math.cos(phase), 0, radius * Math.sin(phase));
-                        pen.line(streak, streak.add(0, -.46 * (1-t), 0), .018f);
+                        pen.line(streak, streak.add(0, -.42 * (1-t), 0), .016f);
                     }
+                    // Swirling crimson levitation rings under the victim's dangling feet
+                    Vec3 feet = base.add(0, 0.08, 0);
+                    double auraR = target.getBbWidth() * .68 + .14 * Math.sin((age + a.facets * 10) * .28);
+                    pen.ring(feet, UP, auraR, -(age + a.facets * 10) * .19, 4.6, .048f);
+                    pen.ring(feet.add(0, -.16, 0), UP, auraR * .66, (age + a.facets * 10) * .27, 3.8, .034f);
                 }
                 case 3 -> {
                     if (caster == null || !caster.isAlive() || caster.isInvisible()) continue;
