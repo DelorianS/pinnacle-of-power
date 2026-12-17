@@ -12,6 +12,8 @@ public final class JetpackClientState {
         public int fuel;
         public int maxFuel = 1;
         public int missileCd;
+        public int maxMissileCd = 1;
+        public int launchTick = -1000;
         public boolean thrusting;
         public boolean hovering;
     }
@@ -22,11 +24,19 @@ public final class JetpackClientState {
 
     public static void update(int entityId, int fuel, int maxFuel, int missileCd, boolean thrusting, boolean hovering) {
         Entry e = ENTRIES.computeIfAbsent(entityId, k -> new Entry());
+        if (e.missileCd == 0 && missileCd > 0) {
+            e.maxMissileCd = Math.max(1, missileCd);
+        }
         e.fuel = fuel;
         e.maxFuel = Math.max(1, maxFuel);
         e.missileCd = missileCd;
         e.thrusting = thrusting;
         e.hovering = hovering;
+    }
+
+    public static void recordLaunch(int entityId, int entityTick) {
+        Entry e = ENTRIES.computeIfAbsent(entityId, k -> new Entry());
+        e.launchTick = entityTick;
     }
 
     public static Entry get(int entityId) {

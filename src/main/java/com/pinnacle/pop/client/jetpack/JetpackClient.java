@@ -121,7 +121,24 @@ public final class JetpackClient {
 
             JetpackAudio.update(mc, thrust, hover);
             if (thrust || hover) emitLocalExhaust(player, thrust);
+            emitTubeVenting(player, state);
             spawnRemoteExhaust(mc);
+        }
+    }
+
+    private static void emitTubeVenting(net.minecraft.world.entity.LivingEntity entity, JetpackClientState.Entry st) {
+        if (st == null || entity.tickCount < st.launchTick || entity.tickCount - st.launchTick > 22) return;
+        float yaw = entity.yBodyRot * Mth.DEG_TO_RAD;
+        double backX = Mth.sin(yaw) * 0.30;
+        double backZ = -Mth.cos(yaw) * 0.30;
+        double x = entity.getX() + backX;
+        double y = entity.getY() + 1.56;
+        double z = entity.getZ() + backZ;
+        if (entity.tickCount % 2 == 0) {
+            entity.level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, x, y, z, backX * 0.04, 0.055, backZ * 0.04);
+        }
+        if (entity.tickCount - st.launchTick < 8) {
+            entity.level().addParticle(ParticleTypes.FLAME, x, y, z, backX * 0.03, 0.04, backZ * 0.03);
         }
     }
 
@@ -152,6 +169,7 @@ public final class JetpackClient {
             if (st != null && (st.thrusting || st.hovering)) {
                 emitLocalExhaust(p, st.thrusting);
             }
+            emitTubeVenting(p, st);
         }
     }
 

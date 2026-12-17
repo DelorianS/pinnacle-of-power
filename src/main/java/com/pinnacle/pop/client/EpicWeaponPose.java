@@ -24,6 +24,29 @@ public final class EpicWeaponPose {
     public static void apply(Object animator, Object composed, float partial) {
         if (!(((ClientAnimator)animator).getOwner() instanceof PlayerPatch<?> patch)) return;
         Player p = patch.getOriginal();
+        if (p.isAlive() && !patch.getEntityState().hurt()
+                && !com.pinnacle.pop.jetpack.JetpackFlight.equipped(p).isEmpty()) {
+            var jp = com.pinnacle.pop.client.jetpack.JetpackClientState.get(p.getId());
+            if (jp != null) {
+                float since = (p.tickCount + partial) - jp.launchTick;
+                if (since >= 0f && since <= 11f) {
+                    float t = since / 11f;
+                    float hunch = Mth.sin(t * Mth.PI) * (1f - t * 0.4f);
+                    Pose pose = (Pose) composed;
+                    var rig = patch.getArmature();
+                    if (rig.hasJoint("Torso")) {
+                        var tr = pose.orElseEmpty("Torso").copy();
+                        tr.rotation().rotateX(0.16f * hunch);
+                        pose.putJointData("Torso", tr);
+                    }
+                    if (rig.hasJoint("Chest")) {
+                        var ch = pose.orElseEmpty("Chest").copy();
+                        ch.rotation().rotateX(0.12f * hunch);
+                        pose.putJointData("Chest", ch);
+                    }
+                }
+            }
+        }
         if (p.isAlive() && Meridian.striking(patch)) {
             Meridian.couple(patch,(Pose)composed);
             return;
