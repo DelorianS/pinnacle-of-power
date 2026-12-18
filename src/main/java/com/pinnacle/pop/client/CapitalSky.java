@@ -1,5 +1,6 @@
 package com.pinnacle.pop.client;
 
+import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.trials.TrialGenerator;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -38,6 +39,8 @@ public final class CapitalSky {
             PinnacleOfPower.MODID,"textures/environment/coruscant.png");
     private static final ResourceLocation NABOO_PLANET = ResourceLocation.fromNamespaceAndPath(
             PinnacleOfPower.MODID,"textures/environment/naboo.png");
+    private static final ResourceLocation CLOUDS = Bespin.WORLD.withPath("textures/environment/bespin_clouds.png");
+    private static final ResourceLocation MIST = Bespin.WORLD.withPath("textures/environment/bespin_mist.png");
     private static final int[] PAINT = {0xB8BCC2,0xAF4737,0xC49436,0x51778B,0x8F9290,0xE3D5BB};
     private static final Vec3[] STARS = new Vec3[1450];
 
@@ -67,7 +70,8 @@ public final class CapitalSky {
         }
         boolean orbit = world.equals(Coruscant.ORBIT) || world.equals(Naboo.ORBIT) || world.equals(com.pinnacle.pop.geonosis.Geonosis.ORBIT)
                 || TrialGenerator.ORBITS.containsValue(world);
-        if (!orbit && !world.equals(Coruscant.CITY)) return;
+        boolean bespin = world.equals(Bespin.WORLD);
+        if (!orbit && !bespin && !world.equals(Coruscant.CITY)) return;
         // Complementary treats custom worlds like the Overworld. Composite the orbital sky
         // after its cloud pass, retaining depth testing so the ship remains in front.
         if (orbit != (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL)) return;
@@ -85,15 +89,70 @@ public final class CapitalSky {
             return;
         }
 
-        var type = RenderType.entityTranslucentEmissive(WHITE);
-        var out = buffers.getBuffer(type);
         var ps = event.getPoseStack();
         var cam = event.getCamera().getPosition();
         double time = mc.level.getGameTime() + (double)event.getPartialTick();
         int range = Math.min(196, mc.options.getEffectiveRenderDistance()*16);
-        lanes(ps,out,event.getFrustum(),cam,time,range,true);
-        lanes(ps,out,event.getFrustum(),cam,time,range,false);
+        if (bespin) {
+            float far = mc.gameRenderer.getDepthFar();
+            cloudLayer(buffers,ps.last().pose(),cam,time,far,CLOUDS,151,540,.032);
+            cloudLayer(buffers,ps.last().pose(),cam,time,far,MIST,183,360,.061);
+        }
+        var type = RenderType.entityTranslucentEmissive(WHITE);
+        var out = buffers.getBuffer(type);
+        if (bespin) {
+            rimTraffic(ps,out,cam,time,range);
+        } else {
+            lanes(ps,out,event.getFrustum(),cam,time,range,true);
+            lanes(ps,out,event.getFrustum(),cam,time,range,false);
+        }
         buffers.endBatch(type);
+    }
+
+    // Two independently drifting, seamless cloud decks below the promenades. Draw before
+    // translucent glass so the same sky is visible from both the galleries and the docks.
+    private static void cloudLayer(MultiBufferSource.BufferSource buffers, Matrix4f pose, Vec3 cam,
+            double time, float far, ResourceLocation texture, int height, int period, double drift) {
+        float y = (float)(height-cam.y);
+        if (Math.abs(y) >= far) return;
+        float u = (float)(((cam.x+drift*time)/period)%1);
+        float v = (float)((cam.z/period)%1);
+        var type = RenderType.entityTranslucentEmissive(texture);
+        var out = buffers.getBuffer(type);
+        // Fog is evaluated per vertex. Subdivide so the horizon can fade without
+        // fogging the whole cloud bank directly below the camera.
+        float step = far/16;
+        for (int i=-16; i<16; i++) for (int j=-16; j<16; j++) {
+            float x = step*i, z = step*j, right = step*(i+1), end = step*(j+1);
+            vertex(out,pose,x,y,z,u+x/period,v+z/period,0xffffff);
+            vertex(out,pose,x,y,end,u+x/period,v+end/period,0xffffff);
+            vertex(out,pose,right,y,end,u+right/period,v+end/period,0xffffff);
+            vertex(out,pose,right,y,z,u+right/period,v+z/period,0xffffff);
+        }
+        buffers.endBatch(type);
+    }
+
+    private static void rimTraffic(PoseStack ps, VertexConsumer out, Vec3 cam, double time, int range) {
+        double radius = Math.hypot(cam.x,cam.z);
+        for (int lane=0; lane<3; lane++) {
+            int orbit = 527+lane*32;
+            if (Math.abs(radius-orbit)>range) continue;
+            int count = 44-lane*7, sign = lane==1 ? -1 : 1;
+            for (int i=0; i<count; i++) {
+                double angle = i*Math.PI*2/count + sign*time*(.32+.06*lane)/orbit;
+                double x = orbit*Math.cos(angle)-cam.x, z = orbit*Math.sin(angle)-cam.z;
+                double y = 239+lane*12+2*Math.sin(angle*8)-cam.y;
+                double distance = x*x+y*y+z*z;
+                if (distance>range*range || distance<4) continue;
+                ps.pushPose();
+                ps.translate(x,y,z);
+                ps.mulPose(Axis.YP.rotation((float)-angle+(sign<0 ? Mth.PI : 0)));
+                float size = (i%4==0 ? 1.3f : .8f)*Math.min(1,(range-(float)Math.sqrt(distance))*.055f);
+                ps.scale(size,size,size);
+                taxi(out,ps.last().pose(),lane*53+i,distance<6400);
+                ps.popPose();
+            }
+        }
     }
 
     private static void holograms(RenderLevelStageEvent e, MultiBufferSource.BufferSource buffers) {
@@ -277,9 +336,10 @@ public final class CapitalSky {
         var p = mc.player;
         var dim = p != null ? p.level().dimension().location() : null;
         boolean onCoruscant = Coruscant.CITY.equals(dim);
+        boolean onBespin = Bespin.WORLD.equals(dim);
         boolean onNaboo = Naboo.WORLD.equals(dim);
         boolean onTatooine = TatooineTowns.WORLD.equals(dim);
-        if (p == null || (!onCoruscant && !onNaboo && !onTatooine)) {
+        if (p == null || (!onCoruscant && !onBespin && !onNaboo && !onTatooine)) {
             lastDistrict = null;
             nextNotice = 0;
             SpeederHum.silence();
@@ -291,6 +351,7 @@ public final class CapitalSky {
         if (p.tickCount%20 != 0) return;
         String district = onTatooine
                 ? "tatooine.pinnacleofpower." + TatooineTowns.districtName(p.getBlockX(),p.getBlockZ())
+                : onBespin ? "bespin.pinnacleofpower." + Bespin.district(p.getBlockX(),p.getBlockY(),p.getBlockZ())
                 : onNaboo ? "naboo.pinnacleofpower." + Naboo.districtName(p.getBlockX(),p.getBlockY(),p.getBlockZ())
                 : "city.pinnacleofpower." + Coruscant.districtName(p.getBlockX(),p.getBlockY(),p.getBlockZ());
         if (!district.equals(lastDistrict) && p.tickCount >= nextNotice) {

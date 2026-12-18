@@ -1,6 +1,8 @@
 package com.pinnacle.pop;
 
 import com.mojang.authlib.GameProfile;
+import com.pinnacle.pop.bespin.Bespin;
+import com.pinnacle.pop.bespin.CloudCity;
 import com.pinnacle.pop.compat.AdAstraCompat;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.naboo.Naboo;
@@ -330,6 +332,65 @@ public class SpaceTests {
                 && launched.vesselId().equals(ship.vesselId()),"Preserve registry across both transfers");
         h.assertTrue(Galaxy.surface(orbit.dimension().location()).equals(Coruscant.CITY),"Bridge destination");
         launched.discard();
+        player.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "arena", batch = "capital", timeoutTicks = 600)
+    public static void bespin(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var level = Galaxy.level(server, Bespin.WORLD);
+        var orbit = Galaxy.level(server, Bespin.ORBIT);
+        var chart = Galaxy.destination(server, Bespin.WORLD);
+        h.assertTrue(level != null && orbit != null && chart != null && Galaxy.publicRoutes(chart)
+                && Galaxy.destination(server, Bespin.ORBIT) == chart && Galaxy.world(Bespin.ORBIT)==null
+                && Galaxy.boundary(level, level.getMaxBuildHeight()+32) == orbit
+                && Galaxy.boundary(orbit,48) == level, "Bespin chart and atmosphere");
+        var player = pilot(h, "bespin");
+        var shuttle = ship(h);
+        player.startRiding(shuttle,true);
+        var arrival = shuttle.travel(level);
+        h.assertTrue(arrival == player.getVehicle() && level.noCollision(arrival)
+                && arrival.blockPosition().atY(Bespin.STREET).equals(Bespin.PORT), "South approach");
+        var gen = level.getChunkSource().getGenerator();
+        for (int[] point : new int[][]{{0,568},{0,500},{0,0},{84,28},{-84,-28},{700,0}}) {
+            int x=point[0], z=point[1];
+            level.getChunk(x>>4,z>>4);
+            var map = Heightmap.Types.WORLD_SURFACE;
+            int top = level.getHeight(map,x,z);
+            h.assertTrue(top == gen.getBaseHeight(x,z,map,level,level.getChunkSource().randomState()),
+                    "Bespin height at "+x+", "+z);
+            if (z==568) h.assertTrue(top==Bespin.STREET,"Clear landing pad");
+            if (x==700) h.assertTrue(top==level.getMinBuildHeight(),"Open atmosphere");
+        }
+        var column = new CloudCity();
+        int floor = Bespin.STREET-1-CloudCity.MIN;
+        for (int v=12; v<=568; v++) {
+            if (Math.abs(v-420)<=10) continue; // reflecting pool
+            for (int side : new int[]{-v,v}) for (int axis=0; axis<=1; axis++) {
+                var s = column.build(axis==0 ? 0 : side,axis==0 ? side : 0);
+                h.assertTrue(!s[floor].isAir() && s[floor+1].isAir() && s[floor+2].isAir(),
+                        "Blocked avenue "+axis+" at "+side);
+            }
+        }
+        var up = arrival.travel(orbit);
+        h.assertTrue(up==player.getVehicle() && orbit.noCollision(up),"Bespin orbit");
+        var back = up.travel(level);
+        h.assertTrue(back==player.getVehicle() && level.noCollision(back)
+                && back.blockPosition().atY(Bespin.STREET).equals(Bespin.PORT),"Bespin re-entry");
+        player.stopRiding();
+        var lift = new BlockPos(84,Bespin.STREET-1,28);
+        player.teleportTo(level,84.5,Bespin.STREET,28.5,0,0);
+        for (int stop : new int[]{12,0}) {
+            player.setShiftKeyDown(stop==0);
+            var state = level.getBlockState(lift);
+            h.assertTrue(state.is(Coruscant.LIFT.get()),"Tower lift");
+            state.use(level,player,InteractionHand.MAIN_HAND,new net.minecraft.world.phys.BlockHitResult(
+                    lift.getCenter(),net.minecraft.core.Direction.UP,lift,false));
+            h.assertTrue(player.getBlockY()==Bespin.STREET+stop,"Tower lift stop "+stop);
+            lift=player.blockPosition().below();
+        }
+        back.discard();
         player.discard();
         h.succeed();
     }

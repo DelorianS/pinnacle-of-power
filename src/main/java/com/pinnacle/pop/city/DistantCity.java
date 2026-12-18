@@ -1,5 +1,8 @@
 package com.pinnacle.pop.city;
 
+import com.pinnacle.pop.bespin.Bespin;
+import com.pinnacle.pop.bespin.BespinGenerator;
+import com.pinnacle.pop.bespin.CloudCity;
 import com.pinnacle.pop.naboo.Naboo;
 import com.pinnacle.pop.naboo.NabooColumn;
 import com.pinnacle.pop.naboo.NabooGenerator;
@@ -42,9 +45,10 @@ public final class DistantCity extends DhApiLevelLoadEvent {
         var gen = level.getChunkSource().getGenerator();
         boolean coruscant = dim.equals(Coruscant.CITY) && gen instanceof CapitalGenerator;
         boolean naboo = dim.equals(Naboo.WORLD) && gen instanceof NabooGenerator;
-        if (!coruscant && !naboo) return;
-        var result = DhApi.worldGenOverrides.registerWorldGeneratorOverride(wrapper, new Skyline(wrapper, level, naboo));
-        String name = naboo ? "Naboo" : "Coruscant";
+        boolean bespin = dim.equals(Bespin.WORLD) && gen instanceof BespinGenerator;
+        if (!coruscant && !naboo && !bespin) return;
+        var result = DhApi.worldGenOverrides.registerWorldGeneratorOverride(wrapper, new Skyline(wrapper, level, naboo, bespin));
+        String name = bespin ? "Bespin" : naboo ? "Naboo" : "Coruscant";
         if (result.success) LOG.info("{} skyline registered with Distant Horizons", name);
         else LOG.warn("Could not register {} skyline: {}", name, result.message);
     }
@@ -52,12 +56,13 @@ public final class DistantCity extends DhApiLevelLoadEvent {
     private static final class Skyline implements IDhApiWorldGenerator {
         private final IDhApiLevelWrapper wrapper;
         private final IDhApiBiomeWrapper biome;
-        private final boolean naboo;
+        private final boolean naboo, bespin;
         private final ConcurrentHashMap<BlockState, IDhApiBlockStateWrapper> palette = new ConcurrentHashMap<>();
 
-        Skyline(IDhApiLevelWrapper wrapper, ServerLevel level, boolean naboo) {
+        Skyline(IDhApiLevelWrapper wrapper, ServerLevel level, boolean naboo, boolean bespin) {
             this.wrapper = wrapper;
             this.naboo = naboo;
+            this.bespin = bespin;
             var source = level.getChunkSource().getGenerator().getBiomeSource();
             biome = DhApi.Delayed.wrapperFactory.getBiomeWrapper(new Object[]{source.possibleBiomes().iterator().next()},wrapper);
         }
@@ -70,19 +75,20 @@ public final class DistantCity extends DhApiLevelLoadEvent {
                 byte detail, IDhApiFullDataSource data, EDhApiDistantGeneratorMode mode,
                 ExecutorService executor, Consumer<IDhApiFullDataSource> done) {
             return CompletableFuture.runAsync(() -> {
-                var cityColumn = naboo ? null : new CityColumn();
+                var cloudColumn = bespin ? new CloudCity() : null;
+                var cityColumn = naboo || bespin ? null : new CityColumn();
                 var nabooColumn = naboo ? new NabooColumn() : null;
                 var runs = new ArrayList<DhApiTerrainDataPoint>(64);
                 // Consecutive city columns share floors and window bands. Reuse immutable
                 // data points by top height, bounded to one column per task and biome.
-                var previous = naboo ? null : new DhApiTerrainDataPoint[CityColumn.DEPTH];
+                var previous = naboo ? null : new DhApiTerrainDataPoint[bespin ? CloudCity.HEIGHT : CityColumn.DEPTH];
                 var materials = naboo ? null : new BlockState[previous.length];
                 int width = data.getWidthInDataColumns();
                 for (int i = 0; i < width; i++) {
                     if (Thread.currentThread().isInterrupted()) return;
                     for (int j = 0; j < width; j++) {
                         int wx = chunkX*16 + (i << detail), wz = chunkZ*16 + (j << detail);
-                        var states = naboo ? nabooColumn.build(wx, wz) : cityColumn.build(wx, wz);
+                        var states = bespin ? cloudColumn.build(wx, wz) : naboo ? nabooColumn.build(wx, wz) : cityColumn.build(wx, wz);
                         runs.clear();
                         // The API uses top-down, contiguous runs measured from the bottom of the world.
                         int sky = 15;

@@ -1,0 +1,10 @@
+{
+  "dimension": "pinnacleofpower:bespin",
+  "gravity": 10.2,
+  "oxygen": true,
+  "solar_power": 18,
+  "solar_system": "swplanets:outer_rims",
+  "temperature": 24,
+  "tier": 3,
+  "orbit": "pinnacleofpower:bespin_orbit"
+}

@@ -1,5 +1,6 @@
 package com.pinnacle.pop.life;
 
+import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.naboo.Naboo;
 import com.pinnacle.pop.planet.TatooineTowns;
@@ -15,6 +16,7 @@ final class LocalTalk {
         var id = speaker.level().dimension().location();
         String place;
         if (Coruscant.CITY.equals(id)) place = speaker.getY() < 34 ? "lower_city" : "skyport";
+        else if (Bespin.WORLD.equals(id)) place = "bespin";
         else if (Naboo.WORLD.equals(id)) place = speaker.getY() < 95 ? "quay" : "theed";
         else if (TrialGenerator.KAMINO.equals(id)) place = "kamino";
         else if (TrialGenerator.ILUM.equals(id)) place = "ilum";

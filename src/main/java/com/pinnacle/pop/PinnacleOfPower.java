@@ -1,5 +1,6 @@
 package com.pinnacle.pop;
 
+import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.command.PowerCommands;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.power.PowerManager;
@@ -27,6 +28,7 @@ public class PinnacleOfPower {
         var modBus = FMLJavaModLoadingContext.get().getModEventBus();
         com.pinnacle.pop.city.Coruscant.register(modBus);
         com.pinnacle.pop.naboo.Naboo.register(modBus);
+        Bespin.register(modBus);
         com.pinnacle.pop.geonosis.Geonosis.register(modBus);
         com.pinnacle.pop.life.Species.register(modBus);
         com.pinnacle.pop.planet.PlanetRegistry.register(modBus);

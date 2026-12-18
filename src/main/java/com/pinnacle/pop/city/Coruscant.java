@@ -31,7 +31,7 @@ public final class Coruscant {
 
     static { Furnishings.declare(BLOCKS,ITEMS); }
 
-    static final RegistryObject<Block> LIFT = BLOCKS.register("transit_pad", TransitPad::new);
+    public static final RegistryObject<Block> LIFT = BLOCKS.register("transit_pad", TransitPad::new);
     static final RegistryObject<Block> TITANIUM = panel("titanium_panel", MapColor.METAL, 0);
     static final RegistryObject<Block> DARK = panel("dark_panel", MapColor.COLOR_GRAY, 0);
     static final RegistryObject<Block> DECK_LIGHT = panel("deck_light", MapColor.COLOR_GRAY, 15);

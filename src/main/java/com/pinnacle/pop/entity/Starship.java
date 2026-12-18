@@ -1,5 +1,6 @@
 package com.pinnacle.pop.entity;
 
+import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.trials.TrialGenerator;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.smuggling.FalconCabin;
@@ -471,6 +472,12 @@ public final class Starship extends Entity {
                 && !level().dimension().location().equals(Coruscant.ORBIT);
         boolean naboo = target.dimension().location().equals(Naboo.WORLD)
                 && !level().dimension().location().equals(Naboo.ORBIT);
+        // Any atmospheric entry needs a safe approach, even from arbitrary orbital coordinates.
+        boolean bespin = target.dimension().location().equals(Bespin.WORLD) && border.isWithinBounds(Bespin.PORT);
+        if (bespin) {
+            x = Bespin.PORT.getX() + .5;
+            z = Bespin.PORT.getZ() + .5;
+        }
         if (capital && border.isWithinBounds(Coruscant.PORT)) {
             x = Coruscant.PORT.getX() + .5;
             z = Coruscant.PORT.getZ() + .5;
@@ -529,9 +536,9 @@ public final class Starship extends Entity {
         next.restoreFrom(this);
         next.entityData.set(JUMP, 0);
         next.setDeltaMovement(Vec3.ZERO);
-        boolean faceNorth = naboo || tatooine || expedition;
+        boolean faceNorth = bespin || naboo || tatooine || expedition;
         float arriveYaw = capital ? 90 : faceNorth ? 180 : getYRot();
-        float arrivePitch = capital ? 19 : naboo ? 14 : tatooine ? 31 : orbitalJump ? 62 : expedition ? 29 : 0;
+        float arrivePitch = bespin ? 22 : capital ? 19 : naboo ? 14 : tatooine ? 31 : orbitalJump ? 62 : expedition ? 29 : 0;
         if (pad!=null) {
             arriveYaw=180;
             arrivePitch=23;
@@ -554,6 +561,7 @@ public final class Starship extends Entity {
             com.pinnacle.pop.smuggling.Smuggling.arrive(p);
             if (expedition && !orbitalJump) p.displayClientMessage(Component.literal("Use /trials on foot for the sanctuary guide."), false);
             if (capital) p.displayClientMessage(Component.translatable("city.pinnacleofpower.arrive"), false);
+            else if (bespin) p.displayClientMessage(Component.translatable("bespin.pinnacleofpower.arrive"), false);
             else if (naboo) p.displayClientMessage(Component.translatable("naboo.pinnacleofpower.arrive"), false);
             else if (tatooine) p.displayClientMessage(Component.translatable("tatooine.pinnacleofpower.arrive",
                     TatooineTowns.ESPA, TatooineTowns.LATITUDE), false);

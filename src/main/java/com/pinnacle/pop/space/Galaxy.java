@@ -1,5 +1,6 @@
 package com.pinnacle.pop.space;
 
+import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.trials.TrialGenerator;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -86,6 +87,7 @@ public final class Galaxy extends SimpleJsonResourceReloadListener {
     /** Kamino shares the chart region with Naboo but its location is secret. */
     public static boolean publicRoutes(World world) {
         if (world==null || TrialGenerator.KAMINO.equals(world.dimension())) return false;
+        if (Bespin.WORLD.equals(world.dimension())) return true;
         return switch (world.system().toString()) {
             case "pinnacleofpower:core_worlds", "pinnacleofpower:mid_rim" -> true;
             default -> false;

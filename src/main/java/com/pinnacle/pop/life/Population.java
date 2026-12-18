@@ -1,5 +1,6 @@
 package com.pinnacle.pop.life;
 
+import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.planet.TatooineTowns;
@@ -72,7 +73,7 @@ public final class Population {
         var random = level.getRandom();
         for (var player : level.players()) {
             if (player.isSpectator() || !player.isAlive()) continue;
-            boolean urban = city || naboo || desert && TatooineTowns.inTown(player.blockPosition());
+            boolean urban = city || naboo || Bespin.WORLD.equals(id) || desert && TatooineTowns.inTown(player.blockPosition());
             boolean visitors = !urban && !ice && nativeKind==null;
             if (visitors && (!level.isDay() || level.getGameTime()%200!=0)) continue;
             int cap = visitors ? 2 : city ? 14 : urban ? 11 : ice ? 6 : 9;
@@ -95,6 +96,9 @@ public final class Population {
                 if (city) {
                     at = at.atY(deck);
                     if (com.pinnacle.pop.city.HomePlan.roomAt(at.getX(),deck,at.getZ()) != null) continue;
+                } else if (Bespin.WORLD.equals(id)) {
+                    at = at.atY(Bespin.STREET);
+                    if (Math.hypot(at.getX(),at.getZ())>508) continue;
                 } else if (naboo && Math.abs(at.getX())<150 && at.getZ()>-145 && at.getZ()<180) {
                     // Use the public walking planes even under a colonnade. Exclude palace and market roofs.
                     at = at.atY(player.getY()<95 ? 66 : 124);
@@ -109,7 +113,7 @@ public final class Population {
                 if (ice && (!level.getBlockState(at.below()).is(Blocks.SNOW_BLOCK)
                         || (at.getZ()<48 && Math.abs(at.getX())<52))) continue;
                 Species kind;
-                if (city || town) kind = pick(CAPITAL,random);
+                if (city || town || Bespin.WORLD.equals(id)) kind = pick(CAPITAL,random);
                 else if (ice) kind = Species.RIME_STRIDER;
                 else if (naboo) {
                     String district = Naboo.districtName(at.getX(),at.getY(),at.getZ());
