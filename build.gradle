@@ -37,6 +37,15 @@ if (project.hasProperty('instinctTests')) {
     sourceSets.main.java.srcDir 'src/gametest/java'
     sourceSets.main.resources.srcDir 'src/gametest/resources'
 }
+// Scripted client captures use a new world and their own options, separate from normal dev saves.
+if (project.hasProperty('landingPreview')) {
+    if (!project.hasProperty('instinctTests')) throw new GradleException('Use -PinstinctTests -PlandingPreview runClient')
+    minecraft.runs.client {
+        workingDirectory project.file('build/flightClient')
+        args '--width', '1152', '--height', '648'
+        property 'pop.landingPreview', 'true'
+    }
+}
 // Places designs from tools/buildkit in a real world: python -m buildkit verify
 if (project.hasProperty('buildkitTests')) {
     sourceSets.main.java.srcDir 'tools/buildkit/gametest/java'

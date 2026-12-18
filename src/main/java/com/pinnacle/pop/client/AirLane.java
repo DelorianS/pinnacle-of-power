@@ -16,6 +16,11 @@ record AirLane(boolean east, int road, int lane, int seed, int sign, double acro
         double height = HEIGHT[lane] + (east ? 0 : 9) + Math.floorMod(seed,5);
         // Reserve the big ceremonial precincts. Traffic crosses above the roofs or below the plazas.
         if (height > 0) {
+            // Keep speeders out of the capital strip, boarding stairs and approach.
+            if (height>=142) {
+                if (!east && center>=22 && center<=120) return null;
+                if (east && center>=-330 && center<=90 && height<=197+.64*Math.max(0,center+205)) return null;
+            }
             if (east && Math.abs(center)<72 && height<225) return null;
             if (east && center>=-356 && center<=-124 && height<136) return null;
             if (!east && center>-72 && center<264

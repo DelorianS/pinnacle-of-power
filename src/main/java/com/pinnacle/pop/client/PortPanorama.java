@@ -53,20 +53,21 @@ final class PortPanorama {
             point(x,y,z,color);
         }
     }
-    void render(ResourceLocation world,float time) {
+    void render(ResourceLocation world,float time,boolean hatch) {
         boolean desert=world.equals(TatooineTowns.WORLD),city=world.equals(Coruscant.CITY);
         out.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);
-        int horizon=mix(0x293457,desert?0xffce99:city?0xeac7bd:0xbce4f6,day);
-        int high=mix(0x040921,desert?0x8496bd:0x3670ad,day);
+        int horizon=mix(0x293457,desert?0xffce99:city?0xdbcfdc:0xbce4f6,day);
+        int high=mix(0x040921,desert?0x8496bd:city?0x648cbd:0x3670ad,day);
         int ground=mix(0x12172b,desert?0xd59864:city?0x655969:0x377b96,day);
         for(int i=0;i<4;i++) {
             int x=i==0||i==3?-4000:4000,z=i<2?-4000:4000;
             int u=i==0||i==2?-x:x,v=i==1||i==3?-z:z;
-            wall(x,z,u,v,-2000,0,horizon,horizon);
+            wall(x,z,u,v,-2000,0,ground,horizon);
             wall(x,z,u,v,0,2300,horizon,high);
         }
         plane(0,0,4000,4000,2300,high);
-        plane(0,0,4000,4000,desert?-30:city?-74:-55,ground);
+        float floor=desert?-30:city?-74:-55;
+        plane(0,0,4000,4000,floor,city?horizon:ground);
         var stars=new Random(4141);
         if(day<.45f) for(int i=0;i<140;i++) {
             float x=stars.nextFloat()*4000-2000,y=stars.nextFloat()*1000;
@@ -74,12 +75,18 @@ final class PortPanorama {
         }
         disc(-750,480,-3000,88,day>.5?0xfff9cc:0xb9d0f2);
         if(desert && day>.5) disc(-515,350,-3000,62,0xffb65a);
+        if(city && hatch) {
+            // Match the surface fog beyond the far side of the concourse.
+            wall(140,-700,140,700,-80,0,horizon,horizon);
+            wall(140,-700,140,700,0,125,horizon,high);
+        }
         for(int i=0;i<160;i++) {
             float x=random.nextInt(1200)-600,z=-120-random.nextInt(460);
             float r=6+random.nextInt(16);
             if(city) {
                 float y=14+random.nextInt(135)+(i%9==0?85:0);
-                int col=mix(0x252d49,0xa68c85,day*.73f);
+                int col=mix(mix(0x252d49,0x977e79,day*.8f),horizon,Math.min(.86f,-z/660));
+                if(hatch && x>0) continue;
                 tower(x,z,r,-80,y,col);
                 tower(x,z,r*.64f,y,y+12,col);
                 tower(x,z,1,y+12,y+36,col);

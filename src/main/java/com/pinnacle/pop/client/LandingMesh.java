@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -22,6 +23,7 @@ import java.util.HashSet;
 final class LandingMesh {
     private static VertexBuffer pier,ship;
     private static TextureAtlasSprite atlas;
+    private static ResourceLocation pierWorld;
     private static final AABB CUBE=new AABB(0,0,0,1,1,1);
     private static final int[][] CORNERS={{0,1,5,4},{2,6,7,3},{0,2,3,1},{4,5,7,6},{0,4,6,2},{1,3,7,5}};
 
@@ -36,7 +38,7 @@ final class LandingMesh {
         return Minecraft.getInstance().getBlockRenderer().getBlockModel(state).getParticleIcon();
     }
 
-    private static VertexBuffer bake(boolean hull) {
+    private static VertexBuffer bake(boolean hull,ResourceLocation world) {
         var cells=Starport.model(hull);
         var solid=new HashSet<BlockPos>();
         var textures=new HashMap<BlockState,TextureAtlasSprite>();
@@ -45,6 +47,7 @@ final class LandingMesh {
         builder.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
         for(var cell:cells) {
             var state=cell.state();
+            if(!hull && state.is(Blocks.WAXED_OXIDIZED_COPPER)) state=Starport.trim(world);
             var pos=cell.pos();
             var sprite=textures.computeIfAbsent(state,LandingMesh::sprite);
             if(solid.contains(pos)) faces(builder,solid,pos,CUBE,sprite,state.getLightEmission()>0);
@@ -80,11 +83,15 @@ final class LandingMesh {
         }
     }
 
-    static void draw(boolean hull,Matrix4f matrix,float day) {
+    static void draw(boolean hull,Matrix4f matrix,float day,ResourceLocation world) {
         var current=sprite(Blocks.STONE.defaultBlockState());
         if(current!=atlas) { close(); atlas=current; }
-        if(hull && ship==null) ship=bake(true);
-        if(!hull && pier==null) pier=bake(false);
+        if(hull && ship==null) ship=bake(true,world);
+        if(!hull && (pier==null || !world.equals(pierWorld))) {
+            if(pier!=null) pier.close();
+            pier=bake(false,world);
+            pierWorld=world;
+        }
         var buffer=hull?ship:pier;
         RenderSystem.setShaderTexture(0,TextureAtlas.LOCATION_BLOCKS);
         RenderSystem.setShaderColor(.39f+.61f*day,.46f+.54f*day,.62f+.38f*day,1);

@@ -108,16 +108,16 @@ public final class LandingScene {
         } else {
             // The pressure glass is an inclined forward sight. Keep the touchdown zone in
             // view over the foreshortened bow as the flight path flattens.
-            float look=(bow?4:8)+.17f*ticks;
-            view.rotateX(look*Mth.DEG_TO_RAD).translate(x,-(bow?10+y-3.6f:32+y-15.62f),(bow?76:-49)-depth);
+            float look=(bow?4:15)+.20f*ticks;
+            view.rotateX(look*Mth.DEG_TO_RAD).translate(x,-(bow?10+y-3.6f:32+y-15.62f),(bow?76:-28)-depth);
         }
         var ground=new Matrix4f(view).rotateZ(-flight.bank()*Mth.DEG_TO_RAD)
                 .rotateX(-flight.pitch()*Mth.DEG_TO_RAD).translate(0,-flight.height(),-flight.aft());
         RenderSystem.disableCull();
         try {
-            new PortPanorama(ground,day()).render(current.planet(),FleetScreen.clock());
-            LandingMesh.draw(false,ground,day());
-            LandingMesh.draw(true,view,day());
+            new PortPanorama(ground,day()).render(current.planet(),FleetScreen.clock(),hatch);
+            LandingMesh.draw(false,ground,day(),current.planet());
+            LandingMesh.draw(true,view,day(),current.planet());
             if(ticks>100) {
                 float cloud=Mth.clamp((ticks-100)/67,0,1);
                 veil(cloud*cloud*(3-2*cloud),day());
@@ -190,6 +190,26 @@ public final class LandingScene {
         }
     }
 
+    // Fill gaps in the first surface chunks with the same geometry seen through the hatch.
+    static void pier(RenderLevelStageEvent e,com.pinnacle.pop.net.RampTransit transfer) {
+        var delta=transfer.pier().getCenter().subtract(e.getCamera().getPosition());
+        var view=new Matrix4f().rotateY(Mth.PI).rotate(new Quaternionf(e.getCamera().rotation()).conjugate())
+                .translate((float)delta.x,(float)delta.y-.5f,(float)delta.z);
+        float light=Minecraft.getInstance().level.getSkyDarken(e.getPartialTick());
+        RenderSystem.enableDepthTest();
+        RenderSystem.enablePolygonOffset();
+        RenderSystem.polygonOffset(2,2);
+        RenderSystem.disableCull();
+        try {
+            LandingMesh.draw(false,view,light,transfer.destination());
+            LandingMesh.draw(true,view,light,transfer.destination());
+        } finally {
+            RenderSystem.enableCull();
+            RenderSystem.polygonOffset(0,0);
+            RenderSystem.disablePolygonOffset();
+        }
+    }
+
     @SubscribeEvent public static void exterior(RenderLevelStageEvent e) {
         if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL || !fresh() || current.phase()==LANDED
                 || !world.dimension().location().equals(current.planet())) return;
@@ -209,7 +229,7 @@ public final class LandingScene {
                 RenderSystem.polygonOffset(-1,-1);
             }
             try {
-                LandingMesh.draw(true,matrix,day());
+                LandingMesh.draw(true,matrix,day(),current.planet());
             } finally {
                 if(f.height()==0) {
                     RenderSystem.polygonOffset(0,0);
