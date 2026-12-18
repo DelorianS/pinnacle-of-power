@@ -19,6 +19,7 @@ final class TownPlan {
     private static final Block RUST = WAXED_EXPOSED_CUT_COPPER, TEAL = OXIDIZED_CUT_COPPER;
     private static final Block GLASS = GRAY_STAINED_GLASS, LIGHT = OCHRE_FROGLIGHT;
     private static final Block[] CLOTH = {RED_WOOL, CYAN_WOOL, ORANGE_WOOL, BROWN_WOOL, YELLOW_WOOL};
+    private final boolean port;
     private final Column[][] columns = new Column[2*R+1][2*R+1];
 
     static final class Column {
@@ -58,6 +59,22 @@ final class TownPlan {
         set(x,y,z,block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,facing));
     }
 
+    private void stairTop(int x,int y,int z,Block block,Direction facing) {
+        set(x,y,z,block.defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING,facing)
+                .setValue(BlockStateProperties.HALF,net.minecraft.world.level.block.state.properties.Half.TOP));
+    }
+
+    private Block sun() { return port ? PlanetRegistry.SUNBAKED.get() : PLASTER; }
+    private Block salt() { return port ? PlanetRegistry.SALTWORN.get() : PLASTER; }
+    private Block soot() { return port ? PlanetRegistry.SMOKED.get() : OCHRE; }
+    private Block iron() { return port ? PlanetRegistry.COURT_IRON.get() : GRILLE; }
+    private Block fluted() { return port ? PlanetRegistry.FLUTED.get() : RUST; }
+    private Block amber() { return port ? PlanetRegistry.COURT_LAMP.get() : LIGHT; }
+    private Block watch() { return port ? PlanetRegistry.WATCH_LIGHT.get() : SEA_LANTERN; }
+    private Block grate() { return port ? PlanetRegistry.GRILLE.get() : GRILLE; }
+    private Block boss() { return port ? PlanetRegistry.MEDALLION.get() : CHISELED_SANDSTONE; }
+
     private void disk(int x,int y,int z,double radius,Block block) {
         int r = (int)radius;
         for (int i=-r;i<=r;i++) for (int j=-r;j<=r;j++)
@@ -66,20 +83,33 @@ final class TownPlan {
 
     private void dome(int x,int y,int z,int r,Block block) {
         int height = (r*2+2)/3;
-        for (int h=0;h<height;h++)
-            disk(x,y+h,z,Math.sqrt(1-Math.pow((h+.5)/height,2))*r+.25,block);
-        disk(x,y+height,z,1.1,TRIM);
+        for (int h=0;h<height;h++) {
+            double rad = Math.sqrt(1-Math.pow((h+.5)/height,2))*r+.25;
+            Block layer = port && h >= height - 2 ? salt() : block;
+            disk(x,y+h,z,rad,layer);
+            if (port && h == 0) {
+                int ir = (int)Math.ceil(rad + 1);
+                for (int i=-ir;i<=ir;i++) for (int j=-ir;j<=ir;j++) {
+                    double d = Math.hypot(i,j);
+                    if (d > rad && d <= rad + 0.72) put(x+i,y,z+j,SMOOTH_SANDSTONE_SLAB);
+                }
+            }
+        }
+        disk(x,y+height,z,1.1,port ? iron() : TRIM);
+        if (port) put(x,y+height+1,z,SMOOTH_SANDSTONE_SLAB);
     }
 
     private TownPlan(boolean port) {
+        this.port = port;
         // Worn cart tracks through the central souk and the east-west caravan road.
         for (int z=port ? 6 : -10;z<=71;z++) for (int x=-6;x<=6;x++) {
             int a=Math.abs(x);
             if (a==6 || a==3 || Math.floorMod(17*x+z*z,11)<3)
-                put(x,0,z,a==6 ? TRIM : OCHRE);
+                put(x,0,z,a==6 ? (port ? MUD_BRICKS : TRIM) : (port && Math.floorMod(x*7+z*3,9)==0 ? PACKED_MUD : OCHRE));
+            if (port && a==5 && z>=12 && z<=58 && z%12==0) put(x,0,z,grate());
         }
         for (int x=-71;x<=71;x++) for (int z=6;z<=10;z++)
-            if (z==6 || z==10 || (x+z)%4==0) put(x,0,z,OCHRE);
+            if (z==6 || z==10 || (x+z)%4==0) put(x,0,z,port && (z==6 || z==10) && x%3==0 ? MUD_BRICKS : OCHRE);
 
         if (port) spaceport();
         else raceway();
@@ -115,10 +145,34 @@ final class TownPlan {
             vaporator(20,35);
             vaporator(24,34);
             vaporator(28,35);
-            for (int i=-8;i<=8;i++) {
+            // Sculpted Mos Eisley southern spaceport gateway arch with buttressed pylons & lanterns
+            for (int side : new int[]{-1,1}) {
+                int px = side * 9;
+                fill(px-1,1,61,px+1,13,64,sun());
+                fill(px-1,1,61,px+1,2,64,soot());
+                fill(px-1,11,61,px+1,12,64,salt());
+                fill(px-1,14,61,px+1,14,64,MUD_BRICKS);
+                put(px,15,62,SMOOTH_SANDSTONE_SLAB);
+                put(px,15,63,SMOOTH_SANDSTONE_SLAB);
+                post(px-side,62,2,10,fluted());
+                post(px-side,63,2,10,fluted());
+                put(px-side,5,61,amber());
+                put(px-side,5,64,amber());
+                put(px,8,61,boss());
+                put(px,8,64,boss());
+                post(px-side*2,62,1,6,MUD_BRICK_WALL);
+                post(px-side*2,63,1,6,MUD_BRICK_WALL);
+                stairTop(px-side*2,7,62,MUD_BRICK_STAIRS,side>0 ? EAST : WEST);
+                stairTop(px-side*2,7,63,MUD_BRICK_STAIRS,side>0 ? EAST : WEST);
+            }
+            for (int i=-7;i<=7;i++) {
                 int height=13-Math.max(0,Math.abs(i)-3);
-                fill(i,height,62,i,14,63,OCHRE);
-                put(i,height,62,i%3==0 ? LIGHT : TEAL);
+                fill(i,height,61,i,14,64,sun());
+                fill(i,14,61,i,14,64,salt());
+                put(i,15,61,Math.abs(i)%2==0 ? MUD_BRICK_SLAB : SMOOTH_SANDSTONE_SLAB);
+                put(i,15,64,Math.abs(i)%2==0 ? MUD_BRICK_SLAB : SMOOTH_SANDSTONE_SLAB);
+                put(i,height,61,i==0 ? watch() : i%3==0 ? amber() : iron());
+                put(i,height,64,i==0 ? watch() : i%3==0 ? amber() : iron());
             }
         } else {
             for (int side : new int[]{-1,1}) {
@@ -145,47 +199,50 @@ final class TownPlan {
             int rise=(int)Math.round(6*Math.sqrt(1-j*j/121.0));
             for (int i=-10;i<=10;i++) {
                 int u=x+side*i, v=z+j;
-                put(u,0,v,Math.abs(j)==4 ? YELLOW_TERRACOTTA : SMOOTH_STONE);
+                put(u,0,v,Math.abs(j)==4 ? YELLOW_TERRACOTTA : (port && (i+j)%5==0 ? PACKED_MUD : SMOOTH_STONE));
                 boolean rib=i%5==0;
                 int roof=6+rise;
-                put(u,roof,v,rib ? RUST : Math.abs(j)==3 ? GLASS : OCHRE);
+                put(u,roof,v,rib ? iron() : Math.abs(j)==3 ? GLASS : (port ? sun() : OCHRE));
+                if (port && rib && rise>=4) put(u,roof+1,v,MUD_BRICK_SLAB);
                 if (Math.abs(j)==11 || i==10 || (i==-10 && (Math.abs(j)>7 || rise>0))) {
                     int base=i==-10 && Math.abs(j)<=7 ? 6+rise/2 : 1;
-                    post(u,v,base,roof-1,rib ? TRIM : PLASTER);
-                    if (i==-10) put(u,base,v,rise>4 ? LIGHT : CLAY);
+                    post(u,v,base,roof-1,rib ? fluted() : sun());
+                    if (port && base==1) post(u,v,1,2,soot());
+                    if (i==-10) put(u,base,v,rise>4 ? amber() : MUD_BRICKS);
                 }
             }
         }
         for (int s : new int[]{-1,1}) {
             int v=z+s*9;
-            fill(x-7,1,v,x+7,1,v,GRILLE);
+            fill(x-7,1,v,x+7,1,v,grate());
             for (int k=-6;k<=6;k+=4) {
                 post(x+k,v,2,3,CRATE);
                 post(x+k,v,4,6,CHAIN);
-                put(x+k,7,v,LAMP);
+                put(x+k,7,v,amber());
             }
-            fill(x-8,8,v,x+8,8,v,RUST);
-            post(x-11*side,v,1,6,CHISELED_SANDSTONE);
-            put(x-11*side,7,v,SEA_LANTERN);
+            fill(x-8,8,v,x+8,8,v,iron());
+            post(x-11*side,v,1,6,fluted());
+            put(x-11*side,7,v,watch());
+            if (port) put(x-11*side,8,v,MUD_BRICK_SLAB);
         }
         // Repair cradle, ion coils and spare parts.
         for (int i=-3;i<=4;i++) {
-            Block sleeve=i%3==0 ? RUST : i%3==1 ? GRAY_CONCRETE : GRILLE;
+            Block sleeve=i%3==0 ? RUST : i%3==1 ? iron() : grate();
             post(x+i,z,1,4,sleeve);
             fill(x+i,2,z-1,x+i,3,z+1,sleeve);
         }
-        put(x-4*side,2,z,SEA_LANTERN);
+        put(x-4*side,2,z,watch());
         fill(x-5,1,z+5,x-3,2,z+6,CRATE);
         fill(x+3,1,z-6,x+5,1,z-5,CRATE);
-        post(x+side*8,z,1,17,GRILLE);
-        put(x+side*8,18,z,RUST);
+        post(x+side*8,z,1,17,iron());
+        put(x+side*8,18,z,fluted());
         post(x+side*8,z,19,22,IRON_BARS);
-        put(x+side*8,23,z,REDSTONE_TORCH);
+        put(x+side*8,23,z,LIGHTNING_ROD);
     }
 
     private void vaporator(int x,int z) {
-        disk(x,1,z,1.25,TRIM);
-        put(x,2,z,GRILLE);
+        disk(x,1,z,1.25,port ? MUD_BRICKS : TRIM);
+        put(x,2,z,iron());
         if (VAPORATOR != LIGHTNING_ROD) put(x,3,z,VAPORATOR);
         else {
             post(x,z,3,5,QUARTZ_PILLAR);
@@ -195,24 +252,41 @@ final class TownPlan {
     }
 
     private void tower(int x,int z,int h,Block band) {
-        disk(x,1,z,4.4,OCHRE);
-        for (int y=2;y<=h;y++) disk(x,y,z,y<6 ? 3.5 : 2.65,y==5 || y==h ? band : PLASTER);
-        disk(x,h+1,z,3.7,TRIM);
-        disk(x,h+2,z,4.3,band);
+        disk(x,1,z,4.4,soot());
+        if (port) {
+            for (int i=-4;i<=4;i++) for (int j=-4;j<=4;j++) {
+                double d=Math.hypot(i,j);
+                if (d>3.6 && d<=4.4) put(x+i,2,z+j,MUD_BRICK_SLAB);
+            }
+        }
+        for (int y=2;y<=h;y++) {
+            Block mat = y==5 || y==h ? band : (y<=3 ? soot() : y>=h-2 ? salt() : sun());
+            disk(x,y,z,y<6 ? 3.5 : 2.65,mat);
+        }
+        disk(x,h+1,z,3.7,port ? MUD_BRICKS : TRIM);
+        disk(x,h+2,z,4.3,port ? iron() : band);
         disk(x,h+3,z,3.65,GLASS);
-        disk(x,h+3,z,2.6,LIGHT);
-        disk(x,h+4,z,4.3,PLASTER);
-        dome(x,h+5,z,3,OCHRE);
+        disk(x,h+3,z,2.6,watch());
+        disk(x,h+4,z,4.3,salt());
+        dome(x,h+5,z,3,sun());
         post(x,z,h+8,h+10,IRON_BARS);
-        put(x,h+11,z,REDSTONE_TORCH);
+        put(x,h+11,z,port ? LIGHTNING_ROD : REDSTONE_TORCH);
         for (int side : new int[]{-1,1}) {
-            post(x+side*2,z+2,6,h-1,CHISELED_SANDSTONE);
-            post(x+side*2,z-2,6,h-1,CHISELED_SANDSTONE);
+            post(x+side*2,z+2,6,h-1,fluted());
+            post(x+side*2,z-2,6,h-1,fluted());
+            if (port) {
+                put(x+side*3,h+2,z+3,amber());
+                put(x+side*3,h+2,z-3,amber());
+            }
         }
     }
 
     private void house(int x,int z,int w,int d,int h,int style) {
-        Block skin = switch (style%4) {
+        Block skin = port ? switch (style%4) {
+            case 0 -> salt();
+            case 1 -> sun();
+            default -> sun();
+        } : switch (style%4) {
             case 0 -> WHITE_TERRACOTTA;
             case 1 -> OCHRE;
             default -> PLASTER;
@@ -221,40 +295,58 @@ final class TownPlan {
             int a=Math.abs(i), b=Math.abs(j);
             if (a+b>w+d-2) continue;
             boolean wall=a==w || b==d || a+b==w+d-2;
-            put(x+i,0,z+j,TRIM);
+            put(x+i,0,z+j,port && !wall ? PACKED_MUD : (port ? MUD_BRICKS : TRIM));
             if (wall) {
                 post(x+i,z+j,1,h-1,skin);
-                put(x+i,1,z+j,OCHRE);
+                put(x+i,1,z+j,port ? soot() : OCHRE);
+                if (port && h>=6) put(x+i,h-1,z+j,salt());
                 if ((a==w && b==2) || (b==d && a==w-2)) {
-                    post(x+i,z+j,3,4,GLASS);
-                    put(x+i,2,z+j,CHISELED_SANDSTONE);
+                    post(x+i,z+j,3,4,port ? TINTED_GLASS : GLASS);
+                    put(x+i,2,z+j,port ? MUD_BRICKS : CHISELED_SANDSTONE);
+                    if (port && a==w) {
+                        int sx = i > 0 ? 1 : -1;
+                        stairTop(x+i+sx,2,z+j,MUD_BRICK_STAIRS,sx>0 ? WEST : EAST);
+                        put(x+i+sx,5,z+j,SMOOTH_SANDSTONE_SLAB);
+                    }
                 }
                 if (b==d && a<=1) post(x+i,z+j,1,a==0 ? 4 : 3,AIR);
             }
-            put(x+i,h,z+j,wall ? TRIM : skin);
-            if (wall && (a+b)%4!=0) put(x+i,h+1,z+j,SMOOTH_SANDSTONE_SLAB);
+            put(x+i,h,z+j,wall ? (port ? MUD_BRICKS : TRIM) : skin);
+            if (wall && (a+b)%3!=0) put(x+i,h+1,z+j,port && (a+b)%2==0 ? MUD_BRICK_SLAB : SMOOTH_SANDSTONE_SLAB);
         }
-        dome(x,h+1,z,Math.min(w,d)-1,style%3==0 ? OCHRE : PLASTER);
+        dome(x,h+1,z,Math.min(w,d)-1,style%3==0 ? salt() : sun());
         for (int side : new int[]{-1,1}) {
             for (int k : new int[]{-1,1}) {
                 int px=x+2*k, pz=z+side*(d+1);
-                post(px,pz,1,h-1,TRIM);
-                put(px,3,pz,LAMP);
-                put(x+k,4,pz,SMOOTH_SANDSTONE_SLAB);
+                post(px,pz,1,h-1,port ? MUD_BRICKS : TRIM);
+                if (port) {
+                    put(px,h,pz,MUD_BRICK_SLAB);
+                    stairTop(x+k,4,pz,MUD_BRICK_STAIRS,k>0 ? EAST : WEST);
+                } else {
+                    put(x+k,4,pz,SMOOTH_SANDSTONE_SLAB);
+                }
+                put(px,3,pz,amber());
             }
-            fill(x-2,5,z+side*(d+1),x+2,5,z+side*(d+1),style%2==0 ? CLAY : RUST);
+            fill(x-2,5,z+side*(d+1),x+2,5,z+side*(d+1),port ? iron() : (style%2==0 ? CLAY : RUST));
+            if (port) {
+                fill(x-2,6,z+side*(d+1),x+2,6,z+side*(d+1),SMOOTH_SANDSTONE_SLAB);
+                // Side exterior corner buttress
+                int bx = x + side * (w + 1);
+                post(bx,z,1,h-2,soot());
+                put(bx,h-1,z,MUD_BRICK_SLAB);
+            }
             post(x+side*(w-1),z,1,2,CRATE);
-            put(x+side*(w-1),3,z,LIGHT);
+            put(x+side*(w-1),3,z,port ? LANTERN : LIGHT);
         }
         // A recessed sleeping bench, low table, utility counter and patterned floor.
         fill(x-2,1,z-2,x+2,1,z+2,style%2==0 ? CYAN_CARPET : RED_CARPET);
-        for (int j=-2;j<=2;j++) stair(x-w+2,1,z+j,ACACIA_STAIRS,WEST);
+        for (int j=-2;j<=2;j++) stair(x-w+2,1,z+j,port ? MUD_BRICK_STAIRS : ACACIA_STAIRS,WEST);
         fill(x-w+1,1,z-2,x-w+1,1,z+2,STRIPPED_ACACIA_LOG);
         fill(x-2,1,z-1,x-2,1,z+1,DARK_OAK_SLAB);
         fill(x+w-2,1,z-2,x+w-2,1,z+2,PACKED_MUD);
-        put(x+w-2,2,z-2,FLOWER_POT);
+        put(x+w-2,2,z-2,port ? DECORATED_POT : FLOWER_POT);
         put(x+w-2,2,z+2,CAULDRON);
-        put(x,h-1,z,LIGHT);
+        put(x,h-1,z,amber());
     }
 
     private void stall(int x,int z,int style) {
@@ -264,11 +356,15 @@ final class TownPlan {
         }
         int front=x<0 ? 1 : -1;
         fill(x+2*front,1,z-2,x+2*front,1,z+2,STRIPPED_DARK_OAK_LOG);
-        put(x+2*front,2,z-1,style%2==0 ? FLOWER_POT : MELON);
+        if (port) {
+            put(x+2*front,1,z-2,BARREL);
+            put(x+2*front,1,z+2,BARREL);
+        }
+        put(x+2*front,2,z-1,style%2==0 ? DECORATED_POT : MELON);
         put(x+2*front,2,z+1,style%2==0 ? LANTERN : PUMPKIN);
         fill(x-2*front,1,z-2,x-2*front,1,z+1,CRATE);
         put(x-2*front,2,z-2,CRATE);
-        put(x-2*front,2,z+1,LAMP);
+        put(x-2*front,2,z+1,port ? LANTERN : LAMP);
     }
 
     private void spaceport() {
@@ -282,56 +378,60 @@ final class TownPlan {
             tower(side*31,-22,side<0 ? 28 : 16,RUST);
             vaporator(side*41,-22);
         }
-        // Sunken circular berth, with a pair of terraced loading aprons.
+        // Sunken circular berth (Docking Bay 94), with weathered blast walls, bronze ribs & terraced aprons.
         for (int x=-24;x<=24;x++) for (int j=-24;j<=24;j++) {
             double d=Math.hypot(x,j);
             if (d>24.5) continue;
             int z=j-20;
-            put(x,0,z,TRIM);
+            put(x,0,z,MUD_BRICKS);
             if (d>22.5) {
                 if (Math.abs(x)>4 && Math.abs(j)>3) {
-                    post(x,z,1,2,OCHRE);
-                    put(x,3,z,SMOOTH_SANDSTONE_SLAB);
+                    post(x,z,1,2,(Math.abs(x)+Math.abs(j))%4==0 ? fluted() : sun());
+                    put(x,1,z,soot());
+                    put(x,3,z,(Math.abs(x)+Math.abs(j))%2==0 ? MUD_BRICK_SLAB : SMOOTH_SANDSTONE_SLAB);
                 }
             } else {
                 post(x,z,-4,0,AIR);
                 boolean stripe=d>15 && d<16 || Math.abs(x)==6 && Math.abs(j)<9;
-                put(x,-5,z,stripe ? YELLOW_TERRACOTTA : d>19 ? GRILLE : SMOOTH_STONE);
+                put(x,-5,z,stripe ? YELLOW_TERRACOTTA : d>19 ? grate() : SMOOTH_STONE);
                 if (d>21.3) {
-                    post(x,z,-4,0,OCHRE);
-                    put(x,-2,z,CLAY);
-                    if ((Math.abs(x)+Math.abs(j))%5==0) put(x,-3,z,LIGHT);
+                    post(x,z,-4,0,sun());
+                    put(x,-4,z,soot());
+                    put(x,-2,z,(Math.abs(x)+Math.abs(j))%3==0 ? fluted() : MUD_BRICKS);
+                    if ((Math.abs(x)+Math.abs(j))%5==0) put(x,-3,z,amber());
                 }
-                if (d>15 && d<16 && (Math.abs(x)<2 || Math.abs(j)<2)) put(x,-5,z,LIGHT);
+                if (d>15 && d<16 && (Math.abs(x)<2 || Math.abs(j)<2)) put(x,-5,z,amber());
             }
         }
         for (int s : new int[]{-1,1}) {
             for (int j=0;j<5;j++) for (int x=-4;x<=4;x++) {
                 int z=-20+s*(17+j);
                 post(x,z,-4,0,AIR);
-                post(x,z,-4,j-5,TRIM);
+                post(x,z,-4,j-5,MUD_BRICKS);
                 stair(x,j-4,z,SMOOTH_SANDSTONE_STAIRS,s>0 ? SOUTH : NORTH);
             }
             for (int j=-7;j<=7;j+=7) {
                 fill(s*18-1,-4,j-22,s*18+1,-3,j-19,CRATE);
-                put(s*18,-2,j-22,LAMP);
+                put(s*18,-2,j-22,amber());
             }
             for (int j : new int[]{-1,1}) {
                 int x=s*17,z=-20+j*17;
-                post(x,z,1,7,TRIM);
-                put(x,8,z,LIGHT);
-                put(x,9,z,RUST);
+                post(x,z,1,7,fluted());
+                put(x,8,z,watch());
+                put(x,9,z,iron());
+                put(x,10,z,MUD_BRICK_SLAB);
             }
         }
         // Cantilevered freight crane with a hanging magnetic coupler.
-        fill(20,1,-31,22,12,-29,GRILLE);
+        fill(20,1,-31,22,12,-29,iron());
         fill(8,12,-31,25,13,-29,YELLOW_TERRACOTTA);
-        fill(19,14,-32,24,14,-28,GRILLE);
+        fill(19,14,-32,24,14,-28,iron());
         fill(20,15,-31,23,16,-29,GLASS);
         fill(19,17,-32,24,17,-28,RUST);
+        put(21,18,-30,watch());
         for (int i=9;i<20;i+=3) put(i,13,-29,BLACK_CONCRETE);
         post(9,-30,4,11,CHAIN);
-        disk(9,3,-30,1.2,GRILLE);
+        disk(9,3,-30,1.2,iron());
     }
 
     // Same NBT as /fixture preview cantina. Anchor the east door at the original bounty desk.

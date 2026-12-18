@@ -82,6 +82,9 @@ public class ModEntities {
     public static final RegistryObject<EntityType<com.pinnacle.pop.entity.Droideka>> DROIDEKA = ENTITIES.register("droideka", () ->
             EntityType.Builder.of(com.pinnacle.pop.entity.Droideka::new, MobCategory.MONSTER)
                     .sized(1.15f, 1.85f).clientTrackingRange(12).build("droideka"));
+    public static final RegistryObject<EntityType<com.pinnacle.pop.entity.CantinaMusician>> CANTINA_MUSICIAN = ENTITIES.register("cantina_musician", () ->
+            EntityType.Builder.of(com.pinnacle.pop.entity.CantinaMusician::new, MobCategory.CREATURE)
+                    .sized(.64f, 1.95f).clientTrackingRange(10).build("cantina_musician"));
 
     public static final RegistryObject<EntityType<com.pinnacle.pop.entity.Starship>> STARSHIP = ENTITIES.register("starship", () ->
             EntityType.Builder.<com.pinnacle.pop.entity.Starship>of(com.pinnacle.pop.entity.Starship::new, MobCategory.MISC)
@@ -105,6 +108,7 @@ public class ModEntities {
         event.put(TIDE.get(), SaberDuelist.attributes(false).build());
         event.put(B1.get(), com.pinnacle.pop.entity.BattleDroid.attributes().build());
         event.put(DROIDEKA.get(), com.pinnacle.pop.entity.Droideka.attributes().build());
+        event.put(CANTINA_MUSICIAN.get(), com.pinnacle.pop.entity.CantinaMusician.attributes().build());
     }
 
     public static void placements(SpawnPlacementRegisterEvent event) {

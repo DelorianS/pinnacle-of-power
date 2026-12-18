@@ -78,9 +78,9 @@ public final class PalaceLife {
                 "Keep clear of the light wells. Sound carries straight down to the throne.")
     };
 
-    private static final Post SOLOIST = new Post("Nim",Species.SELN_SURVEYOR,-7,2,-1,1,-90,
-            "That rattle is the condenser on the roof. I play around it.",
-            "Drop a record in the box and I'll take a break.");
+    private static final Post SOLOIST = new Post("Nim",Species.SELN_SURVEYOR,-4,1,-2,1,90,
+            "That rattle is the condenser on the roof. The band plays around it.",
+            "Drop a record in the box and they'll take a break. I fill in when they're away.");
     static final Post[] CANTINA = {
         SOLOIST,
         new Post("Tova",Species.KESH_COURIER,-2,1,0,2,-90,
@@ -156,9 +156,11 @@ public final class PalaceLife {
         long time=guest.level().getGameTime();
         boolean solo=guest.post==SOLOIST;
         if (time%5!=0 || (!solo && guest.post!=MUSICIAN) || guest.getLastHurtByMob()!=null) return;
-        var stage=guest.getRestrictCenter().south(3);
-        if (!solo) stage=stage.above();
         var level=guest.level();
+        // Nim listens from the floor and fills in only when the band isn't there.
+        var stage=solo ? guest.getRestrictCenter().offset(-3,1,4) : guest.getRestrictCenter().south(3).above();
+        if (solo && !level.getEntitiesOfClass(com.pinnacle.pop.entity.CantinaMusician.class,
+                new net.minecraft.world.phys.AABB(stage).inflate(8)).isEmpty()) return;
         if (!level.hasChunkAt(stage) || !level.hasNearbyAlivePlayer(stage.getX(),stage.getY(),stage.getZ(),22)) return;
         var box=level.getBlockState(stage);
         if (!box.is(Blocks.JUKEBOX) || box.getValue(JukeboxBlock.HAS_RECORD)) return;
