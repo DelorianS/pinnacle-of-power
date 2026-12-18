@@ -102,6 +102,12 @@ public final class SpaceClient {
             var camera = e.getCamera();
             if (!camera.isDetached() || !(camera.getEntity().getVehicle() instanceof Starship ship)) return;
             try {
+                // Freighter crew sit in the side cockpit: orbit the hull's middle, not the crew member.
+                if (ship.isFalcon()) {
+                    float partial = (float) e.getPartialTick();
+                    Vec3 middle = ship.getPosition(partial).add(0, 4.2, 0);
+                    SET_POSITION.invoke(camera, middle);
+                }
                 MOVE.invoke(camera, -(double) ZOOM.invoke(camera, ship.isFalcon() ? 23d : 6d), 0d, 0d);
             } catch (ReflectiveOperationException ex) {
                 throw new IllegalStateException("Camera access", ex);
@@ -110,6 +116,8 @@ public final class SpaceClient {
         // Camera.move and Camera.getMaxZoom
         private static final Method MOVE = ObfuscationReflectionHelper.findMethod(Camera.class, "m_90568_", double.class, double.class, double.class);
         private static final Method ZOOM = ObfuscationReflectionHelper.findMethod(Camera.class, "m_90566_", double.class);
+        // Camera.setPosition(Vec3)
+        private static final Method SET_POSITION = ObfuscationReflectionHelper.findMethod(Camera.class, "m_90581_", Vec3.class);
     }
 
     private static void hud(GuiGraphics g, float partial, int w, int h) {

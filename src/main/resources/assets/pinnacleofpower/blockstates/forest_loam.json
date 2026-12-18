@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pinnacleofpower:block/forest_loam"
+      },
+      {
+        "model": "pinnacleofpower:block/forest_loam",
+        "y": 90
+      },
+      {
+        "model": "pinnacleofpower:block/forest_loam",
+        "y": 180
+      },
+      {
+        "model": "pinnacleofpower:block/forest_loam",
+        "y": 270
+      }
+    ]
+  }
+}

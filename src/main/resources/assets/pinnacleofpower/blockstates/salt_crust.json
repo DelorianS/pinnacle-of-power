@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pinnacleofpower:block/salt_crust"
+      },
+      {
+        "model": "pinnacleofpower:block/salt_crust",
+        "y": 90
+      },
+      {
+        "model": "pinnacleofpower:block/salt_crust",
+        "y": 180
+      },
+      {
+        "model": "pinnacleofpower:block/salt_crust",
+        "y": 270
+      }
+    ]
+  }
+}

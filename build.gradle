@@ -37,6 +37,18 @@ if (project.hasProperty('instinctTests')) {
     sourceSets.main.java.srcDir 'src/gametest/java'
     sourceSets.main.resources.srcDir 'src/gametest/resources'
 }
+// Places designs from tools/buildkit in a real world: python -m buildkit verify
+if (project.hasProperty('buildkitTests')) {
+    sourceSets.main.java.srcDir 'tools/buildkit/gametest/java'
+    sourceSets.main.resources.srcDir 'tools/buildkit/gametest/resources'
+    minecraft.runs.gameTestServer {
+        // A survey gets a world of its own, so it never trips over the mods another run's world was made with.
+        workingDirectory project.file(project.hasProperty('survey') ? 'build/buildkitSurveyWorld' : 'build/buildkitWorld')
+        property 'forge.enabledGameTestNamespaces', 'buildkit'
+        property 'buildkit.designs', project.file('build/buildkit').path
+        property 'buildkit.survey', project.findProperty('survey') ?: ''
+    }
+}
 
 repositories {
     if (project.hasProperty('worldMods')) flatDir { dirs worldMods }

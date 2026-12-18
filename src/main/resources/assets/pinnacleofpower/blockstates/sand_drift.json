@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "layers=1": {
+      "model": "pinnacleofpower:block/sand_drift_height2"
+    },
+    "layers=2": {
+      "model": "pinnacleofpower:block/sand_drift_height4"
+    },
+    "layers=3": {
+      "model": "pinnacleofpower:block/sand_drift_height6"
+    },
+    "layers=4": {
+      "model": "pinnacleofpower:block/sand_drift_height8"
+    },
+    "layers=5": {
+      "model": "pinnacleofpower:block/sand_drift_height10"
+    },
+    "layers=6": {
+      "model": "pinnacleofpower:block/sand_drift_height12"
+    },
+    "layers=7": {
+      "model": "pinnacleofpower:block/sand_drift_height14"
+    },
+    "layers=8": {
+      "model": "pinnacleofpower:block/sand_drift_block"
+    }
+  }
+}

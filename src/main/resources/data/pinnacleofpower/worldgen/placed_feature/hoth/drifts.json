@@ -1,0 +1,10 @@
+{
+  "feature": {
+    "type": "pinnacleofpower:planet_ground",
+    "config": {
+      "world": "HOTH",
+      "pass": "SCATTER"
+    }
+  },
+  "placement": []
+}

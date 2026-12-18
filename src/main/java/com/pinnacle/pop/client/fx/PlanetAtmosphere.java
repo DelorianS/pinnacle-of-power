@@ -39,14 +39,15 @@ public final class PlanetAtmosphere {
         TATOOINE("tatooine","dune_wind","dune_song",.93f,.76f,.53f,.42f),
         HOTH("hot","ice_wind","ice_crack",.84f,.91f,.98f,.45f),
         ENDOR("endor","forest_air","trunk_knock",.58f,.72f,.64f,.38f),
-        MUSTAFAR("mustafar","ambient.basalt_deltas.loop","ambient.basalt_deltas.mood",.87f,.29f,.13f,.63f);
+        MUSTAFAR("mustafar","ambient.basalt_deltas.loop","ambient.basalt_deltas.mood",.87f,.29f,.13f,.63f),
+        GEONOSIS("pinnacleofpower:geonosis","dune_wind","dune_song",.84f,.52f,.30f,.5f);
 
         final ResourceLocation id;
         final SoundEvent bed, call;
         final float red, green, blue, tint;
 
         World(String id, String bed, String call, float red, float green, float blue, float tint) {
-            this.id = ResourceLocation.fromNamespaceAndPath("swplanets",id);
+            this.id = id.contains(":") ? new ResourceLocation(id) : ResourceLocation.fromNamespaceAndPath("swplanets",id);
             this.bed = event(bed);
             this.call = event(call);
             this.red = red; this.green = green; this.blue = blue; this.tint = tint;
@@ -57,6 +58,9 @@ public final class PlanetAtmosphere {
             return SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(name.startsWith("ambient.") ? "minecraft" : PinnacleOfPower.MODID,name));
         }
 
+        /** Dry worlds blow dust along the ground and have no precipitation or night glow. */
+        boolean dusty() { return this == TATOOINE || this == GEONOSIS; }
+
         static World of(ClientLevel level) {
             if (level != null) for (World w : values()) if (level.dimension().location().equals(w.id)) return w;
             return null;
@@ -64,6 +68,7 @@ public final class PlanetAtmosphere {
     }
 
     private static final DustParticleOptions SAND = new DustParticleOptions(new Vector3f(.87f,.74f,.49f),1.1f);
+    private static final DustParticleOptions RUST = new DustParticleOptions(new Vector3f(.78f,.42f,.22f),1.2f);
     /** 0 in a cave, 1 under open sky. Eased so doorways and tree cover do not switch the weather off. */
     private static float exposure;
     private static Wind wind;
@@ -116,7 +121,7 @@ public final class PlanetAtmosphere {
         }
         float amount = switch (mc.options.particles().get()) { case ALL -> 1; case DECREASED -> .45f; case MINIMAL -> 0; };
         if (world==World.MUSTAFAR && amount>0 && exposure>.05f) findVents(level,eye);
-        if (world!=World.TATOOINE) field.tick(level,world,eye,amount*exposure);
+        if (!world.dusty()) field.tick(level,world,eye,amount*exposure);
         if (amount > 0 && exposure > .2f) drift(mc,level,world,eye,amount*exposure);
     }
 
@@ -126,6 +131,7 @@ public final class PlanetAtmosphere {
         float front=front(level,world);
         float rate = amount*(switch (world) {
             case TATOOINE -> .4f+4.5f*gust;
+            case GEONOSIS -> .8f+5.5f*gust;
             case HOTH -> 3+4*gust+10*front;
             case ENDOR -> 1+9*front;
             case MUSTAFAR -> 3+6*front;
@@ -140,6 +146,9 @@ public final class PlanetAtmosphere {
                 // Sand snakes along the ground. Only strong gusts lift it to eye level.
                 case TATOOINE -> blow(mc,SAND,x-4,floor+.1+r.nextDouble()*r.nextDouble()*(.8+3*gust),z-2.4,
                         .16+.42*gust,.01,.09+.24*gust,26);
+                // Red dust streams low over the plain and lifts into a haze when the wind rises.
+                case GEONOSIS -> blow(mc,RUST,x-4,floor+.1+r.nextDouble()*(.6+5*gust*r.nextDouble()),z+2.4,
+                        .14+.4*gust,.015,-.08-.2*gust,30);
                 case HOTH -> {
                     float speed=.1f+.29f*gust+.39f*front;
                     boolean low=r.nextFloat()<.36;
@@ -225,6 +234,7 @@ public final class PlanetAtmosphere {
         float storm=front(Minecraft.getInstance().level,w);
         float haze = exposure*(switch (w) {
             case TATOOINE -> .18f+.22f*gust;
+            case GEONOSIS -> .3f+.26f*gust;
             case HOTH -> .21f+.18f*gust+.58f*storm;
             case ENDOR -> .25f+.35f*storm;
             case MUSTAFAR -> .38f+.15f*gust+.36f*storm;
@@ -238,7 +248,7 @@ public final class PlanetAtmosphere {
     @SubscribeEvent public static void glow(RenderLevelStageEvent e) {
         if (e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES || exposure<.05f) return;
         World world=visible(e.getCamera());
-        if (world==null || world==World.TATOOINE) return;
+        if (world==null || world.dusty()) return;
         var mc = Minecraft.getInstance();
         Vec3 cam = e.getCamera().getPosition();
         double time = mc.level.getGameTime()%24000+e.getPartialTick();

@@ -36,6 +36,10 @@
     {
       "id": "ad_astra:glacio_ice_peaks",
       "required": false
+    },
+    {
+      "id": "pinnacleofpower:geonosis",
+      "required": false
     }
   ]
 }

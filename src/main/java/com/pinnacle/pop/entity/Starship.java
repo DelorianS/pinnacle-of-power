@@ -165,11 +165,23 @@ public final class Starship extends Entity {
     @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size() < SEATS; }
     @Override public LivingEntity getControllingPassenger() { return getFirstPassenger() instanceof Player p ? p : null; }
 
+    /**
+     * Crew positions in ship space, pilot first. Wayfarer crew sit low in the cockpit well, with only their upper bodies
+     * above the deck, so a body drawn in first person never lies across the hull. Freighter crew sit in its side
+     * cockpit tube (the freighter model is drawn at twice ship scale).
+     */
+    private static final Vec3[] WAYFARER_SEATS = {new Vec3(0, .2, .75), new Vec3(.36, .22, -.7), new Vec3(-.36, .22, -.7)},
+            FALCON_SEATS = {new Vec3(-6.8, 2.2, 4.75), new Vec3(-6.3, 2.2, 3.35), new Vec3(-7.3, 2.2, 3.35)};
+    private static final double EYE = 1.62;
+
     @Override protected void positionRider(Entity rider, MoveFunction move) {
         int seat = getPassengers().indexOf(rider);
-        if (seat < 0) return;
-        Vec3 at = local(seat == 0 ? new Vec3(0, .38, .75) : new Vec3(seat == 1 ? .48 : -.48, .42, -.55));
-        move.accept(rider, at.x, at.y + rider.getMyRidingOffset() + .35, at.z);
+        if (seat < 0 || seat >= SEATS) return;
+        // Riders stay upright while the hull pitches. Anchor the eye, not the feet, so the view never swings out of
+        // the cockpit and into the seat behind it.
+        Vec3 eye = local((isFalcon() ? FALCON_SEATS : WAYFARER_SEATS)[seat].add(0, EYE, 0));
+        double feet = eye.y - (rider instanceof LivingEntity living ? living.getEyeHeight(Pose.STANDING) : EYE);
+        move.accept(rider, eye.x, feet + rider.getMyRidingOffset() + .35, eye.z);
     }
 
     /** Converts ship space (x left, y up, z forward) into a world position. */
@@ -467,6 +479,13 @@ public final class Starship extends Entity {
             x = Naboo.PORT.getX() + .5;
             z = Naboo.PORT.getZ() + .5;
         } else naboo = false;
+        // Geonosis: in over the landing ground, with the arena's gorge straight ahead to the north.
+        if (target.dimension().location().equals(com.pinnacle.pop.geonosis.Geonosis.WORLD)
+                && !level().dimension().location().equals(com.pinnacle.pop.geonosis.Geonosis.ORBIT)
+                && border.isWithinBounds(com.pinnacle.pop.geonosis.Geonosis.PORT)) {
+            x = com.pinnacle.pop.geonosis.Geonosis.PORT.getX() + .5;
+            z = com.pinnacle.pop.geonosis.Geonosis.PORT.getZ() + .5;
+        }
         boolean tatooine = target.dimension().location().equals(TatooineTowns.WORLD)
                 && !level().dimension().location().equals(TatooineTowns.ORBIT)
                 && border.isWithinBounds(TatooineTowns.APPROACH);

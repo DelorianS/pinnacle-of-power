@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "pinnacleofpower:dune_sand",
+    "pinnacleofpower:hardpan",
+    "pinnacleofpower:salt_crust",
+    "pinnacleofpower:sand_drift",
+    "pinnacleofpower:wind_packed_snow",
+    "pinnacleofpower:forest_floor",
+    "pinnacleofpower:forest_loam"
+  ]
+}

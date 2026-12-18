@@ -24,7 +24,7 @@ final class FalconModel {
     private static final double Y=1.4, Z=-.91;
     private static final Vec3 UP=new Vec3(0,1,0), FORWARD=new Vec3(0,0,1);
     private static final Mesh hull=new Mesh(), trim=new Mesh(), gear=new Mesh(), drive=new Mesh(),
-            lights=new Mesh(), bloom=new Mesh();
+            lights=new Mesh(), bloom=new Mesh(), canopy=new Mesh();
 
     static {
         saucer();
@@ -250,9 +250,10 @@ final class FalconModel {
         hull.sleeve(BONE,elbow.add(0,0,-.49),.68,elbow.add(0,0,1.41),.76,14);
         hull.sleeve(BONE,elbow.add(0,0,-.49),.68,elbow.add(0,0,-.72),0,14);
         Vec3 glass=elbow.add(0,0,1.41), nose=glass.add(0,0,1.4);
-        hull.sleeve(GLASS,glass,.76,nose,.414,16);
+        // The glass is its own mesh, so a crew member looking out in first person sees through it.
+        canopy.sleeve(GLASS,glass,.76,nose,.414,16);
         hull.sleeve(BONE,nose,.414,nose.add(0,0,.09),.368,16);
-        hull.sleeve(GLASS,nose.add(0,0,.09),.368,nose.add(0,0,.10),0,16);
+        canopy.sleeve(GLASS,nose.add(0,0,.09),.368,nose.add(0,0,.10),0,16);
         for (double offset : new double[]{-.12,.62}) {
             double radius=.78-.247*Math.max(0,offset);
             trim.sleeve(offset<0 ? STEEL : IVORY,glass.add(0,0,offset),radius,glass.add(0,0,offset+.1),radius-.01,16);
@@ -293,10 +294,11 @@ final class FalconModel {
             gear.sleeve(GREY,new Vec3(x,.2,z+s*.19),.072,new Vec3(x,.88,z+s*.34),.094,6);
     }
 
-    static void draw(Starship ship,PoseStack stack,MultiBufferSource buffers,int light,float wear,float pulse) {
+    static void draw(Starship ship,PoseStack stack,MultiBufferSource buffers,int light,float wear,float pulse,boolean aboard) {
         PoseStack.Pose pose=stack.last();
         var out=buffers.getBuffer(RenderType.entityCutoutNoCull(ATLAS));
         hull.draw(out,pose,light,wear,1);
+        if (!aboard) canopy.draw(out,pose,light,wear,1);
         boolean nearby=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(ship.position())<48*48;
         if (nearby) trim.draw(out,pose,light,wear,1);
         if (ship.onGround() || ship.power<.24f) gear.draw(out,pose,light,wear,1);

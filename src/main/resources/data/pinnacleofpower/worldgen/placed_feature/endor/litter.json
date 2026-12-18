@@ -1,0 +1,10 @@
+{
+  "feature": {
+    "type": "pinnacleofpower:planet_ground",
+    "config": {
+      "world": "ENDOR",
+      "pass": "SCATTER"
+    }
+  },
+  "placement": []
+}

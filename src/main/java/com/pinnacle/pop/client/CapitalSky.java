@@ -65,7 +65,8 @@ public final class CapitalSky {
             else DeckView.render(event,mc.renderBuffers().bufferSource());
             return;
         }
-        boolean orbit = world.equals(Coruscant.ORBIT) || world.equals(Naboo.ORBIT) || TrialGenerator.ORBITS.containsValue(world);
+        boolean orbit = world.equals(Coruscant.ORBIT) || world.equals(Naboo.ORBIT) || world.equals(com.pinnacle.pop.geonosis.Geonosis.ORBIT)
+                || TrialGenerator.ORBITS.containsValue(world);
         if (!orbit && !world.equals(Coruscant.CITY)) return;
         // Complementary treats custom worlds like the Overworld. Composite the orbital sky
         // after its cloud pass, retaining depth testing so the ship remains in front.
@@ -152,7 +153,7 @@ public final class CapitalSky {
 
         ResourceLocation dim = Minecraft.getInstance().level.dimension().location();
         var texture = dim.equals(Naboo.ORBIT) ? NABOO_PLANET : PLANET;
-        if (TrialGenerator.ORBITS.containsValue(dim))
+        if (TrialGenerator.ORBITS.containsValue(dim) || dim.equals(com.pinnacle.pop.geonosis.Geonosis.ORBIT))
             texture = dim.withPath("textures/environment/" + dim.getPath().replace("_orbit", "") + ".png");
         var type = RenderType.entityTranslucentEmissive(texture);
         if(type==null) return;

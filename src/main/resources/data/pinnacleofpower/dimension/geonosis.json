@@ -1,0 +1,18 @@
+{
+  "type": "pinnacleofpower:geonosis",
+  "generator": {
+    "type": "pinnacleofpower:geonosis",
+    "settings": {
+      "biome": "pinnacleofpower:geonosis",
+      "features": false,
+      "lakes": false,
+      "structure_overrides": [],
+      "layers": [
+        {
+          "height": 1,
+          "block": "minecraft:bedrock"
+        }
+      ]
+    }
+  }
+}

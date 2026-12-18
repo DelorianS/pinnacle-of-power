@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "pinnacleofpower:block/glacier_ice_top",
+    "side": "pinnacleofpower:block/glacier_ice",
+    "bottom": "pinnacleofpower:block/glacier_ice_top"
+  }
+}

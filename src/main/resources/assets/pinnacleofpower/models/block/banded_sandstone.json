@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "pinnacleofpower:block/banded_sandstone_top",
+    "side": "pinnacleofpower:block/banded_sandstone",
+    "bottom": "pinnacleofpower:block/banded_sandstone_top"
+  }
+}

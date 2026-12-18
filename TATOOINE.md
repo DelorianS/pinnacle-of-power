@@ -58,4 +58,11 @@ Entry is free. First through sixth place earn 500, 325, 220, 140, 100 and 75 cre
 
 The towns generate in new chunks on `swplanets:tatooine` from Ad Astra and Star Wars Planets. Elevations vary with terrain. If you already explored these coordinates, existing chunks keep their previous terrain and builds. A fresh test world will show both towns in full.
 
+New chunks on Tatooine, Hoth and Endor also get their own ground:
+- **Tatooine:** rippled dune sand, cracked hardpan and salt pans on the flats, and banded rust-and-ochre cliffs. Wind drifts pile against rock, and pebbles lie scattered on the desert pavement.
+- **Hoth:** wind-packed snow with sastrugi ridges, blue glacier fields with ice shards, and layered ice cliffs over frostbitten rock.
+- **Endor:** a needle-strewn forest floor with leaf litter and dark loam in the hollows. Roots heave around the giant trunks, and bracket fungus grows on the bark.
+
+Chunks you have already explored keep their old ground. The towns' surroundings are left as they were.
+
 Star Wars Expansion supplies optional materials for the settlements, desert rock bands, Hoth snow, Endor logs and Theed's waterfront. Without it, the generators use Minecraft blocks. Existing dimensions and save folders stay separate, including the expansion's own Tatooine.

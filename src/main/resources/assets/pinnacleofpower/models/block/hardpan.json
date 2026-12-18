@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "pinnacleofpower:block/hardpan_top",
+    "side": "pinnacleofpower:block/hardpan",
+    "bottom": "pinnacleofpower:block/hardpan"
+  }
+}

@@ -16,3 +16,7 @@ This is a Minecraft Forge 1.20.1 mod. Use Java 17 and the Windows Gradle wrapper
 ## Models, textures and mob animations
 
 - Read `.claude/skills/minecraft-models/SKILL.md` before designing or changing 3D item models, GeckoLib `.geo.json` rigs, or mob textures. Run `python tools/modelkit/render_model.py <model> -o <preview.png>` and visually inspect the rendered 4-angle contact sheet (or animation strip) before shipping.
+
+## Buildings and interiors
+
+- Read `.claude/skills/minecraft-building/SKILL.md` before designing or changing anything made of blocks. `tools/buildkit` draws builds with the real textures, criticises them and has the game check them. Do not ship a build nobody has looked at.

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pinnacleofpower:block/desert_pebbles"
+      },
+      {
+        "model": "pinnacleofpower:block/desert_pebbles",
+        "y": 90
+      },
+      {
+        "model": "pinnacleofpower:block/desert_pebbles",
+        "y": 180
+      },
+      {
+        "model": "pinnacleofpower:block/desert_pebbles",
+        "y": 270
+      }
+    ]
+  }
+}

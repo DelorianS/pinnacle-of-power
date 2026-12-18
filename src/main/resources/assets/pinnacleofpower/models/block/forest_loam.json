@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "pinnacleofpower:block/forest_loam",
+    "side": "pinnacleofpower:block/forest_loam",
+    "bottom": "pinnacleofpower:block/forest_loam"
+  }
+}
