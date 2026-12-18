@@ -20,7 +20,7 @@ public class Config {
         DAMAGE_MULT = b.comment("Global damage multiplier. Raise this if your Epic Fight weapons out-damage powers.")
                 .defineInRange("damageMultiplier", 1.0, 0.0, 100.0);
         COOLDOWN_MULT = b.comment("Global cooldown multiplier").defineInRange("cooldownMultiplier", 1.0, 0.0, 100.0);
-        SKILL_TREE = b.comment("Lock powers behind the skill tree. When false every power is available to everyone.")
+        SKILL_TREE = b.comment("Charge points for skill-tree unlocks. Campaign and Dathomir requirements still apply.")
                 .define("skillTree", true);
         SKILL_POINTS_PER_LEVEL = b.comment("Skill points earned each time a player reaches a new highest XP level")
                 .defineInRange("skillPointsPerLevel", 1, 0, 100);

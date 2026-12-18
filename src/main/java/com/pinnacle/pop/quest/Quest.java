@@ -29,7 +29,7 @@ import static com.pinnacle.pop.planet.TatooineTowns.*;
  */
 public enum Quest {
     CALL_OF_KYBER(Line.ECHOES, "The Call of Kyber", "Draw a kyber crystal on Ilum",
-            "Something under the ice is singing your name. Carry a Trial Holocron in the Overworld, use it to depart, and follow the crystal choir across the chasm.",
+            "Follow the Jedi in /story to reach Ilum. Listen beneath the ice, then cross the chasm and draw kyber. Free study characters can depart from the Overworld with a Trial Holocron.",
             trial(Stage.FORGE).at(Place.on(TrialGenerator.ILUM, "Ilum"))),
     BLADE_OF_YOUR_OWN(Line.ECHOES, "A Blade of Your Own", "Build a lightsaber at the Ilum forge",
             "The crystal chose you. Take it to the workbench in the training hall and pick the hilt that will carry it.",
@@ -42,8 +42,8 @@ public enum Quest {
             "Choose a scout to travel with you, then stand at the seal. The council is waiting for your answer.",
             trial(Stage.DEFENCE).at(Place.on(TrialGenerator.ILUM, "Ilum")).holocrons(2)),
     STORM_OVER_KAMINO(Line.ECHOES, "Storm over Kamino", "Hold the platform on Kamino",
-            "A distress signal is rising out of the rain. Cross from the sanctuary, reach the platform and disable eight droids before it falls.",
-            trial(Stage.KNIGHT).at(Place.on(TrialGenerator.KAMINO, "Kamino")).holocrons(3).credits(250)),
+            "Answer Kamino in /story. Keep the platform standing against eight droids, or restore all three evacuation beacons in Peaceful.",
+            state(1, p -> com.pinnacle.pop.story.Campaign.defended(p) ? 1 : 0).at(Place.on(TrialGenerator.KAMINO, "Kamino")).holocrons(3).credits(250)),
 
     FIRST_LIGHT(Line.LIVING_FORCE, "First Light", "Learn three techniques",
             "Learn three powers through Jedi training or study in the skill tree. Studying a Jedi Holocron grants a skill point.",

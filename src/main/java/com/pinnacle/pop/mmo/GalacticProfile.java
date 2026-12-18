@@ -127,6 +127,10 @@ public final class GalacticProfile {
     /** Pledges allegiance to a faction (populates Affiliation & Rank on the Chain Code ID card). */
     public static boolean pledge(ServerPlayer p, GalacticFaction faction, boolean bypassHostile) {
         if (faction == null) return false;
+        if (!com.pinnacle.pop.story.Campaign.canPledge(p,faction)) {
+            p.displayClientMessage(Component.literal("Earn this allegiance through /story.").withStyle(ChatFormatting.GOLD),true);
+            return false;
+        }
         int rep = reputation(p, faction);
         if (!bypassHostile && rep < GalacticFaction.HOSTILE_THRESHOLD) {
             p.displayClientMessage(Component.literal(faction.displayName + " is Hostile toward you (" + rep + ").")
@@ -223,7 +227,7 @@ public final class GalacticProfile {
         GalacticFaction active = pledged(p);
         if (active != null) {
             PlayerIdentity.setAffiliation(p, active.displayName);
-            PlayerIdentity.setRank(p, active.rankTitle(reputation(p, active)));
+            PlayerIdentity.setRank(p, com.pinnacle.pop.story.Campaign.title(p, active, active.rankTitle(reputation(p, active))));
         }
     }
 

@@ -27,7 +27,7 @@ Every quest pays at least one **Jedi Holocron**. Use one to study it and gain a 
 | The Guild Ledger | Tatooine | In order | 2 |
 | The Quiet Trade | Naboo and Coruscant | In order | 2 |
 
-Quests set on Tatooine stay hidden on servers without Star Wars Planets.
+Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
 
 ## Operators
 

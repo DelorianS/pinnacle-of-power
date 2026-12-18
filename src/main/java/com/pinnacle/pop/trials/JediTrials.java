@@ -90,7 +90,7 @@ public final class JediTrials {
     }
 
     static boolean trainingActive(ServerPlayer p, int round) {
-        return round >= 0 && round < 3 && p.isAlive() && !p.isSpectator() && !p.isPassenger() && on(p,ILUM)
+        return round >= 0 && round < 3 && com.pinnacle.pop.story.Campaign.canTrain(p) && p.isAlive() && !p.isSpectator() && !p.isPassenger() && on(p,ILUM)
                 && stage(p).ordinal() == Stage.STRIKE.ordinal()+round && near(p,Sanctuary.RING,10);
     }
 
@@ -119,7 +119,14 @@ public final class JediTrials {
         return Action.NONE;
     }
 
-    static void open(ServerPlayer p) { sync(p,true); }
+    public static boolean inBattle(ServerPlayer p) { return StormSiege.fighting(p); }
+    public static BlockPos landing(Player p) {
+        return progress(p) >= Stage.STRIKE.ordinal() ? Sanctuary.ENTRY : PORT;
+    }
+    public static BlockPos council() { return Sanctuary.SEAL; }
+    public static void open(ServerPlayer p) {
+        if (!com.pinnacle.pop.story.Campaign.guideTrials(p)) sync(p,true);
+    }
 
     private static void sync(ServerPlayer p, boolean open) {
         Session s = sessions.computeIfAbsent(p,k -> new Session());
@@ -136,6 +143,10 @@ public final class JediTrials {
 
     static void request(ServerPlayer p, Action requested, int choice) {
         if (p.hasDisconnected() || !p.isAlive() || p.isSpectator() || p.isPassenger() || p.isSleeping()) return;
+        if (!com.pinnacle.pop.story.Campaign.canTrain(p) && requested != Action.LEAVE && requested != Action.DOCK) {
+            tip(p,"Follow the Jedi in /story to train on Ilum.");
+            return;
+        }
         Session session = sessions.computeIfAbsent(p,k -> new Session());
         if (session.cooldown > p.tickCount || choice < 0 || choice > 2 || session.vows > 0) return;
         session.cooldown = p.tickCount+6;
@@ -206,7 +217,7 @@ public final class JediTrials {
 
     static void tip(ServerPlayer p, String line) { p.displayClientMessage(Component.literal(line),true); }
 
-    static boolean travel(ServerPlayer p, ResourceLocation world, BlockPos at) {
+    public static boolean travel(ServerPlayer p, ResourceLocation world, BlockPos at) {
         var level = Galaxy.level(p.server,world);
         if (level == null || (!world.equals(Galaxy.HOME) && AdAstraCompat.hiddenWorlds().contains(world.toString())) || !level.getWorldBorder().isWithinBounds(at)) {
             tip(p,"That route is unavailable here.");
@@ -229,7 +240,7 @@ public final class JediTrials {
     }
 
     public static boolean leap(ServerPlayer p) {
-        if (!on(p,ILUM) || p.getX() > 90 || p.onGround() || p.onClimbable() || p.isInWaterOrBubble()
+        if (!com.pinnacle.pop.story.Campaign.canTrain(p) || !on(p,ILUM) || p.getX() > 90 || p.onGround() || p.onClimbable() || p.isInWaterOrBubble()
                 || p.isInLava() || p.isFallFlying() || p.getAbilities().flying || p.isSleeping()) return false;
         var session = sessions.computeIfAbsent(p,k -> new Session());
         if (session.jumped) return false;
@@ -310,7 +321,7 @@ public final class JediTrials {
             int paint=paint(p);
             if (paint>0) ScoutDroid.follow(p,paint);
         }
-        if (!site || p.isSpectator() || p.isPassenger()) return;
+        if (!site || p.isSpectator() || p.isPassenger() || !com.pinnacle.pop.story.Campaign.canTrain(p)) return;
         Session s=sessions.computeIfAbsent(p,k -> new Session());
         if (p.onGround()) s.jumped=false;
         if (s.vows>0) ceremony(p,s);

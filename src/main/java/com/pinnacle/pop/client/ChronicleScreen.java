@@ -93,8 +93,8 @@ public final class ChronicleScreen extends Screen {
         top = (height - h) / 2;
         right = left + w;
         bottom = top + h;
-        boolean compact = w < 423;
-        artW = compact ? w : Math.min(w - 268, w * 47 / 100);
+        boolean compact = w < 382;
+        artW = compact ? w : Math.min(w - 245, w * 47 / 100);
         artH = compact ? Math.max(44, h - 182) : h;
         bodyX = (compact ? left : left + artW) + 13;
         bodyY = (compact ? top + artH : top) + 9;

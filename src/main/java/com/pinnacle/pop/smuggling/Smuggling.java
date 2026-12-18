@@ -66,6 +66,7 @@ public final class Smuggling {
     }
 
     public static int deliveries(Player p) { return data(p).getInt("completed"); }
+    public static boolean carrying(ServerPlayer p) { return !cargo(p).isEmpty(); }
     static CompoundTag cargo(ServerPlayer p) { return data(p).getCompound(JOB); }
 
     private static Place place(ServerPlayer p) {

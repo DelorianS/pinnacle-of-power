@@ -54,6 +54,9 @@ public final class TrialJournal extends Screen {
     }
 
     private static String task(View v) {
+        if (v.stage().ordinal()>=Stage.DEFENCE.ordinal() && !ocean()
+                && com.pinnacle.pop.client.ClientState.path!=com.pinnacle.pop.power.ForcePath.LEGACY)
+            return "Open /story for your next vow";
         if (v.seconds()>0) return v.wave()==0 ? "Incoming • Move to the pad" : "Wave "+v.wave()+"   /   "+v.score()+" down   /   "+v.seconds()+"s";
         if (!ocean() && Minecraft.getInstance().player.getX()<90 && v.stage().ordinal()>=Stage.FORGE.ordinal() && v.action()==Action.NONE) return "Return to the entrance font";
         if (v.action()==Action.HALL) return "Open /trials to reach the hall";

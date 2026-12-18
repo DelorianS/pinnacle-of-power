@@ -28,7 +28,7 @@ public final class PlayerIdScreen extends Screen {
     private static final int SHIP_CELL_X = 229, SHIP_CELL_Y = 86, SHIP_CELL_W = 97, SHIP_CELL_H = 34;
     private static final int CRIME_CELL_X = 126, CRIME_CELL_Y = 125, CRIME_CELL_W = 200, CRIME_CELL_H = 55;
     private static final int STANDING_BTN_X = 50, STANDING_BTN_Y = 172, STANDING_BTN_W = 64, STANDING_BTN_H = 14;
-    private static final int QUESTS_BTN_Y = 154;
+    private static final int STORY_BTN_Y = 140, QUESTS_BTN_Y = 156;
 
     private final PlayerIdentity.Snapshot snapshot;
     private final ResourceLocation skin;
@@ -85,6 +85,7 @@ public final class PlayerIdScreen extends Screen {
         drawTopSpine(g, time);
         drawIdentityFields(g, time);
         if (own()) {
+            drawButton(g, "STORY", STORY_BTN_Y, (mx - ox) / scale, (my - oy) / scale);
             drawButton(g, "QUESTS", QUESTS_BTN_Y, (mx - ox) / scale, (my - oy) / scale);
             drawButton(g, "STANDING", STANDING_BTN_Y, (mx - ox) / scale, (my - oy) / scale);
             if (QuestClient.claimable()) QuestScreen.diamond(g, STANDING_BTN_X + STANDING_BTN_W - 2, QUESTS_BTN_Y + 1, 3, 0xFFFFCF5C);
@@ -481,6 +482,10 @@ public final class PlayerIdScreen extends Screen {
             float scale = layoutScale();
             double lx = (mx - layoutX(scale)) / scale;
             double ly = (my - layoutY(scale)) / scale;
+            if (overButton(STORY_BTN_Y, lx, ly)) {
+                minecraft.player.connection.sendCommand("story");
+                return true;
+            }
             if (overButton(QUESTS_BTN_Y, lx, ly)) {
                 QuestClient.requestOpen();
                 return true;

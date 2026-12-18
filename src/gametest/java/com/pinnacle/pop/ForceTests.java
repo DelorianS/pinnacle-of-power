@@ -58,7 +58,7 @@ public class ForceTests {
         player.serverLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
     }
 
-    @GameTest(template = "arena")
+    @GameTest(template = "arena", batch = "chronicle")
     public static void campaignLessons(GameTestHelper h) {
         var p = caster(h);
         try {
@@ -99,7 +99,7 @@ public class ForceTests {
         h.succeed();
     }
 
-    @GameTest(template = "arena")
+    @GameTest(template = "arena", batch = "chronicle")
     public static void forceAllIsReversible(GameTestHelper h) {
         var p = caster(h);
         try {

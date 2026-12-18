@@ -1,0 +1,187 @@
+package com.pinnacle.pop.story;
+
+import com.mojang.authlib.GameProfile;
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.exile.ExileWorlds;
+import com.pinnacle.pop.planet.TatooineTowns;
+import com.pinnacle.pop.power.PowerData;
+import com.pinnacle.pop.power.Powers;
+import com.pinnacle.pop.power.SkillTree;
+import com.pinnacle.pop.registry.SpaceRegistry;
+import com.pinnacle.pop.space.Galaxy;
+import com.pinnacle.pop.trials.TrialGenerator;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
+
+import static com.pinnacle.pop.story.Campaign.*;
+import static com.pinnacle.pop.story.Campaign.Stage.*;
+
+@GameTestHolder(PinnacleOfPower.MODID)
+@PrefixGameTestTemplate(false)
+public class CampaignTests {
+    private static ServerPlayer actor(ServerLevel level,Stage initial) {
+        var p=new ServerPlayer(level.getServer(),level,new GameProfile(UUID.randomUUID(),"Traveller")) {
+            @Override public boolean hasDisconnected() { return false; }
+        };
+        p.connection=new ServerGamePacketListenerImpl(p.server,new Connection(PacketFlow.SERVERBOUND),p) {
+            @Override public void send(Packet<?> packet) {}
+        };
+        data(p).putString("stage",initial.name());
+        level.addNewPlayer(p);
+        return p;
+    }
+    private static void discard(ServerPlayer p) {
+        clear(p);
+        p.serverLevel().removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
+    }
+    private static void kneel(ServerPlayer p,BlockPos at,int ticks) {
+        p.moveTo(Vec3.atBottomCenterOf(at));
+        p.setShiftKeyDown(true);
+        p.setOnGround(true);
+        for (int i=0;i<ticks;i++) Visions.tick(p,stage(p),visuals(p));
+    }
+    private static void answer(ServerPlayer p,int index) { choose(p,visuals(p).token,index); }
+
+    @GameTest(template="arena",batch="chronicle")
+    public static void twinSuns(GameTestHelper h) {
+        var l=Galaxy.level(h.getLevel().getServer(),TatooineTowns.WORLD);
+        h.assertTrue(l!=null,"Tatooine must exist even without the expansion");
+        var gate=portPosition(l);
+        h.assertTrue(l.isEmptyBlock(gate) && l.isEmptyBlock(gate.above()) && l.getBlockState(gate.below()).isSolid(),
+                "Safe ground at arrival");
+        h.assertTrue(!l.isEmptyBlock(gate.offset(0,13,-8)),"Mos Eisley gateway generated");
+        var p=actor(l,CALL);
+        try {
+            p.moveTo(Vec3.atBottomCenterOf(gate));
+            open(p,0);
+            var wire=visuals(p).page.wire(7);
+            var b=new FriendlyByteBuf(Unpooled.buffer());
+            try {
+                wire.encode(b);
+                h.assertTrue(wire.equals(StoryWire.Page.decode(b)),"Opening scene round trip");
+            } finally { b.release(); }
+            answer(p,0);
+            answer(p,0);
+            answer(p,1);
+            h.assertTrue(stage(p)==RUNAWAY && !canTrain(p),"Runaway");
+            int token=visuals(p).token;
+            choose(p,token,0);
+            choose(p,token,1);
+            h.assertTrue(stage(p)==SMUGGLER && p.getInventory().countItem(SpaceRegistry.STARSHIP.get())==1,
+                    "Replaying a choice cannot change career or duplicate the ship");
+        } finally { discard(p); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="chronicle")
+    public static void threeThreads(GameTestHelper h) {
+        var l=h.getLevel().getServer().getLevel(ExileWorlds.DATHOMIR);
+        var p=actor(l,WITCH);
+        var copy=actor(l,LEGACY);
+        try {
+            var tree=ExileWorlds.shrine(ExileWorlds.DATHOMIR);
+            kneel(p,tree,40);
+            h.assertTrue(!sorcery(p),"Cannot skip to the last thread");
+            kneel(p,tree.south(28),40);
+            kneel(p,tree.south(14),40);
+            h.assertTrue(!sorcery(p),"Two incomplete threads");
+            kneel(p,tree,80);
+            h.assertTrue(sorcery(p) && PowerData.skillPoints(p)==4,"Initiation happens once");
+            Campaign.clone(new PlayerEvent.Clone(copy,p,true));
+            data(p).remove("sorcery");
+            h.assertTrue(sorcery(copy) && stage(copy)==WITCH,"Death keeps a deep copy");
+            var saved=new CompoundTag();
+            copy.saveWithoutId(saved);
+            PowerData.root(copy).remove("chronicle");
+            copy.load(saved);
+            h.assertTrue(sorcery(copy) && stage(copy)==WITCH,"Reload restores Witch path");
+        } finally { discard(p); discard(copy); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="chronicle")
+    public static void twoOaths(GameTestHelper h) {
+        var l=h.getLevel().getServer().getLevel(ExileWorlds.MORABAND);
+        for (int choice=0;choice<2;choice++) {
+            var p=actor(l,INITIATE);
+            try {
+                var trial=new CompoundTag();
+                PowerData.root(p).put("jedi_trials",trial);
+                var altar=ExileWorlds.shrine(ExileWorlds.MORABAND);
+                kneel(p,altar.south(28),40);
+                h.assertTrue(!data(p).contains("echoes"),"No early audience");
+                trial.putString("stage","STRIKE");
+                advance(p);
+                h.assertTrue(stage(p)==PADAWAN,"Forging makes a Padawan");
+                trial.putString("stage","DEFENCE");
+                advance(p);
+                h.assertTrue(stage(p)==KNIGHT,"Oath makes a Knight");
+                for (int z:new int[]{28,14,0}) kneel(p,altar.south(z),40);
+                answer(p,0);
+                p.moveTo(Vec3.atBottomCenterOf(altar.south(12)));
+                answer(p,choice);
+                h.assertTrue(stage(p)==KNIGHT,"A stale choice away from the shrine is invalid");
+                p.moveTo(Vec3.atBottomCenterOf(altar));
+                open(p,0);
+                answer(p,0);
+                answer(p,choice);
+                h.assertTrue(stage(p)==(choice==0?SITH:LIGHT),"Separate moral choices");
+                h.assertTrue(SkillTree.isUnlocked(p,Powers.FORCE_LIGHTNING)==(choice==0),"Lightning follows the oath");
+            } finally { discard(p); }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="chronicle")
+    public static void huntingCareer(GameTestHelper h) {
+        var p=actor(h.getLevel(),RUNAWAY);
+        try {
+            var ledger=new CompoundTag();
+            ledger.putInt("wins",7);
+            PowerData.root(p).put("hunter_ledger",ledger);
+            open(p,0);
+            answer(p,1);
+            h.assertTrue(stage(p)==HUNTER && jobs(p)==0,"Existing jobs do not pay twice");
+            h.assertTrue(!canPledge(p,com.pinnacle.pop.mmo.GalacticFaction.SITH_COVENANT),"No early Sith allegiance");
+            ledger.putInt("wins",10);
+            advance(p);
+            advance(p);
+            h.assertTrue(p.getInventory().countItem(com.pinnacle.pop.registry.Arsenal.DUAL_WESTAR34.get())==1,
+                    "Exactly one career reward");
+        } finally { discard(p); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="chronicle")
+    public static void lastVow(GameTestHelper h) {
+        var p=actor(Galaxy.level(h.getLevel().getServer(),TrialGenerator.ILUM),LIGHT);
+        try {
+            var seal=com.pinnacle.pop.trials.JediTrials.council().south();
+            kneel(p,seal,80);
+            h.assertTrue(stage(p)==LIGHT,"The evacuation is required");
+            var trial=new CompoundTag();
+            trial.putString("stage","KNIGHT");
+            PowerData.root(p).put("jedi_trials",trial);
+            kneel(p,seal,80);
+            h.assertTrue(stage(p)==MASTER && SkillTree.isUnlocked(p,Powers.FORCE_AEGIS),"Final vigil grants mastery");
+        } finally { discard(p); }
+        h.succeed();
+    }
+}

@@ -1,5 +1,7 @@
 # Jedi Trials
 
+In the [Twin Suns campaign](CHRONICLE.md), use **Player ID → Story** or `/story` to follow Irin from Tatooine. Reopen Story after knighthood for Moraband. The Overworld departure below is for free study.
+
 Use `/trials` to open the illustrated journal. Progress, your bonded crystal, scout paint and best defence score are saved per player. The journal travels with you.
 
 ## Depart for Ilum

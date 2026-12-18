@@ -52,6 +52,7 @@ public final class Bounties {
 
     public static int wins(Player p) { return ledger(p).getInt("wins"); }
 
+    public static boolean onContract(ServerPlayer p) { return !active(p).isEmpty(); }
     static CompoundTag active(Player p) {
         return PowerData.root(p).getCompound(KEY).getCompound(ACTIVE);
     }

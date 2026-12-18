@@ -86,7 +86,7 @@ public final class Quests {
     }
 
     private static void announce(ServerPlayer p, List<Quest> done) {
-        if (done.isEmpty()) return;
+        if (done.isEmpty() || com.pinnacle.pop.story.Campaign.opening(p)) return;
         p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, .5f, 1.25f);
         // An established player can finish several the moment the journal first reads their save.
         String what = done.size() == 1 ? done.get(0).title : done.size() + " quests";
@@ -218,6 +218,7 @@ public final class Quests {
         sync(p, false);
         if (data(p).getBoolean(GREETED)) return;
         data(p).putBoolean(GREETED, true);
+        if (com.pinnacle.pop.story.Campaign.opening(p)) return;
         p.sendSystemMessage(Component.translatable("quest.pinnacleofpower.greeting",
                 Component.keybind("key.pinnacleofpower.player_id").withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GOLD));
     }
