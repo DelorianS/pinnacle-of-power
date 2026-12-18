@@ -7,6 +7,10 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 0.38.0
+
+Adds a quest journal. Press **U** and choose **Quests** on your Player ID. Seven series cover the Jedi trials, planets, bounties and spice runs. Quests pay Jedi Holocrons, and studying one grants a skill point. See the [quest guide](QUESTS.md). Update both client and server to protocol 43.
+
 ## 0.37.4
 
 Naboo, Coruscant and Tatooine each have eight numbered ship bays and one Venator strip. Fly in from orbit or hyperspace for automatic descent. The first arrival may hover while the pier is built. Use `/dock cancel` for manual flight or `/dock` on a high approach to request a new bay. Use `/spaceport` on foot to travel between the bays and the local landing plaza.

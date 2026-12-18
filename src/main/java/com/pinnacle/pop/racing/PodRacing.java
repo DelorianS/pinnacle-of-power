@@ -288,6 +288,7 @@ public final class PodRacing {
                 if (r.player!=null) {
                     entries.remove(r.player);
                     int paid=Credits.add(r.player,prize);
+                    com.pinnacle.pop.quest.Quests.record(r.player,com.pinnacle.pop.quest.Deed.POD_RACE);
                     tell(r.player,"Finished #"+places+"   +"+paid+" cr   •   /pod to tune your pod");
                     r.player.stopRiding();
                     r.player.teleportTo(level,X+.5,y+1,Z+9.5,180,0);

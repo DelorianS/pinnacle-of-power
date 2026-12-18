@@ -66,6 +66,9 @@ public final class JediTrials {
         return Stage.FOCUS;
     }
 
+    /** Ordinal of the player's current {@link Stage}, for the quest journal. */
+    public static int progress(Player p) { return stage(p).ordinal(); }
+
     static void advance(ServerPlayer p, Stage step) {
         data(p).putString("stage",step.name());
         p.serverLevel().sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY()+1,p.getZ(),24,.42,.6,.42,.05);

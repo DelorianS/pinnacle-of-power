@@ -65,6 +65,7 @@ public final class Smuggling {
         return pos==null ? "Coruscant / Naboo" : pos.getX()+", "+pos.getY()+", "+pos.getZ();
     }
 
+    public static int deliveries(Player p) { return data(p).getInt("completed"); }
     static CompoundTag cargo(ServerPlayer p) { return data(p).getCompound(JOB); }
 
     private static Place place(ServerPlayer p) {

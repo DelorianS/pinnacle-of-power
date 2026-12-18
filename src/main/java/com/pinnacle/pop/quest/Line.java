@@ -1,0 +1,37 @@
+package com.pinnacle.pop.quest;
+
+import java.util.Arrays;
+import java.util.List;
+
+/** A quest series. Claiming every quest in one pays {@link #bonus} more holocrons. */
+public enum Line {
+    ECHOES(Kind.JEDI, "Echoes of the Order", "Ilum and Kamino", true, 3),
+    LIVING_FORCE(Kind.JEDI, "The Living Force", "Any world", false, 2),
+    CHAIN_CODE(Kind.WORLD, "A Name in the Stars", "The Core and Mid Rim", false, 2),
+    TWIN_SUNS(Kind.WORLD, "Under Twin Suns", "Tatooine", false, 2),
+    IRON_HIVE(Kind.WORLD, "The Iron Hive", "Geonosis", false, 2),
+    GUILD_LEDGER(Kind.CONTRACT, "The Guild Ledger", "Tatooine", true, 2),
+    QUIET_TRADE(Kind.CONTRACT, "The Quiet Trade", "Naboo and Coruscant", true, 2);
+
+    public enum Kind {
+        JEDI("Jedi Quests"), WORLD("World Quests"), CONTRACT("Contracts");
+        public final String title;
+        Kind(String title) { this.title = title; }
+    }
+
+    public final Kind kind;
+    public final String title, region;
+    /** Each quest waits for the one before it. Otherwise the whole series is open at once. */
+    public final boolean ordered;
+    public final int bonus;
+
+    Line(Kind kind, String title, String region, boolean ordered, int bonus) {
+        this.kind = kind;
+        this.title = title;
+        this.region = region;
+        this.ordered = ordered;
+        this.bonus = bonus;
+    }
+
+    public List<Quest> quests() { return Arrays.stream(Quest.values()).filter(q -> q.line == this).toList(); }
+}

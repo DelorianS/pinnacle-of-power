@@ -201,6 +201,16 @@ public final class PlayerIdentity {
         return null;
     }
 
+    /** Deployed or stowed. Unlike {@link #snapshot}, this never claims the ship the player is sitting in. */
+    public static boolean ownsShip(Player p) {
+        if (!data(p).getCompound(SHIPS_KEY).isEmpty()) return true;
+        Map<String, Integer> stowed = new LinkedHashMap<>();
+        collectStowed(p.getInventory().items, stowed);
+        collectStowed(p.getInventory().offhand, stowed);
+        collectContainer(p.getEnderChestInventory(), stowed);
+        return !stowed.isEmpty();
+    }
+
     public static void updateShipLocation(MinecraftServer server, Starship ship) {
         if (server == null || ship.owner() == null || ship.vesselId() == null) return;
         ServerPlayer owner = findOwner(server, ship.owner());
