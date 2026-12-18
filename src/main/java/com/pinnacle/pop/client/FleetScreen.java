@@ -141,7 +141,7 @@ public final class FleetScreen extends Screen {
     @SubscribeEvent public static void outline(net.minecraftforge.client.event.RenderHighlightEvent.Block e) {
         var mc=Minecraft.getInstance();
         if(mc.screen instanceof FleetScreen || DeckView.atWindow(mc)
-                && mc.level.getBlockState(e.getTarget().getBlockPos()).is(net.minecraft.world.level.block.Blocks.GLASS))
+                && (DeckView.projectedPane(e.getTarget().getBlockPos()) || mc.level.getBlockState(e.getTarget().getBlockPos()).is(net.minecraft.world.level.block.Blocks.GLASS)))
             e.setCanceled(true);
     }
     @SubscribeEvent public static void hands(net.minecraftforge.client.event.RenderHandEvent e) {
@@ -217,6 +217,9 @@ public final class FleetScreen extends Screen {
     @Override public boolean keyPressed(int key,int scan,int mods) {
         controls|=motion(key);
         switch(key) {
+            case GLFW_KEY_V->{
+                if(charge==0 && scene.frame.seat()==0) minecraft.player.connection.sendCommand("venator controls");
+            }
             case GLFW_KEY_M->{
                 if(charge==0 && scene.frame.seat()==0)
                     SpaceClient.send(new com.pinnacle.pop.net.ConsoleAction(com.pinnacle.pop.net.ConsoleAction.Kind.CHART));
@@ -382,7 +385,7 @@ public final class FleetScreen extends Screen {
         bar(g,width/2-33,height-26,66,f.heat()/100f,f.heat()>=87?RED_INK:AMBER);
         String tips=f.seat()!=0?"R  Wing   Tab  Target   C  View":width>400?"R  Wing   G  Orders   Tab  Target   C  View":"G  Orders   Tab  Target   C  View";
         text(g,tips,10,height-14,MUTED);
-        right(g,"H  Controls    Esc  Deck",height-14,MUTED);
+        right(g,f.seat()==0 && width>=440?"V  Bridge    H  Controls    Esc  Deck":"H  Controls    Esc  Deck",height-14,MUTED);
         if(steering) {
             int x=width/2,y=height/2;
             g.fill(x-4,y,x+5,y+1,0xcc6be1ff);g.fill(x,y-4,x+1,y+5,0xcc6be1ff);
@@ -394,7 +397,7 @@ public final class FleetScreen extends Screen {
                     "Left mouse     Fire or select contact","Tab     Cycle targets   ·   B     Surge",
                     "R     Launch / recall wing","G     Screen / focus fire / flank",
                     "C     View    Wheel     Zoom","Middle drag     Look around",
-                    "F     Start engagement","F1     Hide display    Esc     Deck"};
+                    "F     Engage    V     Landing / crew","F1     Hide display    Esc     Deck"};
             int l=width/2-111,y=height/2-90;
             g.fill(l,y,l+222,y+182,0xef08172b);
             for(int i=0;i<rows.length;i++) text(g,rows[i],l+9,y+10+i*12,i==0?AQUA:INK);

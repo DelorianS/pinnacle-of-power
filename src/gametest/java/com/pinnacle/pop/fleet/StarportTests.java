@@ -120,6 +120,24 @@ public class StarportTests {
                         && !data.crossRamp(captain),"Arrive at the stairs without bouncing back");
                 captain.moveTo(Vec3.atBottomCenterOf(port.origin.offset(23,10,0)));
                 h.assertTrue(data.crossRamp(captain) && captain.level()==deck && !data.crossRamp(captain),"Walk back to bridge");
+                var home=h.absoluteVec(new Vec3(3,2,3));
+                var guest=FleetCrewTests.player(h.getLevel(),"ShoreParty",home,new ArrayList<>());
+                h.assertTrue(FleetCommand.invite(captain,guest)==1 && FleetCommand.join(guest,captain)==1,"Invite crew at the pier");
+                guest.moveTo(Vec3.atBottomCenterOf(origin.offset(-6,14,-8)).add(0,0,-.1));
+                h.assertTrue(data.crossRamp(guest) && guest.level()==port.level,"Crew walk ashore");
+                h.assertTrue(FleetCommand.takeoff(captain)==0,"Keep the ramp open while a guest is on it");
+                storage.set("pop_venators",FleetCommand.load(data.save(new CompoundTag())));
+                data=FleetCommand.get(server);
+                var landing=Vec3.atBottomCenterOf(port.origin.offset(23,10,0));
+                var stranger=FleetCrewTests.player(port.level,"Stranger",landing,new ArrayList<>());
+                h.assertTrue(!data.crossRamp(stranger),"Cannot follow crew without a boarding pass");
+                stranger.discard();
+                guest.moveTo(landing);
+                h.assertTrue(data.crossRamp(guest) && guest.level()==deck,"Crew shore pass survives restart");
+                h.assertTrue(FleetCommand.takeoff(guest)==0,"Returning crew cannot take off");
+                h.assertTrue(FleetCommand.leave(guest)==1 && guest.level()==h.getLevel()
+                        && guest.position().distanceTo(home)<.1,"Guest retains their original return point");
+                guest.discard();
                 h.assertTrue(FleetCommand.leave(captain)==1,"Manual exit retained");
             })
             .thenExecute(()->{

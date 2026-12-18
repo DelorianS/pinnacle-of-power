@@ -86,8 +86,16 @@ final class DeckView {
                 && entity.getZ()>=origin.getZ()+18 && entity.getZ()<origin.getZ()+86;
     }
 
+    static boolean projectedPane(BlockPos pos) {
+        if(origin==null) return false;
+        var local=pos.subtract(origin);
+        return local.getZ()==10 && local.getY()>=15 && local.getY()<20 && Math.abs(local.getX())<=12
+                || local.getZ()==399 && local.getY()>=2 && local.getY()<9
+                || LandingScene.open() && local.getZ()==-9 && Math.abs(local.getX()+6)<=1;
+    }
+
     static boolean watchingBattle(Minecraft mc) {
-        return atWindow(mc) && (inFlight() || sky.frame.phase()==ACTIVE || sky.frame.phase()==REFORM);
+        return atWindow(mc) && (LandingScene.aboard(origin) || inFlight() || sky.frame.phase()==ACTIVE || sky.frame.phase()==REFORM);
     }
 
     static boolean atWindow(Minecraft mc) {
@@ -109,7 +117,9 @@ final class DeckView {
             String hint=null;
             if(com.pinnacle.pop.fleet.FlightDeck.isDropTable(local))
                 hint="GROUND OPS   "+use+"  Report   /   "+sneak+" + "+use+"  Deploy";
-            else if(local.equals(com.pinnacle.pop.fleet.FlightDeck.HELM)) hint=landing?"HELM   /venator takeoff":"HELM   "+use+"  Take command";
+            else if(local.equals(com.pinnacle.pop.fleet.FlightDeck.HELM) || local.equals(new BlockPos(0,13,5)))
+                hint=landing?(LandingScene.open()?"HELM   "+use+"  Takeoff / crew":"HELM   Autopilot engaged"):
+                        "HELM   "+use+"  Pilot    /    "+sneak+" + "+use+"  Landing / crew";
             if(hint!=null) {
                 int y=mc.getWindow().getGuiScaledHeight()/2+16;
                 hint=mc.font.plainSubstrByWidth(hint,width-18);

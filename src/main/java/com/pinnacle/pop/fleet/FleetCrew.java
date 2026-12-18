@@ -43,9 +43,12 @@ final class FleetCrew {
         invitations.values().removeIf(invite->invite.captain.equals(player));
     }
 
-    void save(CompoundTag root) {
+    void save(CompoundTag root) { root.put("Crew",saveVisits(passengers)); }
+    void load(CompoundTag root) { loadVisits(root.getList("Crew",10),passengers); }
+
+    static ListTag saveVisits(HashMap<UUID,Visit> visits) {
         var list=new ListTag();
-        passengers.forEach((id,v)->{
+        visits.forEach((id,v)->{
             var entry=new CompoundTag();
             entry.putUUID("Guest",id);
             entry.putUUID("Captain",v.captain);
@@ -57,16 +60,16 @@ final class FleetCrew {
             entry.putFloat("Pitch",v.pitch);
             list.add(entry);
         });
-        root.put("Crew",list);
+        return list;
     }
 
-    void load(CompoundTag root) {
-        for(var raw:root.getList("Crew",10)) {
+    static void loadVisits(ListTag list,HashMap<UUID,Visit> visits) {
+        for(var raw:list) {
             var entry=(CompoundTag)raw;
             var pos=new Vec3(entry.getDouble("X"),entry.getDouble("Y"),entry.getDouble("Z"));
             var visit=new Visit(entry.getUUID("Captain"),ResourceLocation.parse(entry.getString("World")),
                     pos,entry.getFloat("Yaw"),entry.getFloat("Pitch"));
-            passengers.put(entry.getUUID("Guest"),visit);
+            visits.put(entry.getUUID("Guest"),visit);
         }
     }
 }

@@ -405,7 +405,7 @@ public final class Smuggling {
         if (e.getFrom().location().equals(FalconCabin.DECK) || e.getTo().location().equals(FalconCabin.DECK)) return;
         var player=PowerData.root(p).getCompound(KEY);
         if (player.contains(JOB)) player.getCompound(JOB).remove("cleared");
-        if (Ports.broker(here(p))!=null)
+        if (Ports.broker(here(p))!=null && (player.contains(JOB) || !e.getFrom().location().equals(com.pinnacle.pop.fleet.FleetCommand.DECK)))
             p.sendSystemMessage(Component.translatable("smuggling.pinnacleofpower.directions",
                     coords(Ports.broker(here(p))),coords(Ports.customs(here(p)))).withStyle(ChatFormatting.GRAY));
     }

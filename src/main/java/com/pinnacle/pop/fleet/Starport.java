@@ -37,19 +37,17 @@ public final class Starport extends SavedData {
     private Starport(ServerLevel level, CompoundTag tag) {
         this.level = level;
         var id = level.dimension().location();
+        trim=trim(id);
         if (id.equals(Coruscant.CITY)) {
             origin = new BlockPos(66, 148, -240);
             town = Coruscant.PORT;
-            trim = Blocks.CYAN_CONCRETE.defaultBlockState();
         } else if (id.equals(Naboo.WORLD)) {
             origin = new BlockPos(-37, 117, 256);
             town = Naboo.PORT;
-            trim = Blocks.WAXED_OXIDIZED_COPPER.defaultBlockState();
         } else {
             int y = TatooineTowns.portFloor(level);
             origin = new BlockPos(TatooineTowns.EISLEY-37, y+30, TatooineTowns.LATITUDE+192);
             town = TatooineTowns.APPROACH.atY(y+1);
-            trim = Blocks.CUT_SANDSTONE.defaultBlockState();
         }
         built = tag.getInt("Pier");
         requested = built > 0;
@@ -68,6 +66,10 @@ public final class Starport extends SavedData {
     }
 
     // Immutable local coordinates for the client mesh, identical to the blocks installed on touchdown.
+    public static BlockState trim(net.minecraft.resources.ResourceLocation id) {
+        return (id.equals(Coruscant.CITY)?Blocks.CYAN_CONCRETE:
+                id.equals(Naboo.WORLD)?Blocks.WAXED_OXIDIZED_COPPER:Blocks.CUT_SANDSTONE).defaultBlockState();
+    }
     public static List<Cell> model(boolean hull) { return hull ? Plans.HULL : Plans.PIER; }
     public record Cell(BlockPos pos, BlockState state) {}
     private static final class Plans {
@@ -197,6 +199,11 @@ public final class Starport extends SavedData {
     }
 
     /** The cursor is also the ownership record. Never erase a cell beyond the last successful write. */
+    boolean runwayOccupied() {
+        var apron=new AABB(origin.offset(-34,1,-77),origin.offset(35,38,78));
+        return level.players().stream().anyMatch(p->!p.isSpectator() && p.getBoundingBox().intersects(apron));
+    }
+
     static final class Docking {
         private int count = -1;
         private boolean departing;
@@ -242,8 +249,7 @@ public final class Starport extends SavedData {
                 effects(port);
                 return null;
             }
-            var apron = new AABB(port.origin.offset(-34,1,-77),port.origin.offset(35,38,78));
-            if (level.players().stream().anyMatch(p -> !p.isSpectator() && p.getBoundingBox().intersects(apron))) {
+            if (port.runwayOccupied()) {
                 if (departing) return null;
                 depart();
                 return "Runway occupied by a player. Landing aborted.";

@@ -5,6 +5,8 @@ import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.net.FleetPacket;
 import com.pinnacle.pop.net.FleetPacket.View;
 import com.pinnacle.pop.net.Network;
+import com.pinnacle.pop.net.RampTransit;
+import com.pinnacle.pop.net.BridgeMenu;
 import com.pinnacle.pop.net.OrbitalTraffic;
 import com.pinnacle.pop.net.ConsolePacket;
 import com.pinnacle.pop.space.Credits;
@@ -186,6 +188,7 @@ public final class FleetCommand extends SavedData {
         e.getDispatcher().register(Commands.literal("dock").executes(ctx->Starship.dock(ctx.getSource().getPlayerOrException(),false))
                 .then(Commands.literal("cancel").executes(ctx->Starship.dock(ctx.getSource().getPlayerOrException(),true))));
         e.getDispatcher().register(Commands.literal("venator")
+            .then(Commands.literal("controls").executes(ctx->controls(ctx.getSource().getPlayerOrException())))
             .then(Commands.literal("land").executes(ctx->land(ctx.getSource().getPlayerOrException())))
             .then(Commands.literal("takeoff").executes(ctx->takeoff(ctx.getSource().getPlayerOrException())))
             .then(Commands.literal("board").executes(ctx->board(ctx.getSource().getPlayerOrException())))
@@ -229,6 +232,22 @@ public final class FleetCommand extends SavedData {
         return false;
     }
 
+    private static int controls(ServerPlayer p) {
+        var data=get(p.server);
+        var b=data.command(p);
+        if(b==null || !p.isAlive() || p.isSpectator() || p.isPassenger()
+                || !p.blockPosition().closerThan(b.origin.offset(FlightDeck.HELM),14))
+            return tell(p,"Only the captain can operate the bridge controls.");
+        if(b.strip.moving() || b.charge>0 || b.evacuation>0)
+            return tell(p,"Wait for the current manoeuvre to finish.");
+        b.close(p);
+        var aboard=p.server.getPlayerList().getPlayers().stream()
+                .filter(q->q!=p && onDeck(q) && data.current(q)==b).map(ServerPlayer::getUUID).toList();
+        Network.CH.send(PacketDistributor.PLAYER.with(()->p),new BridgeMenu(Galaxy.surface(b.orbit),
+                b.strip.landed(),homePort(p.server,b)!=null,b.ashore.size(),aboard));
+        return 1;
+    }
+
     static int land(ServerPlayer p) {
         var data=get(p.server);
         var b=data.command(p);
@@ -243,7 +262,7 @@ public final class FleetCommand extends SavedData {
         b.strip.start();
         b.stationCaptain(p);
         data.setDirty();
-        tell(p,"Clearance granted. Automatic descent to "+port.gate().toShortString()+".");
+        p.displayClientMessage(Component.literal(port.ready()?"Landing clearance granted":"Preparing the landing strip"),true);
         return 1;
     }
 
@@ -252,12 +271,14 @@ public final class FleetCommand extends SavedData {
         var b=data.command(p);
         if(b==null || !p.isAlive() || p.isSpectator() || !b.strip.landed())
             return tell(p,"Board your landed Venator at the gold gate first.");
+        var port=homePort(p.server,b);
+        if(port==null || port.runwayOccupied()) return tell(p,"Runway occupied. Wait for everyone to board or clear the strip.");
         ramp(b,p.serverLevel(),false);
         b.ashore.clear();
         b.strip.depart();
         b.stationCaptain(p);
         data.setDirty();
-        tell(p,"Retracting boarding stairs. Launch will wait for players to clear the strip.");
+        p.displayClientMessage(Component.literal("Ramp sealed    /    Departure cleared"),true);
         return 1;
     }
 
@@ -282,7 +303,10 @@ public final class FleetCommand extends SavedData {
             if(!port.hull(ramp)) return false;
             var ticket=crew.visit(p.getUUID());
             if(!cross(p,port.level,Vec3.atBottomCenterOf(ramp.above()).add(.42,0,side),90)) return false;
-            if(ticket!=null) b.ashore.put(p.getUUID(),ticket);
+            if(ticket!=null) {
+                b.ashore.put(p.getUUID(),ticket);
+                setDirty();
+            }
             return true;
         }
         var port=Starport.get(p.serverLevel());
@@ -305,6 +329,8 @@ public final class FleetCommand extends SavedData {
                 setDirty();
             }
             b.windowPilot=-1;
+            if(p.server.getPlayerList().getPlayer(id)==p)
+                Network.CH.send(PacketDistributor.PLAYER.with(()->p),b.strip.view(port,b.origin));
             return true;
         }
         return false;
@@ -316,6 +342,9 @@ public final class FleetCommand extends SavedData {
         if(!dest.getWorldBorder().isWithinBounds(feet) ||
                 !dest.noCollision(p,p.getBoundingBox().move(at.subtract(p.position())).deflate(.001))) return false;
         var motion=p.getDeltaMovement();
+        if(p.server.getPlayerList().getPlayer(p.getUUID())==p)
+            Network.CH.send(PacketDistributor.PLAYER.with(()->p),new RampTransit(dest.dimension().location(),feet,
+                    onDeck(p)?Starport.get(dest).origin:BlockPos.ZERO));
         p.teleportTo(dest,at.x,at.y,at.z,p.getYRot()+turn,p.getXRot());
         if(p.level()!=dest) return false;
         p.setDeltaMovement(motion.yRot(-turn*net.minecraft.util.Mth.DEG_TO_RAD));
@@ -350,7 +379,10 @@ public final class FleetCommand extends SavedData {
                 var result=b.strip.advance(port);
                 setDirty();
                 var captain=server.getPlayerList().getPlayer(id);
-                if(captain!=null && result!=null) tell(captain,result);
+                if(captain!=null && result!=null) {
+                    if(b.strip.landed()) captain.displayClientMessage(Component.literal("Ramp open    /    Gold hatch aft"),true);
+                    else tell(captain,result);
+                }
             }
             if(b.strip.landed() && !b.rampOpen) {
                 var deck=Galaxy.level(server,DECK);
@@ -416,6 +448,7 @@ public final class FleetCommand extends SavedData {
         }
         guest.setDeltaMovement(Vec3.ZERO);
         guest.resetFallDistance();
+        b.ashore.remove(guest.getUUID());
         data.setDirty();
         tell(guest,"Welcome aboard. Watch the battle from the bridge or take a blue and gold terminal to Observation. /venator leave returns you home.");
         tell(captain,guest.getGameProfile().getName()+" joined the crew.");
@@ -524,8 +557,7 @@ public final class FleetCommand extends SavedData {
         var entry=b.origin.offset(FlightDeck.ENTRY);
         p.teleportTo(deck,entry.getX()+.5,entry.getY(),entry.getZ()+.5,0,0);
         p.resetFallDistance();
-        tell(p,"VENATOR   /   The floor light ahead is the helm. M plots hyperspace. Use the table to your left for ground operations or take the side stairs to the fighters. Blue and gold terminals link the decks.");
-        tell(p,"Crew access   /venator invite <player>   /venator join <captain>");
+        p.displayClientMessage(Component.literal("White helm light ahead    /    Sneak + use for landing and crew"),true);
         return 1;
     }
 
@@ -628,7 +660,7 @@ public final class FleetCommand extends SavedData {
             b.jumped=true;
             b.windowPilot=-1;
             p.playNotifySound(SoundEvents.ENDERMAN_TELEPORT,SoundSource.PLAYERS,.85f,.55f);
-            tell(p,"Orbit established. Use /venator launch for surface flight."+(homePort(p.server,b)==null?"":"   /venator land for the capital strip."));
+            tell(p,"Orbit established."+(homePort(p.server,b)==null?" Use /venator launch for surface flight.":" Press V at the helm for landing and crew."));
         }
         b.course=null;
         b.keys=0;b.steer=b.tilt=0;
@@ -759,8 +791,9 @@ public final class FleetCommand extends SavedData {
             if(p.isShiftKeyDown() && data.command(p)==b) GroundBattle.deploy(p);
             else GroundBattle.status(p);
         } else if(local.equals(FlightDeck.HELM) || local.equals(CAPTAIN.below())) {
-            if(data.command(p)==b) b.open(p,0,e.getPos());
-            else tell(p,"The helm is reserved for the captain.");
+            if(data.command(p)!=b) tell(p,"The helm is reserved for the captain.");
+            else if(p.isShiftKeyDown() || b.strip.reserved()) controls(p);
+            else b.open(p,0,e.getPos());
         } else if(local.equals(FlightDeck.EXIT) && p.blockPosition().closerThan(e.getPos(),8)) leave(p);
         else return;
         e.setCancellationResult(InteractionResult.SUCCESS);
@@ -950,6 +983,7 @@ public final class FleetCommand extends SavedData {
             ship.putBoolean("Issued",b.issued);
             if(b.docked!=null) ship.putUUID("Docked",b.docked);
             b.strip.save(ship);
+            if(!b.ashore.isEmpty()) ship.put("ShorePasses",FleetCrew.saveVisits(b.ashore));
             ship.put("Battle",b.battle.save());list.add(ship);
         });
         t.put("Ships",list);
@@ -973,6 +1007,7 @@ public final class FleetCommand extends SavedData {
             b.issued=s.getBoolean("Issued");
             if(s.hasUUID("Docked")) b.docked=s.getUUID("Docked");
             b.strip.load(s);
+            if(b.strip.landed()) FleetCrew.loadVisits(s.getList("ShorePasses",10),b.ashore);
             b.battle=FleetBattle.load(s.getCompound("Battle"));
             data.ships.put(s.getUUID("Owner"),b);
         }

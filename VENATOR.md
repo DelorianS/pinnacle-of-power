@@ -8,12 +8,22 @@ You arrive on the command deck facing the helm. Right-click the white helm light
 
 **Esc** releases the console and returns you to the deck. Use the red switch by the rear hatch or `/venator leave` to disembark. In Survival this launches your docked Wayfarer. A Creative ground visit can return to its starting point before a jump. If you saved aboard a pre-0.27 ship with your shuttle still outside, use `/venator leave` once and board again to bring it into the hangar.
 
+## Landing and takeoff
+
+In orbit over **Coruscant, Naboo or Tatooine**, press **V** while piloting or **sneak and use the white helm light** on foot. Select **Land at starport**. Finish any battle and recall fighters first. The crew can watch from the bridge or bow. Players on the ground should stand on the numbered pad side of the pier and keep the runway clear.
+
+1. Wait for **Ramp open**, turn around and follow the gold markings to the hatch left of the engineering passage.
+2. Walk through the doorway and down the stairs. To board again, walk up the same stairs. Invited crew keep a return pass while the ship is docked, including across server restarts.
+3. Use the white helm light and choose **Take off**. The panel asks for confirmation if crew have shore passes. Takeoff ends those passes. A player standing on the stairs or runway blocks departure.
+
+The helm panel closes when you select a flight action. Press **Esc** to leave the panel without issuing an order. The captain can still use `/venator land` and `/venator takeoff`.
+
 ## Invite a crew
 
-1. Board your own Venator. Before taking the controls, type `/venator invite <player>` for each passenger.
+1. Open the helm panel, choose **Crew**, then **Invite** next to a friend. You can also type `/venator invite <player>`.
 2. The invited player can click the message or run `/venator join <captain>` within two minutes. Leave any vehicle or Falcon cabin first.
 3. Take the helm. Passengers can walk past the consoles or use a blue and gold tram terminal to reach Observation. The bow is farther forward and lower than the command tower. A close pass can fill one window and vanish behind a pillar in the other.
-4. Each guest can use the rear hatch or `/venator leave` to return to the place they joined from. The captain can use `/venator dismiss <player>` to send a guest back. If the return site is blocked the emergency exit leads to world spawn.
+4. While docked, walking out of the hatch takes guests to the pier. To return to the place they joined from, guests can use `/venator leave` aboard the ship or use the red switch in orbit. The captain can use **Crew → Dismiss** or `/venator dismiss <player>` to send a guest back. If the return site is blocked the emergency exit leads to world spawn.
 
 Only the owner can fly the flagship, jump, launch the shuttle or take a Kite out. Visitors keep their own ships. They can rejoin the world aboard the same deck after a restart. If the captain leaves the controls, the engagement pauses until they return.
 
@@ -89,6 +99,7 @@ Find Brushed Titanium, Carbon Cladding and Smooth Sandstone slopes under Buildin
 | F | Start an engagement or restart after victory or defeat |
 | C | Cycle physical bridge, chase and tactical views. Kites have a cockpit view. |
 | Mouse wheel / middle drag | Zoom or rotate the external camera |
+| V | Open the captain’s landing and crew panel at the flagship helm |
 | H / F1 | Show the control card or hide the display |
 | Esc | Return to the deck |
 
@@ -108,6 +119,6 @@ The carrier can engage a selected target within 2,300 blocks. The Kite has a 1,0
 
 ## World and multiplayer behavior
 
-The server records one Venator and encounter per commander, stationed in the last orbit reached. A ground start in Creative uses Coruscant orbit. Other players nearby in that orbit can see the fleet. The walkable flagship is the only boardable capital ship. The other capital ships maneuver in the same orbital simulation. The hull spans 500 world units and uses a fleet simulation independent of terrain chunks. The exterior does not collide with Minecraft terrain or Wayfarers.
+The server records one Venator and encounter per commander, stationed in the last orbit reached. A ground start in Creative uses Coruscant orbit. Other players nearby in that orbit can see the fleet. The walkable flagship is the only boardable capital ship. The other capital ships maneuver in the same orbital simulation. The hull spans 500 world units and uses a fleet simulation independent of terrain chunks. In space the exterior has no terrain collision. At the starport the landed ship is built from solid blocks.
 
 The bridge and two hangars are walkable Minecraft builds in a separate protected dimension. The ship, cockpit and decks share the same eight fighter slots. Battle time pauses when you leave the controls, including while walking the deck. Your ship and encounter persist between sessions. Install the same mod version on the client and server.
