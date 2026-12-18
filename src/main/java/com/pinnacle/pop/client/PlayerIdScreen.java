@@ -28,6 +28,7 @@ public final class PlayerIdScreen extends Screen {
     private static final int SHIP_CELL_X = 229, SHIP_CELL_Y = 86, SHIP_CELL_W = 97, SHIP_CELL_H = 34;
     private static final int CRIME_CELL_X = 126, CRIME_CELL_Y = 125, CRIME_CELL_W = 200, CRIME_CELL_H = 55;
     private static final int STANDING_BTN_X = 50, STANDING_BTN_Y = 172, STANDING_BTN_W = 64, STANDING_BTN_H = 14;
+    private static final int QUESTS_BTN_Y = 154;
 
     private final PlayerIdentity.Snapshot snapshot;
     private final ResourceLocation skin;
@@ -83,7 +84,11 @@ public final class PlayerIdScreen extends Screen {
         drawLeftHousing(g, time);
         drawTopSpine(g, time);
         drawIdentityFields(g, time);
-        drawStandingButton(g, (mx - ox) / scale, (my - oy) / scale);
+        if (own()) {
+            drawButton(g, "QUESTS", QUESTS_BTN_Y, (mx - ox) / scale, (my - oy) / scale);
+            drawButton(g, "STANDING", STANDING_BTN_Y, (mx - ox) / scale, (my - oy) / scale);
+            if (QuestClient.claimable()) QuestScreen.diamond(g, STANDING_BTN_X + STANDING_BTN_W - 2, QUESTS_BTN_Y + 1, 3, 0xFFFFCF5C);
+        }
         RenderSystem.disableBlend();
 
         g.pose().popPose();
@@ -229,7 +234,7 @@ public final class PlayerIdScreen extends Screen {
         ringDisc(g, ex, ey, 22, 0xFF56EEFF);
 
         // Bottom-left chamfer louvers (echoing the 4 vent grooves on the lower-left)
-        for (int l = 0; l < 4; l++) {
+        for (int l = 0; l < 4 && !own(); l++) {
             int ly = 154 + l * 6;
             int lx = 50 + l * 2;
             g.fill(lx, ly, lx + 22, ly + 2, 0xBB196F94);
@@ -449,18 +454,22 @@ public final class PlayerIdScreen extends Screen {
         }
     }
 
-    private void drawStandingButton(GuiGraphics g, double lx, double ly) {
-        if (minecraft.player == null || !snapshot.playerId().equals(minecraft.player.getUUID())) return;
-        boolean hov = lx >= STANDING_BTN_X && lx < STANDING_BTN_X + STANDING_BTN_W
-                && ly >= STANDING_BTN_Y && ly < STANDING_BTN_Y + STANDING_BTN_H;
-        g.fill(STANDING_BTN_X, STANDING_BTN_Y, STANDING_BTN_X + STANDING_BTN_W, STANDING_BTN_Y + STANDING_BTN_H,
-                hov ? 0xDD0D3A5B : 0xCC062038);
-        g.renderOutline(STANDING_BTN_X, STANDING_BTN_Y, STANDING_BTN_W, STANDING_BTN_H,
-                hov ? 0xFF8CF6FF : 0xAA3AD8FF);
-        String label = "STANDING";
+    /** Quests and standing belong to the viewer, so another player's card has no buttons. */
+    private boolean own() {
+        return minecraft.player != null && snapshot.playerId().equals(minecraft.player.getUUID());
+    }
+
+    private static boolean overButton(int y, double lx, double ly) {
+        return lx >= STANDING_BTN_X && lx < STANDING_BTN_X + STANDING_BTN_W && ly >= y && ly < y + STANDING_BTN_H;
+    }
+
+    private void drawButton(GuiGraphics g, String label, int y, double lx, double ly) {
+        boolean hov = overButton(y, lx, ly);
+        g.fill(STANDING_BTN_X, y, STANDING_BTN_X + STANDING_BTN_W, y + STANDING_BTN_H, hov ? 0xDD0D3A5B : 0xCC062038);
+        g.renderOutline(STANDING_BTN_X, y, STANDING_BTN_W, STANDING_BTN_H, hov ? 0xFF8CF6FF : 0xAA3AD8FF);
         int tw = font.width(label);
         g.pose().pushPose();
-        g.pose().translate(STANDING_BTN_X + STANDING_BTN_W / 2f, STANDING_BTN_Y + 4f, 0);
+        g.pose().translate(STANDING_BTN_X + STANDING_BTN_W / 2f, y + 4f, 0);
         g.pose().scale(0.72f, 0.72f, 1f);
         g.drawString(font, label, -tw / 2, 0, hov ? 0xFFFFFFFF : 0xFFB8F6FF);
         g.pose().popPose();
@@ -468,12 +477,15 @@ public final class PlayerIdScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0 && minecraft.player != null && snapshot.playerId().equals(minecraft.player.getUUID())) {
+        if (button == 0 && own()) {
             float scale = layoutScale();
             double lx = (mx - layoutX(scale)) / scale;
             double ly = (my - layoutY(scale)) / scale;
-            if (lx >= STANDING_BTN_X && lx < STANDING_BTN_X + STANDING_BTN_W
-                    && ly >= STANDING_BTN_Y && ly < STANDING_BTN_Y + STANDING_BTN_H) {
+            if (overButton(QUESTS_BTN_Y, lx, ly)) {
+                QuestClient.requestOpen();
+                return true;
+            }
+            if (overButton(STANDING_BTN_Y, lx, ly)) {
                 StandingClient.requestOpen();
                 return true;
             }
@@ -496,8 +508,7 @@ public final class PlayerIdScreen extends Screen {
             onClose();
             return true;
         }
-        if (StandingClient.OPEN_STANDING.matches(key, scan) && minecraft.player != null
-                && snapshot.playerId().equals(minecraft.player.getUUID())) {
+        if (StandingClient.OPEN_STANDING.matches(key, scan) && own()) {
             StandingClient.requestOpen();
             return true;
         }

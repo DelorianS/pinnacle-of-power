@@ -1,0 +1,261 @@
+package com.pinnacle.pop.quest;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.entity.BattleDroid;
+import com.pinnacle.pop.entity.Droideka;
+import com.pinnacle.pop.entity.SaberDuelist;
+import com.pinnacle.pop.mmo.GalacticProfile;
+import com.pinnacle.pop.net.Network;
+import com.pinnacle.pop.power.PowerData;
+import com.pinnacle.pop.space.Credits;
+import com.pinnacle.pop.space.Galaxy;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraftforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Server side of the quest journal. Quests watch what the player already does and need no accepting. Finishing one
+ * makes its reward claimable in the menu on the Player ID.
+ */
+@Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID)
+public final class Quests {
+    /** UNAVAILABLE: this server lacks the world it needs. READY: finished, with rewards waiting. */
+    public enum Status { UNAVAILABLE, LOCKED, ACTIVE, READY, CLAIMED }
+
+    private static final String KEY = "quests", PROGRESS = "progress", CLAIMED = "claimed", LINES = "lines",
+            VISITED = "visited", TRACKED = "tracked", GREETED = "greeted";
+
+    private static CompoundTag data(Player p) { return child(PowerData.root(p), KEY); }
+
+    private static CompoundTag child(CompoundTag tag, String key) {
+        if (!tag.contains(key, Tag.TAG_COMPOUND)) tag.put(key, new CompoundTag());
+        return tag.getCompound(key);
+    }
+
+    static int visited(ServerPlayer p, ResourceLocation world) {
+        return child(data(p), VISITED).getBoolean(world.toString()) || Credits.charted(p, world) ? 1 : 0;
+    }
+
+    public static int progress(Player p, Quest q) {
+        return Math.min(q.need, child(data(p), PROGRESS).getInt(q.name()));
+    }
+
+    private static void progress(Player p, Quest q, int value) {
+        child(data(p), PROGRESS).putInt(q.name(), value);
+    }
+
+    private static boolean available(ServerPlayer p, Quest q) {
+        return q.place == null || Galaxy.level(p.server, q.place.world()) != null;
+    }
+
+    public static Status status(ServerPlayer p, Quest q) {
+        if (!available(p, q)) return Status.UNAVAILABLE;
+        if (child(data(p), CLAIMED).getBoolean(q.name())) return Status.CLAIMED;
+        if (q.line.ordered) for (var before : q.line.quests()) {
+            if (before == q) break;
+            if (available(p, before) && progress(p, before) < before.need) return Status.LOCKED;
+        }
+        return progress(p, q) >= q.need ? Status.READY : Status.ACTIVE;
+    }
+
+    private static void announce(ServerPlayer p, List<Quest> done) {
+        if (done.isEmpty()) return;
+        p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, .5f, 1.25f);
+        // An established player can finish several the moment the journal first reads their save.
+        String what = done.size() == 1 ? done.get(0).title : done.size() + " quests";
+        p.sendSystemMessage(Component.literal("◆ Quest complete: ").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal(what).withStyle(ChatFormatting.WHITE))
+                .append(Component.translatable("quest.pinnacleofpower.claim_hint").withStyle(ChatFormatting.GRAY)));
+    }
+
+    /** Counts one deed toward every open quest that wants it. */
+    public static void record(ServerPlayer p, Deed deed) {
+        if (p instanceof FakePlayer) return;
+        var done = new ArrayList<Quest>();
+        boolean changed = false;
+        for (var q : Quest.values()) {
+            if (q.deed != deed || status(p, q) != Status.ACTIVE) continue;
+            int now = progress(p, q) + 1;
+            progress(p, q, now);
+            changed = true;
+            if (now >= q.need) done.add(q);
+        }
+        announce(p, done);
+        if (changed) sync(p, false);
+    }
+
+    /** Reads state quests from the save. Progress never falls, so leaving a place or selling a ship undoes nothing. */
+    public static void refresh(ServerPlayer p) {
+        child(data(p), VISITED).putBoolean(p.level().dimension().location().toString(), true);
+        var done = new ArrayList<Quest>();
+        boolean changed = false;
+        for (var q : Quest.values()) {
+            if (q.state == null || status(p, q) != Status.ACTIVE) continue;
+            int now = Math.min(q.need, q.state.applyAsInt(p));
+            if (now <= progress(p, q)) continue;
+            progress(p, q, now);
+            changed = true;
+            if (now >= q.need) done.add(q);
+        }
+        announce(p, done);
+        if (changed) sync(p, false);
+    }
+
+    public static Quest tracked(Player p) { return Quest.byName(data(p).getString(TRACKED)); }
+
+    /** Null stops navigating. */
+    public static void track(ServerPlayer p, Quest q) {
+        if (q != null && status(p, q) != Status.ACTIVE) return;
+        data(p).putString(TRACKED, q == null ? "" : q.name());
+        sync(p, false);
+    }
+
+    /** Pays a finished quest once. The client only names the quest. */
+    public static boolean claim(ServerPlayer p, Quest q) {
+        if (status(p, q) != Status.READY) return false;
+        child(data(p), CLAIMED).putBoolean(q.name(), true);
+        give(p, q.holocrons);
+        Credits.add(p, q.credits);
+        if (q.faction != null) GalacticProfile.addReputation(p, q.faction, q.rep, "");
+        p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.4f, 1.1f);
+
+        var rest = q.line.quests().stream()
+                .filter(o -> status(p, o) != Status.CLAIMED && status(p, o) != Status.UNAVAILABLE).toList();
+        var paid = child(data(p), LINES);
+        if (rest.isEmpty() && !paid.getBoolean(q.line.name())) {
+            paid.putBoolean(q.line.name(), true);
+            give(p, q.line.bonus);
+            p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, .7f, 1.2f);
+            p.sendSystemMessage(Component.literal("◆ " + q.line.title + " complete").withStyle(ChatFormatting.GOLD)
+                    .append(Component.literal("  +" + q.line.bonus + " Jedi Holocrons").withStyle(ChatFormatting.AQUA)));
+        }
+        if (tracked(p) == q) {
+            var next = rest.stream().filter(o -> status(p, o) == Status.ACTIVE).findFirst().orElse(null);
+            data(p).putString(TRACKED, next == null ? "" : next.name());
+        }
+        sync(p, false);
+        return true;
+    }
+
+    private static void give(ServerPlayer p, int holocrons) {
+        // Whatever doesn't fit lands at the player's feet.
+        if (holocrons > 0) ItemHandlerHelper.giveItemToPlayer(p, new ItemStack(JediHolocron.ITEM.get(), holocrons));
+    }
+
+    public static QuestPacket.View view(ServerPlayer p, boolean open) {
+        var all = Quest.values();
+        var status = new Status[all.length];
+        var progress = new int[all.length];
+        for (var q : all) {
+            status[q.ordinal()] = status(p, q);
+            progress[q.ordinal()] = progress(p, q);
+        }
+        return new QuestPacket.View(status, progress, tracked(p), open);
+    }
+
+    private static void sync(ServerPlayer p, boolean open) {
+        if (p.connection != null) Network.CH.send(PacketDistributor.PLAYER.with(() -> p), view(p, open));
+    }
+
+    public static void open(ServerPlayer p) {
+        refresh(p);
+        sync(p, true);
+    }
+
+    /** Operator tool. Finishes an open quest and leaves its reward to be claimed. */
+    static boolean complete(ServerPlayer p, Quest q) {
+        if (status(p, q) != Status.ACTIVE) return false;
+        progress(p, q, q.need);
+        announce(p, List.of(q));
+        sync(p, false);
+        return true;
+    }
+
+    @SubscribeEvent public static void questTick(TickEvent.PlayerTickEvent e) {
+        if (e.phase == TickEvent.Phase.END && e.player instanceof ServerPlayer p && !(p instanceof FakePlayer)
+                && p.tickCount % 20 == 7 && p.isAlive() && !p.isSpectator()) refresh(p);
+    }
+
+    @SubscribeEvent public static void questKill(LivingDeathEvent e) {
+        var victim = e.getEntity();
+        if (!(e.getSource().getEntity() instanceof ServerPlayer p) || victim == p) return;
+        // Same rule as credits and reputation: spawner mobs count for nothing.
+        if (victim instanceof Mob mob && mob.getSpawnType() == MobSpawnType.SPAWNER) return;
+        if (victim instanceof Droideka) record(p, Deed.DROIDEKA);
+        else if (victim instanceof BattleDroid) record(p, Deed.BATTLE_DROID);
+        else if (victim instanceof SaberDuelist) record(p, Deed.DUELIST);
+    }
+
+    @SubscribeEvent public static void questLogin(PlayerEvent.PlayerLoggedInEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        sync(p, false);
+        if (data(p).getBoolean(GREETED)) return;
+        data(p).putBoolean(GREETED, true);
+        p.sendSystemMessage(Component.translatable("quest.pinnacleofpower.greeting",
+                Component.keybind("key.pinnacleofpower.player_id").withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GOLD));
+    }
+
+    @SubscribeEvent public static void questClone(PlayerEvent.Clone e) {
+        var old = PowerData.root(e.getOriginal());
+        if (old.contains(KEY, Tag.TAG_COMPOUND)) PowerData.root(e.getEntity()).put(KEY, old.getCompound(KEY).copy());
+    }
+
+    @SubscribeEvent public static void questCommands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("quests")
+                .executes(ctx -> {
+                    open(ctx.getSource().getPlayerOrException());
+                    return 1;
+                })
+                .then(Commands.literal("complete").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .then(Commands.argument("quest", StringArgumentType.word())
+                                        .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
+                                                Arrays.stream(Quest.values()).map(q -> q.name().toLowerCase(Locale.ROOT)), b))
+                                        .executes(ctx -> {
+                                            var p = EntityArgument.getPlayer(ctx, "player");
+                                            var q = Quest.byName(StringArgumentType.getString(ctx, "quest"));
+                                            if (q != null && complete(p, q)) return 1;
+                                            ctx.getSource().sendFailure(Component.literal("That quest isn't open for this player."));
+                                            return 0;
+                                        }))))
+                .then(Commands.literal("reset").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("player", EntityArgument.player()).executes(ctx -> {
+                            var p = EntityArgument.getPlayer(ctx, "player");
+                            PowerData.root(p).remove(KEY);
+                            data(p).putBoolean(GREETED, true);
+                            sync(p, false);
+                            ctx.getSource().sendSuccess(() -> Component.literal(
+                                    "Quest journal reset for " + p.getGameProfile().getName()), true);
+                            return 1;
+                        }))));
+    }
+
+    private Quests() {}
+}

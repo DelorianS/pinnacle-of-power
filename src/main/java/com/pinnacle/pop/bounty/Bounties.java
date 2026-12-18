@@ -50,6 +50,8 @@ public final class Bounties {
         return root.getCompound(KEY);
     }
 
+    public static int wins(Player p) { return ledger(p).getInt("wins"); }
+
     static CompoundTag active(Player p) {
         return PowerData.root(p).getCompound(KEY).getCompound(ACTIVE);
     }
@@ -120,6 +122,7 @@ public final class Bounties {
             l.remove(ACTIVE);
             l.putInt("wins",l.getInt("wins")+1);
             Credits.add(p,pay);
+            if (j.hard) com.pinnacle.pop.quest.Quests.record(p,com.pinnacle.pop.quest.Deed.PALACE_BOUNTY);
             com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.BOUNTY_GUILD,
                     j.hard ? 140 : 75,"Bounty completed");
             if (j.hard) {
