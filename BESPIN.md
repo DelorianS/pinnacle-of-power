@@ -25,3 +25,16 @@ For a quick visit with commands enabled, use the following command on foot.
 Right-click a glowing transit pad to go up. Sneak and right-click with an empty hand to go down. Each lift cycles through its stops. The four cardinal avenues meet at the Plaza of Light, and the four landing platforms are connected by the rim promenade.
 
 The dimension uses a fixed late-afternoon sky. The city generates a chunk at a time, with optional Distant Horizons support for wider views. The orbital globe and drifting cloud textures can be regenerated with `python tools/gen_bespin.py` using NumPy and Pillow.
+
+## Interior details and developer tour
+
+Find the Cloud City Shell Chair, Cloud City Tea Table and Cloud City Opal Pendant under Functional Blocks. The observation lounge at the top of the east tower has all three. To get there in one hop, sneak and right-click the lobby pad with an empty hand.
+
+For a fresh Creative tour from the Plaza of Light, run the following in PowerShell with Java 17. The opt-in helper is excluded from the release JAR. It captures the arrival in `run/screenshots/bespin-arrival.png` and leaves the game open.
+
+```powershell
+$env:POP_BESPIN_PREVIEW = '1'
+.\gradlew.bat -PinstinctTests runClient
+```
+
+Run `python tools/gen_bespin_fittings.py` to regenerate the three block models, textures, blockstates, item models and drops.

@@ -34,7 +34,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
-/** Fittings for the Coruscant apartments. Owners can take them up and move them; models come from tools/gen_apartments.py. */
+/** Fittings for Coruscant apartments and Cloud City. Owners can take them up and move them; see tools/gen_apartments.py and tools/gen_bespin_fittings.py. */
 public final class Furnishings {
     private static final List<RegistryObject<Item>> ITEMS = new ArrayList<>();
     private static final Map<String, BlockState> PALETTE = new ConcurrentHashMap<>();
@@ -48,6 +48,12 @@ public final class Furnishings {
         for (String name : List.of("counter", "worn_counter"))
             add(blocks,items,name,() -> new Styled(loose(0),Block.box(0,0,0,16,16,16)));
         add(blocks,items,"countertop",() -> new Top(loose(0),Block.box(2,0,3,14,11,13)));
+        var shell = Shapes.or(Block.box(1,0,2,15,8,14),Block.box(2,8,11,14,16,15),
+                Block.box(0,5,3,2,11,14),Block.box(14,5,3,16,11,14));
+        add(blocks,items,"bespin_shell_chair",() -> new Faced(loose(0),shell));
+        add(blocks,items,"bespin_tea_table",() -> new Faced(loose(0),Shapes.or(
+                Block.box(3,0,3,13,9,13),Block.box(0,9,0,16,11,16),Block.box(2,11,4,14,14,12))));
+        add(blocks,items,"bespin_opal_lamp",() -> new Faced(loose(14),Block.box(2,0,2,14,16,14)));
         var seat = Shapes.or(Block.box(3,0,3,13,9,13),Block.box(2,9,12,14,24,15));
         add(blocks,items,"tulip_chair",() -> new Faced(loose(0),seat));
         add(blocks,items,"steel_chair",() -> new Faced(loose(0),Shapes.or(Block.box(3,0,3,13,9,13),Block.box(3,9,12,13,17,13))));
@@ -71,7 +77,7 @@ public final class Furnishings {
     static List<Item> items() { return ITEMS.stream().map(RegistryObject::get).toList(); }
 
     /** Parsed plans are shared by the generator threads. */
-    static BlockState state(String plan) {
+    public static BlockState state(String plan) {
         return PALETTE.computeIfAbsent(plan, text -> {
             try {
                 return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(),text,false).blockState();

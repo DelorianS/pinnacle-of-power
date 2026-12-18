@@ -1,11 +1,14 @@
 package com.pinnacle.pop.bespin;
 
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.city.Furnishings;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 
 import java.util.Arrays;
@@ -31,6 +34,10 @@ public final class CloudCity {
             CAP = POLISHED_BLACKSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP),
             BLOOM = FLOWERING_AZALEA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true),
             HEDGE = AZALEA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true),
+            CHAIR = Furnishings.state("pinnacleofpower:bespin_shell_chair"),
+            TEA = Furnishings.state("pinnacleofpower:bespin_tea_table"),
+            OPAL = Furnishings.state("pinnacleofpower:bespin_opal_lamp"),
+            RUG = WHITE_CARPET.defaultBlockState(), PIPING = LIGHT_GRAY_CARPET.defaultBlockState(),
             LIFT = Coruscant.LIFT.get().defaultBlockState();
     private final BlockState[] column = new BlockState[HEIGHT];
 
@@ -43,6 +50,21 @@ public final class CloudCity {
         Direction back = abs(x) > abs(z) ? x > 0 ? Direction.EAST : Direction.WEST
                 : z > 0 ? Direction.SOUTH : Direction.NORTH;
         return SMOOTH_QUARTZ_STAIRS.defaultBlockState().setValue(StairBlock.FACING, back);
+    }
+
+    private static BlockState chair(int backX, int backZ) {
+        return CHAIR.setValue(BlockStateProperties.HORIZONTAL_FACING,
+                seat(backX,backZ).getValue(StairBlock.FACING).getOpposite());
+    }
+
+    // A tea setting seen from either end of its long axis. Leave space between
+    // the two seats and the table, and crop the rug corners.
+    private void salon(int x, int z, int floor) {
+        int a = abs(x), b = abs(z);
+        if (a>3 || b>2 || a+b>4) return;
+        if (a==2 && b==0) put(floor+1,chair(x,0));
+        else if (a+b==0) put(floor+1,TEA);
+        else put(floor+1,a+b==4 || a==3 || b==2 ? PIPING : RUG);
     }
 
     public BlockState[] build(int x, int z) {
@@ -148,14 +170,29 @@ public final class CloudCity {
             put(8,IVORY);
             if (rib && a>5 && !(d==1 && gate)) fill(1,8,FLUTE);
         }
+        // Coved window heads and a low inset panel carry the curve around the bays.
+        if (d==10 || d==2) {
+            put(8,seat(d==10 ? x : -x,d==10 ? z : -z).setValue(StairBlock.HALF,Half.TOP));
+        }
+        if (d==0 && !gate && !rib) {
+            put(1,IVORY); put(2,PANEL); put(7,IVORY);
+            if (abs(t)==3) fill(3,6,FLUTE);
+        }
+        if (d==1 && !gate && abs(t)==3) {
+            put(3,SOFFIT); put(4,OPAL); put(5,SLAB);
+        }
         if (rib && d>=2 && d<=10) {
             put(8,SOFFIT);
             if (d==2 || d==10) put(7,IVORY);
             if (d==2 && a>6) planter(0);
-            if (d==5) pendant(8);
+            if (d==5) { put(8,IVORY); put(7,ROD); put(6,OPAL); }
         }
-        if (a>7 && bay!=0 && abs(t)<=2 && d==10) put(1,abs(t)==2 ? SLAB : seat(x,z));
-        if (a>7 && bay!=0 && t==0 && d==8) table(0);
+        if (a>7 && bay==2 && abs(t)<=3 && d>=8 && d<=10) {
+            if (d==9 && abs(t)==2) put(1,chair(-t*z,t*x));
+            else if (d==9 && t==0) put(1,TEA);
+            else put(1,abs(t)==3 ? PIPING : RUG);
+        } else if (a>7 && bay!=0 && abs(t)<=2 && d==10) put(1,abs(t)==2 ? SLAB : seat(x,z));
+        if (a>7 && bay%2==1 && t==0 && d==8) table(0);
     }
 
     private void table(int y) { put(y+1,ROD); put(y+2,SLAB); }
@@ -223,7 +260,7 @@ public final class CloudCity {
         }
         if (r == wall-9 && offset*r<3 && !door) {
             fill(eave-4,roof-1,ROD);
-            pendant(eave-4);
+            put(eave-4,OPAL);
         }
         if (grand && a >= 11 && a <= 20 && b <= 26) {
             if (b==26 || a==11 && b>=15 || b==15) put(1,SLAB);
@@ -238,7 +275,21 @@ public final class CloudCity {
         if (a>=8 && a<=12 && b==wall-6) put(1,seat(x,z));
         if (a==10 && b==wall-8) table(0);
         if (a==13 && b==wall-6) planter(0);
-        if (grand && a==8 && b==31) put(0,LIFT);
+        if (grand) {
+            // The dome frames a floating ring with pendant lights on the radial ribs.
+            if (r==15 || r==16) {
+                put(23,r==15 ? SOFFIT : IVORY);
+                put(24,r==15 ? STRIP : BLUSH);
+                if (r==16 && offset<.12) {
+                    fill(25,roof-1,ROD);
+                    put(22,OPAL);
+                }
+            }
+            // Dedicated lounge islands in the quieter diagonal bays.
+            salon(x<0 ? x+23 : x-23,abs(z)-23,0);
+            if (a==8 && b==31) put(0,LIFT);
+            if (abs(a-8)+abs(b-31)==1) put(0,TEAL);
+        }
     }
 
     // Each cardinal landing has its own civic hall around the same clear crossing.
@@ -267,8 +318,9 @@ public final class CloudCity {
                 put(6,SLAB);
                 if (b%4==2) put(7,ROD);
             }
-            if (a==12 && b==10) table(0);
-            if (a==12 && (b==8 || b==12)) put(1,seat(0,v-Integer.signum(v)*10));
+            if (a==12 && b==10) { put(1,TEA); fill(5,19,ROD); put(4,OPAL); }
+            else if (a>=11 && a<=13 && b>=7 && b<=13) put(1,a==12 ? RUG : PIPING);
+            if (a==12 && (b==8 || b==12)) put(1,chair(0,v-Integer.signum(v)*10));
             if (r<=3) {
                 fill(2,12,r==3 ? BLUE : STRIP);
                 fill(13,14,IVORY);
@@ -291,8 +343,13 @@ public final class CloudCity {
         } else {
             // South arrivals: banks of seats and an illuminated flight desk on each side.
             if (a>=11 && a<=15 && (b==7 || b==13)) put(1,seat(0,v-Integer.signum(v)*10));
-            if (a==13 && b==10) table(0);
-            if (a==18 && b<=5) { put(1,b%4==0 ? STRIP : TEAL); put(2,SLAB); }
+            salon(u<0 ? u+13 : u-13,b-10,0);
+            if (a==13 && b==10) { fill(7,19,ROD); put(6,OPAL); }
+            if (a==17 && b==6) planter(0);
+            if (a==18 && b%4==0 && b<=4) put(3,OPAL);
+            if ((a==18 || a==21) && b==5) { fill(4,7,FLUTE); put(3,IVORY); }
+            if (a>=17 && a<=21 && b<=5) put(8,b==5 || a==17 ? BLUSH : IVORY);
+            if (a==18 && b<=5) { put(1,b%4==0 ? STRIP : TEAL); put(2,b%4==0 ? IVORY : SLAB); }
             if (a==21 && b<=5) {
                 fill(1,6,IVORY);
                 fill(3,5,b%3==0 ? BRONZE : BLUE);
@@ -475,13 +532,27 @@ public final class CloudCity {
             put(y+9,trim);
         }
         if (b==3 || b==width-3) put(y+11,a%5==1 ? STRIP : SOFFIT);
+        if (lounge) {
+            // Keep the central lift and the perimeter walk clear. Each corner
+            // has a tea setting beneath its own pool of light.
+            int centre = width/2;
+            if (b==centre && a==b) { fill(y+6,y+11,ROD); put(y+5,OPAL); }
+            if (a>=3) salon(x-Integer.signum(x)*centre,abs(z)-centre,y);
+            if (a==2 && b==width-3) planter(y);
+            if (b==width-2 && a<=2) put(y+1,seat(x,z));
+            if (b==4 && a<=2) put(y,BLUSH);
+            if (b==width-1 && a<=3) put(y+8,SOFFIT);
+            return;
+        }
         if (a==4 && b==6) { put(y+11,ROD); pendant(y+10); }
         if (a<3) return; // keep a clear aisle to each of the four entrances
         if (a==4 && b==width-3) planter(y);
         if (room==0 || y==0 && room==3) {
             // Salon with little cafe tables.
             if (b==8 && a<=6) put(y+1,seat(x,z));
-            if (b==6 && a==4) table(y);
+            if (b==6 && a==4) put(y+1,TEA);
+            if (b==5 && a==3) put(y+1,chair(-x,-z));
+            if (b==7 && a<=5) put(y+1,RUG);
             if (b==8 && a==7) put(y+1,SLAB);
         } else if (room==1) {
             // Conservatory
@@ -497,7 +568,8 @@ public final class CloudCity {
                 fill(y+1,y+4,BOOKSHELF.defaultBlockState());
                 put(y+5,SLAB);
             }
-            if (b==6 && a<=5) table(y);
+            if (b==6 && a<=5) { put(y+1,a==4 ? FLUTE : SOFFIT); put(y+2,SLAB); }
+            if (b==7 && a<=5) put(y+1,PIPING);
             if (b==4 && a==3) put(y+1,seat(-x,-z));
         } else {
             // Exchange counters and recessed luminous displays
