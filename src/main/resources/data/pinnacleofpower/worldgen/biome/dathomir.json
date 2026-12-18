@@ -1,0 +1,24 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.8,
+  "downfall": 0.0,
+  "effects": {
+    "fog_color": 10697035,
+    "sky_color": 11746375,
+    "water_color": 2122312,
+    "water_fog_color": 1066029,
+    "grass_color": 10103096,
+    "foliage_color": 10428467,
+    "particle": {
+      "probability": 0.014,
+      "options": {
+        "type": "minecraft:warped_spore"
+      }
+    },
+    "ambient_sound": "minecraft:ambient.warped_forest.loop"
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

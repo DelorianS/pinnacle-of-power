@@ -1,0 +1,19 @@
+{
+  "type": "pinnacleofpower:dathomir",
+  "generator": {
+    "type": "pinnacleofpower:exile",
+    "settings": {
+      "biome": "pinnacleofpower:dathomir",
+      "features": false,
+      "lakes": false,
+      "structure_overrides": [],
+      "layers": [
+        {
+          "height": 1,
+          "block": "minecraft:bedrock"
+        }
+      ]
+    },
+    "forest": true
+  }
+}
