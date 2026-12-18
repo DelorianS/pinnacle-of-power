@@ -47,6 +47,9 @@ public class InstinctTests {
         player.setOnGround(true);
         double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
         var power = Powers.SILVER_INSTINCT;
+        var story = new net.minecraft.nbt.CompoundTag();
+        story.putBoolean("sorcery", true);
+        PowerData.root(player).put("chronicle", story);
         PowerData.setUnlocked(player, power, true);
         PowerData.setSelected(player, Powers.all().indexOf(power));
         PowerManager.cast(player);

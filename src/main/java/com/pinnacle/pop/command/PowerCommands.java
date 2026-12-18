@@ -53,6 +53,19 @@ public class PowerCommands {
         CommandDispatcher<CommandSourceStack> d = e.getDispatcher();
         d.register(buildRoot("pop"));
         d.register(buildRoot("power"));
+        d.register(Commands.literal("forceall").requires(src -> src.hasPermission(2))
+                .executes(ctx -> testForce(ctx.getSource(), true))
+                .then(Commands.literal("on").executes(ctx -> testForce(ctx.getSource(), true)))
+                .then(Commands.literal("off").executes(ctx -> testForce(ctx.getSource(), false))));
+    }
+
+    private static int testForce(CommandSourceStack source, boolean enabled) throws CommandSyntaxException {
+        PowerManager.testForce(source.getPlayerOrException(), enabled);
+        source.sendSuccess(() -> Component.literal(enabled
+                ? "Jedi and Sith techniques are at rank V. Open the Force tab (O) to equip. Use /forceall off to restore training."
+                : "Force testing ended. Your own training is active.")
+                .withStyle(enabled ? ChatFormatting.AQUA : ChatFormatting.GOLD), false);
+        return 1;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> buildRoot(String name) {
@@ -190,8 +203,8 @@ public class PowerCommands {
         for (Power p : Powers.all()) {
             boolean on = SkillTree.isUnlocked(target, p);
             var line = Component.literal(on ? "  [x] " : "  [ ] ").append(p.displayName())
-                    .append(Component.literal(" - ").append(p.tier.displayName())
-                            .append(p.starter ? " (starter)" : " (" + p.skillCost() + " pts)"))
+                    .append(" - ").append(on ? p.isForce() ? "rank " + SkillTree.rank(target, p) : "learned"
+                            : SkillTree.lockReason(target, p))
                     .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY);
             src.sendSuccess(() -> line, false);
         }

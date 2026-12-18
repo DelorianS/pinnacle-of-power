@@ -1,6 +1,7 @@
 package com.pinnacle.pop.client;
 
 import com.pinnacle.pop.net.SyncPacket;
+import com.pinnacle.pop.power.ForcePath;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -9,7 +10,9 @@ public class ClientState {
     public static int selected;
     public static float energy, maxEnergy = 100;
     public static int[] cooldowns = new int[0];
-    public static long unlocked = ~0L;
+    public static long unlocked;
+    public static ForcePath path = ForcePath.UNTRAINED;
+    public static boolean sorcery;
     public static int skillPoints;
     private static byte[] ranks = {};
     public static int rank(int index) {
@@ -26,5 +29,6 @@ public class ClientState {
     public static void applySync(SyncPacket m) {
         selected = m.selected; energy = m.energy; maxEnergy = m.maxEnergy; cooldowns = m.cooldowns;
         unlocked = m.unlocked; skillPoints = m.skillPoints; ranks = m.ranks;
+        path = m.path; sorcery = m.sorcery;
     }
 }

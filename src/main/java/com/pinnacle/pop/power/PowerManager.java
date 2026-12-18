@@ -6,6 +6,7 @@ import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.net.SyncPacket;
 import com.pinnacle.pop.power.impl.VoxelLegion;
 import com.pinnacle.pop.power.impl.VoxelSwarm;
+import com.pinnacle.pop.story.Campaign;
 import com.pinnacle.pop.util.Fx;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -35,13 +36,13 @@ public class PowerManager {
         Power power = Powers.get(PowerData.selected(p));
         float mana = PowerData.mana(p);
 
-        if (!SkillTree.isUnlocked(p, power)) { deny(p, "Locked - unlock it in the skill tree (O)"); return; }
+        if (!SkillTree.isUnlocked(p, power)) { deny(p, SkillTree.lockReason(p, power)); return; }
         if (PowerData.cooldownLeft(p, power) > 0) { deny(p, "On cooldown"); return; }
         if (mana < power.cost) { deny(p, "Not enough Mana"); return; }
 
         if (power.cast(p, (ServerLevel) p.level())) {
             PowerData.setMana(p, mana - power.cost);
-            if (power == Powers.FORCE_CHOKE || power == Powers.FORCE_CRUSH) {
+            if ((power == Powers.FORCE_CHOKE || power == Powers.FORCE_CRUSH) && ForcePath.current(p) != ForcePath.TEST) {
                 long now = p.level().getGameTime();
                 var root = PowerData.root(p);
                 if (now >= root.getLong("sith_cast_rep_cd")) {
@@ -76,10 +77,31 @@ public class PowerManager {
 
     public static void select(ServerPlayer p, int sel) {
         if (sel < 0 || sel >= Powers.count() || !SkillTree.isUnlocked(p,Powers.get(sel))) return;
+        stopChannels(p);
+        PowerData.setSelected(p, sel);
+        sync(p);
+    }
+
+    private static void stopChannels(ServerPlayer p) {
         Powers.FORCE_SLING.cancel(p);
         Powers.FORCE_LIGHTNING.stopChannel(p, false);
         Powers.FORCE_CHOKE.release(p);
-        PowerData.setSelected(p, sel);
+    }
+
+    /** Save only the prior selection. Testing never overwrites paid ranks, story choices or skill points. */
+    public static void testForce(ServerPlayer p, boolean enable) {
+        var data = PowerData.root(p);
+        if (enable == data.contains(ForcePath.TEST_SELECTION)) return;
+        stopChannels(p);
+        if (enable) {
+            data.putInt(ForcePath.TEST_SELECTION, PowerData.selected(p));
+            if (!Powers.get(PowerData.selected(p)).isForce())
+                PowerData.setSelected(p, Powers.indexOf(Powers.FORCE_PUSH));
+        } else {
+            PowerData.setSelected(p, data.getInt(ForcePath.TEST_SELECTION));
+            data.remove(ForcePath.TEST_SELECTION);
+            SkillTree.ensureSelectable(p);
+        }
         sync(p);
     }
 
@@ -92,7 +114,8 @@ public class PowerManager {
         }
         if (p.isSpectator() || !p.isAlive() || com.pinnacle.pop.law.Police.detained(p)) return;
         Power power = Powers.get(PowerData.selected(p));
-        if (!power.isChanneled() || !SkillTree.isUnlocked(p, power)) return;
+        if (!power.isChanneled()) return;
+        if (!SkillTree.isUnlocked(p, power)) { deny(p, SkillTree.lockReason(p, power)); return; }
         if (PowerData.cooldownLeft(p, power) > 0) { deny(p, "On cooldown"); return; }
         if (PowerData.mana(p) < power.cost) { deny(p, "Not enough Mana"); return; }
         if (power == Powers.FORCE_CHOKE || power == Powers.FORCE_SLING) cast(p, true);
@@ -109,9 +132,11 @@ public class PowerManager {
         float max = PowerData.maxMana(p);
         int[] cds = new int[Powers.count()];
         for (int i = 0; i < cds.length; i++) cds[i] = PowerData.cooldownLeft(p, Powers.get(i));
+        ForcePath path = ForcePath.current(p);
+        boolean sorcery = Campaign.sorcery(p);
         Network.CH.send(PacketDistributor.PLAYER.with(() -> p),
                 new SyncPacket(PowerData.selected(p), PowerData.mana(p), max, cds,
-                        SkillTree.unlockedMask(p), PowerData.skillPoints(p), SkillTree.ranks(p)));
+                        SkillTree.unlockedMask(p, path, sorcery), PowerData.skillPoints(p), SkillTree.ranks(p, path), path, sorcery));
     }
 
     public static float grantMana(ServerPlayer p, float amount, int surgeTicks, boolean playFx) {
@@ -176,6 +201,7 @@ public class PowerManager {
         var old = PowerData.root(e.getOriginal());
         var fresh = PowerData.root(e.getEntity());
         fresh.putInt("selected", old.getInt("selected"));
+        if (old.contains(ForcePath.TEST_SELECTION)) fresh.putInt(ForcePath.TEST_SELECTION, old.getInt(ForcePath.TEST_SELECTION));
         if (old.contains("max_mana")) fresh.putFloat("max_mana", old.getFloat("max_mana"));
         if (old.contains("mana_regen")) fresh.putFloat("mana_regen", old.getFloat("mana_regen"));
         if (old.contains("cd_mult")) fresh.putFloat("cd_mult", old.getFloat("cd_mult"));

@@ -2,6 +2,7 @@ package com.pinnacle.pop.power;
 
 import com.pinnacle.pop.Config;
 import com.pinnacle.pop.net.FxKind;
+import com.pinnacle.pop.story.Campaign;
 import com.pinnacle.pop.util.Fx;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -11,8 +12,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Server-side skill tree rules. Powers are columns by {@link Tier}; each one needs its prerequisites unlocked and
- * costs its tier's skill points. Players earn points the first time they reach each XP level.
+ * Server-side skill tree rules. Campaign lessons grant Force techniques, skill points improve each technique.
+ * Sorcery and legacy Force purchases use the tier costs and prerequisites.
  */
 public final class SkillTree {
 
@@ -20,7 +21,27 @@ public final class SkillTree {
 
     /** Whether {@code p} may select and cast {@code power}. */
     public static boolean isUnlocked(Player p, Power power) {
+        return isUnlocked(p, power, ForcePath.current(p), Campaign.sorcery(p));
+    }
+
+    public static boolean learned(Player p, Power power) {
+        return isUnlocked(p, power, ForcePath.earned(p), Campaign.sorcery(p));
+    }
+
+    private static boolean isUnlocked(Player p, Power power, ForcePath path, boolean sorcery) {
+        // Apply story gates before starter flags, config and admin-granted purchases.
+        if (power.isForce() && path != ForcePath.LEGACY) return path.grants(power);
+        if (!power.isForce() && !sorcery) return false;
         return !enabled() || power.starter || PowerData.hasUnlocked(p, power);
+    }
+
+    private static boolean storyGate(Player p, Power power) {
+        return power.isForce() ? ForcePath.current(p) != ForcePath.LEGACY : !Campaign.sorcery(p);
+    }
+
+    public static String lockReason(Player p, Power power) {
+        if (storyGate(p, power)) return ForcePath.instruction(power);
+        return "Unlock this power in the skill tree (O).";
     }
 
     public static boolean prerequisitesMet(Player p, Power power) {
@@ -33,8 +54,13 @@ public final class SkillTree {
 
     /** Bit i set = power i is usable. Sent to the client for the HUD and tree screen. */
     public static long unlockedMask(Player p) {
+        return unlockedMask(p, ForcePath.current(p), Campaign.sorcery(p));
+    }
+
+    static long unlockedMask(Player p, ForcePath path, boolean sorcery) {
         long mask = 0;
-        for (int i = 0; i < Math.min(64, Powers.count()); i++) if (isUnlocked(p, Powers.get(i))) mask |= 1L << i;
+        for (int i = 0; i < Math.min(64, Powers.count()); i++)
+            if (isUnlocked(p, Powers.get(i), path, sorcery)) mask |= 1L << i;
         return mask;
     }
 
@@ -43,14 +69,19 @@ public final class SkillTree {
     public static boolean canRank(Power power) { return power.isForce(); }
 
     public static int rank(Player p, Power power) {
+        if (power.isForce() && PowerData.root(p).contains(ForcePath.TEST_SELECTION)) return MAX_RANK;
+        return trainedRank(p, power);
+    }
+
+    public static int trainedRank(Player p, Power power) {
         int saved = PowerData.root(p).getCompound("force_ranks").getInt(power.id);
         return Math.max(1, Math.min(MAX_RANK, saved));
     }
 
-    static byte[] ranks(Player p) {
+    static byte[] ranks(Player p, ForcePath path) {
         byte[] ranks = new byte[Powers.count()];
         for (Power power : Powers.all()) {
-            if (canRank(power)) ranks[Powers.indexOf(power)] = (byte) rank(p, power);
+            if (canRank(power)) ranks[Powers.indexOf(power)] = (byte) (path == ForcePath.TEST ? MAX_RANK : trainedRank(p, power));
         }
         return ranks;
     }
@@ -72,11 +103,12 @@ public final class SkillTree {
         return true;
     }
 
-    public enum Result { OK, ALREADY, PREREQUISITES, POINTS }
+    public enum Result { OK, ALREADY, PREREQUISITES, POINTS, STORY }
 
     /** Spends skill points to unlock {@code power}. */
     public static Result tryUnlock(ServerPlayer p, Power power) {
         if (isUnlocked(p, power)) return Result.ALREADY;
+        if (storyGate(p, power)) return Result.STORY;
         if (!prerequisitesMet(p, power)) return Result.PREREQUISITES;
         int cost = power.skillCost();
         if (PowerData.skillPoints(p) < cost) return Result.POINTS;
@@ -100,6 +132,7 @@ public final class SkillTree {
             }
             case PREREQUISITES -> p.displayClientMessage(Component.literal("Unlock its prerequisites first").withStyle(ChatFormatting.RED), true);
             case POINTS -> p.displayClientMessage(Component.literal("Not enough skill points").withStyle(ChatFormatting.RED), true);
+            case STORY -> p.displayClientMessage(Component.literal(lockReason(p, power)).withStyle(ChatFormatting.GOLD), true);
             case ALREADY -> { PowerManager.select(p, index); return; }
         }
         PowerManager.sync(p);
@@ -120,6 +153,8 @@ public final class SkillTree {
         for (int i = 0; i < Powers.count(); i++) {
             if (isUnlocked(p, Powers.get(i))) { PowerData.setSelected(p, i); return; }
         }
+        // No selectable arts yet. Start on the Force page with its first lesson highlighted.
+        PowerData.setSelected(p, Powers.indexOf(Powers.FORCE_PUSH));
     }
 
     /** Awards points for every XP level above the player's previous peak. Called each tick. */

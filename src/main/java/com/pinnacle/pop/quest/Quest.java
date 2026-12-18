@@ -45,8 +45,8 @@ public enum Quest {
             "A distress signal is rising out of the rain. Cross from the sanctuary, reach the platform and disable eight droids before it falls.",
             trial(Stage.KNIGHT).at(Place.on(TrialGenerator.KAMINO, "Kamino")).holocrons(3).credits(250)),
 
-    FIRST_LIGHT(Line.LIVING_FORCE, "First Light", "Learn powers in the skill tree",
-            "Every student starts with a spark. Spend skill points to learn three powers beyond the ones you began with. Studying a Jedi Holocron grants a point.",
+    FIRST_LIGHT(Line.LIVING_FORCE, "First Light", "Learn three techniques",
+            "Learn three powers through Jedi training or study in the skill tree. Studying a Jedi Holocron grants a skill point.",
             state(3, Quest::learned)),
     DEEPER_STUDY(Line.LIVING_FORCE, "Deeper Study", "Raise a Force power to rank 3",
             "Knowing a technique isn't the same as understanding it. Keep returning to one Force power until it answers without being asked.",
@@ -176,14 +176,14 @@ public enum Quest {
 
     private static int learned(ServerPlayer p) {
         int n = 0;
-        for (Power power : Powers.all()) if (!power.starter && SkillTree.isUnlocked(p, power)) n++;
+        for (Power power : Powers.all()) if (!power.starter && SkillTree.learned(p, power)) n++;
         return n;
     }
 
     private static int bestRank(ServerPlayer p) {
         int best = 0;
         for (Power power : Powers.all())
-            if (SkillTree.canRank(power) && SkillTree.isUnlocked(p, power)) best = Math.max(best, SkillTree.rank(p, power));
+            if (SkillTree.canRank(power) && SkillTree.learned(p, power)) best = Math.max(best, SkillTree.trainedRank(p, power));
         return best;
     }
 }

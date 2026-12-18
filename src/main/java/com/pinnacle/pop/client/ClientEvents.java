@@ -286,7 +286,7 @@ public class ClientEvents {
                 || mc.screen instanceof FleetScreen || mc.screen instanceof BridgeControls || RampView.crossing() || DeckView.watchingBattle(mc)
                 || mc.player.getVehicle() instanceof com.pinnacle.pop.racing.Pod) return;
         CombatHud.draw(mc, g, w, h);
-        if (DuelCamera.inDuel(mc)) return;
+        if (DuelCamera.inDuel(mc) || ClientState.unlocked == 0L) return;
         int grip=ForgeBus.gripTicks(mc);
         if(grip>0) {
             int center=w/2,base=h/2+19;

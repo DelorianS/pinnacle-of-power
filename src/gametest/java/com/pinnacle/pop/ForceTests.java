@@ -16,6 +16,7 @@ import com.pinnacle.pop.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
@@ -58,6 +59,78 @@ public class ForceTests {
     }
 
     @GameTest(template = "arena")
+    public static void campaignLessons(GameTestHelper h) {
+        var p = caster(h);
+        try {
+            var story = new CompoundTag();
+            PowerData.root(p).put("chronicle", story);
+            PowerData.setSkillPoints(p, 50);
+            for (Power power : Powers.all()) SkillTree.grant(p, power);
+            for (String stage : new String[]{"CALL", "RUNAWAY", "HUNTER", "SMUGGLER", "WITCH", "INITIATE",
+                    "PADAWAN", "KNIGHT", "LIGHT", "MASTER", "SITH"}) {
+                story.putString("stage", stage);
+                int count = 0;
+                for (Power power : Powers.all()) {
+                    if (SkillTree.isUnlocked(p, power)) count++;
+                    else h.assertTrue(SkillTree.tryUnlock(p, power) == SkillTree.Result.STORY,
+                            "No skill purchases through story gate " + stage + " / " + power.id);
+                }
+                int expected = switch (stage) {
+                    case "INITIATE" -> 1;
+                    case "PADAWAN" -> 2;
+                    case "KNIGHT", "LIGHT" -> 3;
+                    case "MASTER" -> 4;
+                    case "SITH" -> 6;
+                    default -> 0;
+                };
+                h.assertTrue(count == expected, stage + " granted " + count + " powers");
+                h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_AEGIS) == stage.equals("MASTER"), "Aegis for Masters");
+                h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_LIGHTNING) == stage.equals("SITH"), "Lightning for Sith");
+                h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_PUSH) == (expected > 0), "Initiate lesson");
+                h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_PULL) == (expected > 1), "Padawan lesson");
+                h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_SLING) == (expected > 2), "Knight lesson");
+            }
+            h.assertTrue(PowerData.skillPoints(p) == 50, "No points charged for locked powers");
+            story.putString("stage", "WITCH");
+            story.putBoolean("sorcery", true);
+            for (Power power : Powers.all())
+                h.assertTrue(SkillTree.isUnlocked(p, power) == !power.isForce(), "Initiated Witch " + power.id);
+        } finally { remove(p); }
+        h.succeed();
+    }
+
+    @GameTest(template = "arena")
+    public static void forceAllIsReversible(GameTestHelper h) {
+        var p = caster(h);
+        try {
+            var story = new CompoundTag();
+            story.putString("stage", "PADAWAN");
+            PowerData.root(p).put("chronicle", story);
+            PowerData.setSkillPoints(p, 5);
+            int push = Powers.indexOf(Powers.FORCE_PUSH);
+            PowerManager.select(p, push);
+            h.assertTrue(SkillTree.upgrade(p, push, 1), "Invest in a story technique");
+            var source = p.createCommandSourceStack().withPermission(2);
+            var commands = p.server.getCommands();
+            commands.performPrefixedCommand(source, "forceall");
+            for (Power power : Powers.all()) {
+                h.assertTrue(SkillTree.isUnlocked(p, power) == power.isForce(), "Force only " + power.id);
+                if (power.isForce()) h.assertTrue(SkillTree.rank(p, power) == 5, "Test at rank V");
+            }
+            h.assertFalse(SkillTree.learned(p, Powers.FORCE_LIGHTNING), "No quest credit");
+            h.assertFalse(SkillTree.upgrade(p, push, 2), "No purchases during testing");
+            PowerManager.select(p, Powers.indexOf(Powers.FORCE_CHOKE));
+            commands.performPrefixedCommand(source, "forceall on");
+            commands.performPrefixedCommand(source, "forceall off");
+            h.assertTrue(PowerData.selected(p) == push, "Restore original selection");
+            h.assertTrue(SkillTree.rank(p, Powers.FORCE_PUSH) == 2 && PowerData.skillPoints(p) == 4, "Preserve paid ranks");
+            h.assertFalse(SkillTree.isUnlocked(p, Powers.FORCE_CHOKE), "Testing does not unlock Sith training");
+            h.assertFalse(PowerData.hasUnlocked(p, Powers.FORCE_CHOKE), "No permanent grant");
+        } finally { remove(p); }
+        h.succeed();
+    }
+
+    @GameTest(template = "arena")
     public static void disciplinesAndCloaks(GameTestHelper h) {
         var player=caster(h);
         try {
@@ -66,6 +139,9 @@ public class ForceTests {
             SkillTree.requestUnlock(player,Powers.indexOf(Powers.FORCE_SLING));
             PowerManager.cycle(player,1);
             h.assertTrue(Powers.get(PowerData.selected(player)).isForce(),"Wrap within Force");
+            var story = new CompoundTag();
+            story.putBoolean("sorcery", true);
+            PowerData.root(player).put("chronicle", story);
             SkillTree.requestUnlock(player,0);
             PowerManager.cycle(player,-1);
             h.assertFalse(Powers.get(PowerData.selected(player)).isForce(),"Wrap within Sorcery");
