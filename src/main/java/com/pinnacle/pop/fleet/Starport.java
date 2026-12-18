@@ -1,6 +1,10 @@
 package com.pinnacle.pop.fleet;
 
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.net.Approach;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
+import com.pinnacle.pop.registry.ShipSounds;
 import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.naboo.Naboo;
 import com.pinnacle.pop.planet.TatooineTowns;
@@ -63,7 +67,9 @@ public final class Starport extends SavedData {
         return tag;
     }
 
-    private record Cell(BlockPos pos, BlockState state) {}
+    // Immutable local coordinates for the client mesh, identical to the blocks installed on touchdown.
+    public static List<Cell> model(boolean hull) { return hull ? Plans.HULL : Plans.PIER; }
+    public record Cell(BlockPos pos, BlockState state) {}
     private static final class Plans {
         static final List<Cell> PIER = read("starport", -37,-7,-81);
         static final List<Cell> HULL = read("docked_venator", -34,1,-77);
@@ -194,14 +200,26 @@ public final class Starport extends SavedData {
     static final class Docking {
         private int count = -1;
         private boolean departing;
+        private int flight;
+        int phase() {
+            if (!reserved()) return Approach.END;
+            if (landed()) return Approach.LANDED;
+            if (departing) return count>0 ? Approach.RELEASE : Approach.CLIMB;
+            return flight>0 ? Approach.DESCENT : Approach.MOORING;
+        }
+
+        Approach view(Starport port,BlockPos berth) {
+            return new Approach(port.level.dimension().location(),port.origin,berth,flight,phase(),port.level.getDayTime());
+        }
         boolean reserved() { return count >= 0; }
         boolean landed() { return reserved() && !departing && count == Plans.HULL.size(); }
         boolean moving() { return reserved() && !landed(); }
-        void start() { count=0; departing=false; }
+        void start() { count=0; departing=false; flight=Approach.FLIGHT; }
         void depart() { departing=true; }
 
         void save(CompoundTag tag) {
             if (!reserved()) return;
+            tag.putInt("FlightTicks",flight);
             tag.putInt("StripBlocks",count);
             tag.putBoolean("Departing",departing);
         }
@@ -209,26 +227,37 @@ public final class Starport extends SavedData {
         void load(CompoundTag tag) {
             if (!tag.contains("StripBlocks")) return;
             count=Math.min(tag.getInt("StripBlocks"),Plans.HULL.size());
+            flight=count==0 ? net.minecraft.util.Mth.clamp(tag.getInt("FlightTicks"),0,Approach.FLIGHT) : 0;
             departing=tag.getBoolean("Departing");
         }
 
         String advance(Starport port) {
             if (!moving() || !port.ready()) return null;
             var level = port.level;
+            if (count==0 && departing) {
+                if (++flight>=Approach.FLIGHT) {
+                    count=-1;
+                    return "Back in orbit. Helm and shuttle launch available.";
+                }
+                effects(port);
+                return null;
+            }
             var apron = new AABB(port.origin.offset(-34,1,-77),port.origin.offset(35,38,78));
             if (level.players().stream().anyMatch(p -> !p.isSpectator() && p.getBoundingBox().intersects(apron))) {
                 if (departing) return null;
                 depart();
                 return "Runway occupied by a player. Landing aborted.";
             }
+            if (flight>0) {
+                --flight;
+                effects(port);
+                return null;
+            }
             long until = System.nanoTime()+5_000_000;
             int budget = 1200;
             do {
                 if (departing) {
-                    if (count==0) {
-                        count=-1;
-                        return "Back in orbit. Helm and shuttle launch available.";
-                    }
+                    if (count==0) return null;
                     var cell = Plans.HULL.get(count-1);
                     var pos = port.origin.offset(cell.pos);
                     if (level.getBlockState(pos).equals(cell.state))
@@ -242,10 +271,23 @@ public final class Starport extends SavedData {
                         depart();
                         return "Strip obstructed at "+pos.toShortString()+". Returning to orbit.";
                     }
-                    if (++count==Plans.HULL.size()) return "Touchdown. /venator leave takes you to the gold gate. /venator takeoff returns to orbit.";
+                    if (++count==Plans.HULL.size()) return "Ramp open. Walk through the illuminated hatch left of engineering to disembark.";
                 }
             } while (--budget>0 && System.nanoTime()<until);
             return null;
+        }
+        private void effects(Starport port) {
+            if (flight>70) return;
+            var level=port.level;
+            var centre=port.origin;
+            if (flight==0 || flight==1 && departing)
+                level.playSound(null,centre,departing?ShipSounds.FALCON_TAKEOFF.get():ShipSounds.FALCON_LANDING.get(),
+                        SoundSource.BLOCKS,6,.58f);
+            if (flight%3!=0) return;
+            for (int side:new int[]{-1,1}) for (int z:new int[]{-35,0,35}) {
+                var foot=centre.offset(side*(19+flight%8),2,z);
+                level.sendParticles(ParticleTypes.CLOUD,foot.getX(),foot.getY(),foot.getZ(),8,4,.4,5,.13);
+            }
         }
     }
 

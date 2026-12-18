@@ -27,6 +27,7 @@ final class ObservationGlass {
     private static final Window BRIDGE=new Window(10,15,20,new float[]{-12.5f,12.5f},false);
     private static final Window BOW=new Window(399,2,9,
             new float[]{-9.5f,-8.5f,-7.5f,-4.5f,-3.5f,-.5f,.5f,3.5f,4.5f,7.5f,8.5f,9.5f},true);
+    private static final Window RAMP=new Window(8,14,17,new float[]{-1.5f,1.5f},false);
     private static TextureTarget target;
 
     static void release() {
@@ -36,20 +37,29 @@ final class ObservationGlass {
 
     static void draw(RenderLevelStageEvent e,MultiBufferSource.BufferSource buffers,BlockPos origin,
                      FleetScene scene,float now,float jump) {
+        boolean landing=LandingScene.aboard(origin);
+        pane(e,buffers,origin,scene,now,jump,landing,false);
+        if(landing && LandingScene.open()) pane(e,buffers,origin,scene,now,jump,true,true);
+    }
+
+    private static void pane(RenderLevelStageEvent e,MultiBufferSource.BufferSource buffers,BlockPos origin,
+                             FleetScene scene,float now,float jump,boolean landing,boolean hatch) {
         var camera=e.getCamera();
         var pos=camera.getPosition();
         float x=(float)(pos.x-origin.getX()-.5), y=(float)(pos.y-origin.getY()), z=(float)(pos.z-origin.getZ());
-        Window w=z>350?BOW:BRIDGE;
+        if(hatch) { x=-x-6; z=-z; }
+        Window w=hatch?RAMP:z>350?BOW:BRIDGE;
         float depth=w.plane-.018f-z;
         if(depth<.025f || depth>50 || Math.abs(x)>24 || y<w.bottom-4 || y>w.top+4) return;
         float half=w.edges[w.edges.length-1];
-        if(!e.getFrustum().isVisible(new AABB(.5-half,w.bottom,w.plane-.08,.5+half,w.top,w.plane).move(origin))) return;
+        if(!hatch && !e.getFrustum().isVisible(new AABB(.5-half,w.bottom,w.plane-.08,.5+half,w.top,w.plane).move(origin))) return;
         var mc=Minecraft.getInstance();
         int width=Mth.clamp(mc.getWindow().getWidth(),800,2048);
         int h=width/2;
         var ps=new PoseStack();
         ps.mulPose(Axis.YP.rotationDegrees(180));
         ps.mulPose(new Quaternionf(camera.rotation()).conjugate());
+        if(hatch) ps.mulPose(Axis.YP.rotationDegrees(180));
         var world=new Matrix4f(RenderSystem.getProjectionMatrix()).mul(ps.last().pose());
 
         // Near the glass only a fraction of the panoramic window fits on screen.
@@ -94,7 +104,8 @@ final class ObservationGlass {
             RenderSystem.setProjectionMatrix(proj,VertexSorting.DISTANCE_TO_ORIGIN);
             RenderSystem.setShaderFogStart(19500);
             RenderSystem.setShaderFogEnd(21800);
-            scene.window(buffers,now,jump,w.bow,x,y,depth);
+            if(!landing || LandingScene.orbital()) scene.window(buffers,now,jump,w.bow,x,y,depth);
+            if(landing) LandingScene.window(w.bow,hatch,x,y,depth);
         } finally {
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,dest);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,read);

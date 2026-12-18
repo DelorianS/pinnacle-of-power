@@ -61,6 +61,8 @@ public final class FleetCommand extends SavedData {
     /** Walking spaces stay fixed on their own grid. Only the fleet in orbit moves. */
     private static class Berth {
         final BlockPos origin;
+        final HashMap<UUID,FleetCrew.Visit> ashore=new HashMap<>();
+        boolean rampOpen;
         final Starport.Docking strip=new Starport.Docking();
         FleetBattle battle;
         ResourceLocation orbit,home;
@@ -239,6 +241,7 @@ public final class FleetCommand extends SavedData {
         if(data.occupied(port)) return tell(p,"Capital strip occupied. Stay in orbit or launch a shuttle.");
         b.close(p);
         b.strip.start();
+        b.stationCaptain(p);
         data.setDirty();
         tell(p,"Clearance granted. Automatic descent to "+port.gate().toShortString()+".");
         return 1;
@@ -249,7 +252,10 @@ public final class FleetCommand extends SavedData {
         var b=data.command(p);
         if(b==null || !p.isAlive() || p.isSpectator() || !b.strip.landed())
             return tell(p,"Board your landed Venator at the gold gate first.");
+        ramp(b,p.serverLevel(),false);
+        b.ashore.clear();
         b.strip.depart();
+        b.stationCaptain(p);
         data.setDirty();
         tell(p,"Retracting boarding stairs. Launch will wait for players to clear the strip.");
         return 1;
@@ -261,6 +267,72 @@ public final class FleetCommand extends SavedData {
         return port.transfer(p)?1:0;
     }
 
+    /** Surface +X is the bridge hatch's local -Z. Preserve view, lateral offset and forward motion. */
+    boolean crossRamp(ServerPlayer p) {
+        if(!p.isAlive() || p.isPassenger() || p.isSpectator() || p.isSleeping()) return false;
+        if(onDeck(p)) {
+            var b=current(p);
+            if(b==null || !b.strip.landed()) return false;
+            double z=p.getZ()-b.origin.getZ(), side=p.getX()-b.origin.getX()+5.5;
+            if(z> -7.53 || z< -9 || Math.abs(side)>1.22 || Math.abs(p.getY()-b.origin.getY()-14)>1.1) return false;
+            var port=homePort(p.server,b);
+            if(port==null) return false;
+            var ramp=port.origin.offset(23,9,0);
+            port.level.getChunkAt(ramp);
+            if(!port.hull(ramp)) return false;
+            var ticket=crew.visit(p.getUUID());
+            if(!cross(p,port.level,Vec3.atBottomCenterOf(ramp.above()).add(.42,0,side),90)) return false;
+            if(ticket!=null) b.ashore.put(p.getUUID(),ticket);
+            return true;
+        }
+        var port=Starport.get(p.serverLevel());
+        if(port==null) return false;
+        double x=p.getX()-port.origin.getX(), side=p.getZ()-port.origin.getZ()-.5;
+        if(x<23 || x>23.78 || Math.abs(side)>1.22 || Math.abs(p.getY()-port.origin.getY()-10)>1.1) return false;
+        for(var entry:ships.entrySet()) {
+            var b=entry.getValue();
+            if(!b.strip.landed() || homePort(p.server,b)!=port) continue;
+            var id=p.getUUID();
+            var pass=b.ashore.get(id);
+            if(!entry.getKey().equals(id) && pass==null) return false;
+            var deck=Galaxy.level(p.server,DECK);
+            if(deck==null) return false;
+            var at=Vec3.atBottomCenterOf(b.origin.offset(-6,14,-7)).add(side,0,0);
+            if(!cross(p,deck,at,-90)) return false;
+            if(pass!=null) {
+                crew.resume(id,pass);
+                b.ashore.remove(id);
+                setDirty();
+            }
+            b.windowPilot=-1;
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean cross(ServerPlayer p,ServerLevel dest,Vec3 at,float turn) {
+        var feet=BlockPos.containing(at);
+        dest.getChunkAt(feet);
+        if(!dest.getWorldBorder().isWithinBounds(feet) ||
+                !dest.noCollision(p,p.getBoundingBox().move(at.subtract(p.position())).deflate(.001))) return false;
+        var motion=p.getDeltaMovement();
+        p.teleportTo(dest,at.x,at.y,at.z,p.getYRot()+turn,p.getXRot());
+        if(p.level()!=dest) return false;
+        p.setDeltaMovement(motion.yRot(-turn*net.minecraft.util.Mth.DEG_TO_RAD));
+        p.resetFallDistance();
+        return true;
+    }
+
+    private static void ramp(Berth b,ServerLevel deck,boolean open) {
+        if(!open) {
+            var doorway=new AABB(b.origin.offset(-7,14,-8),b.origin.offset(-4,17,-7));
+            for(var p:deck.getEntitiesOfClass(ServerPlayer.class,doorway))
+                p.teleportTo(p.getX(),b.origin.getY()+14,b.origin.getZ()-6.5);
+        }
+        FlightDeck.ramp(deck,b.origin,open);
+        b.rampOpen=open;
+    }
+
     private void ports(MinecraftServer server,int now) {
         for(var level:server.getAllLevels()) {
             var port=Starport.get(level);
@@ -270,14 +342,29 @@ public final class FleetCommand extends SavedData {
             port.build();
         }
         ships.forEach((id,b)->{
-            if(!b.strip.moving()) return;
+            if(!b.strip.reserved()) return;
             var port=homePort(server,b);
             if(port==null || !port.request() || !port.ready()) return;
-            var result=b.strip.advance(port);
-            setDirty();
-            var captain=server.getPlayerList().getPlayer(id);
-            if(captain!=null && result!=null) tell(captain,result);
+            int previous=b.strip.phase();
+            if(b.strip.moving()) {
+                var result=b.strip.advance(port);
+                setDirty();
+                var captain=server.getPlayerList().getPlayer(id);
+                if(captain!=null && result!=null) tell(captain,result);
+            }
+            if(b.strip.landed() && !b.rampOpen) {
+                var deck=Galaxy.level(server,DECK);
+                if(deck!=null) ramp(b,deck,true);
+            }
+            if(previous==b.strip.phase() && now%(b.strip.moving()?4:16)!=0) return;
+            var packet=b.strip.view(port,b.origin);
+            for(var p:server.getPlayerList().getPlayers()) {
+                if(onDeck(p) ? current(p)==b : (p.level()==port.level && port.origin.closerThan(p.blockPosition(),480)
+                        && (!b.strip.landed() || previous!=b.strip.phase())))
+                    Network.CH.send(PacketDistributor.PLAYER.with(()->p),packet);
+            }
         });
+        for(var p:server.getPlayerList().getPlayers()) crossRamp(p);
     }
 
     private static int tell(ServerPlayer p,String text){p.sendSystemMessage(Component.literal(text));return 0;}

@@ -507,6 +507,34 @@ public final class FlightDeck {
         block(HELM.getX(),HELM.getY(),HELM.getZ(),LAMP);
     }
 
+    /** The red release retracts into the port-side bulkhead, clear of the engineering access. */
+    static void ramp(ServerLevel deck,BlockPos origin,boolean open) {
+        var steel=panel("dark_panel");
+        var strip=panel("deck_light");
+        for(int x=-2;x<=2;x++) {
+            int a=Math.abs(x);
+            var base=origin.offset(-6+x,13,-8);
+            deck.setBlock(base.offset(0,5,-1),steel.defaultBlockState(),QUIET);
+            for(int y=1;y<=4;y++) {
+                Block block;
+                if(a==2) block=y==2 || y==3 ? strip : steel;
+                else if(y==4) block=open ? (a==0 ? LAMP : panel("gold_panel")) : RED;
+                else if(open) block=AIR;
+                else block=x!=0 ? steel : y==1 ? REDSTONE_BLOCK : y==3 ? SHROOMLIGHT : steel;
+                deck.setBlock(base.above(y),block.defaultBlockState(),QUIET);
+                if(a<2 && y<4)
+                    deck.setBlock(base.offset(0,y,-1),(open?CYAN_CONCRETE:panel("titanium_panel")).defaultBlockState(),QUIET);
+            }
+            if(a<2) {
+                deck.setBlock(base,(a==0?BLACK_CONCRETE:open?GOLD:RED).defaultBlockState(),QUIET);
+                if(a==1) {
+                    deck.setBlock(base.south(),strip.defaultBlockState(),QUIET);
+                    deck.setBlock(base.south(2),steel.defaultBlockState(),QUIET);
+                }
+            }
+        }
+    }
+
     public static boolean isDropTable(BlockPos pos) {
         return pos.getY()==14 && pos.getX()>=7 && pos.getX()<=11 && pos.getZ()>=-7 && pos.getZ()<=-6;
     }

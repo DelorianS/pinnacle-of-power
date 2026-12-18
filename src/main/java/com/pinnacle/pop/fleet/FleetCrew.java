@@ -34,6 +34,8 @@ final class FleetCrew {
         return true;
     }
 
+    // Only the original ship holds a guest's pass while they are on the pier.
+    void resume(UUID guest,Visit ticket) { passengers.put(guest,ticket); }
     boolean leave(UUID guest) { return passengers.remove(guest)!=null; }
 
     void clearInvites(UUID player) {

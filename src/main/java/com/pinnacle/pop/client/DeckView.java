@@ -101,6 +101,7 @@ final class DeckView {
         if(origin==null || mc.screen!=null) return;
         BridgeFeedback.edges(g,width,mc.getWindow().getGuiScaledHeight());
         if(!atWindow(mc)) return;
+        boolean landing=LandingScene.aboard(origin);
         if(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) {
             var local=hit.getBlockPos().subtract(origin);
             String use=mc.options.keyUse.getTranslatedKeyMessage().getString();
@@ -108,7 +109,7 @@ final class DeckView {
             String hint=null;
             if(com.pinnacle.pop.fleet.FlightDeck.isDropTable(local))
                 hint="GROUND OPS   "+use+"  Report   /   "+sneak+" + "+use+"  Deploy";
-            else if(local.equals(com.pinnacle.pop.fleet.FlightDeck.HELM)) hint="HELM   "+use+"  Take command";
+            else if(local.equals(com.pinnacle.pop.fleet.FlightDeck.HELM)) hint=landing?"HELM   /venator takeoff":"HELM   "+use+"  Take command";
             if(hint!=null) {
                 int y=mc.getWindow().getGuiScaledHeight()/2+16;
                 hint=mc.font.plainSubstrByWidth(hint,width-18);
@@ -122,6 +123,10 @@ final class DeckView {
         var f=sky.frame;
         boolean battle=f.phase()==ACTIVE || f.phase()==REFORM;
         String line=battle?"WAVE "+f.wave()+"    "+orderName(f.order())+"    SHIELD "+f.shield()/20+"%":telemetry;
+        if(landing) {
+            label=(bow?"BOW":"BRIDGE")+"    "+name(surface)+"   /   STARPORT";
+            line=LandingScene.status();
+        }
         int w=Math.min(width-16,Math.max(mc.font.width(label),mc.font.width(line))+14);
         g.fill(8,8,8+w,35,0xb4081422);
         g.fill(8,8,10,35,0xff55e1d4);

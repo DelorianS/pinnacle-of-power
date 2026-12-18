@@ -4,6 +4,7 @@ import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.naboo.Naboo;
+import com.pinnacle.pop.net.Approach;
 import com.pinnacle.pop.planet.TatooineTowns;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.space.Galaxy;
@@ -62,7 +63,30 @@ public class StarportTests {
         });
     }
 
-    @GameTest(template="arena",batch="port_carrier",timeoutTicks=1300)
+    @GameTest(template="arena",batch="flight_clock")
+    public static void clock(GameTestHelper h) {
+        var state=new Starport.Docking();
+        state.start();
+        var tag=new CompoundTag();
+        state.save(tag);
+        h.assertTrue(tag.getInt("FlightTicks")==Approach.FLIGHT,"Full approach before block placement");
+        tag.putInt("FlightTicks",103);
+        state=new Starport.Docking();
+        state.load(tag);
+        var message=state.view(Starport.get(Galaxy.level(h.getLevel().getServer(),Naboo.WORLD)),BlockPos.ZERO);
+        var buffer=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            message.write(buffer);
+            h.assertTrue(message.equals(Approach.read(buffer)) && message.time(3)==100,"Resume approach on both sides");
+        } finally { buffer.release(); }
+        for(int i=1;i<=Approach.FLIGHT;i++)
+            h.assertTrue(Approach.pose(i).height()>Approach.pose(i-1).height()
+                    && Approach.pose(i).aft()>=Approach.pose(i-1).aft(),"Continuous descent");
+        h.assertTrue(Approach.pose(0).height()==0 && Approach.pose(24).aft()==0,"Vertical touchdown");
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="port_carrier",timeoutTicks=1800)
     public static void carrier(GameTestHelper h) {
         var server=h.getLevel().getServer();
         var deck=Galaxy.level(server,FleetCommand.DECK);
@@ -84,7 +108,20 @@ public class StarportTests {
         h.assertTrue(FleetCommand.get(server).surfaceCounts().get(Coruscant.CITY)==1,"No duplicate sky hull");
         h.startSequence().thenWaitUntil(()->h.assertTrue(port.ready(),"Preparing strip"))
             .thenWaitUntil(()->h.assertTrue(port.hull(hatch),"Ship reaches pier"))
-            .thenWaitUntil(()->h.assertTrue(FleetCommand.leave(captain)==1,"Disembark"))
+            .thenWaitUntil(()->{
+                var start=Vec3.atBottomCenterOf(origin.offset(-6,14,-8)).add(0,0,-.1);
+                captain.moveTo(start);
+                h.assertTrue(deck.noCollision(captain),"Hatch accessible");
+                h.assertTrue(FleetCommand.get(server).crossRamp(captain),"Hatch open at touchdown");
+            })
+            .thenExecute(()->{
+                var data=FleetCommand.get(server);
+                h.assertTrue(captain.level()==port.level && port.level.noCollision(captain)
+                        && !data.crossRamp(captain),"Arrive at the stairs without bouncing back");
+                captain.moveTo(Vec3.atBottomCenterOf(port.origin.offset(23,10,0)));
+                h.assertTrue(data.crossRamp(captain) && captain.level()==deck && !data.crossRamp(captain),"Walk back to bridge");
+                h.assertTrue(FleetCommand.leave(captain)==1,"Manual exit retained");
+            })
             .thenExecute(()->{
                 var data=FleetCommand.get(server);
                 storage.set("pop_venators",FleetCommand.load(data.save(new CompoundTag())));
