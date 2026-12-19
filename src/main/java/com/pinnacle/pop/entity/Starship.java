@@ -1,5 +1,6 @@
 package com.pinnacle.pop.entity;
 
+import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.trials.TrialGenerator;
 import com.pinnacle.pop.city.Coruscant;
@@ -577,7 +578,7 @@ public final class Starship extends Entity {
                 * com.pinnacle.pop.mmo.GalacticProfile.creditMultiplier(p, com.pinnacle.pop.mmo.GalacticFaction.GALACTIC_AUTHORITY));
         int paid = Credits.add(p, reward);
         com.pinnacle.pop.mmo.GalacticProfile.addReputation(p, com.pinnacle.pop.mmo.GalacticFaction.GALACTIC_AUTHORITY, 60, "World charted");
-        if (paid > 0) p.sendSystemMessage(Component.translatable("starship.pinnacleofpower.charted", Credits.amount(paid)));
+        if (paid > 0) Reward.DISCOVERY.send(p,"World charted",Reward.paid(paid));
     }
 
     // ------------------------------------------------------------------ hull

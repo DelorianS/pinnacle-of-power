@@ -9,6 +9,7 @@ import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.quest.Quests.Status;
 import com.pinnacle.pop.registry.SpaceRegistry;
 import com.pinnacle.pop.space.Credits;
+import com.pinnacle.pop.util.Reward;
 import io.netty.buffer.Unpooled;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -45,6 +46,26 @@ public class QuestTests {
     }
 
     private static int holocrons(ServerPlayer p) { return p.getInventory().countItem(JediHolocron.ITEM.get()); }
+
+    @GameTest(template = "arena", batch = "quests")
+    public static void rewardLinksAndFonts(GameTestHelper h) {
+        var wire = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            for (var badge : Reward.values()) {
+                var line = badge.line("Test", Reward.paid(250));
+                wire.writeComponent(Reward.link(line, "/quests", "Open journal"));
+                var received = wire.readComponent();
+                h.assertTrue(received.getStyle().getClickEvent().getValue().equals("/quests")
+                        && received.getStyle().getHoverEvent()!=null, "Preserve journal navigation");
+                var parts = received.getSiblings();
+                h.assertTrue(parts.get(0).getStyle().getFont().toString().equals("pinnacleofpower:rewards")
+                        && !parts.get(1).getStyle().getFont().equals(parts.get(0).getStyle().getFont()),
+                        "Only the reward mark uses the icon font");
+                h.assertTrue(received.getString().contains("250") && !wire.isReadable(), "Preserve the paid amount");
+            }
+        } finally { wire.release(); }
+        h.succeed();
+    }
 
     @GameTest(template = "arena", batch = "quests")
     public static void everyQuestPaysAHolocron(GameTestHelper h) {

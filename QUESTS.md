@@ -33,6 +33,8 @@ Open **World → Under the Carapace** to track the [Acklay hunt](GEONOSIS.md#the
 
 ## Rewards
 
+Click **[Claim]** in the turquoise quest completion message to open the journal. Select **Claim Rewards** to collect your payout. A blue receipt in chat lists the holocrons, credits and standing you received. A gold medal marks a series bonus. Hover over a bounty payment to check your lifetime contract count.
+
 Every quest pays at least one **Jedi Holocron**. Use one to study it and gain a skill point. Harder quests pay more, or add credits and faction reputation. Claiming every quest in a series pays a bonus. Holocrons that don't fit in your inventory drop at your feet.
 
 | Series | Where | Order | Bonus |

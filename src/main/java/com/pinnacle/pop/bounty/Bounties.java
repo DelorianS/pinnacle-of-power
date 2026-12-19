@@ -1,5 +1,6 @@
 package com.pinnacle.pop.bounty;
 
+import com.pinnacle.pop.util.Reward;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.HomePlan;
@@ -73,7 +74,8 @@ public final class Bounties {
     }
 
     private static void notice(ServerPlayer p,String line,boolean good) {
-        tell(p,line,good ? ChatFormatting.AQUA : ChatFormatting.RED);
+        if (good) Reward.CONTRACT.send(p,"Bounty",line);
+        else tell(p,line,ChatFormatting.RED);
         p.playNotifySound(good ? SoundEvents.EXPERIENCE_ORB_PICKUP : SoundEvents.BEACON_DEACTIVATE,
                 SoundSource.PLAYERS,.8f,good ? 1.15f : .78f);
     }
@@ -135,8 +137,12 @@ public final class Bounties {
                 com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.CRIMSON_SYNDICATE,45,"Palace contract");
                 if (j.kill) com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.SITH_COVENANT,30,"Assassination");
             }
-            notice(p,(j.kill ? "Elimination confirmed • " : "Prisoner delivered • ")+j.name+" • +"+pay+" credits",true);
-            tell(p,"Contracts cleared  "+l.getInt("wins")+"   •   Reputation bonus grows through ten jobs.",ChatFormatting.GOLD);
+            var payment = Reward.CONTRACT.line(j.kill ? "Elimination" : "Live capture",
+                    Component.literal(j.name+"   ").append(Reward.paid(pay)));
+            p.sendSystemMessage(payment.withStyle(s -> s.withHoverEvent(new net.minecraft.network.chat.HoverEvent(
+                    net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Contracts cleared  "+l.getInt("wins")
+                    +"   •   Reputation bonus grows through ten jobs.")))));
+            p.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP,SoundSource.PLAYERS,.8f,1.15f);
             return 1;
         }
         if (l.getLong("retry")>clock(p)) return tell(p,"New leads in "+((l.getLong("retry")-clock(p)+19)/20)+"s.",ChatFormatting.GOLD);

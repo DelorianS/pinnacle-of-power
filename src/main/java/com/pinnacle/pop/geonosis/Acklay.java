@@ -1,5 +1,6 @@
 package com.pinnacle.pop.geonosis;
 
+import com.pinnacle.pop.util.Reward;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -99,7 +100,7 @@ public final class Acklay extends Monster implements GeoEntity {
         super.die(source);
         if (dead && level() instanceof ServerLevel world) {
             Petranaki.get(world).defeated(world.getGameTime());
-            for (var p : bar.getPlayers()) p.sendSystemMessage(Component.translatable("message.pinnacleofpower.acklay.slain"));
+            for (var p : bar.getPlayers()) Reward.VICTORY.send(p,"Acklay slain",Component.translatable("message.pinnacleofpower.acklay.slain"));
             bar.removeAllPlayers();
         }
     }

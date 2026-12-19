@@ -5,6 +5,10 @@ import com.pinnacle.pop.client.ChronicleScreen;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.space.Galaxy;
+import com.pinnacle.pop.util.Reward;
+import com.pinnacle.pop.quest.Quest;
+import com.pinnacle.pop.quest.Quests;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -85,12 +89,26 @@ public final class AcklayPreview {
             case 225 -> pose(Acklay.Move.WAVE,10);
             case 245 -> shot("wave");
             case 250 -> server(p -> {
+                beast.setHealth(98);
+                beast.setNoAi(false);
+                beast.begin(Acklay.Move.STALK);
+                beast.tick();
+                beast.setNoAi(true);
+                Quests.claim(p,Quest.PETRANAKI_SANDS);
+                Reward.CONTRACT.send(p,"Live capture",Component.literal("Varko   ").append(Reward.paid(850)));
+                Reward.RANK.send(p,"Promoted","Marshal   •   Bounty Guild");
+                Reward.LOOT.send(p,"Chitin Guard","+2 permanent armor");
+            });
+            case 271 -> shot("rewards");
+            case 275 -> pose(Acklay.Move.STUN,10);
+            case 295 -> shot("exposed");
+            case 300 -> server(p -> {
                 beast.moveTo(17.5,73,6,0,0);
                 beast.setNoAi(false);
                 beast.begin(Acklay.Move.STALK);
             });
-            case 258 -> shot("crawl");
-            case 275 -> mc.stop();
+            case 308 -> shot("crawl");
+            case 325 -> mc.stop();
         }
     }
 

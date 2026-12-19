@@ -1,5 +1,6 @@
 package com.pinnacle.pop.smuggling;
 
+import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.entity.Starship;
@@ -236,6 +237,7 @@ public final class Smuggling {
                 removeJob(p,player);
                 player.putInt("completed",player.getInt("completed")+1);
                 Credits.add(p,pay);
+                Reward.CONTRACT.send(p,"Freight delivered",Component.literal(job.getString("name")+"   ").append(Reward.paid(pay)));
                 com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.CRIMSON_SYNDICATE,95,"Spice delivered");
                 sound(p,true);
                 yield job.getString("name")+" delivered. Earned "+pay+" credits.";

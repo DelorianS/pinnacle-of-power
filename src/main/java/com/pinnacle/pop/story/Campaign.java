@@ -1,5 +1,6 @@
 package com.pinnacle.pop.story;
 
+import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.bounty.Bounties;
 import com.pinnacle.pop.exile.ExileWorlds;
@@ -355,7 +356,8 @@ public final class Campaign {
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal((next==SITH ? "§c" : next==WITCH ? "§a" : "§6")+name)));
         p.playNotifySound(next==SITH ? SoundEvents.WARDEN_ROAR : SoundEvents.BEACON_POWER_SELECT,SoundSource.PLAYERS,.7f,.84f);
         p.serverLevel().sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY()+1,p.getZ(),32,.55,.8,.55,.04);
-        if (points>0) hint(p,name+"  •  +"+points+" skill point"+(points==1?"":"s")+"  •  /story");
+        if (points>0) p.sendSystemMessage(Reward.link(Reward.RANK.line(name,
+                Component.literal("+"+points+" skill point"+(points==1?"":"s")+"  [Story]")), "/story", "Continue your story"));
     }
 
     static void advance(ServerPlayer p) {
@@ -363,7 +365,7 @@ public final class Campaign {
         if (general(p) && !data(p).getBoolean("commission")) {
             data(p).putBoolean("commission",true);
             GalacticProfile.syncIdentity(p);
-            hint(p,"Republic Army  •  General. Kamino is safe. Take a solo Wayfarer into orbit and use /venator board.");
+            Reward.RANK.send(p,"Republic General","Venator unlocked. Fly solo into orbit and use /venator board.");
         }
         if (now==INITIATE && JediTrials.progress(p)>=JediTrials.Stage.STRIKE.ordinal()) {
             promote(p,PADAWAN,2);
@@ -375,13 +377,12 @@ public final class Campaign {
             int done=jobs(p);
             if (done>=1 && !data(p).getBoolean("first")) {
                 data(p).putBoolean("first",true);
-                Credits.add(p,350);
-                hint(p,"A sealed transfer from home. Your first contract made the news. +350 credits.");
+                Reward.CREDITS.send(p,"First contract", Component.literal("Transfer from home   ").append(Reward.paid(Credits.add(p,350))));
             }
             if (done>=3 && !data(p).getBoolean("veteran")) {
                 data(p).putBoolean("veteran",true);
                 gift(p,new ItemStack(now==HUNTER ? Arsenal.DUAL_WESTAR34.get() : SpaceRegistry.FALCON.get()));
-                hint(p,now==HUNTER ? "The Guild sends a matched pair of Westars." : "The Fixer has signed the Falcon over to you.");
+                Reward.LOOT.send(p,"Veteran",now==HUNTER ? "The Guild sends a matched pair of Westars." : "The Fixer has signed the Falcon over to you.");
             }
         }
     }

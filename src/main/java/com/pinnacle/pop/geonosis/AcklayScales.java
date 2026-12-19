@@ -1,5 +1,6 @@
 package com.pinnacle.pop.geonosis;
 
+import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.quest.Quests;
@@ -78,7 +79,7 @@ public final class AcklayScales extends Item {
             if (first) {
                 PowerData.root(p).putBoolean(GUARD, true);
                 apply(p);
-                p.sendSystemMessage(Component.translatable("item.pinnacleofpower.acklay_scales.bound").withStyle(ChatFormatting.GREEN));
+                Reward.LOOT.send(p,"Chitin Guard",Component.translatable("item.pinnacleofpower.acklay_scales.bound"));
                 Quests.refresh(p);
             } else if (!p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 300, 0))) {
                 return InteractionResultHolder.fail(stack);

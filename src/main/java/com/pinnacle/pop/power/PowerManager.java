@@ -1,5 +1,6 @@
 package com.pinnacle.pop.power;
 
+import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.Config;
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.net.Network;
@@ -171,8 +172,7 @@ public class PowerManager {
                 Fx.soundVar(l, p.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 1.25f);
                 Fx.soundVar(l, p.position(), SoundEvents.PLAYER_LEVELUP, 0.65f, 1.45f);
             }
-            p.displayClientMessage(Component.literal("Max Mana increased to " + Math.round(nextMax) + "!")
-                    .withStyle(ChatFormatting.AQUA), true);
+            Reward.SKILL.flash(p,"Max mana",Component.literal(Integer.toString(Math.round(nextMax))));
             return true;
         }
         return grantMana(p, curMax, 0, true) > 0f;

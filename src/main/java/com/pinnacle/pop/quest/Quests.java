@@ -1,5 +1,6 @@
 package com.pinnacle.pop.quest;
 
+import com.pinnacle.pop.util.Reward;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.BattleDroid;
@@ -130,9 +131,9 @@ public final class Quests {
         p.playNotifySound(QuestSounds.COMPLETE.get(), SoundSource.PLAYERS, .56f, 1);
         // An established player can finish several the moment the journal first reads their save.
         String what = done.size() == 1 ? done.get(0).title : done.size() + " quests";
-        p.sendSystemMessage(Component.literal("◆ Quest complete: ").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(what).withStyle(ChatFormatting.WHITE))
-                .append(Component.translatable("quest.pinnacleofpower.claim_hint").withStyle(ChatFormatting.GRAY)));
+        var notice = Reward.QUEST.line("Quest complete", Component.literal(what))
+                .append(Component.literal("  [Claim]").withStyle(s -> s.withColor(0x8BFFE2)));
+        p.sendSystemMessage(Reward.link(notice, "/quests", "Open the journal to claim your rewards"));
     }
 
     /** Counts one deed toward every open quest that wants it. */
@@ -188,8 +189,13 @@ public final class Quests {
         if (status(p, q) != Status.READY) return false;
         child(data(p), CLAIMED).putBoolean(q.name(), true);
         give(p, q.holocrons);
-        Credits.add(p, q.credits);
-        if (q.faction != null) GalacticProfile.addReputation(p, q.faction, q.rep, "");
+        int credits = Credits.add(p, q.credits);
+        int reputation = q.faction == null ? 0 : GalacticProfile.addReputation(p, q.faction, q.rep, "");
+        var receipt = Component.literal("+" + q.holocrons + " Jedi Holocron" + (q.holocrons == 1 ? "" : "s"));
+        if (credits > 0) receipt.append("   ").append(Reward.paid(credits));
+        if (reputation > 0) receipt.append(Component.literal("   +" + reputation + " " + q.faction.displayName)
+                .withStyle(s -> s.withColor(q.faction.color & 0xFFFFFF)));
+        Reward.CLAIM.send(p, q.title, receipt);
 
         var rest = q.line.quests().stream()
                 .filter(o -> status(p, o) != Status.CLAIMED && status(p, o) != Status.UNAVAILABLE).toList();
@@ -199,8 +205,7 @@ public final class Quests {
         if (finale) {
             paid.putBoolean(q.line.name(), true);
             give(p, q.line.bonus);
-            p.sendSystemMessage(Component.literal("◆ " + q.line.title + " complete").withStyle(ChatFormatting.GOLD)
-                    .append(Component.literal("  +" + q.line.bonus + " Jedi Holocrons").withStyle(ChatFormatting.AQUA)));
+            Reward.SERIES.send(p,"Series complete", q.line.title + "   +" + q.line.bonus + " Jedi Holocrons");
         }
         if (tracked(p) == q) {
             Route route = Route.current(Campaign.stage(p));

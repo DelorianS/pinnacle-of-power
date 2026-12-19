@@ -17,7 +17,7 @@ Choose **Geonosis** in the Outer Rim on the ship's galaxy map. A direct jump lan
 
 ## The Acklay
 
-Enter the sand on foot in Survival or Adventure, on Easy or above. The Acklay appears away from the first challenger. Everyone on the floor shares one fight and can read the attack on the boss bar. You can watch safely from the stands. Shots fired from there cannot hurt the boss.
+Enter the sand on foot in Survival or Adventure, on Easy or above. The Acklay appears away from the first challenger. Everyone on the floor shares one fight and can read the attack on the boss bar. The crest shows the Acklay’s remaining health. The pale trail shows recent damage. The center notch marks half health. Watch for red **Frenzy** and blue **Exposed** phases, with the current move and counter below the bar. You can watch safely from the stands. Shots fired from there cannot hurt the boss.
 
 | Tell | Counter |
 | --- | --- |
