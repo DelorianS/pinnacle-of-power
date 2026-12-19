@@ -14,6 +14,39 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class ArchitectureTests {
     @GameTest(template="arena", batch="architecture")
+    public static void skyline(GameTestHelper h) {
+        var city = new CityColumn();
+        var seen = java.util.EnumSet.noneOf(TowerPlan.Form.class);
+        int low = 0, high = 0;
+        // Far enough out to catch a distance bonus that pushes every roof to the world ceiling.
+        for (int i=-40; i<-24; i++) for (int j=20; j<36; j++) {
+            var plan = TowerPlan.at(i,j,CityColumn.hash(i,j));
+            if (plan.top() < 135) low++;
+            if (plan.top() >= 248) high++;
+            if (!seen.add(plan.form())) continue;
+            int highest = CityColumn.MIN;
+            for (int u=-24; u<24; u++) for (int v=-24; v<24; v++) {
+                var column = city.build(i*48+u,j*48+v);
+                if (u == 0 || v == 0) {
+                    h.assertTrue(!column[84-CityColumn.MIN].isAir(), "Missing gallery floor in "+plan);
+                    h.assertTrue(column[85-CityColumn.MIN].isAir() && column[86-CityColumn.MIN].isAir(),
+                            "Blocked gallery in "+plan);
+                }
+                int y = CityColumn.MIN+column.length-1;
+                while (y > 84 && column[y-CityColumn.MIN].isAir()) y--;
+                if (Math.abs(u) >= 21 || Math.abs(v) >= 21)
+                    h.assertTrue(y <= 122, "Tower intrudes on a speeder lane in "+plan);
+                // Exclude the public upper bridges and their supports from the roof measurement.
+                if (y > 122 || Math.max(Math.abs(u),Math.abs(v)) < 9) highest = Math.max(highest,y);
+            }
+            h.assertTrue(highest == plan.top() && highest < 319, "Unexpected peak "+highest+" for "+plan);
+        }
+        h.assertTrue(low >= 64 && high >= 12 && high < 48, "Lost skyline contrast across 256 lots");
+        h.assertTrue(seen.size() >= 8, "Missing tower profiles");
+        h.succeed();
+    }
+
+    @GameTest(template="arena", batch="architecture")
     public static void towerCacheIsolation(GameTestHelper h) {
         var shared = new CityColumn();
         for (int lot=-16; lot<=16; lot++) for (int dz=-17; dz<=17; dz+=2) {
