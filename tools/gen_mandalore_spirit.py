@@ -132,9 +132,11 @@ for s, side in [(-1,"left"),(1,"right")]:
     box(shin,"steel",x,5,-2.7,4.4,6,1.5)
     box(shin,"gun",x,8,-3.2,5.3,3.5,1.5)
     box(shin,"edge",x,8.6,-3.95,4,.55,.4)
-    box(shin,"black",x,1.4,-1,5.7,2.8,8)
-    box(shin,"gun",x,2,-3.7,5.8,1.6,3.3)
-    box(shin,"bronze",x,3.3,0,5.65,.9,6.6)
+    ankle = bone(side+"Ankle",shin["name"],[x,2,0])
+    boot = bone(side+"Boot",ankle["name"],[x,2,0])
+    box(boot,"black",x,1.4,-1,5.7,2.8,8)
+    box(boot,"gun",x,2,-3.7,5.8,1.6,3.3)
+    box(boot,"bronze",x,3.3,0,5.65,.9,6.6)
     sash = bone(side+"Sash","body",[s*2,15,-4.1])
     box(sash,"cloth",s*2,10,-4.15,3.9,10,.95)
     box(sash,"hem",s*3.65,10,-4.56,.65,10,.55)
@@ -161,7 +163,8 @@ for s, side in [(-1,"left"),(1,"right")]:
     box(fore,"gold",x,15,-2.65,4.3,2.2,.9)
 
 brace = bone("brace","leftFore",[-8.8,16,0])
-shield = bone("shield","brace",[-8.8,16,0])
+bone("shieldGrip","brace",[-8.8,16,0])
+shield = bone("shield","shieldGrip",[-8.8,16,0])
 for w,h in [(2,12),(6,10),(10,6)]:
     box(shield,"gold",-11.9,17,0,1.6,h,w+2)
     box(shield,"gun",-12.3,17,0,1.3,h-.7,w+1.3)
@@ -169,7 +172,9 @@ box(shield,"bronze",-13.3,17,0,1.2,5,5)
 box(shield,"bright",-14,17,0,.6,3,3)
 box(shield,"eye",-14.4,17,0,.4,1.5,1.5)
 
-spear = bone("spear","rightFore",[8.8,15,-.4])
+bone("wrist","rightFore",[8.8,15,-.4])
+bone("grip","wrist",[8.8,15,-.4])
+spear = bone("spear","grip",[8.8,15,-.4])
 box(spear,"shaft",8.8,15,-4,1.15,1.15,46)
 for z in (-26,-21,-5,4,16,19):
     box(spear,"gold",8.8,15,z,1.65,1.65,1.1)
@@ -194,7 +199,7 @@ for i in range(-2,3):
     box(tail,mat,x-.55,16-h,z,2.35,2,1)
 
 desc = dict(identifier="geometry.mandalore_spirit", texture_width=N, texture_height=N,
-            visible_bounds_width=8, visible_bounds_height=5, visible_bounds_offset=[0,2,0])
+            visible_bounds_width=9, visible_bounds_height=8, visible_bounds_offset=[0,2,0])
 geo = {"format_version":"1.12.0","minecraft:geometry":[dict(description=desc,bones=bones)]}
 (ASSETS/"geo/entity/mandalore_spirit.geo.json").write_text(json.dumps(geo,separators=(',',':')).replace('},{"name"', '},\n{"name"')+'\n')
 folder = ASSETS/"textures/entity"

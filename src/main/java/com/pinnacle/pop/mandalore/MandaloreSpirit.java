@@ -69,6 +69,9 @@ public final class MandaloreSpirit extends Monster implements GeoEntity {
 
     public Move action() { return MOVES[entityData.get(ACTION) >>> 8]; }
     public int elapsed() { return entityData.get(ACTION) & 255; }
+    void setAction(Move move, int age) {
+        entityData.set(ACTION,(move.ordinal()<<8) | age);
+    }
     public Vec3 forward() { return Vec3.directionFromRotation(0,entityData.get(YAW)); }
     private Vec3 offset() { return challenger.position().subtract(position()).multiply(1,0,1); }
 
@@ -98,7 +101,7 @@ public final class MandaloreSpirit extends Monster implements GeoEntity {
         setDeltaMovement(0,getDeltaMovement().y,0);
         setZza(0);
         hit = false;
-        entityData.set(ACTION,move.ordinal()<<8);
+        setAction(move,0);
         bar.setName(Component.translatable("boss.pinnacleofpower.mandalore."+move.name().toLowerCase(Locale.ROOT)));
         bar.setColor(move==Move.EXPOSED ? BossEvent.BossBarColor.BLUE :
                 fury ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW);
@@ -204,7 +207,7 @@ public final class MandaloreSpirit extends Monster implements GeoEntity {
         lockYaw();
         Move move = action();
         int age = elapsed()+1;
-        entityData.set(ACTION,(move.ordinal()<<8)|age);
+        setAction(move,age);
         boolean end = age>=move.ticks;
         switch (move) {
             case RISE -> { if (end) choose(); }

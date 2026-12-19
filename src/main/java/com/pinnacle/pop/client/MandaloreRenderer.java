@@ -12,10 +12,13 @@ import static com.pinnacle.pop.mandalore.MandaloreSpirit.Move.*;
 
 public final class MandaloreRenderer extends GeoEntityRenderer<MandaloreSpirit> {
     public MandaloreRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx,new MandaloreModel());
+        super(ctx,new MandaloreModel(ctx.getResourceManager()));
         shadowRadius = .63f;
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
+
+    // The defeat clip folds him onto one knee before he dissolves.
+    @Override protected float getDeathMaxRotation(MandaloreSpirit spirit) { return 0; }
 
     @Override public void render(MandaloreSpirit spirit, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(spirit,yaw,partial,pose,buffers,light);

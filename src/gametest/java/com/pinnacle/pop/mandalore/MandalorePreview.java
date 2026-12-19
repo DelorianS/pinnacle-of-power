@@ -1,6 +1,7 @@
 package com.pinnacle.pop.mandalore;
 
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.mandalore.MandaloreSpirit.Move;
 import com.pinnacle.pop.client.ChronicleScreen;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.space.Galaxy;
@@ -26,11 +27,16 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.function.Consumer;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import com.mojang.blaze3d.platform.NativeImage;
 
 /** POP_MANDALORE_PREVIEW=1 with -PinstinctTests runClient. Captures the oath court, rig and telegraphs. */
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, value = Dist.CLIENT)
 public final class MandalorePreview {
-    private static final boolean ON = System.getenv("POP_MANDALORE_PREVIEW") != null;
+    private static final boolean REEL = System.getenv("POP_MANDALORE_REEL") != null;
+    private static final boolean ON = REEL || System.getenv("POP_MANDALORE_PREVIEW") != null;
     private static int time = -1, waited;
     private static volatile boolean pending;
     private static MandaloreSpirit spirit;
@@ -42,7 +48,7 @@ public final class MandalorePreview {
         mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
         if (time < 0 && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
             time = 0;
-            mc.getWindow().setWindowed(1280,720);
+            mc.getWindow().setWindowed(REEL ? 640 : 1280,REEL ? 360 : 720);
             mc.createWorldOpenFlows().createFreshLevel("mandalore-preview-" + System.currentTimeMillis(),
                     new LevelSettings("Mandalore preview", GameType.SURVIVAL, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                     new WorldOptions(47, false, false),
@@ -50,7 +56,7 @@ public final class MandalorePreview {
             return;
         }
         if (time < 0 || mc.player == null || mc.level == null) return;
-        if (++waited > 2400) throw new IllegalStateException("Mandalore preview stalled at " + time);
+        if (++waited > (REEL ? 6000 : 2400)) throw new IllegalStateException("Mandalore preview stalled at " + time);
         if (pending) return;
         if (time == 0) {
             if (!(mc.screen instanceof ChronicleScreen)) return;
@@ -60,6 +66,16 @@ public final class MandalorePreview {
             mc.options.hideGui = true;
         }
         if (time > 1 && (!mc.level.dimension().location().equals(Mandalore.WORLD) || mc.screen != null && time < 340)) return;
+        if (REEL && time>=104) {
+            if (time==104) {
+                server(p -> {
+                    spirit.face();
+                    p.teleportTo(p.serverLevel(),-1.5,81,.5,-158,-3);
+                });
+            }
+            time++;
+            return;
+        }
         switch (++time) {
             case 1 -> server(p -> {
                 PowerData.root(p).getCompound("chronicle").putString("stage","LEGACY");
@@ -133,6 +149,38 @@ public final class MandalorePreview {
             });
             case 360 -> shot("journal");
             case 370 -> mc.stop();
+        }
+    }
+
+    // Frame-step the client rig only. Never let screen capture stalls advance the
+    // server's fight and skip a contact frame. POP_MANDALORE_REEL=1 in the test client.
+    private static final Move[] REEL_MOVES = {Move.RISE, Move.GUARD, Move.COUNTER, Move.RECOVER,
+            Move.CLEAVE, Move.RECOVER, Move.LIFT, Move.WAVE, Move.RECOVER, Move.VOLLEY,
+            Move.RECOVER, Move.GUARD, Move.EXPOSED, Move.FURY, Move.LIFT, Move.WAVE};
+    private static int frame, index, age;
+
+    @SubscribeEvent public static void reel(TickEvent.RenderTickEvent event) {
+        if (!REEL || time<181 || spirit==null) return;
+        var mc = Minecraft.getInstance();
+        if (mc.level==null || mc.screen!=null || index>=REEL_MOVES.length) return;
+        if (!(mc.level.getEntity(spirit.getId()) instanceof MandaloreSpirit actor)) return;
+        Move move = REEL_MOVES[index];
+        if (event.phase==TickEvent.Phase.START) {
+            actor.setAction(move,age);
+            return;
+        }
+        var folder = mc.gameDirectory.toPath().resolve("screenshots/mandalore-reel");
+        try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget());
+             var small = new NativeImage(960,540,false)) {
+            if (frame==0) Files.createDirectories(folder);
+            image.resizeSubRectTo(0,0,image.getWidth(),image.getHeight(),small);
+            small.writeToFile(folder.resolve((frame++)+".png"));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        if (++age>=move.ticks) {
+            age=0;
+            if (++index==REEL_MOVES.length) mc.stop();
         }
     }
 

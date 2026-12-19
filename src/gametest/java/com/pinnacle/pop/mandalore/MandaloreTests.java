@@ -1,5 +1,7 @@
 package com.pinnacle.pop.mandalore;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.quest.Quest;
@@ -26,6 +28,10 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.UUID;
 
 import static com.pinnacle.pop.mandalore.MandaloreSpirit.Move.*;
@@ -34,6 +40,35 @@ import static com.pinnacle.pop.mandalore.MandaloreSpirit.Move.*;
 @PrefixGameTestTemplate(false)
 public class MandaloreTests {
     private static final AABB COURT = new AABB(-22,70,-22,23,94,23);
+
+    private static JsonObject asset(String file) throws IOException {
+        try (var stream = MandaloreTests.class.getResourceAsStream("/assets/pinnacleofpower/"+file)) {
+            if (stream==null) throw new IOException("Missing "+file);
+            return JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+    }
+
+    @GameTest(template="arena",batch="mandalore")
+    public static void animationTiming(GameTestHelper h) throws IOException {
+        var clips = asset("animations/entity/mandalore_spirit.animation.json").getAsJsonObject("animations");
+        var rig = asset("geo/entity/mandalore_spirit.geo.json").getAsJsonArray("minecraft:geometry")
+                .get(0).getAsJsonObject().getAsJsonArray("bones");
+        for (var move : MandaloreSpirit.Move.values()) {
+            var clip = clips.getAsJsonObject(move.name().toLowerCase(Locale.ROOT));
+            h.assertTrue(clip!=null && Math.round(clip.get("animation_length").getAsDouble()*20)==move.ticks,
+                    "Clip must match the server clock for "+move);
+        }
+        for (var entry : clips.entrySet()) {
+            var bones = entry.getValue().getAsJsonObject().getAsJsonObject("bones");
+            for (var joint : rig) {
+                String name = joint.getAsJsonObject().get("name").getAsString();
+                h.assertTrue(bones.has(name),entry.getKey()+" missing "+name);
+                var channel = bones.getAsJsonObject(name).getAsJsonObject(name.equals("root") ? "position" : "rotation");
+                h.assertTrue(channel.has("0.0"),entry.getKey()+" needs a starting pose for "+name);
+            }
+        }
+        h.succeed();
+    }
 
     private static final class Fighter extends ServerPlayer {
         int hits;
