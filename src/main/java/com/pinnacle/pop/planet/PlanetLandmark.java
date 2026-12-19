@@ -47,7 +47,8 @@ public final class PlanetLandmark extends Feature<PlanetLandmark.Config> {
         if (base < level.getMinBuildHeight()+24 || base > level.getMaxBuildHeight()-32) return false;
         // Draw once from the world random whatever happens next, so a rejected site cannot shift its neighbours.
         long seed = c.random().nextLong();
-        if (TatooineTowns.reserved(at, kind.radius) && level.getLevel().dimension().location().equals(TatooineTowns.WORLD)) return false;
+        if (level.getLevel().dimension().location().equals(TatooineTowns.WORLD)
+                && (TatooineTowns.reserved(at, kind.radius) || TatooineTowns.airfield(at,kind.radius))) return false;
         if (!fits(level,kind,at.getX(),base,at.getZ())) return false;
 
         // Shapes overlap their own strokes. Collect first so each block is written once.

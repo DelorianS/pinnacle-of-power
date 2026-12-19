@@ -1060,5 +1060,200 @@
         "attenuation_distance": 56
       }
     ]
+  },
+  "hive": {
+    "subtitle": "subtitles.pinnacleofpower.hive",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/hive",
+        "stream": true
+      }
+    ]
+  },
+  "shallows": {
+    "subtitle": "subtitles.pinnacleofpower.shallows",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/shallows",
+        "stream": true
+      }
+    ]
+  },
+  "motorway": {
+    "subtitle": "subtitles.pinnacleofpower.motorway",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/motorway",
+        "stream": true
+      }
+    ]
+  },
+  "updraft": {
+    "subtitle": "subtitles.pinnacleofpower.updraft",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/updraft",
+        "stream": true
+      }
+    ]
+  },
+  "glacier": {
+    "subtitle": "subtitles.pinnacleofpower.glacier",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/glacier",
+        "stream": true
+      }
+    ]
+  },
+  "breakers": {
+    "subtitle": "subtitles.pinnacleofpower.breakers",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/breakers",
+        "stream": true
+      }
+    ]
+  },
+  "veil": {
+    "subtitle": "subtitles.pinnacleofpower.veil",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/veil",
+        "stream": true
+      }
+    ]
+  },
+  "canyon": {
+    "subtitle": "subtitles.pinnacleofpower.canyon",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/canyon",
+        "stream": true
+      }
+    ]
+  },
+  "uplands": {
+    "subtitle": "subtitles.pinnacleofpower.uplands",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/uplands",
+        "stream": true
+      }
+    ]
+  },
+  "fumes": {
+    "subtitle": "subtitles.pinnacleofpower.fumes",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/fumes",
+        "stream": true
+      }
+    ]
+  },
+  "suit": {
+    "subtitle": "subtitles.pinnacleofpower.suit",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/suit",
+        "stream": true
+      }
+    ]
+  },
+  "anvil": {
+    "subtitle": "subtitles.pinnacleofpower.anvil",
+    "sounds": [
+      "pinnacleofpower:planet/anvil"
+    ]
+  },
+  "kyber": {
+    "subtitle": "subtitles.pinnacleofpower.kyber",
+    "sounds": [
+      "pinnacleofpower:planet/kyber"
+    ]
+  },
+  "tomb": {
+    "subtitle": "subtitles.pinnacleofpower.tomb",
+    "sounds": [
+      "pinnacleofpower:planet/tomb"
+    ]
+  },
+  "whisper": {
+    "subtitle": "subtitles.pinnacleofpower.whisper",
+    "sounds": [
+      "pinnacleofpower:planet/whisper"
+    ]
+  },
+  "wings": {
+    "subtitle": "subtitles.pinnacleofpower.wings",
+    "sounds": [
+      "pinnacleofpower:planet/wings"
+    ]
+  },
+  "canopy": {
+    "subtitle": "subtitles.pinnacleofpower.canopy",
+    "sounds": [
+      "pinnacleofpower:planet/canopy"
+    ]
+  },
+  "reedbird": {
+    "subtitle": "subtitles.pinnacleofpower.reedbird",
+    "sounds": [
+      "pinnacleofpower:planet/reedbird"
+    ]
+  },
+  "lake_night": {
+    "subtitle": "subtitles.pinnacleofpower.lake_night",
+    "sounds": [
+      "pinnacleofpower:planet/lake_night"
+    ]
+  },
+  "thermal": {
+    "subtitle": "subtitles.pinnacleofpower.thermal",
+    "sounds": [
+      "pinnacleofpower:planet/thermal"
+    ]
+  },
+  "sonar": {
+    "subtitle": "subtitles.pinnacleofpower.sonar",
+    "sounds": [
+      "pinnacleofpower:planet/sonar"
+    ]
+  },
+  "concourse": {
+    "subtitle": "subtitles.pinnacleofpower.concourse",
+    "sounds": [
+      "pinnacleofpower:planet/concourse"
+    ]
+  },
+  "market": {
+    "subtitle": "subtitles.pinnacleofpower.market",
+    "sounds": [
+      "pinnacleofpower:planet/market"
+    ]
+  },
+  "receiver": {
+    "subtitle": "subtitles.pinnacleofpower.receiver",
+    "sounds": [
+      "pinnacleofpower:planet/receiver"
+    ]
+  },
+  "harbor": {
+    "subtitle": "subtitles.pinnacleofpower.harbor",
+    "sounds": [
+      "pinnacleofpower:planet/harbor"
+    ]
+  },
+  "furnace": {
+    "subtitle": "subtitles.pinnacleofpower.furnace",
+    "sounds": [
+      "pinnacleofpower:planet/furnace"
+    ]
+  },
+  "flypast": {
+    "subtitle": "subtitles.pinnacleofpower.flypast",
+    "sounds": [
+      "pinnacleofpower:planet/flypast"
+    ]
   }
 }

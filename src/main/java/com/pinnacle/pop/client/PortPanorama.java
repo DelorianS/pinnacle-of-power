@@ -58,7 +58,7 @@ final class PortPanorama {
         out.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);
         int horizon=mix(0x293457,desert?0xffce99:city?0xdbcfdc:0xbce4f6,day);
         int high=mix(0x040921,desert?0x8496bd:city?0x648cbd:0x3670ad,day);
-        int ground=mix(0x12172b,desert?0xd59864:city?0x655969:0x377b96,day);
+        int ground=mix(0x12172b,desert?0xe4bd86:city?0x655969:0x377b96,day);
         for(int i=0;i<4;i++) {
             int x=i==0||i==3?-4000:4000,z=i<2?-4000:4000;
             int u=i==0||i==2?-x:x,v=i==1||i==3?-z:z;
@@ -66,7 +66,7 @@ final class PortPanorama {
             wall(x,z,u,v,0,2300,horizon,high);
         }
         plane(0,0,4000,4000,2300,high);
-        float floor=desert?-30:city?-74:-55;
+        float floor=desert?.96f:city?-74:-55;
         plane(0,0,4000,4000,floor,city?horizon:ground);
         var stars=new Random(4141);
         if(day<.45f) for(int i=0;i<140;i++) {
@@ -94,7 +94,7 @@ final class PortPanorama {
                         j%3==0?0xffc179:0x7ec8ed,0xffd6a2);
             } else if(desert) {
                 int col=mix(0x342b45,z<-300?0xd69a78:0xc1825a,day);
-                float y=z<-310?random.nextInt(62):-18+random.nextInt(9);
+                float y=z<-310?random.nextInt(62):3+random.nextInt(9);
                 tower(x,z,r*1.4f,-36,y,col);
                 tower(x,z,r*.75f,y,y+6,col);
                 if(i%5==0) tower(x,z,1,y,y+19,col);
@@ -110,7 +110,7 @@ final class PortPanorama {
         // Elevated guide lights chase toward the runway ahead of the bow.
         for(int i=0;i<18;i++) for(int side:new int[]{-1,1}) {
             int light=Math.floorMod(i+(int)(time*.34f),6)<2?0xfff3cc:0x927859;
-            plane(side*30,85+i*8,1.4f,2,0,light);
+            plane(side*30,85+i*8,1.4f,2,desert?1.01f:0,light);
         }
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferUploader.drawWithShader(out.end());
