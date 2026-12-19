@@ -17,6 +17,7 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
     public static final ResourceLocation WORLD = ResourceLocation.fromNamespaceAndPath("swplanets", "tatooine");
     public static final ResourceLocation ORBIT = ResourceLocation.fromNamespaceAndPath("swplanets", "tatooine_orbit");
     public static final int EISLEY = -2040, ESPA = -1528, LATITUDE = 1032;
+    public static final int STRIP_Z = LATITUDE + 192, STRIP_BLEND = 18;
     public static final int COURT_Z = LATITUDE - 256;
     private static final int COURT_X_RADIUS = 34, COURT_Z_RADIUS = 29, CELLAR = 4;
     public static final BlockPos APPROACH = new BlockPos(EISLEY, 0, LATITUDE + 60);
@@ -35,6 +36,15 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
 
     public static int courtFloor(ServerLevel level) {
         return groundAt(level,COURT_Z);
+    }
+
+    public static int stripFloor(ServerLevel level) {
+        return groundAt(level,STRIP_Z);
+    }
+
+    static boolean airfield(BlockPos p,int margin) {
+        return Math.abs(p.getX()-(EISLEY-8))<=66+STRIP_BLEND+margin
+                && Math.abs(p.getZ()-STRIP_Z)<=81+STRIP_BLEND+margin;
     }
 
     public static int portFloor(ServerLevel level) {

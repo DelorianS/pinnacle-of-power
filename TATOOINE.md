@@ -5,6 +5,7 @@ Choose **Tatooine** on the ship's galaxy map. A direct jump from another planet 
 | Destination | X | Z | What to look for |
 | --- | ---: | ---: | --- |
 | Mos Eisley | -2040 | 1032 | Follow the towers to the circular berth. The north and south stairs lead to the landing pad. |
+| Mos Eisley airfield | -2040 | 1224 | Follow the inset lights south of town to the transit gate. The long strip serves Venators, and the eight numbered bays are to the east. |
 | Jabba’s palace | -2040 | 776 | Follow the tall watchtower north of Mos Eisley. Enter from the south at Z 801. |
 | Cantina | -2064 | 1057 | Look west from the stalls for a blue and white sign. Enter through the east or south arch. |
 | Mos Espa | -1528 | 1032 | Travel 512 blocks east from Mos Eisley. Follow the striped sails north through the bazaar. |

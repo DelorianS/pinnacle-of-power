@@ -240,7 +240,7 @@ public final class FleetCommand extends SavedData {
         return world==null ? null : Starport.get(world);
     }
 
-    private boolean occupied(Starport port) {
+    boolean occupied(Starport port) {
         for(var b:ships.values()) if(b.strip.reserved() && Galaxy.surface(b.orbit).equals(port.level.dimension().location())) return true;
         return false;
     }
@@ -383,6 +383,7 @@ public final class FleetCommand extends SavedData {
             if(port==null) continue;
             if(now%40==0 && !port.ready() && level.players().stream().anyMatch(p ->
                     p.blockPosition().closerThan(port.town,96) || p.blockPosition().closerThan(port.origin,180))) port.request();
+            if (now%100==0) port.lowerIfVacant();
             port.build();
         }
         ships.forEach((id,b)->{

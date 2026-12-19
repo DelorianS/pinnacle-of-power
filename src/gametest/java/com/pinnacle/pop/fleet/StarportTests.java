@@ -40,6 +40,7 @@ public class StarportTests {
             for(var port:ports) h.assertTrue(port.ready(),"Pier assembly "+port.origin);
             for(var port:ports) {
                 var level=port.level;
+                if (level.dimension().location().equals(TatooineTowns.WORLD)) checkField(h,port);
                 var ship=ModEntities.STARSHIP.get().create(level);
                 for(int i=0;i<8;i++) {
                     var at=port.pad(i);
@@ -61,6 +62,72 @@ public class StarportTests {
             }
             for (var port:ports) port.level.setChunkForced(port.pad(1).getX()>>4,port.pad(1).getZ()>>4,false);
         });
+    }
+
+    private static void checkField(GameTestHelper h,Starport port) {
+        var level=port.level;
+        h.assertTrue(port.origin.getY()==TatooineTowns.stripFloor(level),"Runway meets the desert");
+        var field=Starport.model(false,TatooineTowns.WORLD);
+        for (var cell:field) {
+            var at=port.origin.offset(cell.pos());
+            h.assertTrue(cell.pos().getY()>=0,"No buried pier footings");
+            if (!level.getBlockState(at).equals(cell.state()))
+                h.fail("Missing airfield cell "+cell.state()+" at "+at+" found "+level.getBlockState(at));
+        }
+        for (var cell:Starport.model(true,TatooineTowns.WORLD))
+            if (!level.isEmptyBlock(port.origin.offset(cell.pos()))) h.fail("Obstructed carrier at "+cell.pos());
+        var restored=new Starport(level,port.save(new CompoundTag()));
+        h.assertTrue(restored.ready() && restored.origin.equals(port.origin),"Grounded field survives reload");
+
+        // A partial legacy save must retire only matching blocks, even across a second save.
+        var old=new CompoundTag();
+        old.putInt("Pier",2);
+        var legacy=new Starport(level,old);
+        var first=Starport.model(false).get(0);
+        var at=legacy.origin.offset(first.pos());
+        var edited=legacy.origin.offset(Starport.model(false).get(1).pos());
+        level.setBlock(at,first.state(),Starport.FLAGS);
+        level.setBlock(edited,Blocks.GOLD_BLOCK.defaultBlockState(),Starport.FLAGS);
+        try {
+            legacy.lowerIfVacant();
+            var resumed=new Starport(level,legacy.save(new CompoundTag()));
+            h.assertTrue(resumed.origin.equals(port.origin) && !resumed.ready(),"Old pier queued at ground level");
+            resumed.build();
+            resumed.build();
+            h.assertTrue(level.isEmptyBlock(at) && level.getBlockState(edited).is(Blocks.GOLD_BLOCK),
+                    "Retire matching deck blocks and preserve edits");
+        } finally {
+            level.setBlock(at,Blocks.AIR.defaultBlockState(),Starport.FLAGS);
+            level.setBlock(edited,Blocks.AIR.defaultBlockState(),Starport.FLAGS);
+        }
+    }
+
+    @GameTest(template="arena",batch="desert_grading")
+    public static void grade(GameTestHelper h) {
+        var level=h.getLevel();
+        // The enclosed test arena has a barrier roof. Build three open-sky columns above it.
+        var origin=h.absolutePos(new BlockPos(4,0,4)).atY(level.getMaxBuildHeight()-8);
+        var surface=Blocks.CUT_SANDSTONE.defaultBlockState();
+        try {
+            level.setBlock(origin.below(3),Blocks.SANDSTONE.defaultBlockState(),Starport.FLAGS);
+            EisleyStrip.grade(level,origin,BlockPos.ZERO,surface);
+            h.assertTrue(level.getBlockState(origin).equals(surface)
+                    && level.getBlockState(origin.below()).is(Blocks.SANDSTONE),"Hollow filled below runway");
+            level.setBlock(origin.east(),Blocks.SANDSTONE.defaultBlockState(),Starport.FLAGS);
+            level.setBlock(origin.east().above(),Blocks.SANDSTONE.defaultBlockState(),Starport.FLAGS);
+            EisleyStrip.grade(level,origin,BlockPos.ZERO.east(),surface);
+            h.assertTrue(level.getBlockState(origin.east()).equals(surface)
+                    && level.isEmptyBlock(origin.east().above()),"Dune graded flush");
+            level.setBlock(origin.west(),Blocks.CHEST.defaultBlockState(),Starport.FLAGS);
+            level.setBlock(origin.west().above(),Blocks.SANDSTONE.defaultBlockState(),Starport.FLAGS);
+            EisleyStrip.grade(level,origin,BlockPos.ZERO.west(),surface);
+            h.assertTrue(level.getBlockState(origin.west()).is(Blocks.CHEST)
+                    && level.getBlockState(origin.west().above()).is(Blocks.SANDSTONE),"Protected column intact");
+        } finally {
+            for (var at:BlockPos.betweenClosed(origin.west().below(3),origin.east().above()))
+                level.setBlock(at,Blocks.AIR.defaultBlockState(),Starport.FLAGS);
+        }
+        h.succeed();
     }
 
     @GameTest(template="arena",batch="flight_clock")

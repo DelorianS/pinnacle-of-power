@@ -25,19 +25,27 @@ import net.minecraft.world.phys.AABB;
 import java.io.IOException;
 import java.util.*;
 
-/** A raised pier in each of three existing worlds. No terrain clearing, even on old saves. */
+/** Raised piers at Naboo and Coruscant, a graded airfield at Mos Eisley. */
 public final class Starport extends SavedData {
     final ServerLevel level;
-    final BlockPos origin, town;
+    BlockPos origin;
+    final BlockPos town;
+    private final boolean desert;
+    private boolean legacy;
+    private int oldPierRemaining;
     private final BlockState trim;
     private int built;
     private boolean requested;
-    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
-    private Starport(ServerLevel level, CompoundTag tag) {
+    Starport(ServerLevel level, CompoundTag tag) {
         this.level = level;
         var id = level.dimension().location();
         trim=trim(id);
+        desert=id.equals(TatooineTowns.WORLD);
+        built = tag.getInt("Pier");
+        legacy = desert && built>0 && !tag.getBoolean("Grounded");
+        oldPierRemaining = desert && tag.contains("OldPier") ? Math.min(tag.getInt("OldPier"), Plans.PIER.size()) : 0;
         if (id.equals(Coruscant.CITY)) {
             origin = new BlockPos(66, 148, -240);
             town = Coruscant.PORT;
@@ -46,11 +54,10 @@ public final class Starport extends SavedData {
             town = Naboo.PORT;
         } else {
             int y = TatooineTowns.portFloor(level);
-            origin = new BlockPos(TatooineTowns.EISLEY-37, y+30, TatooineTowns.LATITUDE+192);
+            origin = new BlockPos(TatooineTowns.EISLEY-37, legacy ? y+30 : TatooineTowns.stripFloor(level), TatooineTowns.STRIP_Z);
             town = TatooineTowns.APPROACH.atY(y+1);
         }
-        built = tag.getInt("Pier");
-        requested = built > 0;
+        requested = built > 0 || oldPierRemaining > 0;
     }
 
     public static Starport get(ServerLevel level) {
@@ -62,6 +69,10 @@ public final class Starport extends SavedData {
 
     @Override public CompoundTag save(CompoundTag tag) {
         tag.putInt("Pier",built);
+        if (desert && !legacy) {
+            tag.putBoolean("Grounded",true);
+            tag.putInt("OldPier",oldPierRemaining);
+        }
         return tag;
     }
 
@@ -70,7 +81,14 @@ public final class Starport extends SavedData {
         return (id.equals(Coruscant.CITY)?Blocks.CYAN_CONCRETE:
                 id.equals(Naboo.WORLD)?Blocks.WAXED_OXIDIZED_COPPER:Blocks.CUT_SANDSTONE).defaultBlockState();
     }
+    public static List<Cell> model(boolean hull, net.minecraft.resources.ResourceLocation world) {
+        return !hull && world.equals(TatooineTowns.WORLD) ? Desert.FIELD : model(hull);
+    }
     public static List<Cell> model(boolean hull) { return hull ? Plans.HULL : Plans.PIER; }
+    private static final class Desert {
+        static final List<Cell> FIELD = EisleyStrip.pave(Plans.PIER);
+        static final List<BlockPos> SHOULDERS = EisleyStrip.shoulders();
+    }
     public record Cell(BlockPos pos, BlockState state) {}
     private static final class Plans {
         static final List<Cell> PIER = read("starport", -37,-7,-81);
@@ -102,20 +120,66 @@ public final class Starport extends SavedData {
     }
 
     boolean request() {
-        if (!level.getWorldBorder().isWithinBounds(origin.offset(-37,0,-81))
-                || !level.getWorldBorder().isWithinBounds(origin.offset(95,0,81))
+        int margin=desert ? TatooineTowns.STRIP_BLEND : 0;
+        if (!level.getWorldBorder().isWithinBounds(origin.offset(-37-margin,0,-81-margin))
+                || !level.getWorldBorder().isWithinBounds(origin.offset(95+margin,0,81+margin))
                 || origin.getY()+37 >= level.getMaxBuildHeight()) return false;
         requested = true;
         return true;
     }
 
-    public boolean ready() { return requested && built >= Plans.PIER.size(); }
+    private int size() {
+        return desert && !legacy ? Desert.FIELD.size()+Desert.SHOULDERS.size() : Plans.PIER.size();
+    }
+
+    public boolean ready() { return requested && built >= size(); }
+
+    // Keep a saved carrier and its boarding ramp at their original height through departure.
+    void lowerIfVacant() {
+        if (!legacy || FleetCommand.get(level.getServer()).occupied(this)) return;
+        var deck=new AABB(origin.offset(-38,-8,-82),origin.offset(97,50,83));
+        if (level.players().stream().anyMatch(p -> deck.intersects(p.getBoundingBox()))) return;
+        for (int i=0;i<8;i++) level.getChunkAt(pad(i));
+        if (!level.getEntitiesOfClass(Starship.class,deck).isEmpty()) return;
+        oldPierRemaining=Math.min(built,Plans.PIER.size());
+        built=0;
+        legacy=false;
+        origin=origin.atY(TatooineTowns.stripFloor(level));
+        setDirty();
+    }
+
+    private void removeOldCell(Cell cell) {
+        var pos=origin.atY(town.getY()+29).offset(cell.pos);
+        var expected=cell.state.is(Blocks.WAXED_OXIDIZED_COPPER) ? trim : cell.state;
+        if (!level.getBlockState(pos).equals(expected)) return;
+        level.setBlock(pos,Blocks.AIR.defaultBlockState(),FLAGS);
+        if (cell.pos.getY()==-7 && support(cell.pos)) {
+            for (var p=pos.below();p.getY()>level.getMinBuildHeight()
+                    && level.getBlockState(p).is(Blocks.POLISHED_DEEPSLATE);p=p.below())
+                level.setBlock(p,Blocks.AIR.defaultBlockState(),FLAGS);
+        }
+    }
 
     void build() {
         if (!requested || ready()) return;
-        int limit = Math.min(Plans.PIER.size(), built+800);
+        int budget=800;
         long until = System.nanoTime()+5_000_000;
         do {
+            if (oldPierRemaining>0) {
+                removeOldCell(Plans.PIER.get(--oldPierRemaining));
+                continue;
+            }
+            if (desert && !legacy) {
+                int index=built++;
+                if (index>=Desert.FIELD.size()) {
+                    EisleyStrip.grade(level,origin,Desert.SHOULDERS.get(index-Desert.FIELD.size()),null);
+                } else {
+                    Cell cell=Desert.FIELD.get(index);
+                    if (cell.pos.getY()==0) EisleyStrip.grade(level,origin,cell.pos,cell.state);
+                    else if (level.isEmptyBlock(origin.offset(cell.pos))) level.setBlock(origin.offset(cell.pos),cell.state,FLAGS);
+                }
+                continue;
+            }
             var cell = Plans.PIER.get(built++);
             var pos = origin.offset(cell.pos);
             if (!level.isEmptyBlock(pos)) continue;
@@ -126,7 +190,7 @@ public final class Starport extends SavedData {
                 for (var p=pos.below(); p.getY()>level.getMinBuildHeight() && level.isEmptyBlock(p); p=p.below())
                     level.setBlock(p,Blocks.POLISHED_DEEPSLATE.defaultBlockState(),FLAGS);
             }
-        } while (built < limit && System.nanoTime() < until);
+        } while (--budget>0 && !ready() && System.nanoTime() < until);
         setDirty();
     }
 

@@ -39,7 +39,7 @@ final class LandingMesh {
     }
 
     private static VertexBuffer bake(boolean hull,ResourceLocation world) {
-        var cells=Starport.model(hull);
+        var cells=Starport.model(hull,world);
         var solid=new HashSet<BlockPos>();
         var textures=new HashMap<BlockState,TextureAtlasSprite>();
         for(var cell:cells) if(cell.state().isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE,cell.pos())) solid.add(cell.pos());
