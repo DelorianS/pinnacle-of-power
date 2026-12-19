@@ -34,7 +34,8 @@ public enum ForcePath {
         if (power == Powers.FORCE_PUSH) return INITIATE;
         if (power == Powers.FORCE_PULL) return PADAWAN;
         if (power == Powers.FORCE_SLING) return KNIGHT;
-        if (power == Powers.FORCE_AEGIS) return MASTER;
+        if (power == Powers.FORCE_AEGIS || power == Powers.FORCE_RESTRAIN || power == Powers.EMERALD_LIGHTNING)
+            return MASTER;
         if (power == Powers.FORCE_CRUSH || power == Powers.FORCE_CHOKE || power == Powers.FORCE_LIGHTNING)
             return SITH;
         throw new IllegalArgumentException("Missing Force lesson for " + power.id);

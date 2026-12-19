@@ -18,6 +18,8 @@ public class Powers {
 
     public static final ForceSling FORCE_SLING = new ForceSling();
     public static final ForceChoke FORCE_CHOKE = new ForceChoke();
+    public static final ForceRestrain FORCE_RESTRAIN = new ForceRestrain();
+    public static final ForceLightning EMERALD_LIGHTNING = ForceLightning.emerald();
 
     static {
         // Selection is saved by index. Append new powers to preserve existing saves.
@@ -41,6 +43,8 @@ public class Powers {
         add(FORCE_AEGIS, Tier.COSMIC, 1, "force_crush");
         add(FORCE_CHOKE, Tier.GOD, 1, "force_aegis");
         add(FORCE_SLING, Tier.ASCENDANT, 3, "force_pull");
+        add(FORCE_RESTRAIN, Tier.COSMIC, 4, "force_sling");
+        add(EMERALD_LIGHTNING, Tier.GOD, 4, "force_restrain");
     }
 
     private static Power add(Power p, Tier tier, int row, String... requires) {

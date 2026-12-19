@@ -168,7 +168,9 @@ In third person, turn quickly, sprint and jump to see the cloth trail and settle
 
 ## Force and Sorcery
 
-Press **O** and choose **Force** or **Sorcery**. Click a power to learn or equip it. **V** and **C** cycle within the equipped discipline. Use **B** to cast with Epic Fight installed. Both tabs share skill points. Force Push starts the Force tree for one point. Force Lightning follows Sling. All seven Force powers work without a saber.
+Press **O** and choose **Force** or **Sorcery**. Click a power to learn or equip it. **V** and **C** cycle within the equipped discipline. Use **B** to cast with Epic Fight installed. Both tabs share skill points. All nine Force powers work without a saber.
+
+The [campaign](CHRONICLE.md) grants techniques by rank. Jedi Masters learn Force Aegis, Force Restrain and Emerald Lightning. Sith Lords learn Force Crush, Force Choke and Force Lightning. The skill point prices below apply to free study characters. In free study, learn Force Sling, then Force Restrain, then Emerald Lightning.
 
 | Power | Skill points | Mana | Base cooldown | Effect |
 | --- | ---: | ---: | ---: | --- |
@@ -178,7 +180,17 @@ Press **O** and choose **Force** or **Sorcery**. Click a power to learn or equip
 | Force Aegis | 12 | 45 | 16s | Four orbiting shields reflect hostile arrows and plasma bolts as energy shots for six seconds. |
 | Force Choke | 20 | 18 + 13/s | 10s | Hold a target within 18 blocks aloft for up to four seconds. Release to drop it. |
 | Force Sling | 6 | 16 | 1.2s | Tap to throw one object or hold to gather a volley. |
-| Force Lightning | 12 | 8 to start | 0.9s | Hold to channel lightning. |
+| Force Lightning | 12 | 8 + 17/s | 0.9s | Hold to channel lightning. |
+| Force Restrain | 12 | 24 | 10s | Pin a visible foe within 18 blocks and stop melee attacks. |
+| Emerald Lightning | 20 | 10 + 17/s | 8s | Shock up to three foes within 16 blocks. Release a charged hit to heal. |
+
+### Jedi Master techniques
+
+**Force Restrain** binds the target in gold bands without dealing damage. The ring at their feet counts down the bind. The target can still guard and fight at range. Damage, cover or moving over 24 blocks apart breaks the bind. A miss costs nothing. Try binding one duelist while you fight the other.
+
+**Emerald Lightning** channels from your hand or saber. Hold **B** with Epic Fight or **R** without it. Land a hit and channel for at least one second. Listen for a chime and watch for **Release to heal**. Release once to restore health to yourself and visible teammates within six blocks. Switching powers cancels the pulse. The arcs skip bystanders, pets and teammates.
+
+Both techniques respect the server's PvP setting. Restrain lasts half as long against players.
 
 ### Force Sling
 
@@ -198,13 +210,15 @@ Right-click an unlocked Force power in **O** to buy the next rank. The gold pip 
 | Aegis | 1 extra reflection | 8 shots |
 | Sling | 1 more object and 2 blocks of targeting range | 7 objects, 32 blocks |
 | Choke | 1 damage per pulse | 8 to 15 damage per pulse |
-| Lightning | 0.2 seconds faster buildup | Full power in 1.2 seconds |
+| Force Lightning | 0.2 seconds faster buildup | Full power in 1.2 seconds |
+| Restrain | 0.5 seconds longer | 5 seconds against mobs, 2.5 seconds in PvP |
+| Emerald Lightning | 1 more health point restored | 6 health points (3 hearts) per player |
 
 Aim through a foe toward a wall. The launch has six ticks to carry the enemy through before damage and knockdown. Push can break planks, stone bricks, cobblestone, stone, bricks, glass, dirt, sandstone and tuff in the path of a flying enemy. The hole persists. One cast can break at most 36 blocks across all targets. Containers, fluids and blocks vetoed by Forge break events stay intact. Disable **forcePushTerrain** to keep walls intact. Disabling **cataclysmTerrain** also disables breaches.
 
 ### Channeling and targeting
 
-Choke unlocks after Aegis. Hold **B** in Epic Fight to lift a visible target. Once the pink timer appears, aim to steer, scroll up to pull closer or down to push farther. Press **Attack** to throw along your view, or release the cast key to drop. Wheel and attack keep their usual behavior until a target is caught.
+In free study, Choke unlocks after Aegis. Hold **B** in Epic Fight to lift a visible target. Once the pink timer appears, aim to steer, scroll up to pull closer or down to push farther. Press **Attack** to throw along your view, or release the cast key to drop. Wheel and attack keep their usual behavior until a target is caught.
 
 Each half-second pulse deals one more damage than the last, from 4 to 11 before modifiers. Losing sight, switching powers or running out of mana ends the grip. The cooldown starts when you acquire a target.
 
@@ -369,6 +383,6 @@ For these two patterns, **R** is redstone dust, **P** is prismarine crystals, **
 
 ## Development
 
-Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, blade clashes, Reversals, Force branch, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Install the same build on clients and server. The current network protocol is 47.
+Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, blade clashes, Reversals, Force branch, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Install the same build on clients and server. The current network protocol is 48.
 
 The generated assets are included. To regenerate the twenty-eight mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the twelve blade contact and Force branch sounds. Run `python tools/gen_coruscant.py` with NumPy and Pillow to rebuild the city blocks and orbital texture. Run `python tools/gen_inhabitants.py` with NumPy, Pillow and SoundFile to regenerate the local species, voices and spawn egg assets. Run `python tools/gen_citizens.py` to regenerate only the nine pedestrian skins.

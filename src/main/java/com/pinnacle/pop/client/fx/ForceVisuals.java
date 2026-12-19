@@ -32,8 +32,9 @@ public final class ForceVisuals {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final int CLASH = 6, STRAIN = 9, SUNDER = 10, BACKSPIN = 11, KICK = 12;
     private static final int SLIP = 13, WAKE = 14, RIPOSTE = 15;
+    private static final int RESTRAIN = 16, MEND = 17;
     private static final List<Arc> arcs = new ArrayList<>();
-    private static final int[] LIFE = {14, 16, 33, 120, 12, 9, 8, 13, 11, BladeLock.DURATION, 12, 10, 6, 4, 7, 6};
+    private static final int[] LIFE = {14, 16, 33, 120, 12, 9, 8, 13, 11, BladeLock.DURATION, 12, 10, 6, 4, 7, 6, 0, 16};
     private static final int[] TINT = {0x41D6FF, 0x38FFD1, 0xFF376B, 0xFFBE4C, 0xFF4774, 0xFFF2AF, 0, 0xDC307E, 0x8AF6FF};
 
     private static final class Arc {
@@ -41,6 +42,8 @@ public final class ForceVisuals {
         final Vec3 origin, axis;
         Vec3 contact;
         int age, facets;
+
+        int lifetime() { return type == RESTRAIN ? facets : LIFE[type]; }
 
         Arc(int type, int owner, int target, Vec3 origin, Vec3 axis, int color, int facets) {
             this.type = type;
@@ -147,7 +150,7 @@ public final class ForceVisuals {
             for (int j = 0; j < (crest ? 5 : 2); j++)
                 spark(level, at, fan.add(randomUnit().scale(.19)), Color.WHITE, tint, .29f, .022f, 8, 1.48f);
         }
-        arcs.removeIf(a -> ++a.age >= LIFE[a.type] || a.type == 3 && a.facets == 0);
+        arcs.removeIf(a -> ++a.age >= a.lifetime() || a.type == 3 && a.facets == 0);
     }
 
     public static int gripTicks(int owner) {
@@ -169,6 +172,33 @@ public final class ForceVisuals {
     }
 
     static void clear() { arcs.clear(); BladeSparks.clear(); DuelCamera.clear(); CombatHud.lock(false, 0); }
+
+    static void restrain(ClientLevel level, int caster, int target, int duration) {
+        arcs.removeIf(a -> a.type == RESTRAIN && a.target == target);
+        var foe = level.getEntity(target);
+        if (foe == null) return;
+        Vec3 center = foe.getBoundingBox().getCenter();
+        if (duration > 0)
+            arcs.add(new Arc(RESTRAIN, caster, target, center, UP, 0xFFD464, duration));
+        for (int i=0; i<14; i++) {
+            Vec3 out = randomHorizontal();
+            Vec3 at = center.add(out.scale(foe.getBbWidth()*.7)).add(0,range(-.4f,.4f),0);
+            spark(level, at, out.scale(duration > 0 ? -.065 : .17).add(0,.06,0),
+                    Color.WHITE, new Color(0xFFE28E), .39f, .024f, 9, .5f);
+        }
+    }
+
+    static void mend(ClientLevel level, int caster, int radius) {
+        var healer = level.getEntity(caster);
+        if (healer == null) return;
+        Vec3 at = healer.position().add(0,.16,0);
+        arcs.add(new Arc(MEND, caster, -1, at, UP, 0x36FF86, radius));
+        for (int i=0; i<24; i++) {
+            Vec3 out = randomHorizontal();
+            glow(level, at.add(out.scale(.6)), out.scale(.07).add(0,range(.07f,.18f),0),
+                    Color.WHITE, new Color(0x66FFB1), .23f, 11, .72f);
+        }
+    }
 
     static void reversal(ClientLevel level, double[] d) {
         int phase = (int)d[0], owner = (int)d[1], foe = (int)d[2], blade = (int)d[3], rival = (int)d[4];
@@ -388,13 +418,35 @@ public final class ForceVisuals {
         var type = LodestoneRenderTypeRegistry.ADDITIVE_TEXTURE.applyAndCache(RenderTypeToken.createCachedToken(InstinctLight.WHITE));
         var beam = VFXBuilders.createWorld().replaceBufferSource(buffers).setRenderType(type).setLight(LightTexture.FULL_BRIGHT);
         for (var a : arcs) {
-            float age = a.age + partial, t = age / LIFE[a.type];
+            float age = a.age + partial, t = age / a.lifetime();
             float fade = Mth.clamp((1 - t) * 4, 0, 1);
             Pen pen = new Pen(beam, ps.last().pose(), a.color, fade);
             Vec3 at = a.origin, axis = a.axis;
             var caster = mc.level.getEntity(a.owner);
             var target = mc.level.getEntity(a.target);
             switch (a.type) {
+                case RESTRAIN -> {
+                    if (target == null || !target.isAlive()) continue;
+                    Vec3 base = target.getPosition(partial);
+                    double radius = target.getBbWidth() * .62 + .08 + .52 * Math.exp(-age * .47);
+                    // Two counter-rotating cuffs fasten across the arms and below the knees.
+                    for (int i=0; i<2; i++) {
+                        double phase = age*.11 * (i == 0 ? 1 : -1);
+                        Vec3 center = base.add(0,target.getBbHeight() * (i == 0 ? .22 : .59),0);
+                        Vec3 normal = new Vec3(.14*Math.cos(phase),1,.14*Math.sin(phase)).normalize();
+                        pen.ring(center, normal, radius, phase, 6.28, .053f);
+                        pen.ring(center.add(0,.09,0), normal, radius, phase+Math.PI, 4.9, .023f);
+                    }
+                    pen.ring(base.add(0,.06,0), UP, radius+.18, -.5*Math.PI, (1-t)*Math.PI*2, .04f);
+                }
+                case MEND -> {
+                    double radius = .25 + (a.facets-.25) * (1 - (1-t)*(1-t));
+                    for (int i=0; i<3; i++) {
+                        double phase = age*.12+i*Math.PI*2/3;
+                        pen.ring(at, UP, radius, phase, 2.06, .08f);
+                        pen.ring(at.add(0,.82*t,0), UP, radius*.8, -phase, 1.6, .04f);
+                    }
+                }
                 case 0 -> {
                     float drive = Mth.clamp((age - 3) / 10, 0, 1);
                     for (int i = 0; i < 3; i++) {

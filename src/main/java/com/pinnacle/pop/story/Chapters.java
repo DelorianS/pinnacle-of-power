@@ -131,7 +131,7 @@ final class Chapters {
                 onTomb ? CLOSE_BOOK : choice("Return to Moraband",VISIT_TOMB),home);
         return scene(0,"master","VIII   A place at the table","Mara  /  A message from home",
                 "A child came to the shop today. A little one, frightened of the things she can do. I thought you might know what to tell her. I set out a fourth cup.",
-                "Jedi Master  /  Force Aegis and the saber Daybreak are yours.",
+                "Jedi Master  /  You receive Daybreak and learn Force Aegis, Force Restrain and Emerald Lightning.",
                 nearPort ? choice("Visit Ilum",ILUM) : PORT,nearPort ? home : CLOSE_BOOK);
     }
     private Chapters() {}

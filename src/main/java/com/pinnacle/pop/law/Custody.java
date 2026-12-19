@@ -3,7 +3,7 @@ package com.pinnacle.pop.law;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.identity.PlayerIdentity;
 import com.pinnacle.pop.jetpack.JetpackFlight;
-import com.pinnacle.pop.power.Powers;
+import com.pinnacle.pop.power.PowerManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
@@ -57,9 +57,7 @@ public final class Custody {
         p.closeContainer();
         p.stopUsingItem();
         p.setSprinting(false);
-        Powers.FORCE_SLING.cancel(p);
-        Powers.FORCE_LIGHTNING.stopChannel(p,false);
-        Powers.FORCE_CHOKE.release(p);
+        PowerManager.stopChannels(p);
         JetpackFlight.applyInput(p,false,false,false);
         p.sendSystemMessage(Component.literal("Detained for "+duration/20+"s. Your belongings stay with you.")
                 .withStyle(ChatFormatting.AQUA));

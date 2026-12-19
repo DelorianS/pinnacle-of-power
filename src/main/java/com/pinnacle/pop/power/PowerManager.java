@@ -4,6 +4,7 @@ import com.pinnacle.pop.Config;
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.net.SyncPacket;
+import com.pinnacle.pop.power.impl.ForceLightning;
 import com.pinnacle.pop.power.impl.VoxelLegion;
 import com.pinnacle.pop.power.impl.VoxelSwarm;
 import com.pinnacle.pop.story.Campaign;
@@ -82,9 +83,10 @@ public class PowerManager {
         sync(p);
     }
 
-    private static void stopChannels(ServerPlayer p) {
+    public static void stopChannels(ServerPlayer p) {
         Powers.FORCE_SLING.cancel(p);
         Powers.FORCE_LIGHTNING.stopChannel(p, false);
+        Powers.EMERALD_LIGHTNING.stopChannel(p, false);
         Powers.FORCE_CHOKE.release(p);
     }
 
@@ -109,6 +111,7 @@ public class PowerManager {
         if (!active) {
             Powers.FORCE_SLING.release(p);
             Powers.FORCE_LIGHTNING.stopChannel(p, true);
+            Powers.EMERALD_LIGHTNING.stopChannel(p, true);
             Powers.FORCE_CHOKE.release(p);
             return;
         }
@@ -119,8 +122,8 @@ public class PowerManager {
         if (PowerData.cooldownLeft(p, power) > 0) { deny(p, "On cooldown"); return; }
         if (PowerData.mana(p) < power.cost) { deny(p, "Not enough Mana"); return; }
         if (power == Powers.FORCE_CHOKE || power == Powers.FORCE_SLING) cast(p, true);
-        else if (power == Powers.FORCE_LIGHTNING) {
-            Powers.FORCE_LIGHTNING.startChannel(p, (ServerLevel) p.level());
+        else if (power instanceof ForceLightning lightning) {
+            lightning.startChannel(p, p.serverLevel());
         }
     }
 
@@ -178,7 +181,8 @@ public class PowerManager {
         float max = PowerData.maxMana(p);
         Powers.FORCE_CHOKE.tick(p);
         float mana = PowerData.mana(p);
-        boolean channeling = Powers.FORCE_LIGHTNING.isChanneling(p) || Powers.FORCE_CHOKE.isHolding(p)
+        boolean channeling = Powers.FORCE_LIGHTNING.isChanneling(p) || Powers.EMERALD_LIGHTNING.isChanneling(p)
+                || Powers.FORCE_CHOKE.isHolding(p)
                 || Powers.FORCE_SLING.isHolding(p);
         float baseRegen = channeling ? 0f : PowerData.manaRegen(p) * com.pinnacle.pop.mmo.GalacticProfile.manaRegenMultiplier(p);
         float regen = baseRegen + (p.level().getGameTime() < PowerData.manaSurgeUntil(p) ? 0.25f : 0f);
@@ -190,13 +194,18 @@ public class PowerManager {
         }
     }
 
+    private static void clearChannels(ServerPlayer p) {
+        Powers.FORCE_SLING.cancel(p);
+        Powers.FORCE_LIGHTNING.clearPlayer(p);
+        Powers.EMERALD_LIGHTNING.clearPlayer(p);
+        Powers.FORCE_CHOKE.release(p);
+    }
+
     @SubscribeEvent
     public void onClone(PlayerEvent.Clone e) {
         // Keep selection and per-player tuning overrides across death; reset cooldowns/energy so respawn isn't punished.
         if (e.getOriginal() instanceof ServerPlayer oldSp) {
-            Powers.FORCE_SLING.cancel(oldSp);
-            Powers.FORCE_LIGHTNING.clearPlayer(oldSp);
-            Powers.FORCE_CHOKE.release(oldSp);
+            clearChannels(oldSp);
         }
         var old = PowerData.root(e.getOriginal());
         var fresh = PowerData.root(e.getEntity());
@@ -217,9 +226,7 @@ public class PowerManager {
         if (e.getEntity() instanceof ServerPlayer p) {
             VoxelSwarm.clearPlayer(p.getUUID());
             VoxelLegion.clearPlayer(p.getUUID());
-            Powers.FORCE_SLING.cancel(p);
-            Powers.FORCE_LIGHTNING.clearPlayer(p);
-            Powers.FORCE_CHOKE.release(p);
+            clearChannels(p);
             p.setNoGravity(false);
             SkillTree.ensureSelectable(p);
             sync(p);
@@ -231,9 +238,7 @@ public class PowerManager {
         if (e.getEntity() instanceof ServerPlayer p) {
             VoxelSwarm.clearPlayer(p.getUUID());
             VoxelLegion.clearPlayer(p.getUUID());
-            Powers.FORCE_SLING.cancel(p);
-            Powers.FORCE_LIGHTNING.clearPlayer(p);
-            Powers.FORCE_CHOKE.release(p);
+            clearChannels(p);
             p.setNoGravity(false);
         }
     }

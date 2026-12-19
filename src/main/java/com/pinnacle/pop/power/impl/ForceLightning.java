@@ -1,6 +1,7 @@
 package com.pinnacle.pop.power.impl;
 
 import com.pinnacle.pop.Config;
+import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.power.Power;
@@ -13,9 +14,11 @@ import com.pinnacle.pop.util.Fx;
 import com.pinnacle.pop.util.Scheduler;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -36,12 +39,12 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * FORCE LIGHTNING
+ * Force Lightning and its Jedi counterpart share channel timing, pose and targeting.
  * <ul>
- *   <li>Hold the cast key to unleash continuous violet-white arcs of dark-side lightning from your fingertips.</li>
+ *   <li>Hold the cast key to unleash continuous arcs of lightning from your fingertips.</li>
  *   <li>Ramps in intensity and arc count (up to 4 targets) over 2 seconds while imposing a deliberate slow stride.</li>
  *   <li>Shocks, convulses, and stuns targets every 4 ticks (+35% damage vs wet targets).</li>
- *   <li>Releasing after 1 second triggers a final <b>Dark Side Discharge</b> blast and knockback.</li>
+ *   <li>Release after one second for a Sith blast or a Jedi healing pulse earned by hitting a foe.</li>
  * </ul>
  */
 public class ForceLightning extends Power {
@@ -59,6 +62,9 @@ public class ForceLightning extends Power {
         int ticks;
         List<LivingEntity> locked = List.of();
         Vec3 lastScorch;
+        boolean connected;
+
+        boolean healingReady() { return connected && ticks >= RELEASE_MIN_TICKS; }
 
         ChannelState(ServerPlayer player, ServerLevel level) {
             this.player = player;
@@ -68,7 +74,18 @@ public class ForceLightning extends Power {
 
     private final Map<UUID, ChannelState> active = new HashMap<>();
 
-    public ForceLightning() { super("force_lightning", 8, 18, 0xFFB266FF); }
+    private final boolean emerald;
+    private static final int HEAL_RADIUS = 6;
+
+    public ForceLightning() { this(false); }
+
+    public static ForceLightning emerald() { return new ForceLightning(true); }
+
+    private ForceLightning(boolean emerald) {
+        super(emerald ? "force_emerald_lightning" : "force_lightning", emerald ? 10 : 8,
+                emerald ? 160 : 18, emerald ? 0xFF49FF9A : 0xFFB266FF);
+        this.emerald = emerald;
+    }
 
     @Override
     public boolean isChanneled() { return true; }
@@ -77,7 +94,10 @@ public class ForceLightning extends Power {
     public boolean cast(ServerPlayer p, ServerLevel level) {
         if (isChanneling(p)) return false;
         startChannel(p, level);
-        Scheduler.later(12, () -> stopChannel(p, false));
+        var tap = active.get(p.getUUID());
+        Scheduler.later(12, () -> {
+            if (active.get(p.getUUID()) == tap) stopChannel(p, false);
+        });
         return true;
     }
 
@@ -96,24 +116,28 @@ public class ForceLightning extends Power {
         ChannelState state = new ChannelState(p, level);
         active.put(p.getUUID(), state);
 
-        Fx.soundVar(level, p.position(), ForceSounds.START.get(), 1.1f, 1.0f);
+        Fx.soundVar(level, p.position(), ForceSounds.START.get(), 1.1f, emerald ? 1.32f : 1.0f);
         updateTargetsAndSync(state, 0f, true);
     }
 
     private float intensity(ServerPlayer p, int ticks) {
-        int ramp = RAMP_TICKS - 4 * (SkillTree.rank(p, this) - 1);
+        int ramp = emerald ? RAMP_TICKS : RAMP_TICKS - 4 * (SkillTree.rank(p, this) - 1);
         return Mth.clamp(ticks / (float) ramp, 0f, 1f);
     }
 
     public void stopChannel(ServerPlayer p, boolean allowFinisher) {
         ChannelState state = active.remove(p.getUUID());
-        removeStride(p);
         if (state == null) return;
+        removeStride(p);
 
         ServerLevel level = state.level;
         float intensity = intensity(p, state.ticks);
 
-        if (allowFinisher && state.ticks >= RELEASE_MIN_TICKS && p.isAlive() && p.level() == level) {
+        boolean release = allowFinisher && p.isAlive() && p.level() == level;
+        if (release && emerald && state.healingReady() && !p.isSpectator() && !Police.detained(p)
+                && SkillTree.isUnlocked(p, this) && Powers.get(PowerData.selected(p)) == this) {
+            mend(p, level);
+        } else if (release && !emerald && state.ticks >= RELEASE_MIN_TICKS) {
             List<LivingEntity> blastTargets = new ArrayList<>();
             for (LivingEntity t : state.locked) {
                 if (t.isAlive() && isValidTarget(p, t)) blastTargets.add(t);
@@ -136,21 +160,36 @@ public class ForceLightning extends Power {
                     releasePos.x, releasePos.y, releasePos.z, intensity);
         }
 
-        double mult = Config.COOLDOWN_MULT.get() * PowerData.cooldownMult(p);
-        int cd = mult <= 0.0 ? 0 : Math.max(1, (int) Math.round(cooldownTicks * mult));
-        if (cd > 0) PowerData.setCooldown(p, this, cd);
-        else PowerData.clearCooldown(p, this);
+        if (emerald) PowerManager.startCooldown(p, this);
+        else {
+            double mult = Config.COOLDOWN_MULT.get() * PowerData.cooldownMult(p);
+            int cd = mult <= 0.0 ? 0 : Math.max(1, (int) Math.round(cooldownTicks * mult));
+            PowerData.setCooldown(p, this, cd);
+        }
 
         Fx.send(level, p.position(), 96, FxKind.FORCE_LIGHTNING_STATE, p.getId(), 0, 0, 0);
         PowerManager.sync(p);
     }
 
+    // A volley earns one pulse, regardless of how many enemies the arcs struck.
+    private void mend(ServerPlayer p, ServerLevel level) {
+        float amount = 1 + SkillTree.rank(p, this);
+        p.heal(amount);
+        for (ServerPlayer ally : level.getPlayers(other -> other != p && other.isAlive() && !other.isSpectator()
+                && p.isAlliedTo(other) && p.distanceToSqr(other) <= HEAL_RADIUS * HEAL_RADIUS && p.hasLineOfSight(other))) {
+            ally.heal(amount);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                    ally.getX(), ally.getY(.55), ally.getZ(), 12, .35, .5, .35, .02);
+        }
+        Fx.send(level, p.position(), 64, FxKind.EMERALD_RELEASE, p.getId(), HEAL_RADIUS);
+        Fx.soundVar(level, p.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1, 1.25f);
+    }
+
     public void clearPlayer(ServerPlayer p) {
         ChannelState state = active.remove(p.getUUID());
+        if (state == null) return;
         removeStride(p);
-        if (state != null && p.level() instanceof ServerLevel l) {
-            Fx.send(l, p.position(), 96, FxKind.FORCE_LIGHTNING_STATE, p.getId(), 0, 0, 0);
-        }
+        Fx.send(state.level, p.position(), 96, FxKind.FORCE_LIGHTNING_STATE, p.getId(), 0, 0, 0);
     }
 
     @SubscribeEvent
@@ -186,9 +225,9 @@ public class ForceLightning extends Power {
                     for (LivingEntity t : state.locked) {
                         if (!t.isAlive()) continue;
                         double d = baseDmg * (t.isInWaterRainOrBubble() ? 1.35 : 1.0);
-                        shock(p, t, d);
+                        if (shock(p, t, d)) state.connected = true;
                     }
-                } else if (state.lastScorch != null) {
+                } else if (!emerald && state.lastScorch != null) {
                     for (LivingEntity t : targetsAround(p, level, state.lastScorch, 1.8, 2.0)) {
                         shock(p, t, baseDmg * (t.isInWaterRainOrBubble() ? 1.35 : 1.0));
                     }
@@ -209,6 +248,7 @@ public class ForceLightning extends Power {
         ServerPlayer p = state.player;
         ServerLevel level = state.level;
         int maxTargets = intensity >= 0.70f ? 4 : intensity >= 0.35f ? 3 : 2;
+        if (emerald) maxTargets = Math.min(maxTargets, 3);
         double minDot = 0.86 - 0.08 * intensity;
 
         List<LivingEntity> found = coneTargets(p, level, minDot, maxTargets);
@@ -231,7 +271,7 @@ public class ForceLightning extends Power {
             int count = Math.min(4, pts.size());
             double[] payload = new double[4 + count * 3];
             payload[0] = p.getId();
-            payload[1] = 1;
+            payload[1] = !emerald ? 1 : state.healingReady() ? 3 : 2;
             payload[2] = intensity;
             payload[3] = count;
             for (int i = 0; i < count; i++) {
@@ -245,18 +285,22 @@ public class ForceLightning extends Power {
         }
     }
 
-    private static List<LivingEntity> coneTargets(ServerPlayer p, ServerLevel level, double minDot, int maxTargets) {
+    private boolean eligible(ServerPlayer p, Entity target) {
+        return emerald ? isForceThreat(p, target) : isValidTarget(p, target);
+    }
+
+    private List<LivingEntity> coneTargets(ServerPlayer p, ServerLevel level, double minDot, int maxTargets) {
         Vec3 eye = p.getEyePosition();
         Vec3 look = p.getLookAngle();
         Vec3 end = eye.add(look.scale(RANGE));
         var blockHit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         EntityHitResult ehr = ProjectileUtil.getEntityHitResult(level, p, eye, blockHit.getLocation(),
-                p.getBoundingBox().expandTowards(look.scale(RANGE)).inflate(1.0), e -> isValidTarget(p, e));
+                p.getBoundingBox().expandTowards(look.scale(RANGE)).inflate(1.0), e -> eligible(p, e));
         LivingEntity exact = ehr != null && ehr.getEntity() instanceof LivingEntity le ? le : null;
 
         record Scored(LivingEntity entity, double score) {}
         List<Scored> pool = new ArrayList<>();
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(RANGE), x -> isValidTarget(p, x))) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(RANGE), x -> eligible(p, x))) {
             Vec3 to = center(e).subtract(eye);
             double dist = to.length();
             if (dist < 0.25 || dist > RANGE) continue;
@@ -275,13 +319,14 @@ public class ForceLightning extends Power {
         return result;
     }
 
-    private static void shock(ServerPlayer p, LivingEntity t, double dmg) {
-        hurtMagic(p, t, dmg);
+    private static boolean shock(ServerPlayer p, LivingEntity t, double amount) {
+        boolean hit = t.hurt(p.level().damageSources().indirectMagic(p, p), dmg(amount));
         t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 2, false, false));
         Vec3 dv = t.getDeltaMovement();
         t.setDeltaMovement(dv.x * 0.45, Math.min(0.14, dv.y * 0.5 + 0.045), dv.z * 0.45);
         t.hurtMarked = true;
         Compat.stun(t, Compat.Stun.SHORT, 0.35f);
+        return hit;
     }
 
     private static void removeStride(ServerPlayer p) {

@@ -18,7 +18,8 @@ public class PowerRegistryTests {
         var ids = List.of("gravity_slam", "chain_lightning", "meteor_call", "voxel_swarm",
                 "blink_step", "frost_nova", "stasis_field", "vampiric_surge", "silver_instinct",
                 "voxel_legion", "force_lightning", "starfall_lance", "event_horizon",
-                "force_push", "force_pull", "force_crush", "force_aegis", "force_choke", "force_sling");
+                "force_push", "force_pull", "force_crush", "force_aegis", "force_choke", "force_sling",
+                "force_restrain", "force_emerald_lightning");
         h.assertTrue(Powers.count() >= ids.size(), "Missing integrated powers");
         for (int i = 0; i < ids.size(); i++) {
             h.assertTrue(ids.get(i).equals(Powers.get(i).id), "Saved selection changed for " + ids.get(i));

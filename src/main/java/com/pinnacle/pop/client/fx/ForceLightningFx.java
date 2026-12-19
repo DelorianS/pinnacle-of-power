@@ -14,6 +14,8 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -36,12 +38,15 @@ import java.util.Map;
 
 /**
  * Client-side Force Lightning renderer & looping audio manager.
- * Streams continuous violet-indigo-white tendrils from the caster's outstretched palm at full frame rate.
+ * Streams continuous Sith or emerald tendrils from the caster's outstretched palm at full frame rate.
  */
 final class ForceLightningFx {
     private static final Color FORCE_WHITE = new Color(248, 240, 255);
     private static final Color FORCE_ARC = new Color(186, 128, 255);
     private static final Color FORCE_DEEP = new Color(110, 38, 255);
+
+    private static final Color JADE = new Color(0x32FF88);
+    private static final Color MINT = new Color(0xDBFFDC);
 
     private static final Vector3f[] QUAD = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
     private static final Map<Integer, Stream> STREAMS = new HashMap<>();
@@ -55,6 +60,7 @@ final class ForceLightningFx {
         Vec3 emitter, blade;
         final List<Vec3> targets = new ArrayList<>();
         float intensity;
+        boolean emerald;
         int age, timeout = 16;
         long seed = 1L;
         LoopSound sound;
@@ -85,7 +91,7 @@ final class ForceLightningFx {
             this.stream = stream;
             this.looping = true;
             this.delay = 0;
-            tick();
+            x = caster.getX(); y = caster.getY(.6); z = caster.getZ();
         }
 
         @Override
@@ -98,7 +104,7 @@ final class ForceLightningFx {
             y = caster.getY(0.6);
             z = caster.getZ();
             volume = 0.45f + 0.45f * stream.intensity;
-            pitch = 0.88f + 0.32f * stream.intensity;
+            pitch = (stream.emerald ? 1.13f : .88f) + .32f * stream.intensity;
         }
 
         void finish() { stop(); }
@@ -107,6 +113,12 @@ final class ForceLightningFx {
     static void state(ClientLevel level, double[] d) {
         if (d.length < 4) return;
         int casterId = (int) d[0];
+        var mc = Minecraft.getInstance();
+        if (mc.player != null && mc.player.getId() == casterId) {
+            if (d[1] == 3 && !ClientState.emeraldReady)
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f, .78f));
+            ClientState.emeraldReady = d[1] == 3;
+        }
         boolean active = d[1] > 0;
         if (!active) {
             Stream removed = STREAMS.remove(casterId);
@@ -127,6 +139,7 @@ final class ForceLightningFx {
             return created;
         });
 
+        s.emerald = d[1] >= 2;
         s.intensity = intensity;
         s.timeout = 16;
         s.targets.clear();
@@ -188,15 +201,16 @@ final class ForceLightningFx {
             for (Vec3 tgt : s.targets) {
                 for (int i = 0; i < 2; i++) {
                     Lode.spark(level, tgt, Lode.randomUnit().scale(Lode.range(0.16f, 0.42f)),
-                            FORCE_WHITE, FORCE_ARC, 0.45f, 0.045f, 5 + Lode.R.nextInt(3), 0.25f);
+                            s.emerald ? MINT : FORCE_WHITE, s.emerald ? JADE : FORCE_ARC, 0.45f, 0.045f, 5 + Lode.R.nextInt(3), 0.25f);
                 }
-                if (Lode.R.nextInt(3) == 0) {
+                if (!s.emerald && Lode.R.nextInt(3) == 0) {
                     Lode.smoke(level, tgt, new Vec3(0, 0.05, 0), new Color(46, 36, 58), 0.45f, 14, 0.3f);
                 }
             }
         }
 
         if (!localActive) {
+            ClientState.emeraldReady = false;
             ClientState.channelFov *= 0.8f;
             if (Math.abs(ClientState.channelFov) < 0.001f) ClientState.channelFov = 0f;
         }
@@ -207,6 +221,7 @@ final class ForceLightningFx {
         STREAMS.values().forEach(s -> { if (s.sound != null) s.sound.finish(); });
         STREAMS.clear();
         RELEASE_ARCS.clear();
+        ClientState.emeraldReady = false;
         ClientState.channelFov = 0f;
     }
 
@@ -222,10 +237,10 @@ final class ForceLightningFx {
                 Vec3 origin = fp ? FirstPersonCompat.modelOrigin(ps) : player.getPosition(partial);
                 if (origin != null) sample(s, player, origin, partial);
             }
-            batch.halo(s.emitter, fp ? .14f : .52f, 0xAA62FF, .72f);
+            batch.halo(s.emitter, fp ? .14f : .52f, s.emerald ? 0x14FC74 : 0xAA62FF, .72f);
             for (Vec3 target : s.targets) {
-                batch.halo(target,.74f,0x9655FF,.65f);
-                batch.spill(target,0x9955FF,.48f+.28f*s.intensity);
+                batch.halo(target,.74f,s.emerald ? 0x33F890 : 0x9655FF,.65f);
+                batch.spill(target,s.emerald ? 0x24F577 : 0x9955FF,.48f+.28f*s.intensity);
             }
         }
     }
@@ -238,16 +253,16 @@ final class ForceLightningFx {
                     && mc.options.getCameraType().isFirstPerson();
             var rand = RandomSource.create(s.seed);
             Vec3 start = s.blade == null ? s.emitter : s.blade;
-            if (s.blade != null) batch.arc(Bolts.displace(s.emitter,start,4,.09,rand),.02f,1,0x945FFF);
+            if (s.blade != null) batch.arc(Bolts.displace(s.emitter,start,4,.09,rand),.02f,1,s.emerald ? 0x47FFA8 : 0x945FFF);
             for (Vec3 end : s.targets) {
                 double len = start.distanceTo(end);
                 for (int i = 0; i < 3; i++) {
                     var pts = Bolts.displace(start,end,5,len*.071,rand);
                     float width = (.022f + .016f*s.intensity) * (i == 0 ? 1 : .62f) * (first ? .55f : 1);
-                    batch.arc(pts,width,1,0x9852FF);
+                    batch.arc(pts,width,1,s.emerald ? 0x18FF7C : 0x9852FF);
                     Vec3 fork = pts.get(8 + rand.nextInt(17));
                     Vec3 tip = fork.lerp(end,.4).add(Bolts.perp(end.subtract(start).normalize(),rand).scale(.77));
-                    batch.arc(Bolts.displace(fork,tip,3,.22,rand),width*.55f,.84f,0x674CFF);
+                    batch.arc(Bolts.displace(fork,tip,3,.22,rand),width*.55f,.84f,s.emerald ? 0x1DBB90 : 0x674CFF);
                 }
             }
         }
@@ -288,7 +303,7 @@ final class ForceLightningFx {
                 Matrix4f pose = ps.last().pose();
                 QUAD[0].set(-r, -r, 0f); QUAD[1].set(r, -r, 0f);
                 QUAD[2].set(r, r, 0f); QUAD[3].set(-r, r, 0f);
-                glow.setColorRaw(0.75f, 0.45f, 1.0f).setAlpha(0.75f + 0.2f * s.intensity).renderQuad(pose, QUAD);
+                glow.setColorRaw(s.emerald ? .12f : .75f, s.emerald ? 1f : .45f, s.emerald ? .48f : 1f).setAlpha(0.75f + 0.2f * s.intensity).renderQuad(pose, QUAD);
                 float inner = r * 0.48f;
                 QUAD[0].set(-inner, -inner, 0f); QUAD[1].set(inner, -inner, 0f);
                 QUAD[2].set(inner, inner, 0f); QUAD[3].set(-inner, inner, 0f);
@@ -298,7 +313,7 @@ final class ForceLightningFx {
             buffers.endBatch(glowType);
         }
 
-        // 2. Branching violet-indigo-white lightning tendrils
+        // 2. Branching lightning tendrils
         var type = LodestoneRenderTypeRegistry.ADDITIVE_TEXTURE.applyAndCache(
                 RenderTypeToken.createCachedToken(InstinctLight.WHITE));
         var vfx = VFXBuilders.createWorld().replaceBufferSource(buffers).setRenderType(type)
@@ -313,7 +328,7 @@ final class ForceLightningFx {
             if (s.blade != null) {
                 Vec3 tip = s.blade.subtract(camera);
                 for (int i = 0; i < 2; i++)
-                    drawRibbon(vfx, pose, Bolts.displace(hand, tip, 4, .108, RandomSource.create(s.seed + i)), .024f, .93f);
+                    drawRibbon(vfx, pose, s.emerald, Bolts.displace(hand, tip, 4, .108, RandomSource.create(s.seed + i)), .024f, .93f);
                 hand = tip;
             }
             int tendrils = s.intensity > 0.6f ? 4 : 3;
@@ -332,9 +347,9 @@ final class ForceLightningFx {
                     // Launch from a tight cone at the palm before the lightning forks outward.
                     Vec3 neck = hand.lerp(end, Math.min(.18, .33 / len));
                     List<Vec3> pts = Bolts.displace(neck, end, depth, len * .072, rand);
-                    drawRibbon(vfx, pose, Bolts.displace(hand, neck, 2, .022, rand), baseW * .32f, .87f);
+                    drawRibbon(vfx, pose, s.emerald, Bolts.displace(hand, neck, 2, .022, rand), baseW * .32f, .87f);
                     float w = baseW * (k == 0 ? 1.15f : 0.78f);
-                    drawRibbon(vfx, pose, pts, w, 1.0f);
+                    drawRibbon(vfx, pose, s.emerald, pts, w, 1.0f);
 
                     // Branching side-fork off mid-arc
                     if (pts.size() > 6 && rand.nextFloat() < 0.75f) {
@@ -344,7 +359,7 @@ final class ForceLightningFx {
                         Vec3 fdir = dir.add(Bolts.perp(dir, rand).scale(0.85)).normalize();
                         double flen = len * (0.14 + rand.nextDouble() * 0.22);
                         List<Vec3> fork = Bolts.displace(forkStart, forkStart.add(fdir.scale(flen)), 3, flen * 0.16, rand);
-                        drawRibbon(vfx, pose, fork, w * 0.55f, 0.85f);
+                        drawRibbon(vfx, pose, s.emerald, fork, w * 0.55f, 0.85f);
                     }
                 }
 
@@ -354,7 +369,7 @@ final class ForceLightningFx {
                     Vec3 p0 = tgt.add(Bolts.perp(new Vec3(0, 1, 0), surfRand).scale(0.45));
                     Vec3 p1 = tgt.add(Bolts.perp(new Vec3(1, 0, 0), surfRand).scale(0.65)).add(0, (surfRand.nextDouble() - 0.5) * 0.7, 0);
                     List<Vec3> crawl = Bolts.displace(p0, p1, 3, 0.22, surfRand);
-                    drawRibbon(vfx, pose, crawl, baseW * 0.55f, 0.85f);
+                    drawRibbon(vfx, pose, s.emerald, crawl, baseW * 0.55f, 0.85f);
                 }
             }
         }
@@ -364,14 +379,20 @@ final class ForceLightningFx {
             float alpha = 1f - t;
             List<Vec3> relPts = new ArrayList<>(arc.pts.size());
             for (Vec3 p : arc.pts) relPts.add(p.subtract(camera));
-            drawRibbon(vfx, pose, relPts, arc.width * (1f - 0.35f * t), alpha);
+            drawRibbon(vfx, pose, false, relPts, arc.width * (1f - 0.35f * t), alpha);
         }
 
         buffers.endBatch(type);
     }
 
-    private static void drawRibbon(VFXBuilders.WorldVFXBuilder vfx, Matrix4f pose, List<Vec3> pts, float w, float alpha) {
+    private static void drawRibbon(VFXBuilders.WorldVFXBuilder vfx, Matrix4f pose, boolean emerald, List<Vec3> pts, float w, float alpha) {
         if (pts.size() < 2 || alpha <= 0.01f) return;
+        if (emerald) {
+            pass(vfx, pose, pts, w * 3.8f, .02f, .97f, .25f, alpha * .14f);
+            pass(vfx, pose, pts, w * 1.96f, .12f, 1f, .43f, alpha * .4f);
+            pass(vfx, pose, pts, w, .76f, 1f, .82f, alpha);
+            return;
+        }
         pass(vfx, pose, pts, w * 3.8f, 0.48f, 0.16f, 1.0f, alpha * 0.14f);
         pass(vfx, pose, pts, w * 1.96f, 0.66f, 0.50f, 1.0f, alpha * 0.38f);
         pass(vfx, pose, pts, w, 0.97f, 0.94f, 1.0f, alpha);
