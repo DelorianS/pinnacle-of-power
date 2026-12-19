@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "pinnacleofpower:tomb_basalt"
+  },
+  "result": "pinnacleofpower:sith_frieze",
+  "count": 1
+}

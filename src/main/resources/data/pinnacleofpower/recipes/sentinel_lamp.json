@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "CSC",
+    " B "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "S": {
+      "item": "pinnacleofpower:captive_sunlight"
+    },
+    "B": {
+      "item": "pinnacleofpower:tomb_basalt"
+    }
+  },
+  "result": {
+    "item": "pinnacleofpower:sentinel_lamp",
+    "count": 1
+  }
+}

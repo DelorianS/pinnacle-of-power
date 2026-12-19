@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "pinnacleofpower:block/moraband_shale",
+    "end": "pinnacleofpower:block/shale_bed"
+  }
+}

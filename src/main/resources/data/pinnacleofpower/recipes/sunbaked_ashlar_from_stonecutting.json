@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "pinnacleofpower:moraband_shale"
+  },
+  "result": "pinnacleofpower:sunbaked_ashlar",
+  "count": 1
+}

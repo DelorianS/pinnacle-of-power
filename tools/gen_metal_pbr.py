@@ -76,6 +76,9 @@ def bezel(rgb):
 WINDOW = [(colors('1b202c'), FRAME), (colors('555c65'), SILL)]
 SIGN = [(colors('121425'), HOUSING)]
 METAL = {
+    "sentinel_bronze": [(everything, BRONZE)],
+    "sith_frieze": [(colors("a45731", "e69844", "ffcc71"), BRONZE)],
+    "sith_inlay": [(colors("a45731", "e69844", "ffcc71"), BRONZE)],
     'titanium_panel': [(everything, BRUSHED)],
     'gold_panel': [(everything, BRONZE)],
     'dark_panel': [(everything, POLISHED)],
@@ -93,6 +96,9 @@ METAL = {
     'apartment_terminal': [(outside(1, 1, 30, 30), BRUSHED)],
 }
 PLAIN = {
+    "moraband_dust": "dust", "moraband_shale": "stone", "shale_bed": "stone",
+    "cinderstone": "stone", "sunbaked_ashlar": "stone", "tomb_basalt": "stone",
+    "sith_runelight": "light", "captive_sunlight": "light",
     'sunspine': 'plant', 'rime_bloom': 'plant', 'lantern_fern': 'plant',
     'apartment_black': 'rubber and plastic', 'apartment_ivory': 'enamel', 'apartment_pale_panel': 'enamel',
     'apartment_cushion': 'fabric', 'apartment_cup': 'ceramic', 'apartment_worn': 'old enamel', 'apartment_pale_floor': 'concrete',

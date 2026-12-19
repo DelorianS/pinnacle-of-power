@@ -1138,5 +1138,14 @@
   "block.pinnacleofpower.court_lamp": "Court Lamp",
   "block.pinnacleofpower.watch_light": "Watch Light",
   "entity.pinnacleofpower.lake_tern": "Naboo Lake Tern",
-  "entity.pinnacleofpower.jabba": "Jabba the Hutt"
+  "entity.pinnacleofpower.jabba": "Jabba the Hutt",
+  "block.pinnacleofpower.moraband_dust": "Moraband Dust",
+  "block.pinnacleofpower.moraband_shale": "Moraband Shale",
+  "block.pinnacleofpower.cinderstone": "Cinderstone",
+  "block.pinnacleofpower.sunbaked_ashlar": "Sunbaked Ashlar",
+  "block.pinnacleofpower.tomb_basalt": "Tomb Basalt",
+  "block.pinnacleofpower.sith_frieze": "Sith Frieze",
+  "block.pinnacleofpower.sith_runelight": "Sith Runelight",
+  "block.pinnacleofpower.captive_sunlight": "Captive Sunlight",
+  "block.pinnacleofpower.sentinel_lamp": "Sentinel Lamp"
 }
