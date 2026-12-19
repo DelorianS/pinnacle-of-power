@@ -55,6 +55,8 @@ public final class FxKind {
     public static final int JETPACK_MISSILE_IMPACT = 45; // x, y, z, radius, variantOrdinal
 
     public static final int MARTIAL = 44; // fighter, beat, position, direction, color, power
+    public static final int REVERSAL = 47; // phase (evade, step, hit), player, foe, blade colors, xyz, heading xyz
+    public static final int REVERSAL_WINDOW = 48; // owner only, expiry in game ticks (0 closes)
 
     private FxKind() {}
 }

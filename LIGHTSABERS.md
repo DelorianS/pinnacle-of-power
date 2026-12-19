@@ -73,6 +73,18 @@ Press **Y** with a lit saber to switch between standard and advanced guard. In a
 
 Advanced guard narrows coverage and shifts it toward your hand and blade angle. An accurately aligned block costs half as much. A bad read leaves the opposite side open. Adjust the two bindings under Pinnacle of Power in Controls.
 
+## Reversal
+
+In Epic Fight battle mode, **parry a lit saber with Z**, release guard and tap **Heavy** (Mouse 4) while facing the attacker. You have **16 ticks (0.8 seconds)** from contact. The cyan prompt shows your binding and the time left. Epic Fight's own timed parry also works.
+
+You can earn the same counter by **rolling under a high sweep**. Try it on Tide's second swing. Roll left or right just before the blade reaches you, turn back toward the opponent and tap Heavy during the roll. Watch for the other blade's color passing overhead. Rolling early enough that the swing misses completely gives you space, but no Reversal.
+
+The step costs **16% stamina** and shares Heavy's cooldown. On clear ground it closes up to 2.1 blocks along your aim. The rising cut can hit only the attacker you just defended against. It lifts them on contact and earns 28 Resonance. A parry followed by a clean Reversal earns 60 in total. Try a light cut as they land, or save stamina to guard their reply.
+
+You can parry a Reversal back. You can also step across the attacker's path or put cover between you. Taking damage, changing blades or losing sight of your opponent closes the opening. Holding guard through an ordinary block, deflecting a projectile or blocking a kick does not earn a Reversal.
+
+When a player faces another player or a duelist and both have lit sabers, Epic Fight melee hits on the player deal full damage up to 4 health points, then a quarter of the remaining damage, up to 8 points (four hearts) per hit. This applies after armor and bonuses. Finishers keep their normal damage.
+
 ## Blade clashes
 
 Hold **Z** and face an Ash Knight or Tide Duelist to fight on the back foot. The first two cuts slide across opposite sides of your guard. The third drives the saber high across your face with a deeper crack. Each catch costs 12–19 guard strength before the advanced guard discount. Sneak to plant your feet. Release and raise **Z** on the next cut to parry and take the initiative. The attacker has a recovery window after a complete string.
@@ -246,9 +258,11 @@ At full charge, aim and press **Sneak + H** between attacks. Keep the saber out 
 
 Look for rare solo spawns in dark areas of the Overworld. All three have spawn eggs and a chance to drop their main weapon.
 
-- **Ash Knight** wields a red Cinderwake. The contracting red ring warns of a heavy swing. Break the windup with an Epic Fight stun or step out of range.
-- **Tide Duelist** circles with two Solstice blades. After a three-hit sequence, a blue ring signals a brief guard that can catch one frontal melee attack and trigger a counter. Flank or wait out the ring. At a distance, shrinking blue rings signal a rush. Sidestep after the duelist commits or parry the opening cut. A perfect guard interrupts a duelist's chain and leaves the slower Ash Duelist open longer.
+- **Ash Knight** wields a red Cinderwake. The contracting red ring warns of a heavy swing. After a parry or repeated blocks, Ash can hold the overhead through the first ring. Listen for a low hiss and watch the ring close a second time.
+- **Tide Duelist** circles with two Solstice blades. A blue ring after a three-hit chain signals a guard that catches one frontal attack and triggers a counter. Landing two frontal saber hits in 1.5 seconds can also provoke that guard once Tide recovers. Flank or wait out the ring. At range, shrinking blue rings signal a rush. Up close, parrying or repeatedly blocking can draw a sidestep into a crossed cut.
 - **Rift Scout** strafes and fires two red bolts. The red ring contracts as the Scout takes aim. Dodge late or use Epic Fight’s Parrying skill to return each shot. A reflected bolt deals 15 damage.
+
+Watch the ground during Ash's delayed overhead or Tide's crossed cut. Once the colored line appears, you have six ticks to move a block to either side. A miss leaves Ash open for a full second and Tide for three quarters of a second. A perfect guard also interrupts a duelist's chain.
 
 To practice in a test world, use any of these commands with cheats enabled.
 
@@ -355,6 +369,6 @@ For these two patterns, **R** is redstone dust, **P** is prismarine crystals, **
 
 ## Development
 
-Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, blade clashes, Force branch, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Use the same Pinnacle of Power version on the client and server.
+Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, blade clashes, Reversals, Force branch, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Install the same build on clients and server. Reversal requires network protocol 46.
 
 The generated assets are included. To regenerate the twenty-eight mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the twelve blade contact and Force branch sounds. Run `python tools/gen_coruscant.py` with NumPy and Pillow to rebuild the city blocks and orbital texture. Run `python tools/gen_inhabitants.py` with NumPy, Pillow and SoundFile to regenerate the local species, voices and spawn egg assets. Run `python tools/gen_citizens.py` to regenerate only the nine pedestrian skins.

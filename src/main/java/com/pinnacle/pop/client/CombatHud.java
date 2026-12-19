@@ -21,6 +21,8 @@ public final class CombatHud {
     private static Component finisher;
 
     private static long lockStart;
+    private static long reversalUntil;
+    public static void reversal(long until) { reversalUntil = until; }
     private static int pressed = -1;
     private static boolean locking;
 
@@ -52,6 +54,7 @@ public final class CombatHud {
             last = mc.player;
             jumping = locking = false;
             charge = air = linkTicks = 0;
+            reversalUntil = 0;
             recoil = 0;
         }
         var p = mc.player;
@@ -93,7 +96,16 @@ public final class CombatHud {
             return;
         }
         if (com.pinnacle.pop.client.fx.SlingFx.hud(mc, g, w, h)) return;
-        if (finisher != null && SaberItem.lit(held)) {
+        float remaining = reversalUntil - p.level().getGameTime() - mc.getFrameTime();
+        if (remaining > 0 && SaberItem.lit(held) && !p.isShiftKeyDown()) {
+            var message = Component.translatable("hud.pinnacleofpower.reversal", WeaponMotion.HEAVY.getTranslatedKeyMessage());
+            int half = mc.font.width(message) / 2 + 6;
+            int top = h / 2 - 39;
+            int bar = Math.round(half * Mth.clamp(remaining / REVERSAL_TICKS, 0, 1));
+            g.fill(x-half, top, x+half, top+14, 0xC108131D);
+            g.fill(x-bar, top+13, x+bar, top+14, 0xFF67F5EE);
+            g.drawCenteredString(mc.font, message, x, top+3, 0xFFC9FFFC);
+        } else if (finisher != null && SaberItem.lit(held)) {
             int width = mc.font.width(finisher)/2 + 6;
             int top = h/2 - 34;
             g.fill(x-width,top,x+width,top+14,0xBC0B1019);

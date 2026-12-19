@@ -7,11 +7,13 @@ import com.pinnacle.pop.combat.BladeLock;
 import com.pinnacle.pop.net.GuardInput;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import com.pinnacle.pop.combat.Momentum;
 import net.minecraftforge.event.TickEvent;
 import com.pinnacle.pop.combat.ReturnShot;
 import com.pinnacle.pop.net.Maneuver;
 import com.pinnacle.pop.registry.Sabers;
+import com.pinnacle.pop.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -23,12 +25,14 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -260,6 +264,244 @@ public class TempoTests {
             p.setOldPosAndRot();
             patch.getAnimator().tick();
             SaberFlow.tick(tick);
+        }
+    }
+
+    private static void parry(GameTestHelper h, ServerPlayer p, LivingEntity foe) {
+        BladeGuard.input(p, new GuardInput(true, false, 0, 0, 0));
+        var source = foe instanceof ServerPlayer attacker ? p.damageSources().playerAttack(attacker)
+                : p.damageSources().mobAttack(foe);
+        h.assertTrue(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p, source, 10)), "Front parry");
+        BladeGuard.drop(p);
+    }
+
+    @GameTest(template="arena", batch="reversals")
+    public static void reversalArc(GameTestHelper h) {
+        var p = equipped(h, Sabers.Design.SOLSTICE, false);
+        try {
+            var patch = EpicFightCapabilities.getEntityPatch(p, ServerPlayerPatch.class);
+            var rig = patch.getArmature();
+            var cut = ReversalCut.clip.get();
+            for (var design : Sabers.Design.values()) {
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(design.item.get()));
+                // Match the default emitter lengths sampled by SaberSockets in third person.
+                double length = switch (design) {
+                    case SOLSTICE -> 1.675;
+                    case CINDERWAKE -> 1.975;
+                    case VESPER -> 1.705;
+                };
+                for (int i = 0; i <= 100; i++) {
+                    var pose = cut.getPoseByTime(patch, i / 100f, 1);
+                    var wrist = rig.getBoundTransformFor(pose, rig.searchJointByName("Tool_R"));
+                    var tip = OpenMatrix4f.transform(wrist, new Vec3(0, 0, -length));
+                    h.assertTrue(tip.y > 0, design + " skims above the floor at " + i);
+                    if (design == Sabers.Design.VESPER)
+                        h.assertTrue(OpenMatrix4f.transform(wrist, new Vec3(0, 0, length - .26)).y > 0,
+                                "Rear emitter clears the floor at " + i);
+                    if (i == 14) h.assertTrue(tip.x < -.7 && tip.y < 1, "Low left chamber");
+                    if (i == 25) h.assertTrue(Math.abs(tip.x) < .25 && tip.z < -1.7, "Reach through center");
+                    if (i == 33) h.assertTrue(tip.x > .7 && tip.y > 2, "High right exit");
+                }
+            }
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena", batch="reversals")
+    public static void reversalStep(GameTestHelper h) {
+        var p = equipped(h, Sabers.Design.SOLSTICE, true);
+        try {
+            var foe = h.spawnWithNoFreeWill(ModEntities.ASH.get(), 5, 3, 6);
+            foe.setPos(p.position().add(0, 0, 1.8));
+            parry(h, p, foe);
+            advance(p, 4);
+            // Replay the separation from the parry and the player's grounded movement packets.
+            foe.setPos(p.position().add(0, 0, 3.4));
+            foe.setDeltaMovement(Vec3.ZERO);
+            for (int z = 5; z <= 8; z++) h.setBlock(new BlockPos(5, 2, z), Blocks.STONE);
+            var patch = EpicFightCapabilities.getEntityPatch(p, ServerPlayerPatch.class);
+            float before = patch.getStamina();
+            SaberFlow.press(p, Maneuver.HEAVY);
+            h.assertTrue(Math.abs(before - patch.getStamina() - patch.getMaxStamina() * .16) < .01, "Paid once for reversal");
+            double speed = p.getDeltaMovement().z;
+            h.assertTrue(speed > .5 && speed < 1, "Step closes the gap");
+            for (int t = 0; t < 12; t++) {
+                p.setPos(p.position().add(0, 0, speed));
+                speed *= .546;
+                advance(p, 1);
+                if (t < 3) h.assertTrue(foe.getHealth() == foe.getMaxHealth(), "No hit in windup");
+            }
+            h.assertTrue(foe.getHealth() < foe.getMaxHealth() && foe.getDeltaMovement().y > .2,
+                    "Counter lifts the attacker at blade range " + p.distanceTo(foe));
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena", batch="reversals")
+    public static void rollUnderSweep(GameTestHelper h) {
+        var p = equipped(h, Sabers.Design.VESPER, false);
+        try {
+            var foe = h.spawnWithNoFreeWill(ModEntities.TIDE.get(), 5, 3, 6);
+            foe.setPos(p.position().add(0, 0, 1.75));
+            SaberFlow.press(p, Maneuver.ROLL_LEFT);
+            advance(p, 2);
+            var patch = EpicFightCapabilities.getEntityPatch(foe, DuelistPatch.class);
+            var wheel = SaberCombat.wheel.get();
+            var source = wheel.getEpicFightDamageSource(patch, p, wheel.phases[0]);
+            h.assertTrue(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p, source, 8)), "Sweep passes overhead");
+            SaberFlow.press(p, Maneuver.HEAVY);
+            h.assertTrue(SaberFlow.reversalTarget(p) == null, "Stay low until the sweep clears");
+            advance(p, 4);
+            h.assertTrue(SaberFlow.reversalTarget(p) == foe, "Roll flows into a buffered counter");
+            advance(p, 10);
+            h.assertTrue(foe.getHealth() < foe.getMaxHealth(), "Staff connects");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena", batch="reversals")
+    public static void reversalMiss(GameTestHelper h) {
+        var p = equipped(h, Sabers.Design.CINDERWAKE, false);
+        try {
+            var foe = h.spawnWithNoFreeWill(ModEntities.TIDE.get(), 5, 3, 6);
+            foe.setPos(p.position().add(0, 0, 1.8));
+            parry(h, p, foe);
+            SaberFlow.press(p, Maneuver.HEAVY);
+            h.assertTrue(SaberFlow.reversalTarget(p) == foe, "Counter committed");
+            foe.setPos(p.position().add(1.6, 0, 1.6));
+            var other = h.spawnWithNoFreeWill(ModEntities.ASH.get(), 5, 3, 6);
+            other.setPos(p.position().add(0, 0, 1.8));
+            advance(p, 15);
+            h.assertTrue(foe.getHealth() == foe.getMaxHealth() && other.getHealth() == other.getMaxHealth(),
+                    "Sidestep avoids the cut without transferring it");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena", batch="reversals")
+    public static void reversalExpiry(GameTestHelper h) {
+        var p = equipped(h, Sabers.Design.SOLSTICE, false);
+        try {
+            var foe = h.spawnWithNoFreeWill(ModEntities.TIDE.get(), 5, 3, 6);
+            foe.setPos(p.position().add(0, 0, 1.7));
+            parry(h, p, foe);
+            advance(p, BladeLock.REVERSAL_TICKS);
+            var patch = EpicFightCapabilities.getEntityPatch(p, ServerPlayerPatch.class);
+            float before = patch.getStamina();
+            SaberFlow.press(p, Maneuver.HEAVY);
+            h.assertTrue(SaberFlow.reversalTarget(p) == null
+                    && Math.abs(before - patch.getStamina() - patch.getMaxStamina() * .22) < .01,
+                    "Expired parry leaves a normal heavy cut");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena", batch="reversals")
+    public static void reversalCover(GameTestHelper h) {
+        var p = equipped(h, Sabers.Design.SOLSTICE, false);
+        try {
+            var foe = h.spawnWithNoFreeWill(ModEntities.ASH.get(), 5, 3, 6);
+            foe.setPos(p.position().add(0, 0, 1.85));
+            parry(h, p, foe);
+            advance(p, 2);
+            SaberFlow.press(p, Maneuver.HEAVY);
+            h.assertTrue(SaberFlow.reversalTarget(p) == foe, "Valid before cover appears");
+            h.setBlock(new BlockPos(5, 4, 5), Blocks.STONE);
+            advance(p, 12);
+            h.assertTrue(foe.getHealth() == foe.getMaxHealth(), "Cover stops an incoming reversal");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena", batch="reversals")
+    public static void reversalBladeSwap(GameTestHelper h) {
+        var p = equipped(h, Sabers.Design.SOLSTICE, false);
+        try {
+            var foe = h.spawnWithNoFreeWill(ModEntities.TIDE.get(), 5, 3, 6);
+            foe.setPos(p.position().add(0, 0, 1.75));
+            parry(h, p, foe);
+            var original = p.getMainHandItem();
+            p.setItemInHand(InteractionHand.MAIN_HAND, original.copy());
+            advance(p, 1);
+            p.setItemInHand(InteractionHand.MAIN_HAND, original);
+            SaberFlow.press(p, Maneuver.HEAVY);
+            h.assertTrue(SaberFlow.reversalTarget(p) == null, "Swapping away and back loses the opening");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena", batch="reversals")
+    public static void sheathingDoesNotDodge(GameTestHelper h) {
+        var p = equipped(h, Sabers.Design.SOLSTICE, false);
+        try {
+            var foe = h.spawnWithNoFreeWill(ModEntities.ASH.get(), 5, 3, 6);
+            foe.setPos(p.position().add(0, 0, 1.7));
+            parry(h, p, foe);
+            advance(p, 3);
+            SaberFlow.press(p, Maneuver.HEAVY);
+            foe.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            advance(p, 12);
+            h.assertTrue(foe.getHealth() < foe.getMaxHealth(), "Changing the target's weapon cannot cancel a paid cut");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena", batch="reversals")
+    public static void duelDamage(GameTestHelper h) {
+        var p = equipped(h, Sabers.Design.SOLSTICE, false);
+        try {
+            var foe = h.spawnWithNoFreeWill(ModEntities.ASH.get(), 5, 3, 6);
+            var patch = EpicFightCapabilities.getEntityPatch(foe, DuelistPatch.class);
+            var hammer = SaberCombat.hammer.get();
+            var source = hammer.getEpicFightDamageSource(patch, p, hammer.phases[0]);
+            for (float damage : new float[]{3, 12, 26}) {
+                var event = new LivingDamageEvent(p, source, damage);
+                MinecraftForge.EVENT_BUS.post(event);
+                h.assertTrue(event.getAmount() == (damage == 3 ? 3 : damage == 12 ? 6 : 8),
+                        "Duel damage for " + damage + " was " + event.getAmount());
+            }
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            var event = new LivingDamageEvent(p, source, 26);
+            MinecraftForge.EVENT_BUS.post(event);
+            h.assertTrue(event.getAmount() == 26, "No passive defense without a lit blade");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena", batch="reversals")
+    public static void pvpReversal(GameTestHelper h) {
+        var p = equipped(h, Sabers.Design.CINDERWAKE, false);
+        var rival = equipped(h, Sabers.Design.SOLSTICE, false);
+        var server = h.getLevel().getServer();
+        boolean prior = server.isPvpAllowed();
+        try {
+            server.setPvpAllowed(true);
+            // Tick the actual players through vanilla spawn protection.
+            for (int i = 0; i < 61; i++) { p.tick(); rival.tick(); }
+            rival.moveTo(p.position().add(0, 0, 1.7));
+            rival.setYRot(180);
+            rival.setYBodyRot(180);
+            rival.setYHeadRot(180);
+            rival.setOldPosAndRot();
+            parry(h, p, rival);
+            advance(p, 4);
+            SaberFlow.press(p, Maneuver.HEAVY);
+            BladeGuard.input(rival, new GuardInput(true, false, 0, 0, 0));
+            advance(p, 16);
+            h.assertTrue(rival.getHealth() == rival.getMaxHealth(), "Counter is guardable");
+            BladeGuard.drop(rival);
+            advance(rival, 3);
+            SaberFlow.press(rival, Maneuver.HEAVY);
+            h.assertTrue(SaberFlow.reversalTarget(rival) == p, "Perfect defense turns the counter around");
+            advance(rival, 12);
+            float damage = p.getMaxHealth() - p.getHealth();
+            h.assertTrue(damage > 0 && damage <= 8, "An unguarded reply lands within the duel limit " + damage
+                    + ", locked " + SaberClash.locked(p) + ", distance " + p.distanceTo(rival));
+            h.succeed();
+        } finally {
+            server.setPvpAllowed(prior);
+            h.getLevel().removePlayerImmediately(rival, Entity.RemovalReason.DISCARDED);
+            h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED);
         }
     }
 

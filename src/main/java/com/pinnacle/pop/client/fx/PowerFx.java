@@ -36,6 +36,15 @@ public final class PowerFx {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         switch (kind) {
+            case FxKind.REVERSAL -> {
+                ForceVisuals.reversal(level, d);
+                if ((int)d[0] == 2) {
+                    if (level.getEntity((int)d[1]) instanceof net.minecraft.world.entity.LivingEntity fighter)
+                        com.pinnacle.pop.combat.BladeLock.impact(fighter, com.pinnacle.pop.combat.BladeLock.REBOUND);
+                    com.pinnacle.pop.client.DuelCamera.reversal((int)d[1], (int)d[2]);
+                }
+            }
+            case FxKind.REVERSAL_WINDOW -> com.pinnacle.pop.client.CombatHud.reversal((long)d[0]);
             case FxKind.MARTIAL -> ForceVisuals.martial(level,(int)d[0],(int)d[1],v(d,2),v(d,5),(int)d[8],d[9]);
             case FxKind.SABER_MOVE -> {
                 if (level.getEntity((int)d[0]) instanceof net.minecraft.world.entity.player.Player player)
