@@ -1,0 +1,19 @@
+{
+  "type": "pinnacleofpower:ilum",
+  "generator": {
+    "type": "pinnacleofpower:expedition",
+    "settings": {
+      "biome": "pinnacleofpower:ilum",
+      "features": false,
+      "lakes": false,
+      "structure_overrides": [],
+      "layers": [
+        {
+          "height": 1,
+          "block": "minecraft:bedrock"
+        }
+      ]
+    },
+    "ocean": false
+  }
+}

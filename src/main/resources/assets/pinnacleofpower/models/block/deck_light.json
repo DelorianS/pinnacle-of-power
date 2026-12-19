@@ -1,0 +1,32 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "minecraft:block/gray_concrete",
+    "metal": "minecraft:block/black_concrete",
+    "rim": "minecraft:block/light_gray_concrete",
+    "light": "minecraft:block/white_concrete"
+  },
+  "elements": [
+    {"from":[0,0,0],"to":[16,16,16],"shade":false,"faces":{"up":{"texture":"#metal"},"down":{"texture":"#metal"}}},
+    {"from":[0,0,0],"to":[4,16,16],"shade":false,"faces":{"north":{"texture":"#metal"}}},
+    {"from":[4,0,0],"to":[5,16,16],"shade":false,"faces":{"north":{"texture":"#rim"}}},
+    {"from":[5,0,0],"to":[11,16,16],"shade":false,"faces":{"north":{"texture":"#light"}}},
+    {"from":[11,0,0],"to":[12,16,16],"shade":false,"faces":{"north":{"texture":"#rim"}}},
+    {"from":[12,0,0],"to":[16,16,16],"shade":false,"faces":{"north":{"texture":"#metal"}}},
+    {"from":[0,0,0],"to":[4,16,16],"shade":false,"faces":{"south":{"texture":"#metal"}}},
+    {"from":[4,0,0],"to":[5,16,16],"shade":false,"faces":{"south":{"texture":"#rim"}}},
+    {"from":[5,0,0],"to":[11,16,16],"shade":false,"faces":{"south":{"texture":"#light"}}},
+    {"from":[11,0,0],"to":[12,16,16],"shade":false,"faces":{"south":{"texture":"#rim"}}},
+    {"from":[12,0,0],"to":[16,16,16],"shade":false,"faces":{"south":{"texture":"#metal"}}},
+    {"from":[0,0,0],"to":[16,16,4],"shade":false,"faces":{"west":{"texture":"#metal"}}},
+    {"from":[0,0,4],"to":[16,16,5],"shade":false,"faces":{"west":{"texture":"#rim"}}},
+    {"from":[0,0,5],"to":[16,16,11],"shade":false,"faces":{"west":{"texture":"#light"}}},
+    {"from":[0,0,11],"to":[16,16,12],"shade":false,"faces":{"west":{"texture":"#rim"}}},
+    {"from":[0,0,12],"to":[16,16,16],"shade":false,"faces":{"west":{"texture":"#metal"}}},
+    {"from":[0,0,0],"to":[16,16,4],"shade":false,"faces":{"east":{"texture":"#metal"}}},
+    {"from":[0,0,4],"to":[16,16,5],"shade":false,"faces":{"east":{"texture":"#rim"}}},
+    {"from":[0,0,5],"to":[16,16,11],"shade":false,"faces":{"east":{"texture":"#light"}}},
+    {"from":[0,0,11],"to":[16,16,12],"shade":false,"faces":{"east":{"texture":"#rim"}}},
+    {"from":[0,0,12],"to":[16,16,16],"shade":false,"faces":{"east":{"texture":"#metal"}}}
+  ]
+}

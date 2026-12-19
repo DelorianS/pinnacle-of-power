@@ -1,0 +1,60 @@
+package com.pinnacle.pop.net;
+
+/** Effect ids sent server -> client. Payload layouts are documented next to each id. */
+public final class FxKind {
+    public static final int SHAKE = 0;            // x y z intensity ticks fovPunch
+    public static final int SLAM_LEAP = 1;        // x y z
+    public static final int SLAM_HOVER = 2;       // entityId ticks
+    public static final int SLAM_DIVE = 3;        // entityId maxTicks
+    public static final int SLAM_IMPACT = 4;      // x y z radius power(0..1)
+    public static final int BOLT = 5;             // fx fy fz tx ty tz power(0..1) wet(0/1)
+    public static final int DISCHARGE = 6;        // x y z
+    public static final int METEOR_TELEGRAPH = 7; // x y z radius ticks
+    public static final int METEOR_IMPACT = 8;    // x y z radius craterTicks
+    public static final int VOXEL_SWARM_DASH = 9;    // entityId sx sy sz dx dy dz arcHeight durationTicks startYaw
+    public static final int VOXEL_SWARM_STRIKE = 10; // casterId targetId heavy(0/1)
+    public static final int VOXEL_SWARM_SHRED = 11;  // casterId targetId durationTicks
+    public static final int VOXEL_SWARM_ASSAULT = 12; // casterId targetId durationTicks
+    public static final int VOXEL_SWARM_REFORM = 13; // x y z hitCount
+    public static final int INSTINCT_STATE = 14;  // playerId remainingTicks focus
+    public static final int INSTINCT_AWAKEN = 15; // x y z
+    public static final int INSTINCT_SLIP = 16;   // playerId startXYZ endXYZ yaw side
+    public static final int INSTINCT_HIT = 17;    // playerId targetXYZ counter(0/1)
+    public static final int INSTINCT_RUSH = 18;   // playerId targetId targetXYZ
+    public static final int INSTINCT_NOVA = 19;   // x y z
+    public static final int SABER_HIT = 20;       // design, x y z, direction x y z, strength (0 normal, 1 combo, 2 finisher), style, playerId
+    public static final int SABER_GUARD = 21;     // design, x y z, facing x y z, parried, style, playerId
+    public static final int VOXEL_LEGION_START = 22;  // casterId, cloneCount, durationTicks
+    public static final int VOXEL_LEGION_SYNC = 23;   // casterId, count, [id, x, y, z, yaw]...
+    public static final int VOXEL_LEGION_STRIKE = 24; // casterId, cloneId, fx, fy, fz, targetId
+    public static final int VOXEL_LEGION_END = 25;    // casterId
+    public static final int MANA_GAIN = 26;           // x, y, z, amount, upgraded(0/1)
+    public static final int FORCE_LIGHTNING_STATE = 27;   // casterId, active(0/1), intensity(0..1), targetCount, [tx, ty, tz]...
+    public static final int FORCE_LIGHTNING_RELEASE = 28; // x, y, z, intensity
+    public static final int STARFALL_TELEGRAPH = 29;  // casterId, x, y, z, ticks
+    public static final int STARFALL_BEAM = 30;       // casterId, x, y, z, ticksLeft
+    public static final int STARFALL_END = 31;        // casterId, x, y, z, radius
+    public static final int HORIZON_OPEN = 32;        // holeId, x, y, z, lifeTicks, groundY
+    public static final int HORIZON_RIP = 33;         // holeId, count, [x, y, z, blockStateId]...
+    public static final int HORIZON_COLLAPSE = 34;    // holeId, x, y, z, implodeTicks, novaRadius, groundY
+
+    public static final int RESONANCE = 35; // charge, airborne window in ticks
+    public static final int WALL_KICK = 36; // position, launch, player id, color
+    public static final int RIFT = 37; // position, aim, color, tilt, width
+    public static final int PLASMA = 38; // position, direction, color, intensity, shooter (-1 for impact)
+
+    public static final int BLADE_CLASH = 39; // fighter ids, blade colors, kind, contact xyz, axis xyz, start tick, optional winner id
+    public static final int FORCE_ART = 40; // technique, caster, target, origin xyz, direction xyz, charges
+
+    public static final int SLING = 41; // caster, cast tick, capacity, aimed entity, holding, [slot, state, phase, xyz]...
+
+    public static final int GUARD_POSE = 42; // player, state (2/-1 aim, 1/0 guard), [manual, x, y, roll, reserve, break ticks, contact]
+
+    public static final int SABER_MOVE = 43; // player, move, horizontal direction
+    public static final int JETPACK_MISSILE_LAUNCH = 46; // ownerId, x, y, z, dx, dy, dz, stage(0=eject, 1=boost)
+    public static final int JETPACK_MISSILE_IMPACT = 45; // x, y, z, radius, variantOrdinal
+
+    public static final int MARTIAL = 44; // fighter, beat, position, direction, color, power
+
+    private FxKind() {}
+}

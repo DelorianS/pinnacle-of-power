@@ -1,0 +1,369 @@
+package com.pinnacle.pop.story;
+
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.bounty.Bounties;
+import com.pinnacle.pop.exile.ExileWorlds;
+import com.pinnacle.pop.law.Police;
+import com.pinnacle.pop.mmo.GalacticFaction;
+import com.pinnacle.pop.mmo.GalacticProfile;
+import com.pinnacle.pop.planet.TatooineTowns;
+import com.pinnacle.pop.power.PowerData;
+import com.pinnacle.pop.power.PowerManager;
+import com.pinnacle.pop.power.SkillTree;
+import com.pinnacle.pop.registry.Arsenal;
+import com.pinnacle.pop.registry.SpaceRegistry;
+import com.pinnacle.pop.smuggling.Smuggling;
+import com.pinnacle.pop.space.Credits;
+import com.pinnacle.pop.space.Galaxy;
+import com.pinnacle.pop.trials.JediTrials;
+import com.pinnacle.pop.trials.TrialBlocks;
+import com.pinnacle.pop.trials.TrialGenerator;
+import com.pinnacle.pop.util.Scheduler;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.items.ItemHandlerHelper;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import static com.pinnacle.pop.story.Campaign.Stage.*;
+
+/** Only named stages and earned milestones persist. Conversations, actors and partial channels are disposable. */
+@Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID)
+public final class Campaign {
+    enum Stage {
+        LEGACY("",0), CALL("Twin Suns",0), RUNAWAY("Runaway",0),
+        INITIATE("Jedi Initiate",1), PADAWAN("Padawan",2), KNIGHT("Jedi Knight",3),
+        LIGHT("Jedi Knight",3), MASTER("Jedi Master",4), SITH("Sith Lord",4),
+        WITCH("Witch",0), HUNTER("Bounty Hunter",0), SMUGGLER("Smuggler",0);
+        final String title;
+        final int rank;
+        Stage(String title, int rank) { this.title=title; this.rank=rank; }
+    }
+    private static final String KEY="chronicle";
+    private static final Map<ServerPlayer,Session> sessions=new WeakHashMap<>();
+    static final class Session {
+        Chapters.Page page;
+        int token, hold, openAt, nextRequest;
+        int[] actors;
+    }
+
+    static CompoundTag data(Player p) {
+        var r=PowerData.root(p);
+        if (!r.contains(KEY)) r.put(KEY,new CompoundTag());
+        return r.getCompound(KEY);
+    }
+    static Stage stage(Player p) {
+        String id=PowerData.root(p).getCompound(KEY).getString("stage");
+        if (id.isEmpty()) return LEGACY;
+        try { return Stage.valueOf(id); }
+        catch (IllegalArgumentException ignored) { return LEGACY; }
+    }
+    public static boolean opening(Player p) { return stage(p)==CALL; }
+    public static boolean canPledge(Player p,GalacticFaction f) {
+        if (!active(p)) return true;
+        if (f==GalacticFaction.SITH_COVENANT) return sith(p);
+        if (f==GalacticFaction.JEDI_ORDER) return canTrain(p);
+        return true;
+    }
+    public static boolean active(Player p) { return stage(p)!=LEGACY; }
+    public static boolean sorcery(Player p) { return PowerData.root(p).getCompound(KEY).getBoolean("sorcery"); }
+    public static int forceRank(Player p) { return stage(p).rank; }
+    public static boolean sith(Player p) { return stage(p)==SITH; }
+    public static boolean canTrain(Player p) { return !active(p) || forceRank(p)>0 && !sith(p); }
+    public static String title(Player p, GalacticFaction faction, String normal) {
+        Stage step=stage(p);
+        if (step.rank>0 && faction==(step==SITH ? GalacticFaction.SITH_COVENANT : GalacticFaction.JEDI_ORDER))
+            return step.title;
+        return normal;
+    }
+    static boolean at(ServerPlayer p, ResourceLocation id) { return p.level().dimension().location().equals(id); }
+    public static boolean defended(ServerPlayer p) {
+        return JediTrials.progress(p)>=JediTrials.Stage.KNIGHT.ordinal() || data(p).getBoolean("rescue");
+    }
+    static int jobs(ServerPlayer p) {
+        int current=stage(p)==HUNTER ? Bounties.wins(p) : Smuggling.deliveries(p);
+        return Math.max(0,current-data(p).getInt("baseline"));
+    }
+    private static Session session(ServerPlayer p) { return sessions.computeIfAbsent(p,k -> new Session()); }
+    private static void refresh(ServerPlayer p) {
+        GalacticProfile.syncIdentity(p);
+        SkillTree.ensureSelectable(p);
+        PowerManager.sync(p);
+    }
+
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void login(PlayerEvent.PlayerLoggedInEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
+        if (!PowerData.root(p).contains(KEY)) {
+            var stats=p.getStats();
+            boolean fresh=stats.getValue(Stats.CUSTOM.get(Stats.PLAY_TIME))==0
+                    && stats.getValue(Stats.CUSTOM.get(Stats.LEAVE_GAME))==0 && at(p,Galaxy.HOME)
+                    && p.getInventory().isEmpty() && !PowerData.root(p).contains("jedi_trials");
+            data(p).putString("stage",fresh ? CALL.name() : LEGACY.name());
+            if (fresh) data(p).putBoolean("arrival",true);
+        }
+        if (data(p).getBoolean("arrival")) {
+            // Transfer after the login handshake, outside both dimensions' entity tick loops.
+            Scheduler.later(2,() -> {
+                if (!p.hasDisconnected() && p.isAlive() && data(p).getBoolean("arrival")) begin(p);
+            });
+        } else if (stage(p)==CALL || stage(p)==RUNAWAY) session(p).openAt=p.tickCount+55;
+        else hint(p,"Open your chronicle with /story or Player ID → Story.");
+    }
+
+    @SubscribeEvent public static void clone(PlayerEvent.Clone e) {
+        var old=PowerData.root(e.getOriginal());
+        if (old.contains(KEY)) PowerData.root(e.getEntity()).put(KEY,old.getCompound(KEY).copy());
+        if (e.getOriginal() instanceof ServerPlayer sp) clear(sp);
+    }
+    @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) sessions.remove(p);
+    }
+    @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) clear(p);
+    }
+    @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) {
+            refresh(p);
+            hint(p,"Your chronicle is safe. Open /story for the next passage.");
+        }
+    }
+    static void clear(ServerPlayer p) {
+        var old=sessions.remove(p);
+        if (old!=null) Visions.dismiss(p,old);
+    }
+
+    @SubscribeEvent public static void commands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("story").executes(ctx -> {
+            var p=ctx.getSource().getPlayerOrException();
+            var s=session(p);
+            if (p.tickCount<s.nextRequest) return 0;
+            s.nextRequest=p.tickCount+4;
+            open(p,0);
+            return 1;
+        }));
+    }
+    public static boolean guideTrials(ServerPlayer p) {
+        if (!active(p)) return false;
+        if (!canTrain(p) || stage(p)==KNIGHT || !TrialGenerator.isSite(p.level())) {
+            open(p,0);
+            return true;
+        }
+        return false;
+    }
+    static void open(ServerPlayer p,int branch) {
+        if (!p.isAlive() || p.isSpectator()) return;
+        Session s=session(p);
+        s.openAt=0;
+        Chapters.Page page=Chapters.page(p,branch);
+        s.page=page;
+        s.token=p.getRandom().nextInt();
+        if (page.scene().equals("tomb") || page.scene().equals("sith"))
+            p.playNotifySound(SoundEvents.SOUL_ESCAPE,SoundSource.AMBIENT,.75f,.6f);
+        else if (page.scene().equals("witch"))
+            p.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE,SoundSource.AMBIENT,.65f,.72f);
+        page.wire(s.token).send(p);
+    }
+
+    /** Tokens are single use. Recompute location, route, story state and available responses on the server. */
+    static void choose(ServerPlayer p,int token,int index) {
+        Session s=sessions.get(p);
+        if (s==null || s.page==null || s.token!=token) return;
+        var page=s.page;
+        s.page=null;
+        if (!p.isAlive() || p.isSpectator() || p.isSleeping() || index<0 || index>=page.options().size()) return;
+        if (!page.equals(Chapters.page(p,page.branch()))) { open(p,0); return; }
+        var action=page.options().get(index).action();
+        switch (action) {
+            case CLOSE -> { }
+            case JOURNAL -> JediTrials.open(p);
+            case BACK -> open(p,0);
+            case NEXT -> open(p,page.branch()+1);
+            case START -> begin(p);
+            case FOLLOW -> {
+                promote(p,INITIATE,1);
+                gift(p,new ItemStack(TrialBlocks.HOLOCRON.get()));
+                open(p,0);
+            }
+            case FLEE -> { promote(p,RUNAWAY,0); open(p,0); }
+            case TAKE_CARGO -> {
+                data(p).putInt("baseline",Smuggling.deliveries(p));
+                promote(p,SMUGGLER,0);
+                gift(p,new ItemStack(SpaceRegistry.STARSHIP.get()));
+                gift(p,new ItemStack(Arsenal.DL44_BLASTER.get()));
+                gift(p,new ItemStack(Items.REDSTONE,3));
+                Credits.add(p,650);
+                open(p,0);
+            }
+            case TAKE_BOUNTY -> {
+                data(p).putInt("baseline",Bounties.wins(p));
+                promote(p,HUNTER,0);
+                gift(p,new ItemStack(Arsenal.WESTAR34_BLASTER.get()));
+                gift(p,new ItemStack(Arsenal.JT12_JETPACK.get()));
+                open(p,0);
+            }
+            case SEEK_COVEN -> {
+                if (passage(p,ExileWorlds.DATHOMIR.location(),ExileWorlds.landing(ExileWorlds.DATHOMIR))) {
+                    promote(p,WITCH,0);
+                    hint(p,"Follow the wisps north. Hold Sneak at each one.   /story");
+                }
+            }
+            case VISIT_COVEN -> passage(p,ExileWorlds.DATHOMIR.location(),ExileWorlds.landing(ExileWorlds.DATHOMIR));
+            case VISIT_TOMB -> passage(p,ExileWorlds.MORABAND.location(),ExileWorlds.landing(ExileWorlds.MORABAND));
+            case ILUM -> passage(p,TrialGenerator.ILUM,JediTrials.landing(p));
+            case STORM -> passage(p,TrialGenerator.KAMINO,new BlockPos(0,96,32));
+            case RETURN_PORT -> port(p);
+            case EARTH -> {
+                var l=p.server.overworld();
+                passage(p,Galaxy.HOME,l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,l.getSharedSpawnPos()));
+            }
+            case DARK_OATH -> {
+                promote(p,SITH,4);
+                gift(p,LegacyBlade.create(true));
+                gift(p,new ItemStack(Arsenal.ASH.get()));
+                open(p,0);
+            }
+            case KEEP_OATH -> { promote(p,LIGHT,0); open(p,0); }
+        }
+    }
+
+    private static boolean passage(ServerPlayer p,ResourceLocation id,BlockPos target) {
+        if (p.isPassenger() || p.isSpectator() || p.isSleeping() || Police.detained(p)
+                || JediTrials.inBattle(p) || Bounties.onContract(p) || Smuggling.carrying(p)
+                || p.getLastHurtByMob()!=null && p.tickCount-p.getLastHurtByMobTimestamp()<100) {
+            hint(p,"Travel on foot, out of combat and custody. Finish active contracts first.");
+            return false;
+        }
+        if (!data(p).getBoolean("arrival") && !p.isCreative() && !p.onGround()) { hint(p,"Stand on solid ground for passage."); return false; }
+        if (!JediTrials.travel(p,id,target)) return false;
+        clear(p);
+        if (active(p) && !opening(p) && stage(p)!=RUNAWAY) p.displayClientMessage(Component.literal("§6/story   §fObjectives and return passage"),true);
+        return true;
+    }
+    static BlockPos portPosition(net.minecraft.server.level.ServerLevel l) {
+        return TatooineTowns.APPROACH.south(9).atY(TatooineTowns.portFloor(l)+1);
+    }
+    private static boolean port(ServerPlayer p) {
+        var level=Galaxy.level(p.server,TatooineTowns.WORLD);
+        if (level==null) { hint(p,"Tatooine is unavailable. Check the server's planet data packs."); return false; }
+        return passage(p,TatooineTowns.WORLD,portPosition(level));
+    }
+    private static void begin(ServerPlayer p) {
+        boolean fresh=data(p).getBoolean("arrival");
+        if (!port(p)) {
+            hint(p,"Open /story to retry your Tatooine landing.");
+            return;
+        }
+        data(p).remove("arrival");
+        data(p).putLong("gate",p.blockPosition().asLong());
+        data(p).putString("stage",CALL.name());
+        if (fresh) {
+            p.setRespawnPosition(p.level().dimension(),p.blockPosition(),180,true,false);
+            gift(p,new ItemStack(Items.BREAD,12));
+        }
+        refresh(p);
+        session(p).openAt=p.tickCount+65;
+        p.displayClientMessage(Component.literal("§6Tatooine   ◆   §fMos Eisley"),true);
+    }
+
+    static void hint(ServerPlayer p,String message) { p.sendSystemMessage(Component.literal("§6✦ §f"+message)); }
+    private static void gift(ServerPlayer p,ItemStack stack) { ItemHandlerHelper.giveItemToPlayer(p,stack); }
+    static void promote(ServerPlayer p,Stage next,int points) {
+        clear(p);
+        data(p).putString("stage",next.name());
+        if (points>0) PowerData.setSkillPoints(p,PowerData.skillPoints(p)+points);
+        GalacticFaction faction=switch(next) {
+            case INITIATE, PADAWAN, KNIGHT, LIGHT, MASTER -> GalacticFaction.JEDI_ORDER;
+            case SITH -> GalacticFaction.SITH_COVENANT;
+            case HUNTER -> GalacticFaction.BOUNTY_GUILD;
+            case SMUGGLER -> GalacticFaction.CRIMSON_SYNDICATE;
+            default -> null;
+        };
+        if (faction!=null) {
+            int target=GalacticFaction.RANK_THRESHOLDS[Math.max(0,next.rank-1)];
+            if (GalacticProfile.reputation(p,faction)<target) GalacticProfile.setReputation(p,faction,target);
+            if (GalacticProfile.pledged(p)!=faction) GalacticProfile.pledge(p,faction,true);
+        }
+        refresh(p);
+        if (next==RUNAWAY) return; // The next decision opens immediately.
+        String name=switch(next) {
+            case LEGACY -> "Sorcery";
+            case LIGHT -> "Oathkeeper";
+            case WITCH -> sorcery(p) ? "Witch" : "Seeker";
+            default -> next.title;
+        };
+        String line=switch(next) {
+            case INITIATE -> "Ilum  /  Force Push";
+            case PADAWAN -> "Your first blade  /  Force Pull";
+            case KNIGHT -> "The call of Moraband";
+            case SITH -> "Moraband  /  Ashfall";
+            case LIGHT -> "Kamino  /  The distress call";
+            case MASTER -> "Ilum  /  Daybreak";
+            case LEGACY, WITCH -> sorcery(p) ? "The three threads are bound" : "Dathomir  /  The veil tree";
+            case SMUGGLER -> "A ship of your own";
+            case HUNTER -> "The Guild ledger";
+            default -> "";
+        };
+        p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(line)));
+        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal((next==SITH ? "§c" : next==WITCH ? "§a" : "§6")+name)));
+        p.playNotifySound(next==SITH ? SoundEvents.WARDEN_ROAR : SoundEvents.BEACON_POWER_SELECT,SoundSource.PLAYERS,.7f,.84f);
+        p.serverLevel().sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY()+1,p.getZ(),32,.55,.8,.55,.04);
+        if (points>0) hint(p,name+"  •  +"+points+" skill point"+(points==1?"":"s")+"  •  /story");
+    }
+
+    static void advance(ServerPlayer p) {
+        Stage now=stage(p);
+        if (now==INITIATE && JediTrials.progress(p)>=JediTrials.Stage.STRIKE.ordinal()) {
+            promote(p,PADAWAN,2);
+            hint(p,"Your blade is your bond. Learn Force Pull and face the three lessons in the ring.");
+        } else if (now==PADAWAN && JediTrials.progress(p)>=JediTrials.Stage.DEFENCE.ordinal()) {
+            promote(p,KNIGHT,3);
+            hint(p,"A voice behind the storm knows your name. Open /story to chart Moraband.");
+        } else if (now==HUNTER || now==SMUGGLER) {
+            int done=jobs(p);
+            if (done>=1 && !data(p).getBoolean("first")) {
+                data(p).putBoolean("first",true);
+                Credits.add(p,350);
+                hint(p,"A sealed transfer from home. Your first contract made the news. +350 credits.");
+            }
+            if (done>=3 && !data(p).getBoolean("veteran")) {
+                data(p).putBoolean("veteran",true);
+                gift(p,new ItemStack(now==HUNTER ? Arsenal.DUAL_WESTAR34.get() : SpaceRegistry.FALCON.get()));
+                hint(p,now==HUNTER ? "The Guild sends a matched pair of Westars." : "The Fixer has signed the Falcon over to you.");
+            }
+        }
+    }
+
+    @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e) {
+        if (e.phase!=TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p instanceof FakePlayer
+                || !p.isAlive() || p.isSpectator() || !PowerData.root(p).contains(KEY)) return;
+        if (p.tickCount%10==0) advance(p);
+        Session s=sessions.get(p);
+        if (s!=null && s.openAt>0 && p.tickCount>=s.openAt) open(p,0);
+        Visions.tick(p,stage(p),s);
+    }
+    static Session visuals(ServerPlayer p) { return session(p); }
+    private Campaign() {}
+}

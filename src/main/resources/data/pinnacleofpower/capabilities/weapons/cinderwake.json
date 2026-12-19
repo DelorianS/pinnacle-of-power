@@ -1,0 +1,10 @@
+{
+  "type": "pinnacleofpower:cinderwake",
+  "attributes": {
+    "common": {
+      "armor_negation": 36.0,
+      "impact": 4.5,
+      "max_strikes": 4
+    }
+  }
+}

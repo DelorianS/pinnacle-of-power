@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pinnacleofpower:block/leaf_litter"
+      },
+      {
+        "model": "pinnacleofpower:block/leaf_litter",
+        "y": 90
+      },
+      {
+        "model": "pinnacleofpower:block/leaf_litter",
+        "y": 180
+      },
+      {
+        "model": "pinnacleofpower:block/leaf_litter",
+        "y": 270
+      }
+    ]
+  }
+}

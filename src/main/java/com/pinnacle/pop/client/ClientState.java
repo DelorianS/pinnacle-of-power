@@ -1,0 +1,34 @@
+package com.pinnacle.pop.client;
+
+import com.pinnacle.pop.net.SyncPacket;
+import com.pinnacle.pop.power.ForcePath;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
+@OnlyIn(Dist.CLIENT)
+public class ClientState {
+    public static int selected;
+    public static float energy, maxEnergy = 100;
+    public static int[] cooldowns = new int[0];
+    public static long unlocked;
+    public static ForcePath path = ForcePath.UNTRAINED;
+    public static boolean sorcery;
+    public static int skillPoints;
+    private static byte[] ranks = {};
+    public static int rank(int index) {
+        return index >= 0 && index < ranks.length ? Math.max(1, ranks[index]) : 1;
+    }
+
+    public static boolean isUnlocked(int index) { return index >= 0 && index < 64 && (unlocked >> index & 1L) != 0; }
+
+    /** FOV kick, decays every client tick. Camera shake itself is handled by Lodestone. */
+    public static float fovPunch;
+    public static float channelFov;
+    public static boolean channelingSent;
+
+    public static void applySync(SyncPacket m) {
+        selected = m.selected; energy = m.energy; maxEnergy = m.maxEnergy; cooldowns = m.cooldowns;
+        unlocked = m.unlocked; skillPoints = m.skillPoints; ranks = m.ranks;
+        path = m.path; sorcery = m.sorcery;
+    }
+}

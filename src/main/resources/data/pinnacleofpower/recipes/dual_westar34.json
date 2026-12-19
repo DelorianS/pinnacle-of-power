@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "pinnacleofpower:westar34_blaster"
+    },
+    {
+      "item": "pinnacleofpower:westar34_blaster"
+    }
+  ],
+  "result": {
+    "item": "pinnacleofpower:dual_westar34"
+  }
+}

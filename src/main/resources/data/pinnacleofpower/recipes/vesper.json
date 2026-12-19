@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["ID ","GAG"," ND"],
+  "key": {
+    "I": {"item": "minecraft:iron_ingot"},
+    "N": {"item": "minecraft:netherite_ingot"},
+    "A": {"item": "minecraft:amethyst_shard"},
+    "D": {"item": "minecraft:ender_pearl"},
+    "G": {"item": "minecraft:echo_shard"}
+  },
+  "result": {"item": "pinnacleofpower:vesper"}
+}

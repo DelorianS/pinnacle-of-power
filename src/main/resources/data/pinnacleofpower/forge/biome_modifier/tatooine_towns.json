@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#pinnacleofpower:tatooine",
+  "features": ["pinnacleofpower:tatooine/towns"],
+  "step": "top_layer_modification"
+}

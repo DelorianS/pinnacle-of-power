@@ -1,0 +1,19 @@
+{
+  "type": "pinnacleofpower:moraband",
+  "generator": {
+    "type": "pinnacleofpower:exile",
+    "settings": {
+      "biome": "pinnacleofpower:moraband",
+      "features": false,
+      "lakes": false,
+      "structure_overrides": [],
+      "layers": [
+        {
+          "height": 1,
+          "block": "minecraft:bedrock"
+        }
+      ]
+    },
+    "forest": false
+  }
+}

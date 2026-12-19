@@ -1,0 +1,17 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.meteor.spin": {
+      "loop": true,
+      "animation_length": 1.6,
+      "bones": {
+        "root": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "1.6": [360, 180, 120]
+          }
+        }
+      }
+    }
+  }
+}

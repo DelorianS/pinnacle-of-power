@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pinnacleofpower:block/root_tangle"
+      },
+      {
+        "model": "pinnacleofpower:block/root_tangle",
+        "y": 90
+      },
+      {
+        "model": "pinnacleofpower:block/root_tangle",
+        "y": 180
+      },
+      {
+        "model": "pinnacleofpower:block/root_tangle",
+        "y": 270
+      }
+    ]
+  }
+}

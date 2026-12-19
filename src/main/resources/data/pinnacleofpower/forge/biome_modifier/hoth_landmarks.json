@@ -1,0 +1,13 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#pinnacleofpower:hoth",
+  "features": [
+    "pinnacleofpower:hoth/ice_arch",
+    "pinnacleofpower:hoth/pressure_ridge",
+    "pinnacleofpower:hoth/crevasse",
+    "pinnacleofpower:hoth/ice_grotto",
+    "pinnacleofpower:hoth/relay_post",
+    "pinnacleofpower:hoth/ice_cathedral"
+  ],
+  "step": "surface_structures"
+}

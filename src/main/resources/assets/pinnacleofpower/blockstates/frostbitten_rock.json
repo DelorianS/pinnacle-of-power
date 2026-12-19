@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pinnacleofpower:block/frostbitten_rock"
+      },
+      {
+        "model": "pinnacleofpower:block/frostbitten_rock",
+        "y": 90
+      },
+      {
+        "model": "pinnacleofpower:block/frostbitten_rock",
+        "y": 180
+      },
+      {
+        "model": "pinnacleofpower:block/frostbitten_rock",
+        "y": 270
+      }
+    ]
+  }
+}

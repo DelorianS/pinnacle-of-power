@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "swplanets:tatooine_desert",
+      "required": false
+    },
+    {
+      "id": "swplanets:tatooine_rocky_desert",
+      "required": false
+    }
+  ]
+}

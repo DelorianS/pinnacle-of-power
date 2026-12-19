@@ -1,0 +1,95 @@
+package com.pinnacle.pop.compat;
+
+import com.pinnacle.pop.entity.SaberDuelist;
+import com.pinnacle.pop.registry.ModEntities;
+import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
+import yesman.epicfight.api.animation.Animator;
+import yesman.epicfight.api.animation.LivingMotions;
+import yesman.epicfight.api.forgeevent.EntityPatchRegistryEvent;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.gameasset.Armatures;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.Factions;
+import yesman.epicfight.world.capabilities.entitypatch.HumanoidMobPatch;
+
+import java.util.List;
+
+import static yesman.epicfight.world.entity.ai.attribute.EpicFightAttributes.*;
+
+public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
+    public DuelistPatch() { super(Factions.ILLAGER); }
+
+    static void register(EntityPatchRegistryEvent event) {
+        for (var type : List.of(ModEntities.ASH.get(), ModEntities.TIDE.get(), ModEntities.SCOUT.get())) {
+            Armatures.registerEntityTypeArmature(type, Armatures.BIPED);
+            event.getTypeEntry().put(type, entity -> DuelistPatch::new);
+        }
+    }
+
+    static void attributes(EntityAttributeModificationEvent event) {
+        for (var type : List.of(ModEntities.ASH.get(), ModEntities.TIDE.get(), ModEntities.SCOUT.get())) {
+            for (var stat : List.of(WEIGHT, ARMOR_NEGATION, IMPACT, MAX_STRIKES, STUN_ARMOR,
+                    OFFHAND_ATTACK_SPEED, OFFHAND_MAX_STRIKES, OFFHAND_ARMOR_NEGATION, OFFHAND_IMPACT)) {
+                if (!event.has(type, stat.get())) event.add(type, stat.get());
+            }
+        }
+    }
+
+    // The duel goal owns spacing and timing. Avoid a second Epic Fight melee goal.
+    @Override protected void initAI() {}
+
+    @Override public void initAnimator(Animator animator) {
+        super.initAnimator(animator);
+        commonAggresiveMobAnimatorInit(animator);
+        if (original.scout()) {
+            animator.addLivingAnimation(LivingMotions.IDLE, Animations.BIPED_HOLD_CROSSBOW);
+            animator.addLivingAnimation(LivingMotions.CHASE, Animations.BIPED_HOLD_CROSSBOW);
+            return;
+        }
+        animator.addLivingAnimation(LivingMotions.IDLE, original.heavy() ? SaberCombat.dominion : SaberCombat.halo);
+        animator.addLivingAnimation(LivingMotions.CHASE, original.heavy() ? Animations.BIPED_RUN_GREATSWORD : Animations.BIPED_RUN_DUAL);
+    }
+
+    @Override public void updateMotion(boolean considerInaction) { commonAggressiveMobUpdateMotion(considerInaction); }
+
+    public static boolean busy(SaberDuelist mob) {
+        if (SaberClash.locked(mob)) return true;
+        var patch = EpicFightCapabilities.getEntityPatch(mob, DuelistPatch.class);
+        return patch != null && (patch.getEntityState().inaction() || patch.getEntityState().hurt());
+    }
+
+    public static void guard(SaberDuelist mob) {
+        var patch = EpicFightCapabilities.getEntityPatch(mob, DuelistPatch.class);
+        if (patch != null) patch.playAnimationSynchronized(Animations.SWORD_DUAL_GUARD_HIT, 0);
+    }
+
+    public static void strike(SaberDuelist mob, int step) {
+        var patch = EpicFightCapabilities.getEntityPatch(mob, DuelistPatch.class);
+        if (patch == null) return;
+        var held = mob.getMainHandItem().getItem();
+        if (held instanceof com.pinnacle.pop.item.SaberItem saber) {
+            if (saber.design == com.pinnacle.pop.registry.Sabers.Design.VESPER) {
+                patch.playAnimationSynchronized(switch (step) {
+                    case 0 -> SaberCombat.lance;
+                    case 1 -> SaberCombat.sweep;
+                    default -> SaberCombat.eclipse;
+                }, 0);
+                return;
+            }
+            if (saber.design == com.pinnacle.pop.registry.Sabers.Design.SOLSTICE && mob.getOffhandItem().isEmpty()) {
+                patch.playAnimationSynchronized(switch (step) {
+                    case 0 -> SaberCombat.sunrise;
+                    case 1 -> SaberCombat.sunset;
+                    default -> SaberCombat.zenith;
+                }, 0);
+                return;
+            }
+        }
+        var clip = switch (step) {
+            case 0 -> mob.heavy() ? SaberCombat.hammer : SaberCombat.flick;
+            case 1 -> mob.heavy() ? SaberCombat.scythe : SaberCombat.wheel;
+            default -> mob.heavy() ? SaberCombat.rupture : SaberCombat.needle;
+        };
+        patch.playAnimationSynchronized(clip, 0);
+    }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    " S ",
+    " B "
+  ],
+  "key": {
+    "G": { "item": "minecraft:glowstone_dust" },
+    "S": { "item": "pinnacleofpower:mana_shard" },
+    "B": { "item": "minecraft:glass_bottle" }
+  },
+  "result": {
+    "item": "pinnacleofpower:mana_elixir",
+    "count": 1
+  }
+}

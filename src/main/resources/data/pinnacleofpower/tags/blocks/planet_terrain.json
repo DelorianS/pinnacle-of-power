@@ -1,0 +1,43 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:sandstone",
+    "minecraft:smooth_sandstone",
+    "minecraft:snow_block",
+    "minecraft:moss_block",
+    "minecraft:mossy_cobblestone",
+    {
+      "id": "swplanets:tatooine_stone",
+      "required": false
+    },
+    {
+      "id": "ad_astra:permafrost",
+      "required": false
+    },
+    {
+      "id": "ad_astra:glacio_stone",
+      "required": false
+    },
+    "minecraft:blackstone",
+    "minecraft:basalt",
+    {
+      "id": "swplanets:mustafar_sand",
+      "required": false
+    },
+    {
+      "id": "swplanets:mustafar_stone",
+      "required": false
+    },
+    "pinnacleofpower:dune_sand",
+    "pinnacleofpower:hardpan",
+    "pinnacleofpower:salt_crust",
+    "pinnacleofpower:banded_sandstone",
+    "pinnacleofpower:rust_rock",
+    "pinnacleofpower:wind_packed_snow",
+    "pinnacleofpower:glacier_ice",
+    "pinnacleofpower:frostbitten_rock",
+    "pinnacleofpower:forest_floor",
+    "pinnacleofpower:forest_loam",
+    "pinnacleofpower:root_tangle"
+  ]
+}

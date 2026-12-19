@@ -1,0 +1,304 @@
+package com.pinnacle.pop.fleet;
+
+import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.net.Approach;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
+import com.pinnacle.pop.registry.ShipSounds;
+import com.pinnacle.pop.entity.Starship;
+import com.pinnacle.pop.naboo.Naboo;
+import com.pinnacle.pop.planet.TatooineTowns;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
+
+import java.io.IOException;
+import java.util.*;
+
+/** A raised pier in each of three existing worlds. No terrain clearing, even on old saves. */
+public final class Starport extends SavedData {
+    final ServerLevel level;
+    final BlockPos origin, town;
+    private final BlockState trim;
+    private int built;
+    private boolean requested;
+    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+
+    private Starport(ServerLevel level, CompoundTag tag) {
+        this.level = level;
+        var id = level.dimension().location();
+        trim=trim(id);
+        if (id.equals(Coruscant.CITY)) {
+            origin = new BlockPos(66, 148, -240);
+            town = Coruscant.PORT;
+        } else if (id.equals(Naboo.WORLD)) {
+            origin = new BlockPos(-37, 117, 256);
+            town = Naboo.PORT;
+        } else {
+            int y = TatooineTowns.portFloor(level);
+            origin = new BlockPos(TatooineTowns.EISLEY-37, y+30, TatooineTowns.LATITUDE+192);
+            town = TatooineTowns.APPROACH.atY(y+1);
+        }
+        built = tag.getInt("Pier");
+        requested = built > 0;
+    }
+
+    public static Starport get(ServerLevel level) {
+        var id = level.dimension().location();
+        if (!id.equals(Naboo.WORLD) && !id.equals(Coruscant.CITY) && !id.equals(TatooineTowns.WORLD)) return null;
+        return level.getDataStorage().computeIfAbsent(t -> new Starport(level,t),
+                () -> new Starport(level,new CompoundTag()), "pop_starport");
+    }
+
+    @Override public CompoundTag save(CompoundTag tag) {
+        tag.putInt("Pier",built);
+        return tag;
+    }
+
+    // Immutable local coordinates for the client mesh, identical to the blocks installed on touchdown.
+    public static BlockState trim(net.minecraft.resources.ResourceLocation id) {
+        return (id.equals(Coruscant.CITY)?Blocks.CYAN_CONCRETE:
+                id.equals(Naboo.WORLD)?Blocks.WAXED_OXIDIZED_COPPER:Blocks.CUT_SANDSTONE).defaultBlockState();
+    }
+    public static List<Cell> model(boolean hull) { return hull ? Plans.HULL : Plans.PIER; }
+    public record Cell(BlockPos pos, BlockState state) {}
+    private static final class Plans {
+        static final List<Cell> PIER = read("starport", -37,-7,-81);
+        static final List<Cell> HULL = read("docked_venator", -34,1,-77);
+        static final Map<BlockPos,BlockState> SKIN = new HashMap<>();
+        static { for (var cell : HULL) SKIN.put(cell.pos,cell.state); }
+
+        static List<Cell> read(String name, int x, int y, int z) {
+            try (var file = Starport.class.getResourceAsStream("/data/pinnacleofpower/structures/"+name+".nbt")) {
+                var root = NbtIo.readCompressed(Objects.requireNonNull(file,name));
+                var palette = new ArrayList<BlockState>();
+                for (var entry : root.getList("palette",10))
+                    palette.add(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(),(CompoundTag)entry));
+                var cells = new ArrayList<Cell>();
+                for (var entry : root.getList("blocks",10)) {
+                    var block = (CompoundTag)entry;
+                    var state = palette.get(block.getInt("state"));
+                    if (state.isAir()) continue;
+                    var p = block.getList("pos",3);
+                    cells.add(new Cell(new BlockPos(x+p.getInt(0),y+p.getInt(1),z+p.getInt(2)),state));
+                }
+                // Keep neighbours together so one batch never needs the entire footprint loaded.
+                cells.sort(Comparator.comparingInt(c -> ((c.pos.getX()>>4)*32 + (c.pos.getZ()>>4))));
+                return List.copyOf(cells);
+            } catch (IOException e) {
+                throw new IllegalStateException(name,e);
+            }
+        }
+    }
+
+    boolean request() {
+        if (!level.getWorldBorder().isWithinBounds(origin.offset(-37,0,-81))
+                || !level.getWorldBorder().isWithinBounds(origin.offset(95,0,81))
+                || origin.getY()+37 >= level.getMaxBuildHeight()) return false;
+        requested = true;
+        return true;
+    }
+
+    public boolean ready() { return requested && built >= Plans.PIER.size(); }
+
+    void build() {
+        if (!requested || ready()) return;
+        int limit = Math.min(Plans.PIER.size(), built+800);
+        long until = System.nanoTime()+5_000_000;
+        do {
+            var cell = Plans.PIER.get(built++);
+            var pos = origin.offset(cell.pos);
+            if (!level.isEmptyBlock(pos)) continue;
+            var state = cell.state.is(Blocks.WAXED_OXIDIZED_COPPER) ? trim : cell.state;
+            level.setBlock(pos,state,FLAGS);
+            // The five-wide foot narrows into a three-wide column. Stop at any roof or water.
+            if (cell.pos.getY()==-7 && support(cell.pos)) {
+                for (var p=pos.below(); p.getY()>level.getMinBuildHeight() && level.isEmptyBlock(p); p=p.below())
+                    level.setBlock(p,Blocks.POLISHED_DEEPSLATE.defaultBlockState(),FLAGS);
+            }
+        } while (built < limit && System.nanoTime() < until);
+        setDirty();
+    }
+
+    private static boolean support(BlockPos pos) {
+        int x=pos.getX(), z=Math.abs(pos.getZ());
+        if (x<40) return (Math.abs(Math.abs(x)-26)<=1 || Math.abs(x)<=1)
+                && (Math.abs(z-21)<=1 || Math.abs(z-63)<=1);
+        return (Math.abs(x-53)<=1 || Math.abs(x-81)<=1) && (Math.abs(z-14)<=1 || Math.abs(z-42)<=1);
+    }
+
+    BlockPos gate() { return origin.offset(37,1,0); }
+    public BlockPos pad(int i) { return origin.offset(i<4?53:81,1,(i%4)*28-42); }
+
+    public int number(BlockPos target) {
+        for (int i=0;i<8;i++) if (target.equals(pad(i))) return i+1;
+        return 0;
+    }
+
+    public BlockPos assign(Starship ship) {
+        if (!request()) return null;
+        for (int i : new int[]{1,2,0,3,5,6,4,7}) {
+            var at = pad(i);
+            // Restore saved vehicles before checking a previously unattended pad.
+            for (int x : new int[]{-12,0,12}) for (int z : new int[]{-12,0,12})
+                level.getChunkAt(at.offset(x,0,z));
+            if (clear(ship,at)) return at;
+        }
+        return null;
+    }
+
+    public boolean clear(Starship ship, BlockPos at) {
+        var column = new AABB(at).inflate(10.4,0,10.4).expandTowards(0,49,0);
+        if (!level.getEntitiesOfClass(Starship.class,column,s -> s!=ship).isEmpty()) return false;
+        for (var player:level.players())
+            if (player.getVehicle() instanceof Starship other && other!=ship && other.inbound(at)) return false;
+        if (!level.getEntitiesOfClass(ServerPlayer.class,column,p -> !p.isSpectator() && p.getVehicle()!=ship).isEmpty()) return false;
+        return (!ready() || level.getBlockState(at.below()).isSolidRender(level,at.below()))
+                && !level.getBlockCollisions(null,column.deflate(.02)).iterator().hasNext();
+    }
+
+    boolean transfer(ServerPlayer p) {
+        if (p.isPassenger() || !p.isAlive() || p.isSpectator()) return false;
+        boolean leaving = p.blockPosition().closerThan(gate(),85);
+        if (!leaving && !p.blockPosition().closerThan(town,24)) {
+            p.sendSystemMessage(Component.literal("Transit stops at "+town.toShortString()+" and "+gate().toShortString()));
+            return false;
+        }
+        if (!request() || !ready()) {
+            p.sendSystemMessage(Component.literal("Waiting for the pier. Retry /spaceport shortly."));
+            return false;
+        }
+        return walk(p,leaving ? town : gate());
+    }
+
+    boolean walk(ServerPlayer p, BlockPos at) {
+        for (int i=0;i<=4;i++) {
+            var dest=at.south(i);
+            level.getChunkAt(dest);
+            if (!level.getWorldBorder().isWithinBounds(dest) || !level.getBlockState(dest.below()).isSolidRender(level,dest.below())
+                    || !level.noCollision(new AABB(dest).expandTowards(0,1,0))) continue;
+            p.teleportTo(level,dest.getX()+.5,dest.getY(),dest.getZ()+.5,at.equals(town)?180:90,0);
+            p.resetFallDistance();
+            if (p.level()!=level) return false;
+            p.sendSystemMessage(Component.literal(at.equals(town) ? "Use /spaceport here to return to the bays."
+                    : "Gold gate  /venator board     •     Local transit  /spaceport"));
+            return true;
+        }
+        p.sendSystemMessage(Component.literal("Transit stop obstructed at "+at.toShortString()));
+        return false;
+    }
+
+    /** The cursor is also the ownership record. Never erase a cell beyond the last successful write. */
+    boolean runwayOccupied() {
+        var apron=new AABB(origin.offset(-34,1,-77),origin.offset(35,38,78));
+        return level.players().stream().anyMatch(p->!p.isSpectator() && p.getBoundingBox().intersects(apron));
+    }
+
+    static final class Docking {
+        private int count = -1;
+        private boolean departing;
+        private int flight;
+        int phase() {
+            if (!reserved()) return Approach.END;
+            if (landed()) return Approach.LANDED;
+            if (departing) return count>0 ? Approach.RELEASE : Approach.CLIMB;
+            return flight>0 ? Approach.DESCENT : Approach.MOORING;
+        }
+
+        Approach view(Starport port,BlockPos berth) {
+            return new Approach(port.level.dimension().location(),port.origin,berth,flight,phase(),port.level.getDayTime());
+        }
+        boolean reserved() { return count >= 0; }
+        boolean landed() { return reserved() && !departing && count == Plans.HULL.size(); }
+        boolean moving() { return reserved() && !landed(); }
+        void start() { count=0; departing=false; flight=Approach.FLIGHT; }
+        void depart() { departing=true; }
+
+        void save(CompoundTag tag) {
+            if (!reserved()) return;
+            tag.putInt("FlightTicks",flight);
+            tag.putInt("StripBlocks",count);
+            tag.putBoolean("Departing",departing);
+        }
+
+        void load(CompoundTag tag) {
+            if (!tag.contains("StripBlocks")) return;
+            count=Math.min(tag.getInt("StripBlocks"),Plans.HULL.size());
+            flight=count==0 ? net.minecraft.util.Mth.clamp(tag.getInt("FlightTicks"),0,Approach.FLIGHT) : 0;
+            departing=tag.getBoolean("Departing");
+        }
+
+        String advance(Starport port) {
+            if (!moving() || !port.ready()) return null;
+            var level = port.level;
+            if (count==0 && departing) {
+                if (++flight>=Approach.FLIGHT) {
+                    count=-1;
+                    return "Back in orbit. Helm and shuttle launch available.";
+                }
+                effects(port);
+                return null;
+            }
+            if (port.runwayOccupied()) {
+                if (departing) return null;
+                depart();
+                return "Runway occupied by a player. Landing aborted.";
+            }
+            if (flight>0) {
+                --flight;
+                effects(port);
+                return null;
+            }
+            long until = System.nanoTime()+5_000_000;
+            int budget = 1200;
+            do {
+                if (departing) {
+                    if (count==0) return null;
+                    var cell = Plans.HULL.get(count-1);
+                    var pos = port.origin.offset(cell.pos);
+                    if (level.getBlockState(pos).equals(cell.state))
+                        level.setBlock(pos,Blocks.AIR.defaultBlockState(),FLAGS);
+                    count--;
+                } else {
+                    var cell = Plans.HULL.get(count);
+                    var pos = port.origin.offset(cell.pos);
+                    if (!level.isEmptyBlock(pos) || !level.getEntitiesOfClass(Starship.class,new AABB(pos)).isEmpty()
+                            || !level.setBlock(pos,cell.state,FLAGS)) {
+                        depart();
+                        return "Strip obstructed at "+pos.toShortString()+". Returning to orbit.";
+                    }
+                    if (++count==Plans.HULL.size()) return "Ramp open. Walk through the illuminated hatch left of engineering to disembark.";
+                }
+            } while (--budget>0 && System.nanoTime()<until);
+            return null;
+        }
+        private void effects(Starport port) {
+            if (flight>70) return;
+            var level=port.level;
+            var centre=port.origin;
+            if (flight==0 || flight==1 && departing)
+                level.playSound(null,centre,departing?ShipSounds.FALCON_TAKEOFF.get():ShipSounds.FALCON_LANDING.get(),
+                        SoundSource.BLOCKS,6,.58f);
+            if (flight%3!=0) return;
+            for (int side:new int[]{-1,1}) for (int z:new int[]{-35,0,35}) {
+                var foot=centre.offset(side*(19+flight%8),2,z);
+                level.sendParticles(ParticleTypes.CLOUD,foot.getX(),foot.getY(),foot.getZ(),8,4,.4,5,.13);
+            }
+        }
+    }
+
+    boolean hull(BlockPos pos) {
+        var local=pos.subtract(origin);
+        return Plans.SKIN.containsKey(local) && level.getBlockState(pos).equals(Plans.SKIN.get(local));
+    }
+}

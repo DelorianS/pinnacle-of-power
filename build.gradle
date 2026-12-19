@@ -1,0 +1,110 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+}
+
+group = 'com.pinnacle.pop'
+version = mod_version
+base { archivesName = mod_id }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            args '--mixin.config', 'pinnacleofpower.mixins.json'
+            property 'forge.logging.console.level', 'debug'
+            // Needed so mixins in Lodestone / GeckoLib / Epic Fight work in the deobfuscated dev environment.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            mods { "${mod_id}" { source sourceSets.main } }
+        }
+        client { property 'forge.enabledGameTestNamespaces', mod_id }
+        server { property 'forge.enabledGameTestNamespaces', mod_id; args '--nogui' }
+        gameTestServer {
+            workingDirectory project.file('build/instinctTestWorld')
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+// Opt-in Forge integration tests. Keep fixtures and test code out of release jars.
+if (project.hasProperty('instinctTests')) {
+    sourceSets.main.java.srcDir 'src/gametest/java'
+    sourceSets.main.resources.srcDir 'src/gametest/resources'
+}
+// Scripted client captures use a new world and their own options, separate from normal dev saves.
+if (project.hasProperty('landingPreview')) {
+    if (!project.hasProperty('instinctTests')) throw new GradleException('Use -PinstinctTests -PlandingPreview runClient')
+    minecraft.runs.client {
+        workingDirectory project.file('build/flightClient')
+        args '--width', '1152', '--height', '648'
+        property 'pop.landingPreview', 'true'
+    }
+}
+// Places designs from tools/buildkit in a real world: python -m buildkit verify
+if (project.hasProperty('buildkitTests')) {
+    sourceSets.main.java.srcDir 'tools/buildkit/gametest/java'
+    sourceSets.main.resources.srcDir 'tools/buildkit/gametest/resources'
+    minecraft.runs.gameTestServer {
+        // A survey gets a world of its own, so it never trips over the mods another run's world was made with.
+        workingDirectory project.file(project.hasProperty('survey') ? 'build/buildkitSurveyWorld' : 'build/buildkitWorld')
+        property 'forge.enabledGameTestNamespaces', 'buildkit'
+        property 'buildkit.designs', project.file('build/buildkit').path
+        property 'buildkit.survey', project.findProperty('survey') ?: ''
+    }
+}
+
+repositories {
+    if (project.hasProperty('worldMods')) flatDir { dirs worldMods }
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        forRepositories(fg.repository)
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // Animated models / items / armor (hard dependency)
+    implementation fg.deobf("maven.modrinth:geckolib:${geckolib_version}")
+
+    // Particles, trails, screenshake (hard dependency, used by client effects)
+    implementation fg.deobf("maven.modrinth:lodestonelib:${lodestone_version}")
+
+    // Epic Fight: compiled against for the optional compat layer (stuns, knockdowns).
+    // It is NOT bundled; mods.toml marks it optional and all calls are guarded by ModList checks.
+    implementation fg.deobf("maven.modrinth:epic-fight:${epicfight_version}")
+
+    // Only the public API is used. DH remains optional and is never packaged.
+    compileOnly "maven.modrinth:distanthorizons:${dh_version}"
+
+    // Ad Astra: compile-only API for starship life support. Optional at runtime, like Epic Fight.
+    compileOnly fg.deobf("maven.modrinth:ad-astra:${adastra_version}")
+
+    // -PworldMods=<mods folder> loads Ad Astra and an installed planet expansion into the dev runs.
+    if (project.hasProperty('worldMods')) {
+        fileTree(dir: worldMods, include: ['ad_astra-*', 'architectury-*', 'botarium-*', 'resourcefulconfig-*',
+                                           'resourcefullib-*', 'swplanets-*']).each {
+            def parts = (it.name =~ /(.+)-([^-]+)\.jar/)[0]
+            runtimeOnly fg.deobf("local.worlds:${parts[1]}:${parts[2]}")
+        }
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var props = [minecraft_version: minecraft_version, forge_version: forge_version, mod_id: mod_id, mod_version: mod_version]
+    inputs.properties props
+    filesMatching(['META-INF/mods.toml']) { expand props }
+}
+
+tasks.named('jar', Jar).configure {
+    manifest.attributes('MixinConfigs': 'pinnacleofpower.mixins.json')
+    finalizedBy 'reobfJar'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

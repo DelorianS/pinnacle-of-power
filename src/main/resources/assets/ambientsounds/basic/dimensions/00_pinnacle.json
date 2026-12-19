@@ -1,0 +1,21 @@
+{
+  "dimension-names": [
+    "pinnacleofpower:*_orbit",
+    "ad_astra:*_orbit",
+    "swplanets:*_orbit",
+    "pinnacleofpower:venator",
+    "pinnacleofpower:falcon_deck",
+    "pinnacleofpower:kamino",
+    "pinnacleofpower:coruscant",
+    "pinnacleofpower:ilum",
+    "pinnacleofpower:geonosis",
+    "ad_astra:moon",
+    "ad_astra:mars",
+    "ad_astra:mercury",
+    "ad_astra:venus",
+    "ad_astra:glacio",
+    "swplanets:mustafar"
+  ],
+  "mute": true,
+  "biome-selector": { "always": false }
+}

@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,corner=false": { "model": "pinnacleofpower:block/holotable_console", "y": 0 },
+    "facing=east,corner=false":  { "model": "pinnacleofpower:block/holotable_console", "y": 90 },
+    "facing=south,corner=false": { "model": "pinnacleofpower:block/holotable_console", "y": 180 },
+    "facing=west,corner=false":  { "model": "pinnacleofpower:block/holotable_console", "y": 270 },
+    "facing=north,corner=true":  { "model": "pinnacleofpower:block/holotable_console_corner", "y": 0 },
+    "facing=east,corner=true":   { "model": "pinnacleofpower:block/holotable_console_corner", "y": 90 },
+    "facing=south,corner=true":  { "model": "pinnacleofpower:block/holotable_console_corner", "y": 180 },
+    "facing=west,corner=true":   { "model": "pinnacleofpower:block/holotable_console_corner", "y": 270 }
+  }
+}

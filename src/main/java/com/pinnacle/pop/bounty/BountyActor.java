@@ -1,0 +1,173 @@
+package com.pinnacle.pop.bounty;
+
+import com.pinnacle.pop.entity.PlasmaBolt;
+import com.pinnacle.pop.life.Species;
+import com.pinnacle.pop.registry.Arsenal;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.UUID;
+
+/** Short-lived projection of one player's saved contract, or a fixed public broker. */
+public class BountyActor extends PathfinderMob {
+    private static final EntityDataAccessor<Integer> ROLE=SynchedEntityData.defineId(BountyActor.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> RESTRAINED=SynchedEntityData.defineId(BountyActor.class,EntityDataSerializers.BOOLEAN);
+    private static final Contract[] JOBS=Contract.values();
+    public static final int GINGAR=-1, JABBA=-2;
+    private UUID owner;
+    private int nextFire, nextPath;
+    private Vec3 post, lastSeen;
+
+    public BountyActor(EntityType<? extends BountyActor> type,Level level) { super(type,level); }
+
+    public static AttributeSupplier.Builder attributes() {
+        return createMobAttributes().add(Attributes.MAX_HEALTH,22).add(Attributes.MOVEMENT_SPEED,.28)
+                .add(Attributes.FOLLOW_RANGE,36).add(Attributes.KNOCKBACK_RESISTANCE,.15);
+    }
+    @Override protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(ROLE,GINGAR);
+        entityData.define(RESTRAINED,false);
+    }
+    @Override protected void registerGoals() { goalSelector.addGoal(0,new FloatGoal(this)); }
+    @Override protected boolean shouldDropLoot() { return false; }
+    @Override public boolean removeWhenFarAway(double d) { return false; }
+    @Override public boolean canBeLeashed(Player p) { return false; }
+    @Override public boolean isPushable() { return !broker() && super.isPushable(); }
+    @Override public boolean canChangeDimensions() { return false; }
+
+    public int role() { return entityData.get(ROLE); }
+    public boolean restrained() { return entityData.get(RESTRAINED); }
+    public boolean broker() { return role()<0; }
+    public boolean palace() { return role()==JABBA; }
+    public Contract job() { return JOBS[role()]; }
+    public Species species() { return broker() ? palace() ? Species.ORRI_BROKER : Species.SELN_SURVEYOR : job().species; }
+    public int skin() { return broker() ? palace() ? 4 : 1 : job().skin; }
+    public boolean ownedBy(Player p) { return p.getUUID().equals(owner); }
+
+    public void portrait(int role) { entityData.set(ROLE,role); }
+
+    void place(int role,Vec3 at,ServerPlayer hunter,float health) {
+        portrait(role);
+        post=lastSeen=at;
+        moveTo(at.x,at.y,at.z,palace() ? 0 : broker() ? -90 : random.nextInt(360),0);
+        setYHeadRot(getYRot());
+        setYBodyRot(getYRot());
+        setCustomName(Component.literal(broker() ? palace() ? "Jabba the Hutt" : "Gingar  |  Bounties" : job().name));
+        setCustomNameVisible(!palace());
+        if (broker()) {
+            setInvulnerable(true);
+            return;
+        }
+        owner=hunter.getUUID();
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(job().hard ? 44 : 22);
+        getAttribute(Attributes.ARMOR).setBaseValue(job().hard ? 6 : 1);
+        setHealth(health>0 ? health : getMaxHealth());
+        if (job().armed) {
+            setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Arsenal.DL44_BLASTER.get()));
+            setDropChance(EquipmentSlot.MAINHAND,0);
+        }
+    }
+
+    protected void greet() { playSound(species().speech(random.nextInt(3)),.75f,1.06f); }
+
+    @Override protected InteractionResult mobInteract(Player player,InteractionHand hand) {
+        if (hand!=InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer p) {
+            if (broker()) {
+                greet();
+                Bounties.desk(p,this);
+            } else Bounties.bind(p,this);
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    @Override public boolean hurt(DamageSource source,float amount) {
+        if (broker() || source.getEntity() instanceof Player other && !ownedBy(other)) return false;
+        boolean hit=super.hurt(source,amount);
+        if (hit && isAlive() && source.getEntity() instanceof ServerPlayer hunter) {
+            Bounties.alert(hunter,this);
+        }
+        return hit;
+    }
+
+    @Override public void aiStep() {
+        super.aiStep();
+        if (!(level() instanceof ServerLevel level) || !isAlive() || post==null) return;
+        if (broker()) {
+            if (!palace()) {
+                Player visitor=level.getNearestPlayer(this,12);
+                if (visitor!=null) getLookControl().setLookAt(visitor,35,25);
+            }
+            if (tickCount%40==0 && (distanceToSqr(post)>4 || !level.hasNearbyAlivePlayer(getX(),getY(),getZ(),75))) discard();
+            return;
+        }
+        if (!(level.getPlayerByUUID(owner) instanceof ServerPlayer p) || !Bounties.matches(p,this)) {
+            discard();
+            return;
+        }
+        Bounties.watch(p,this);
+    }
+
+    void react(ServerPlayer p,boolean alert,boolean restrained) {
+        entityData.set(RESTRAINED,restrained);
+        if (restrained) {
+            getNavigation().stop();
+            setAggressive(false);
+            if (tickCount%4==0) ((ServerLevel)level()).sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                    getX(),getY()+1,getZ(),4,.28,.15,.28,.025);
+            return;
+        }
+        if (!alert) {
+            // A slow sweep leaves a readable blind side regardless of the approach direction.
+            float yaw=(getId()*47+tickCount*(job().hard ? 1.55f : 1.08f))%360;
+            setYRot(yaw);
+            setYBodyRot(yaw);
+            setYHeadRot(yaw);
+            return;
+        }
+        boolean fire=job().armed && (getHealth()>getMaxHealth()*.23 || job().hard);
+        double distance=distanceToSqr(p);
+        boolean visible=hasLineOfSight(p);
+        setAggressive(fire && visible);
+        if (visible) lastSeen=p.position();
+        if (fire) {
+            getLookControl().setLookAt(lastSeen.x,lastSeen.y+p.getEyeHeight(),lastSeen.z,50,40);
+            if (tickCount>=nextFire && distance<26*26 && visible) {
+                if (nextFire!=0) {
+                    var aim=p.getBoundingBox().getCenter().subtract(getEyePosition().add(0,-.14,0)).normalize();
+                    swing(InteractionHand.MAIN_HAND);
+                    PlasmaBolt.fire(this,aim,0,0xFF683F,job().hard ? 6 : 3,1.42f,job().hard ? 1.6f : 3.2f,Arsenal.PULSE.get(),0);
+                }
+                nextFire=tickCount+(job().hard ? 22 : 37);
+            }
+        }
+        if (tickCount<nextPath) return;
+        nextPath=tickCount+14;
+        if (distanceToSqr(post)>26*26) getNavigation().moveTo(post.x,post.y,post.z,1.1);
+        else if (!fire || distance<5*5) {
+            var escape=DefaultRandomPos.getPosAway(this,10,4,lastSeen);
+            if (escape!=null) getNavigation().moveTo(escape.x,escape.y,escape.z,job().hard ? 1.27 : 1.1);
+        } else if (!visible || distance>14*14) getNavigation().moveTo(lastSeen.x,lastSeen.y,lastSeen.z,1);
+        else getNavigation().stop();
+    }
+}

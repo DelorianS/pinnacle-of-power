@@ -1,0 +1,8 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#pinnacleofpower:hoth",
+  "features": [
+    "pinnacleofpower:hoth/ground"
+  ],
+  "step": "raw_generation"
+}

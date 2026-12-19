@@ -1,0 +1,616 @@
+package com.pinnacle.pop.client;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
+import com.pinnacle.pop.client.fx.SaberFx;
+import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.item.SaberStyle;
+import com.pinnacle.pop.item.SaberTuning.Dial;
+import com.pinnacle.pop.registry.Sabers.Design;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/** The grip origin is the palm. Epic Fight maps local +Y to the tool joint's -Z axis. */
+public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
+    private static final int GRAPHITE = 0x252638, STEEL = 0x778298, GOLD = 0xEEAB45, IVORY = 0xF3F3E1;
+    private static final Matrix4f SCRATCH_MAT = new Matrix4f();
+    private static final Vector3f SCRATCH_VEC = new Vector3f();
+    private static final float[] X = new float[9], Z = new float[9];
+    private static final float[] SHADE = {.84f, 1, .73f, .54f, .69f, .87f, 1, .61f};
+    static {
+        for (int i = 0; i <= 8; i++) {
+            X[i] = Mth.cos((i + .5f) * Mth.PI / 4);
+            Z[i] = Mth.sin((i + .5f) * Mth.PI / 4);
+        }
+    }
+
+    private static SaberRenderer renderer;
+
+    public static SaberRenderer instance() {
+        if (renderer == null) renderer = new SaberRenderer(Minecraft.getInstance());
+        return renderer;
+    }
+
+    private SaberRenderer(Minecraft mc) {
+        super(mc.getBlockEntityRenderDispatcher(), mc.getEntityModels());
+    }
+
+    @Override
+    public void renderByItem(ItemStack stack, ItemDisplayContext view, PoseStack ps,
+                             MultiBufferSource buffers, int light, int overlay) {
+        if (!(stack.getItem() instanceof SaberItem saber)) return;
+        if (com.pinnacle.pop.entity.ReturningSaber.away(stack) && (view.firstPerson()
+                || view==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || view==ItemDisplayContext.THIRD_PERSON_LEFT_HAND)) return;
+        Design design = saber.design;
+        SaberStyle style = SaberStyle.read(stack);
+        Minecraft mc = Minecraft.getInstance();
+        float partial = mc.getFrameTime();
+        float time = mc.level == null ? 0 : (mc.level.getGameTime() % 24000) + partial;
+        boolean gui = view == ItemDisplayContext.GUI;
+        boolean staff = design == Design.VESPER;
+        float extension = gui ? (SaberItem.lit(stack) ? 1 : 0) : SaberFx.extension(stack, partial);
+
+        ps.pushPose();
+        ps.translate(.5, .5, .5);
+        if (gui || view == ItemDisplayContext.FIXED || view == ItemDisplayContext.GROUND) {
+            ps.mulPose(Axis.ZP.rotationDegrees(-43));
+            ps.mulPose(Axis.YP.rotationDegrees(-22));
+            float size = staff ? .40f : design == Design.CINDERWAKE ? .51f : .64f;
+            size /= Math.max(1f, style.fine().scale(Dial.LENGTH));
+            if (view == ItemDisplayContext.GROUND) size *= .54f;
+            ps.scale(size, size, size);
+            ps.translate(0, staff ? -.02 : -.63 * style.fine().scale(Dial.LENGTH), 0);
+        } else if (view.firstPerson()) {
+            // Static item transform for vanilla hands. Body renderers use third-person item transforms.
+            ps.mulPose(Axis.XP.rotationDegrees(-30));
+            ps.scale(.7f, .7f, .7f);
+        } else if (design == Design.CINDERWAKE) {
+            ps.mulPose(Axis.YP.rotationDegrees(84));
+        }
+
+        if (view == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || view == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
+            float reach = com.pinnacle.pop.client.fx.ForceVisuals.alignBlade(ps, stack, partial);
+            if (reach > 0) {
+                // Keep the grip fixed while the energized blade flares past the crossing.
+                float flare = switch (design) {
+                    case SOLSTICE -> (reach - .245f) / 1.30f;
+                    case CINDERWAKE -> (reach - .325f) / 1.52f;
+                    case VESPER -> (reach - .445f) / 1.13f;
+                };
+                extension *= Mth.clamp(flare / style.fine().scale(Dial.LENGTH), 1, 1.56f);
+            }
+        }
+        float thickness = gui ? (staff ? 2.35f : 1.85f) : 1;
+        renderSaber(ps, buffers, design, style, time, thickness, extension, 0,saber.form==com.pinnacle.pop.item.SaberForm.MERIDIAN, gui ? PREVIEW : light);
+        ps.popPose();
+    }
+
+    // Inventory and workshop previews retain their authored colors independent of world lighting.
+    static final int PREVIEW = -1;
+
+    static void renderSaber(PoseStack ps, MultiBufferSource buffers, Design design, SaberStyle style, float time,
+                            float thickness, float extension, float charge,boolean meridian, int hiltLight) {
+        time *= style.fine().scale(Dial.RATE);
+        var body = new Mesh(ps, buffers.getBuffer(hiltLight == PREVIEW ? Layers.SOLID : Layers.HILT),
+                thickness, design, style, charge, hiltLight);
+        switch (design) {
+            case SOLSTICE -> {
+                body.solstice();
+                if(meridian) {
+                    body.tube(-.445f,-.239f,.062f,.068f,0x12334B);
+                    for(int i=0;i<4;i++) body.band(-.42f+i*.038f,.071f,.015f,STEEL);
+                    body.band(-.458f,.079f,.034f,GOLD);
+                    body.tube(-.49f,-.458f,.035f,.079f,IVORY);
+                }
+            }
+            case CINDERWAKE -> body.cinderwake();
+            case VESPER -> body.vesper(time);
+        }
+        body.hardware(design);
+        if (extension > .01f) {
+            new Mesh(ps, buffers.getBuffer(Layers.SOLID), thickness, design, style, charge, PREVIEW)
+                    .blades(design, time, extension, false);
+            new Mesh(ps, buffers.getBuffer(Layers.GLOW), thickness, design, style, charge, PREVIEW).blades(design, time, extension, true);
+        }
+    }
+
+    private static final class Mesh {
+        private final PoseStack ps;
+        private final VertexConsumer out;
+        private boolean emissive;
+        private final int hiltLight;
+        private final Vector3f normal;
+        private final float width;
+
+        private final SaberStyle style;
+        private final int hot, rim;
+        private final float charge;
+
+        Mesh(PoseStack ps, VertexConsumer out, float width, Design design, SaberStyle style, float charge, int hiltLight) {
+            this.hiltLight = hiltLight;
+            this.normal = hiltLight == PREVIEW ? null : new Vector3f();
+            this.style = style;
+            this.hot = style.color(design);
+            this.rim = style.edge(design);
+            this.charge = charge;
+            this.ps = ps;
+            this.out = out;
+            this.width = width;
+        }
+
+        private int bands(int nativeCount) {
+            int n = style.fine().get(Dial.BANDS);
+            return n == 0 ? nativeCount : n;
+        }
+
+        void solstice() {
+            // Fluted midnight wrap under split porcelain vanes and brass retaining bands.
+            tube(-.245f, .19f, .060f, .069f, 0x12334B);
+            tube(-.27f, -.22f, .042f, .078f, GOLD);
+            tube(-.22f, -.176f, .078f, .065f, IVORY);
+            for (int i = 0; i < bands(5); i++) band(-.148f + i * .23f / bands(5), .066f, .06f / bands(5) * style.fine().scale(Dial.RIB), 0x537186);
+            band(.091f, .076f, .023f, GOLD);
+            tube(.114f, .184f, .077f, .092f, IVORY);
+            tube(.184f, .242f, .08f, .057f, 0x36465C);
+            band(.209f, .083f, .012f, hot);
+            band(.238f, .058f, .012f, GOLD);
+            for (int i = 0; i < 3 && style.fine().get(Dial.CROWN) == 0; i++) {
+                ps.pushPose();
+                ps.mulPose(Axis.YP.rotationDegrees(i * 120));
+                ps.translate(.076f * width * style.fine().scale(Dial.HILT), .144, 0);
+                ps.mulPose(Axis.ZP.rotationDegrees(-10));
+                tube(0, .18f, .033f, .01f, IVORY);
+                tube(.134f, .165f, .022f, .016f, GOLD);
+                ps.popPose();
+            }
+        }
+
+        void cinderwake() {
+            tube(-.415f, .245f, .062f, .083f, GRAPHITE);
+            tube(-.46f, -.39f, .045f, .085f, STEEL);
+            band(-.411f, .085f, .019f, 0xE16C35);
+            for (int i = 0; i < bands(8); i++) band(-.35f + i * .488f / bands(8), .079f, .248f / bands(8) * style.fine().scale(Dial.RIB), 0x494350);
+            band(.145f, .09f, .03f, 0xC86432);
+            tube(.17f, .264f, .093f, .127f, 0x4C5362);
+            tube(.264f, .329f, .125f, .079f, GRAPHITE);
+            band(.303f, .10f, .015f, hot);
+            for (int sign = -1; sign <= 1; sign += 2) {
+                ps.pushPose();
+                ps.translate(0, .216, 0);
+                ps.mulPose(Axis.ZP.rotationDegrees(78 * sign));
+                tube(.066f, .195f, .079f, .054f, 0xA44E31);
+                tube(.169f, .235f, .065f, .074f, GRAPHITE);
+                band(.217f, .075f, .014f, 0xFFAE45);
+                ps.popPose();
+            }
+        }
+
+        void vesper(float time) {
+            tube(-.39f, .39f, .053f, .053f, 0x271D40);
+            for (int side = 0; side < 2; side++) {
+                ps.pushPose();
+                ps.mulPose(Axis.XP.rotationDegrees(side * 180));
+                int color = side == 0 ? hot : rim;
+                for (int i = 0; i < bands(4); i++) band(.03f + i * .20f / bands(4), .063f, .088f / bands(4) * style.fine().scale(Dial.RIB), 0x614879);
+                tube(.205f, .275f, .077f, .064f, 0xD8B1FF);
+                band(.27f, .068f, .024f, GOLD);
+                tube(.298f, .393f, .069f, .10f, 0x483657);
+                band(.372f, .104f, .016f, color);
+                tube(.393f, .451f, .092f, .058f, GOLD);
+                // Three detached crystal petals orbit each emitter in opposite directions.
+                for (int i = 0; i < 3 && style.fine().get(Dial.CROWN) == 0; i++) {
+                    ps.pushPose();
+                    ps.mulPose(Axis.YP.rotationDegrees(i * 120 + time * 3));
+                    ps.translate(.122f * width * style.fine().scale(Dial.HILT), .414f, 0);
+                    tube(-.083f, 0, 0, .031f, 0xE9D1FA);
+                    tube(0, .104f, .031f, 0, color);
+                    ps.popPose();
+                }
+                ps.popPose();
+            }
+        }
+
+        // Build in emitter space so Vesper can mirror both sets of fittings.
+        void hardware(Design design) {
+            float mouth = switch (design) {
+                case SOLSTICE -> .245f;
+                case CINDERWAKE -> .325f;
+                case VESPER -> .445f;
+            };
+            var dials = style.fine();
+            int crown = dials.get(Dial.CROWN);
+            int guard = dials.get(Dial.COLLAR);
+            for (int side = 0; side < (design == Design.VESPER ? 2 : 1); side++) {
+                ps.pushPose();
+                ps.mulPose(Axis.XP.rotationDegrees(side * 180));
+                ps.translate(0, mouth, 0);
+                if (guard != 0) {
+                    float r = .16f * dials.scale(Dial.COLLAR_SIZE);
+                    float y = design == Design.CINDERWAKE ? -.19f : -.13f;
+                    tube(y, y+.025f, .085f, r, GRAPHITE);
+                    band(y+.025f, r, .012f, GOLD);
+                    if (guard == 2) {
+                        tube(y+.037f, y+.105f, r, .09f, STEEL);
+                        band(y+.087f, .108f, .009f, hot);
+                    } else {
+                        tube(y+.037f, y+.05f, r, .086f, STEEL);
+                        if (guard == 3) {
+                            band(y-.034f, r*.84f, .02f, GRAPHITE);
+                            band(y-.03f, r*.85f, .01f, hot);
+                        }
+                    }
+                }
+                if (crown != 0) {
+                    float scale = width * dials.scale(Dial.HILT);
+                    int n = dials.get(Dial.FINS);
+                    band(-.066f, .108f, .036f, GRAPHITE);
+                    band(-.045f, .11f, .01f, GOLD);
+                    for (int i = 0; i < n; i++) {
+                        ps.pushPose();
+                        ps.mulPose(Axis.YP.rotationDegrees(360f*i/n));
+                        ps.translate(.092f*scale, -.05f, 0);
+                        ps.mulPose(Axis.ZP.rotationDegrees(-dials.get(Dial.SPLAY)));
+                        float h = .185f*dials.scale(Dial.FIN_LENGTH);
+                        if (crown == 1) {
+                            tube(0, h*.62f, .034f, .025f, STEEL);
+                            tube(h*.62f, h, .026f, 0, GOLD);
+                            band(h*.5f, .031f, .013f, hot);
+                        } else if (crown == 2) {
+                            ps.scale(1, 1, 6f/n);
+                            tube(0, h, .036f, .03f, GRAPHITE);
+                            band(h-.025f, .033f, .012f, hot);
+                            band(h, .032f, .01f, GOLD);
+                        } else {
+                            tube(0, h*.38f, .012f, .039f, rim);
+                            tube(h*.38f, h, .039f, 0, hot);
+                        }
+                        ps.popPose();
+                    }
+                }
+                ps.popPose();
+            }
+            int cap = dials.get(Dial.POMMEL);
+            if (cap == 0) return;
+            ps.pushPose();
+            // The staff has two emitters and no free end. Fit the ornament to its central coupler.
+            boolean staff = design == Design.VESPER;
+            ps.translate(0, staff ? .086 : design == Design.SOLSTICE ? -.21 : -.38, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(180));
+            band(0, .088f, .024f, GOLD);
+            if (cap == 1) {
+                tube(.024f, .078f, .08f, .111f, STEEL);
+                band(.078f, .112f, .014f, hot);
+                tube(.092f, .153f, .111f, .071f, GRAPHITE);
+                tube(.153f, .17f, .071f, .028f, GOLD);
+            } else if (cap == 2) {
+                tube(.024f, .064f, .088f, .115f, GRAPHITE);
+                band(.064f, .115f, .012f, GOLD);
+                tube(.076f, staff ? .17f : .235f, .115f, staff ? .055f : 0, STEEL);
+            } else {
+                band(.024f, .079f, .126f, hot);
+                for (int i = 0; i < 6; i++) {
+                    ps.pushPose();
+                    ps.mulPose(Axis.YP.rotationDegrees(i*60));
+                    ps.translate(.082f*width*dials.scale(Dial.HILT), 0, 0);
+                    band(.02f, .015f, .13f, GRAPHITE);
+                    ps.popPose();
+                }
+                band(.15f, .095f, .026f, GOLD);
+            }
+            ps.popPose();
+        }
+
+        void band(float y, float radius, float length, int color) {
+            tube(y, y + length, radius, radius, color);
+        }
+
+        void tube(float from, float to, float r0, float r1, int color) {
+            if ((style.finish() != 0 || style.fine().get(Dial.ACCENT) >= 0) && color != hot && color != rim) {
+                boolean inlay = switch (color) {
+                    case GOLD, 0xE16C35, 0xC86432, 0xA44E31, 0xFFAE45, 0xD8B1FF, 0x537186, 0x614879, 0x494350 -> true;
+                    default -> false;
+                };
+                boolean light = color == IVORY || color == STEEL || color == 0x483657 || color == 0x4C5362;
+                if (inlay && style.fine().get(Dial.ACCENT) >= 0)
+                    color = Mth.hsvToRgb(style.fine().get(Dial.ACCENT) / 360f, .72f, 1);
+                else color = switch (style.finish()) {
+                    case 0 -> color;
+                    case 1 -> inlay ? 0xEDBC68 : light ? 0x404059 : 0x191828;
+                    case 2 -> inlay ? 0x6282A0 : light ? 0xFFFFFF : 0xD2E6EA;
+                    default -> inlay ? hot : light ? 0x6A577F : 0x241E30;
+                };
+            }
+            r0 *= width * style.fine().scale(Dial.HILT);
+            r1 *= width * style.fine().scale(Dial.HILT);
+            // Each facet of the tapered octagon has a constant outward normal.
+            // The midpoint of the two unit radii lies on the flat face, inside the circumcircle.
+            float taper = (r0 - r1) / Math.max(1e-6f, to - from);
+            for (int i = 0; i < 8; i++) {
+                if (normal != null) {
+                    float nx = (X[i]+X[i+1])*.5f, nz = (Z[i]+Z[i+1])*.5f;
+                    normal.set(nx, (nx*nx + nz*nz)*taper, nz).normalize();
+                }
+                int face = shade(color, SHADE[i]);
+                point(X[i]*r0, from, Z[i]*r0, face, 255);
+                point(X[i]*r1, to, Z[i]*r1, face, 255);
+                point(X[i+1]*r1, to, Z[i+1]*r1, face, 255);
+                point(X[i+1]*r0, from, Z[i+1]*r0, face, 255);
+            }
+            if (normal != null) normal.set(0,-1,0);
+            cap(from, r0, shade(color, .62f));
+            if (normal != null) normal.set(0,1,0);
+            cap(to, r1, color);
+        }
+
+        private void cap(float y, float r, int color) {
+            if (r == 0) return;
+            for (int i = 0; i < 8; i += 2) {
+                point(0, y, 0, color, 255);
+                point(X[i]*r, y, Z[i]*r, color, 255);
+                point(X[i+1]*r, y, Z[i+1]*r, color, 255);
+                point(X[i+2]*r, y, Z[i+2]*r, color, 255);
+            }
+        }
+
+        void blades(Design d, float time, float extension, boolean glow) {
+            emissive = glow;
+            switch (d) {
+                case SOLSTICE -> blade(.245f, 1.30f, .038f, hot, rim, time, extension, glow);
+                case CINDERWAKE -> {
+                    blade(.325f, 1.52f, .056f, hot, rim, time, extension, glow);
+                    for (int sign = -1; sign <= 1; sign += 2) {
+                        ps.pushPose();
+                        ps.translate(0, .216, 0);
+                        ps.mulPose(Axis.ZP.rotationDegrees(78 * sign));
+                        blade(.23f, .32f, .032f, style.crystal() == 0 ? style.fine().color(0xFF8531, false) : hot, rim, time, Mth.clamp(extension * 2 - 1, 0, 1), glow);
+                        ps.popPose();
+                    }
+                }
+                case VESPER -> {
+                    blade(.445f, 1.13f, .037f, hot, style.crystal() == 0 ? style.fine().color(0x773DFF, true) : rim, time, extension, glow);
+                    ps.pushPose();
+                    ps.mulPose(Axis.XP.rotationDegrees(180));
+                    blade(.445f, 1.13f, .037f, rim, style.crystal() == 0 ? style.fine().color(0xBE3DFF, false) : hot, time, extension, glow);
+                    ps.popPose();
+                }
+            }
+        }
+
+        // A shared deformation for solid rings, camera-facing bloom and animated filaments.
+        // The bow returns to the centerline at the tip, preserving Epic Fight wrist sockets.
+        private int steps = 1;
+        private float startY, span, bendX, bendZ;
+
+        private float profile(float t) {
+            var d = style.fine();
+            float widthAt = switch (d.get(Dial.PROFILE)) {
+                case 1 -> 1.32f - 1.26f*t*t;
+                case 2 -> .72f + 1.22f*Mth.sin(t*Mth.PI);
+                case 3 -> 1.36f - .65f*Mth.sin(t*1.8f*Mth.PI);
+                case 4 -> 1.15f + .34f*Mth.sin(t*8*Mth.PI);
+                case 5 -> .85f + 1.45f*(float)Mth.smoothstep(Mth.clamp((t-.35f)*2.5f, 0, 1));
+                default -> 1f;
+            };
+            float point = d.scale(Dial.POINT);
+            if (point == 0 && d.get(Dial.PROFILE) == 2) point = .18f;
+            if (point > 0) widthAt *= Math.min(1, (1-t)/point);
+            return widthAt * Mth.lerp(t, 1, d.scale(Dial.TAPER));
+        }
+
+        private void blade(float base, float length, float radius, int color, int edge, float time,
+                           float extension, boolean glow) {
+            if (extension <= 0) return;
+            float r = radius * width * style.widthScale();
+            float end = base + length * extension * style.fine().scale(length < .5f ? Dial.GUARDS : Dial.LENGTH);
+            float tip = end + .77f * r * style.fine().scale(Dial.TIP);
+            var fine = style.fine();
+            boolean sculpt = fine.get(Dial.PROFILE) != 0 || fine.get(Dial.POINT) != 0
+                    || fine.get(Dial.TAPER) != 100 || fine.get(Dial.BOW) != 0;
+            steps = !sculpt ? 1 : fine.get(Dial.PROFILE) == 4 ? 32 : 16;
+            startY = base;
+            span = end-base;
+            bendX = span * fine.scale(Dial.BOW) * .16f;
+            bendZ = 0;
+            if (!glow) {
+                int core = style.core(color, edge);
+                r *= style.fine().scale(Dial.CORE_WIDTH);
+                for (int step = 0; step < steps; step++) {
+                    float y0 = Mth.lerp((float)step/steps, base, end);
+                    float y1 = Mth.lerp((float)(step+1)/steps, base, end);
+                    for (int i = 0; i < 8; i++) {
+                        point(r*X[i], y0, r*Z[i], core, 255);
+                        point(r*X[i], y1, r*Z[i], core, 255);
+                        point(r*X[i+1], y1, r*Z[i+1], core, 255);
+                        point(r*X[i+1], y0, r*Z[i+1], core, 255);
+                    }
+                }
+                for (int i = 0; i < 8; i++) {
+                    point(r*X[i], end, r*Z[i], core, 255);
+                    point(.67f*r*X[i], tip, .67f*r*Z[i], core, 255);
+                    point(.67f*r*X[i+1], tip, .67f*r*Z[i+1], core, 255);
+                    point(r*X[i+1], end, r*Z[i+1], core, 255);
+                }
+                cap(tip, r*.67f, core);
+                return;
+            }
+            // Orient the falloff along the screen-space normal of the blade, even through spinning attacks.
+            ps.pushPose();
+            Matrix4f local = SCRATCH_MAT.set(ps.last().pose()).invert();
+            Vector3f eye = width > 1 ? local.transformDirection(0, 0, 1, SCRATCH_VEC)
+                                     : local.transformPosition(0, 0, 0, SCRATCH_VEC);
+            float view = (float) Math.atan2(eye.x, eye.z);
+            ps.mulPose(Axis.YP.rotation(view));
+            bendZ = bendX * Mth.sin(view);
+            bendX *= Mth.cos(view);
+            float pulse = 1 + .045f * style.fine().scale(Dial.PULSE) * Mth.sin(time * 1.61f) + .29f * charge;
+            float flare = Math.max(0, 1 - extension) * 1.6f + 1 + charge * 2;
+            float shell = r * pulse;
+            float intensity = style.fine().scale(Dial.GLOW);
+            float inner = .82f * fine.scale(Dial.CORE_WIDTH);
+            float spread = switch (style.get(SaberStyle.Setting.HALO)) {
+                case 1 -> 3.1f;
+                case 2 -> 8.8f;
+                case 3 -> 6.2f + 2.4f * Mth.sin(time * .31f);
+                default -> 5.8f;
+            };
+            spread = 2.4f + (spread - 2.4f) * style.fine().scale(Dial.HALO);
+            for (int sign = -1; sign <= 1; sign += 2) {
+                float s = shell * sign;
+                strip(base, end, s * inner, s * 1.43f, color, color, (int)(255*intensity), (int)(151*intensity));
+                strip(base, end, s * 1.43f, s * 2.4f, color, edge, (int)(151*intensity), (int)(52*intensity));
+                strip(base, end, s * 2.4f, s * spread, edge, edge, (int)(52*intensity), 0);
+            }
+            float angle = (float) Math.atan2(-eye.y, Math.hypot(eye.x, eye.z));
+            corona(base, shell * profile(0), color, edge, angle, -1, spread, intensity);
+            corona(end, shell * profile(1), color, edge, angle, 1, spread, intensity);
+            ps.pushPose();
+            ps.translate(0, base + r, 0);
+            ps.mulPose(Axis.XP.rotation(angle));
+            float ray = r * 5 * flare * style.fine().scale(Dial.FLARE);
+            for (int i = 0; i < 4; i++) {
+                ps.mulPose(Axis.ZP.rotationDegrees(90));
+                point(0, 0, 0, 0xFFFFFF, 255);
+                point(-r*.55f, r, 0, color, 130);
+                point(0, ray, 0, color, 0);
+                point(r*.55f, r, 0, color, 130);
+            }
+            ps.popPose();
+            if (length > .5f && width < 1.8f) {
+                if (style.energy() != 0 || charge > .05f)
+                    filaments(base, end, r, color, edge, time);
+                if (charge > 0 || extension < 1) {
+                    float y = Mth.lerp(1 - charge, base, end);
+                    corona(y, r * 1.65f, 0xFFFFFF, color, angle, -1, 5.8f, 1);
+                    corona(y, r * 1.65f, 0xFFFFFF, color, angle, 1, 5.8f, 1);
+                }
+            }
+            if (length == 1.52f && style.energy() == 0) {
+                // Short, irregular filaments peel away from the unstable central beam.
+                for (int i = 0; i < 12; i++) {
+                    float t = (i * .618f + time * .083f) % 1;
+                    float y = Mth.lerp(t, base, end);
+                    float side = (i % 2 == 0 ? -1 : 1) * r;
+                    float x = side * (2.2f + Mth.sin(time * 2.2f + i) * .82f);
+                    point(side, y, 0, 0xFFDB7E, 240);
+                    point(x, y + r, 0, color, 185);
+                    point(side * 1.22f, y + r * 2, 0, color, 50);
+                    point(side, y + r, 0, 0xFFDB7E, 210);
+                }
+            }
+            ps.popPose();
+        }
+
+        // Two strands wrap the blade in the local eye frame. Contact briefly overdrives the field.
+        private void filaments(float base, float end, float radius, int color, int edge, float time) {
+            boolean arc = style.energy() == 1 || charge > .05f;
+            boolean shards = style.energy() == 3;
+            for (int strand = 0; strand < 2; strand++) {
+                float lastX = 0, lastY = base, lastZ = 0;
+                for (int i = 0; i <= 48; i++) {
+                    float t = i / 48f;
+                    float envelope = Mth.sin(t * Mth.PI);
+                    float angle = strand * Mth.PI + t * (arc ? 9 : 16) - time * .37f;
+                    float size = radius * (1 + envelope * (1.55f + 2 * charge));
+                    if (arc) size *= 1 + .39f * Mth.sin(13.7f * i + (int)(time * 1.4f) * 7.4f);
+                    float x = Mth.cos(angle) * size, z = Mth.sin(angle) * size;
+                    float y = Mth.lerp(t, base, end);
+                    if (i > 0 && (!shards || i % 4 == 0)) {
+                        float w = radius * (shards ? .47f : .14f);
+                        int alpha = (int)(230 * envelope);
+                        point(lastX - w, lastY, lastZ, edge, shards ? 0 : alpha);
+                        point(lastX + w, lastY, lastZ, color, alpha);
+                        point(x + w, y, z, color, alpha);
+                        point(x - w, y, z, 0xFFFFFF, alpha);
+                    }
+                    lastX = x; lastY = y; lastZ = z;
+                }
+            }
+        }
+
+        void strip(float base, float tip, float inner, float outer, int c1, int c2, int a, int b) {
+            for (int i = 0; i < steps; i++) {
+                float y0 = Mth.lerp((float)i/steps, base, tip);
+                float y1 = Mth.lerp((float)(i+1)/steps, base, tip);
+                point(inner, y0, 0, c1, a);
+                point(inner, y1, 0, c1, a);
+                point(outer, y1, 0, c2, b);
+                point(outer, y0, 0, c2, b);
+            }
+        }
+
+        private void corona(float y, float r, int color, int edge, float angle, int sign, float spread, float intensity) {
+            if (r <= 0 || intensity <= 0) return;
+            int oldSteps = steps;
+            steps = 1; // The radius already includes the blade profile.
+            ps.pushPose();
+            ps.translate(0, y, 0);
+            ps.mulPose(Axis.XP.rotation(angle));
+            float x0 = 1, y0 = 0;
+            for (int i = 1; i <= 12; i++) {
+                float x1 = Mth.cos(i * Mth.PI / 12), y1 = sign * Mth.sin(i * Mth.PI / 12);
+                point(0, 0, 0, color, (int)(248*intensity));
+                point(x0*r*2.4f, y0*r*2.4f, 0, edge, (int)(52*intensity));
+                point(x1*r*2.4f, y1*r*2.4f, 0, edge, (int)(52*intensity));
+                point(0, 0, 0, color, (int)(248*intensity));
+                point(x0*r*2.4f, y0*r*2.4f, 0, edge, (int)(52*intensity));
+                point(x0*r*spread, y0*r*spread, 0, edge, 0);
+                point(x1*r*spread, y1*r*spread, 0, edge, 0);
+                point(x1*r*2.4f, y1*r*2.4f, 0, edge, (int)(52*intensity));
+                x0 = x1;
+                y0 = y1;
+            }
+            steps = oldSteps;
+            ps.popPose();
+        }
+
+        private void point(float x, float y, float z, int color, int alpha) {
+            if (steps > 1 && y >= startY) {
+                float t = Mth.clamp((y-startY)/span, 0, 1);
+                float radius = profile(t);
+                float offset = 4*t*(1-t);
+                x = x*radius + offset*bendX;
+                z = z*radius + offset*bendZ;
+            }
+            var vertex = out.vertex(ps.last().pose(), x, y, z)
+                    .color(color >> 16 & 255, color >> 8 & 255, color & 255, alpha);
+            if (normal != null) {
+                vertex.uv(.5f,.5f).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                        .uv2(hiltLight).normal(ps.last().normal(),normal.x,normal.y,normal.z);
+            } else if (emissive) vertex.uv(.5f,.5f).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                    .uv2(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).normal(0,0,1);
+            vertex.endVertex();
+        }
+    }
+
+    static int shade(int rgb, float brightness) {
+        return (int)((rgb >> 16 & 255) * brightness) << 16
+                | (int)((rgb >> 8 & 255) * brightness) << 8 | (int)((rgb & 255) * brightness);
+    }
+
+    static final class Layers extends RenderType {
+        private Layers() {
+            super("saber", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256,
+                    false, false, () -> {}, () -> {});
+        }
+
+        static final RenderType HILT = RenderType.entityCutoutNoCull(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("pinnacleofpower","textures/fx/white.png"));
+        static final RenderType SOLID = create("pop_saber_core", DefaultVertexFormat.POSITION_COLOR,
+                VertexFormat.Mode.QUADS, 131072, false, false, CompositeState.builder()
+                        .setShaderState(POSITION_COLOR_SHADER).setCullState(NO_CULL).createCompositeState(false));
+        // Complementary flat-shades POSITION_COLOR, turning gradients into opaque wedges.
+        // Keep the core depth-tested and let the emissive entity pass interpolate the aura.
+        static final RenderType GLOW = RenderType.entityTranslucentEmissive(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("pinnacleofpower","textures/fx/white.png"));
+    }
+}

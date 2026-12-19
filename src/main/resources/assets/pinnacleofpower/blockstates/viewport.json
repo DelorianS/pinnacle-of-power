@@ -1,0 +1,39 @@
+{
+ "variants": {
+  "axis=x,corner=0": {
+   "model": "pinnacleofpower:block/apartment/viewport_0"
+  },
+  "axis=z,corner=0": {
+   "model": "pinnacleofpower:block/apartment/viewport_0",
+   "y": 90
+  },
+  "axis=x,corner=1": {
+   "model": "pinnacleofpower:block/apartment/viewport_1"
+  },
+  "axis=z,corner=1": {
+   "model": "pinnacleofpower:block/apartment/viewport_1",
+   "y": 90
+  },
+  "axis=x,corner=2": {
+   "model": "pinnacleofpower:block/apartment/viewport_2"
+  },
+  "axis=z,corner=2": {
+   "model": "pinnacleofpower:block/apartment/viewport_2",
+   "y": 90
+  },
+  "axis=x,corner=3": {
+   "model": "pinnacleofpower:block/apartment/viewport_3"
+  },
+  "axis=z,corner=3": {
+   "model": "pinnacleofpower:block/apartment/viewport_3",
+   "y": 90
+  },
+  "axis=x,corner=4": {
+   "model": "pinnacleofpower:block/apartment/viewport_4"
+  },
+  "axis=z,corner=4": {
+   "model": "pinnacleofpower:block/apartment/viewport_4",
+   "y": 90
+  }
+ }
+}

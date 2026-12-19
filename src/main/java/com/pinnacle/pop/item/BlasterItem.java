@@ -1,0 +1,187 @@
+package com.pinnacle.pop.item;
+
+import com.pinnacle.pop.entity.PlasmaBolt;
+import com.pinnacle.pop.registry.Arsenal;
+import com.pinnacle.pop.util.Fx;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.Level;
+
+import net.minecraft.sounds.SoundEvent;
+import java.util.List;
+import java.util.function.Supplier;
+
+public final class BlasterItem extends Item {
+    public enum Profile {
+        KESTREL(false, false, false, false, 10, 24, 10, 9f, 2.25f, .08f, 0f, PlasmaBolt.RED, () -> Arsenal.PULSE.get()),
+        AURORA(true, true, false, false, 12, 29, 12, 8f, 2.25f, .08f, 0f, PlasmaBolt.GREEN, () -> Arsenal.LANCE.get()),
+        E11(false, true, false, false, 7, 17, 7, 10f, 2.55f, .10f, .12f, PlasmaBolt.RED, () -> Arsenal.E11_SHOT.get()),
+        DL44(false, false, false, false, 13, 28, 13, 15f, 2.65f, .04f, .48f, 0xFF2818, () -> Arsenal.DL44_SHOT.get()),
+        WESTAR34(false, false, false, false, 6, 12, 6, 8.5f, 2.75f, .06f, .10f, 0x38C8FF, () -> Arsenal.WESTAR34_SHOT.get()),
+        DUAL_WESTAR34(false, false, true, false, 4, 9, 4, 8.0f, 2.80f, .07f, .10f, 0x38C8FF, () -> Arsenal.WESTAR34_SHOT.get()),
+        DLT19X(false, true, false, true, 26, 34, 26, 22f, 4.6f, .004f, .55f, 0xFF2E14, () -> Arsenal.DLT19X_SHOT.get());
+
+        public final boolean charged, twoHanded, dual, sniper;
+        public final int cadence, heatPerShot, cooldown, color;
+        public final float damage, speed, spread, knockback;
+        private final Supplier<SoundEvent> sound;
+
+        Profile(boolean charged, boolean twoHanded, boolean dual, boolean sniper, int cadence, int heatPerShot, int cooldown,
+                float damage, float speed, float spread, float knockback, int color, Supplier<SoundEvent> sound) {
+            this.charged = charged;
+            this.twoHanded = twoHanded;
+            this.dual = dual;
+            this.sniper = sniper;
+            this.cadence = cadence;
+            this.heatPerShot = heatPerShot;
+            this.cooldown = cooldown;
+            this.damage = damage;
+            this.speed = speed;
+            this.spread = spread;
+            this.knockback = knockback;
+            this.color = color;
+            this.sound = sound;
+        }
+    }
+
+    public final Profile profile;
+    public final boolean charged;
+    public final boolean twoHanded;
+    public final boolean dual;
+    public final boolean sniper;
+    private static final String COOL = "PopCoolAt";
+    public static final String DUAL_HAND_TAG = "PopDualHand";
+
+    public BlasterItem(boolean charged) {
+        this(charged ? Profile.AURORA : Profile.KESTREL);
+    }
+
+    public BlasterItem(Profile profile) {
+        super(new Properties().stacksTo(1).rarity(Rarity.RARE));
+        this.profile = profile;
+        this.charged = profile.charged;
+        this.twoHanded = profile.twoHanded;
+        this.dual = profile.dual;
+        this.sniper = profile.sniper;
+    }
+
+    /** True when wielding a paired dual-blaster item or two one-handed non-charged blasters akimbo. */
+    public static boolean isDualWielding(Player p) {
+        if (p == null) return false;
+        ItemStack main = p.getMainHandItem();
+        ItemStack off = p.getOffhandItem();
+        if (main.getItem() instanceof BlasterItem m && m.dual && off.isEmpty()) return true;
+        return main.getItem() instanceof BlasterItem m && !m.twoHanded && !m.charged && !m.dual
+                && off.getItem() instanceof BlasterItem o && !o.twoHanded && !o.charged && !o.dual;
+    }
+
+    public static int heat(ItemStack item, Level level) {
+        return item.hasTag() ? (int) Math.min(100, Math.max(0, item.getTag().getLong(COOL) - level.getGameTime())) : 0;
+    }
+
+    public static float charge(int ticks) { return Math.min(1, ticks / 22f); }
+
+    @Override public InteractionResultHolder<ItemStack> use(Level level, Player p, InteractionHand hand) {
+        ItemStack stack = p.getItemInHand(hand);
+        if (p.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+        // When akimbo dual-wielding, let mainhand own the alternating firing loop cleanly.
+        if (hand == InteractionHand.OFF_HAND && isDualWielding(p)) {
+            return InteractionResultHolder.pass(stack);
+        }
+        p.startUsingItem(hand);
+        if (level instanceof ServerLevel server) {
+            if (charged) Fx.sound(server, p.position(), Arsenal.CHARGE.get(), .6f, 1);
+            else fire(p, stack, 0);
+        }
+        return InteractionResultHolder.consume(stack);
+    }
+
+    @Override public void onUseTick(Level level, LivingEntity living, ItemStack stack, int remaining) {
+        if (!charged && !level.isClientSide && living instanceof Player p) {
+            boolean dualActive = isDualWielding(p);
+            int cadence = dualActive ? Math.min(4, profile.cadence) : profile.cadence;
+            int elapsed = getUseDuration(stack) - remaining;
+            if (elapsed > 0 && elapsed % cadence == 0 && !p.getCooldowns().isOnCooldown(this)) {
+                fire(p, stack, 0);
+            }
+        }
+    }
+
+    @Override public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int remaining) {
+        int ticks = getUseDuration(stack) - remaining;
+        if (charged && ticks >= 4 && !level.isClientSide && user instanceof Player p && !p.getCooldowns().isOnCooldown(this))
+            fire(p, stack, charge(ticks));
+    }
+
+    private void fire(Player p, ItemStack stack, float power) {
+        ServerLevel level = (ServerLevel) p.level();
+        boolean dualActive = isDualWielding(p);
+        int handSide;
+        ItemStack targetStack = stack;
+        Profile shotProfile = profile;
+        float pitchBias = 1.0f;
+
+        if (dualActive) {
+            int handIndex = stack.getOrCreateTag().getByte(DUAL_HAND_TAG) & 1;
+            handSide = handIndex == 0 ? 1 : -1;
+            stack.getOrCreateTag().putByte(DUAL_HAND_TAG, (byte) (handIndex ^ 1));
+            pitchBias = handSide > 0 ? 1.01f : 0.96f;
+            if (!dual) {
+                targetStack = handSide > 0 ? p.getMainHandItem() : p.getOffhandItem();
+                if (targetStack.getItem() instanceof BlasterItem b) {
+                    shotProfile = b.profile;
+                }
+            }
+        } else {
+            handSide = (p.getOffhandItem() == stack && !(p.getMainHandItem().getItem() instanceof BlasterItem)) ? -1 : 1;
+        }
+
+        float boltPower = shotProfile.sniper ? 0.45f : power;
+        PlasmaBolt.fire(p, p.getLookAngle(), boltPower, shotProfile.color, shotProfile.damage,
+                shotProfile.speed, shotProfile.spread, shotProfile.sound.get(), shotProfile.knockback,
+                handSide, pitchBias);
+
+        int heat = Math.min(100, heat(targetStack, level)
+                + (shotProfile.charged ? 29 + Math.round(26 * power) : shotProfile.heatPerShot));
+        targetStack.getOrCreateTag().putLong(COOL, level.getGameTime() + heat);
+        boolean vent = heat >= 100;
+        int cadence = dualActive ? Math.min(4, profile.cadence) : profile.cooldown;
+        int cdTicks = vent ? 44 : (dualActive ? Math.max(1, cadence - 1) : shotProfile.cooldown);
+        p.getCooldowns().addCooldown(this, cdTicks);
+        if (dualActive && targetStack.getItem() != this) {
+            p.getCooldowns().addCooldown(targetStack.getItem(), cdTicks);
+        }
+        if (vent) {
+            targetStack.getOrCreateTag().putLong("PopVentUntil", level.getGameTime() + 44);
+            Fx.sound(level, p.position(), Arsenal.VENT.get(), .83f, 1);
+            p.stopUsingItem();
+        }
+    }
+
+    @Override public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
+            @Override public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(LivingEntity entity,
+                    net.minecraft.world.InteractionHand hand, ItemStack stack) {
+                return com.pinnacle.pop.client.VanillaWeaponPose.pose(entity,hand,stack);
+            }
+        });
+    }
+
+    @Override public int getUseDuration(ItemStack stack) { return 72000; }
+    @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.NONE; }
+    @Override public boolean shouldCauseReequipAnimation(ItemStack before, ItemStack after, boolean slotChanged) {
+        return slotChanged || !after.is(this);
+    }
+
+    @Override public void appendHoverText(ItemStack stack, Level level, List<Component> text, TooltipFlag flag) {
+        text.add(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.AQUA));
+        text.add(Component.translatable("tooltip.pinnacleofpower.aim", Component.keybind("key.pinnacleofpower.guard"))
+                .withStyle(ChatFormatting.GRAY));
+        text.add(Component.translatable("tooltip.pinnacleofpower.heat").withStyle(ChatFormatting.GOLD));
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "pinnacleofpower:vesper",
+  "attributes": {
+    "common": {
+      "armor_negation": 24.0,
+      "impact": 2.1,
+      "max_strikes": 4
+    }
+  }
+}

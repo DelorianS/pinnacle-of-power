@@ -1,0 +1,9 @@
+{
+  "dimension": "swplanets:tatooine",
+  "gravity": 9.8,
+  "oxygen": true,
+  "solar_power": 22,
+  "solar_system": "swplanets:outer_rims",
+  "temperature": 40,
+  "tier": 1
+}

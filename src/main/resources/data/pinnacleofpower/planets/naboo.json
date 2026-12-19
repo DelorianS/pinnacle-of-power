@@ -1,0 +1,10 @@
+{
+  "dimension": "pinnacleofpower:naboo",
+  "gravity": 9.807,
+  "oxygen": true,
+  "solar_power": 18,
+  "solar_system": "pinnacleofpower:mid_rim",
+  "temperature": 22,
+  "tier": 3,
+  "orbit": "pinnacleofpower:naboo_orbit"
+}

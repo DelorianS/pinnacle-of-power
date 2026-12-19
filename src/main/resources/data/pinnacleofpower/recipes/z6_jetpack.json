@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GFG",
+    "INI",
+    "RTR"
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "N": { "item": "minecraft:netherite_ingot" },
+    "G": { "item": "minecraft:green_dye" },
+    "F": { "item": "minecraft:fire_charge" },
+    "R": { "item": "minecraft:blaze_rod" },
+    "T": { "item": "minecraft:tnt" }
+  },
+  "result": {
+    "item": "pinnacleofpower:z6_jetpack"
+  }
+}

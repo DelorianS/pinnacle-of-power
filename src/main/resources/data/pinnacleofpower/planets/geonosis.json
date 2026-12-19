@@ -1,0 +1,10 @@
+{
+  "dimension": "pinnacleofpower:geonosis",
+  "gravity": 8.83,
+  "oxygen": true,
+  "solar_power": 22,
+  "solar_system": "swplanets:outer_rims",
+  "temperature": 38,
+  "tier": 3,
+  "orbit": "pinnacleofpower:geonosis_orbit"
+}

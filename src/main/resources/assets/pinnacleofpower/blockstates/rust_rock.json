@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pinnacleofpower:block/rust_rock"
+      },
+      {
+        "model": "pinnacleofpower:block/rust_rock",
+        "y": 90
+      },
+      {
+        "model": "pinnacleofpower:block/rust_rock",
+        "y": 180
+      },
+      {
+        "model": "pinnacleofpower:block/rust_rock",
+        "y": 270
+      }
+    ]
+  }
+}

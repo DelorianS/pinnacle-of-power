@@ -1,0 +1,10 @@
+{
+  "type": "pinnacleofpower:solstice",
+  "attributes": {
+    "common": {
+      "armor_negation": 21.0,
+      "impact": 1.6,
+      "max_strikes": 2
+    }
+  }
+}

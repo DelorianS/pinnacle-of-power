@@ -1,0 +1,133 @@
+package com.pinnacle.pop.registry;
+
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.racing.Pod;
+import com.pinnacle.pop.law.Constable;
+import com.pinnacle.pop.bounty.BountyActor;
+import com.pinnacle.pop.bounty.Jabba;
+import com.pinnacle.pop.life.LakeTern;
+import com.pinnacle.pop.fleet.CloneCrew;
+import com.pinnacle.pop.fleet.FieldClone;
+import com.pinnacle.pop.fleet.TroopTransport;
+import com.pinnacle.pop.fleet.DockedFighter;
+import com.pinnacle.pop.entity.MeteorEntity;
+import com.pinnacle.pop.entity.ReturningSaber;
+import com.pinnacle.pop.entity.SaberDuelist;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public class ModEntities {
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, PinnacleOfPower.MODID);
+
+    public static final RegistryObject<EntityType<LakeTern>> LAKE_TERN = ENTITIES.register("lake_tern", () ->
+            EntityType.Builder.of(LakeTern::new,MobCategory.AMBIENT).sized(.64f,.52f)
+                    .noSummon().noSave().clientTrackingRange(10).updateInterval(2).build("lake_tern"));
+
+    public static final RegistryObject<EntityType<Pod>> POD = ENTITIES.register("racing_pod", () ->
+            EntityType.Builder.<Pod>of(Pod::new,MobCategory.MISC).sized(1.45f,1.1f)
+                    .noSave().noSummon().fireImmune().clientTrackingRange(12).updateInterval(1).build("racing_pod"));
+
+    public static final RegistryObject<EntityType<Jabba>> JABBA = ENTITIES.register("jabba", () ->
+            EntityType.Builder.of(Jabba::new,MobCategory.CREATURE).sized(1.85f,2.95f)
+                    .noSummon().noSave().fireImmune().clientTrackingRange(10).build("jabba"));
+    public static final RegistryObject<EntityType<BountyActor>> BOUNTY_ACTOR = ENTITIES.register("bounty_actor", () ->
+            EntityType.Builder.of(BountyActor::new,MobCategory.CREATURE).sized(.62f,1.93f)
+                    .noSummon().noSave().clientTrackingRange(10).build("bounty_actor"));
+
+    public static final RegistryObject<EntityType<Constable>> NABOO_SECURITY = officer("naboo_security");
+    public static final RegistryObject<EntityType<Constable>> CORUSCANT_GUARD = officer("coruscant_guard");
+
+    private static RegistryObject<EntityType<Constable>> officer(String id) {
+        return ENTITIES.register(id, () -> EntityType.Builder.of(Constable::new,MobCategory.CREATURE)
+                .sized(.62f,1.95f).noSave().clientTrackingRange(8).build(id));
+    }
+
+    public static final RegistryObject<EntityType<FieldClone>> FIELD_CLONE = ENTITIES.register("field_clone", () ->
+            EntityType.Builder.of(FieldClone::new,MobCategory.CREATURE).sized(.6f,1.95f)
+                    .noSummon().noSave().clientTrackingRange(10).build("field_clone"));
+    public static final RegistryObject<EntityType<TroopTransport>> TROOP_TRANSPORT = ENTITIES.register("troop_transport", () ->
+            EntityType.Builder.of(TroopTransport::new,MobCategory.MISC).sized(4.5f,4f)
+                    .noSummon().noSave().fireImmune().clientTrackingRange(12).updateInterval(2).build("troop_transport"));
+    public static final RegistryObject<EntityType<CloneCrew>> CLONE_CREW = ENTITIES.register("clone_crew", () ->
+            EntityType.Builder.of(CloneCrew::new,MobCategory.CREATURE).sized(.62f,1.93f).clientTrackingRange(8).build("clone_crew"));
+    public static final RegistryObject<EntityType<DockedFighter>> FIGHTER = ENTITIES.register("interceptor", () ->
+            EntityType.Builder.of(DockedFighter::new,MobCategory.MISC).sized(5.2f,3.2f)
+                    .clientTrackingRange(12).fireImmune().noSummon().build("interceptor"));
+
+    public static final RegistryObject<EntityType<ReturningSaber>> RETURNING_SABER = ENTITIES.register("returning_saber", () ->
+            EntityType.Builder.of(ReturningSaber::new,MobCategory.MISC).sized(.36f,.36f)
+                    .noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("returning_saber"));
+
+    public static final RegistryObject<EntityType<com.pinnacle.pop.entity.PlasmaBolt>> BOLT = ENTITIES.register("plasma_bolt", () ->
+            EntityType.Builder.<com.pinnacle.pop.entity.PlasmaBolt>of(com.pinnacle.pop.entity.PlasmaBolt::new, MobCategory.MISC)
+                    .sized(.18f, .18f).clientTrackingRange(8).updateInterval(1).build("plasma_bolt"));
+    public static final RegistryObject<EntityType<com.pinnacle.pop.entity.JetpackMissile>> JETPACK_MISSILE = ENTITIES.register("jetpack_missile", () ->
+            EntityType.Builder.<com.pinnacle.pop.entity.JetpackMissile>of(com.pinnacle.pop.entity.JetpackMissile::new, MobCategory.MISC)
+                    .sized(.32f, .32f).clientTrackingRange(10).updateInterval(1).fireImmune().build("jetpack_missile"));
+    public static final RegistryObject<EntityType<SaberDuelist>> SCOUT = duelist("rift_scout");
+    public static final RegistryObject<EntityType<SaberDuelist>> ASH = duelist("ash_knight");
+    public static final RegistryObject<EntityType<SaberDuelist>> TIDE = duelist("tide_duelist");
+
+    public static final RegistryObject<EntityType<com.pinnacle.pop.entity.BattleDroid>> B1 = ENTITIES.register("b1_battle_droid", () ->
+            EntityType.Builder.of(com.pinnacle.pop.entity.BattleDroid::new, MobCategory.MONSTER)
+                    .sized(.6f, 1.95f).clientTrackingRange(10).build("b1_battle_droid"));
+    public static final RegistryObject<EntityType<com.pinnacle.pop.entity.Droideka>> DROIDEKA = ENTITIES.register("droideka", () ->
+            EntityType.Builder.of(com.pinnacle.pop.entity.Droideka::new, MobCategory.MONSTER)
+                    .sized(1.15f, 1.85f).clientTrackingRange(12).build("droideka"));
+    public static final RegistryObject<EntityType<com.pinnacle.pop.entity.CantinaMusician>> CANTINA_MUSICIAN = ENTITIES.register("cantina_musician", () ->
+            EntityType.Builder.of(com.pinnacle.pop.entity.CantinaMusician::new, MobCategory.CREATURE)
+                    .sized(.64f, 1.95f).clientTrackingRange(10).build("cantina_musician"));
+
+    public static final RegistryObject<EntityType<com.pinnacle.pop.entity.Starship>> STARSHIP = ENTITIES.register("starship", () ->
+            EntityType.Builder.<com.pinnacle.pop.entity.Starship>of(com.pinnacle.pop.entity.Starship::new, MobCategory.MISC)
+                    .sized(3.2f, 2.2f).clientTrackingRange(12).updateInterval(1).fireImmune().build("starship"));
+
+    private static RegistryObject<EntityType<SaberDuelist>> duelist(String id) {
+        return ENTITIES.register(id, () -> EntityType.Builder.of(SaberDuelist::new, MobCategory.MONSTER)
+                .sized(.63f, 1.95f).clientTrackingRange(10).build(id));
+    }
+
+    public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(LAKE_TERN.get(),LakeTern.createMobAttributes().build());
+        event.put(JABBA.get(),BountyActor.attributes().build());
+        event.put(BOUNTY_ACTOR.get(),BountyActor.attributes().build());
+        event.put(NABOO_SECURITY.get(),Constable.attributes().build());
+        event.put(CORUSCANT_GUARD.get(),Constable.attributes().build());
+        event.put(FIELD_CLONE.get(), FieldClone.attributes().build());
+        event.put(CLONE_CREW.get(), CloneCrew.attributes().build());
+        event.put(SCOUT.get(), SaberDuelist.attributes(false).add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 28).build());
+        event.put(ASH.get(), SaberDuelist.attributes(true).build());
+        event.put(TIDE.get(), SaberDuelist.attributes(false).build());
+        event.put(B1.get(), com.pinnacle.pop.entity.BattleDroid.attributes().build());
+        event.put(DROIDEKA.get(), com.pinnacle.pop.entity.Droideka.attributes().build());
+        event.put(CANTINA_MUSICIAN.get(), com.pinnacle.pop.entity.CantinaMusician.attributes().build());
+    }
+
+    public static void placements(SpawnPlacementRegisterEvent event) {
+        for (var type : java.util.List.of(ASH.get(), TIDE.get(), SCOUT.get())) {
+            event.register(type, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    Monster::checkMonsterSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
+        }
+        event.register(B1.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.pinnacle.pop.entity.BattleDroid::canSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(DROIDEKA.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.pinnacle.pop.entity.Droideka::canSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE);
+    }
+
+    public static final RegistryObject<EntityType<MeteorEntity>> METEOR = ENTITIES.register("meteor", () ->
+            EntityType.Builder.<MeteorEntity>of(MeteorEntity::new, MobCategory.MISC)
+                    .sized(1.6f, 1.6f)
+                    .clientTrackingRange(16)   // visible from far away while it falls
+                    .updateInterval(1)
+                    .fireImmune()
+                    .noSave()
+                    .build("meteor"));
+}

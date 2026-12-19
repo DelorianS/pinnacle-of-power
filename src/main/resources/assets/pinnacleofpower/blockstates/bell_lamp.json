@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "pinnacleofpower:block/apartment/bell_lamp"
+  },
+  "facing=east": {
+   "model": "pinnacleofpower:block/apartment/bell_lamp",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "pinnacleofpower:block/apartment/bell_lamp",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "pinnacleofpower:block/apartment/bell_lamp",
+   "y": 270
+  }
+ }
+}

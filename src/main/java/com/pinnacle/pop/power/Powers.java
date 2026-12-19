@@ -1,0 +1,67 @@
+package com.pinnacle.pop.power;
+
+import com.pinnacle.pop.power.impl.*;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+public class Powers {
+    private static final List<Power> ALL = new ArrayList<>();
+    public static final SilverInstinct SILVER_INSTINCT = new SilverInstinct();
+    public static final ForceLightning FORCE_LIGHTNING = new ForceLightning();
+
+    public static final ForceArt FORCE_PUSH = new ForceArt(ForceArt.Move.PUSH, 14, 60, 0xFF47DBFF);
+    public static final ForceArt FORCE_PULL = new ForceArt(ForceArt.Move.PULL, 18, 80, 0xFF61FFD4);
+    public static final ForceArt FORCE_CRUSH = new ForceArt(ForceArt.Move.CRUSH, 35, 160, 0xFFFF487A);
+    public static final ForceArt FORCE_AEGIS = new ForceArt(ForceArt.Move.AEGIS, 45, 320, 0xFFFFC565);
+
+    public static final ForceSling FORCE_SLING = new ForceSling();
+    public static final ForceChoke FORCE_CHOKE = new ForceChoke();
+
+    static {
+        // Selection is saved by index. Append new powers to preserve existing saves.
+        // Skill tree: tier column, row, prerequisites. Starters are unlocked for everyone.
+        starter(add(new GravitySlam(), Tier.MORTAL, 0));                                 // mobility + AoE, aimable dive
+        add(new ChainLightning(), Tier.ADEPT, 0, "gravity_slam");                        // ranged, multi-target
+        add(new MeteorCall(), Tier.ASCENDANT, 0, "chain_lightning");                     // telegraphed nuke
+        add(new VoxelSwarm(), Tier.ASCENDANT, 2, "vampiric_surge");                      // voxel swarm dash
+        starter(add(new BlinkStep(), Tier.MORTAL, 2));                                   // prototype
+        add(new FrostNova(), Tier.MORTAL, 4, "blink_step");                              // prototype
+        add(new StasisField(), Tier.ADEPT, 4, "frost_nova");                             // prototype
+        add(new VampiricSurge(), Tier.ADEPT, 2, "blink_step");                           // prototype
+        add(SILVER_INSTINCT, Tier.ASCENDANT, 4, "stasis_field");
+        add(new VoxelLegion(), Tier.COSMIC, 2, "voxel_swarm");                           // voxel duplicate army
+        add(FORCE_LIGHTNING, Tier.COSMIC, 3, "force_sling");
+        add(new StarfallLance(), Tier.COSMIC, 0, "meteor_call");                         // orbital stellar beam
+        add(new EventHorizon(), Tier.GOD, 2, "starfall_lance", "voxel_legion", "silver_instinct"); // black hole
+        add(FORCE_PUSH, Tier.MORTAL, 1);
+        add(FORCE_PULL, Tier.ADEPT, 1, "force_push");
+        add(FORCE_CRUSH, Tier.ASCENDANT, 1, "force_pull");
+        add(FORCE_AEGIS, Tier.COSMIC, 1, "force_crush");
+        add(FORCE_CHOKE, Tier.GOD, 1, "force_aegis");
+        add(FORCE_SLING, Tier.ASCENDANT, 3, "force_pull");
+    }
+
+    private static Power add(Power p, Tier tier, int row, String... requires) {
+        p.tier = tier;
+        p.row = row;
+        p.requires = requires;
+        ALL.add(p);
+        return p;
+    }
+
+    private static void starter(Power p) { p.starter = true; }
+
+    public static List<Power> all() { return Collections.unmodifiableList(ALL); }
+    public static int count() { return ALL.size(); }
+    public static Power get(int i) { return ALL.get(Math.floorMod(i, ALL.size())); }
+    public static int indexOf(Power p) { return ALL.indexOf(p); }
+
+    public static Power byId(String id) {
+        for (Power p : ALL) {
+            if (p.id.equalsIgnoreCase(id)) return p;
+        }
+        return null;
+    }
+}

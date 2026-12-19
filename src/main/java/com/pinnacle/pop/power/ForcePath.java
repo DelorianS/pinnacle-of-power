@@ -1,0 +1,67 @@
+package com.pinnacle.pop.power;
+
+import com.pinnacle.pop.story.Campaign;
+import net.minecraft.world.entity.player.Player;
+
+/** Story training is independent of the experience invested in each technique. */
+public enum ForcePath {
+    LEGACY("Free study"), UNTRAINED("Untrained"), INITIATE("Initiate"), PADAWAN("Padawan"),
+    KNIGHT("Knight"), MASTER("Master"), SITH("Sith"), TEST("Testing");
+
+    public final String title;
+    static final String TEST_SELECTION = "force_test_selection";
+
+    ForcePath(String title) { this.title = title; }
+
+    public static ForcePath current(Player player) {
+        return PowerData.root(player).contains(TEST_SELECTION) ? TEST : earned(player);
+    }
+
+    /** Quest counters must never record ranks borrowed from the test command. */
+    public static ForcePath earned(Player player) {
+        if (!Campaign.active(player)) return LEGACY;
+        if (Campaign.sith(player)) return SITH;
+        return switch (Campaign.forceRank(player)) {
+            case 1 -> INITIATE;
+            case 2 -> PADAWAN;
+            case 3 -> KNIGHT;
+            case 4 -> MASTER;
+            default -> UNTRAINED;
+        };
+    }
+
+    public static ForcePath requirement(Power power) {
+        if (power == Powers.FORCE_PUSH) return INITIATE;
+        if (power == Powers.FORCE_PULL) return PADAWAN;
+        if (power == Powers.FORCE_SLING) return KNIGHT;
+        if (power == Powers.FORCE_AEGIS) return MASTER;
+        if (power == Powers.FORCE_CRUSH || power == Powers.FORCE_CHOKE || power == Powers.FORCE_LIGHTNING)
+            return SITH;
+        throw new IllegalArgumentException("Missing Force lesson for " + power.id);
+    }
+
+    public boolean grants(Power power) {
+        if (!power.isForce()) return false;
+        if (this == TEST) return true;
+        return switch (requirement(power)) {
+            case INITIATE -> this == INITIATE || this == PADAWAN || this == KNIGHT || this == MASTER || this == SITH;
+            case PADAWAN -> this == PADAWAN || this == KNIGHT || this == MASTER || this == SITH;
+            case KNIGHT -> this == KNIGHT || this == MASTER || this == SITH;
+            case MASTER -> this == MASTER;
+            case SITH -> this == SITH;
+            default -> false;
+        };
+    }
+
+    public static String instruction(Power power) {
+        if (!power.isForce()) return "Complete your initiation on Dathomir to awaken Sorcery.";
+        return switch (requirement(power)) {
+            case INITIATE -> "Follow the Jedi to learn Force Push.";
+            case PADAWAN -> "Earn the rank of Padawan.";
+            case KNIGHT -> "Take the oath of a Jedi Knight.";
+            case MASTER -> "Remain with the Jedi and become a Master.";
+            case SITH -> "Answer the Sith spirits on Moraband as a Knight.";
+            default -> throw new IllegalStateException(power.id);
+        };
+    }
+}

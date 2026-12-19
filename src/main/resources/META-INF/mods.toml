@@ -1,0 +1,52 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="Pinnacle of Power"
+description='''A set of distinct, high-impact powers built for Epic Fight style combat.'''
+
+[[dependencies.${mod_id}]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.8,5)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="lodestone"
+mandatory=true
+versionRange="[1.6,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="epicfight"
+mandatory=false
+versionRange="[20,)"
+ordering="AFTER"
+side="BOTH"
+
+# Optional: Ad Astra compatibility (droids survive off-world and garrison its planets).
+[[dependencies.${mod_id}]]
+modId="ad_astra"
+mandatory=false
+versionRange="[1.15,)"
+ordering="NONE"
+side="BOTH"

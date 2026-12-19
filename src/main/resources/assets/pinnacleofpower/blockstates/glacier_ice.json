@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "pinnacleofpower:block/glacier_ice"
+      },
+      {
+        "model": "pinnacleofpower:block/glacier_ice",
+        "y": 90
+      },
+      {
+        "model": "pinnacleofpower:block/glacier_ice",
+        "y": 180
+      },
+      {
+        "model": "pinnacleofpower:block/glacier_ice",
+        "y": 270
+      }
+    ]
+  }
+}

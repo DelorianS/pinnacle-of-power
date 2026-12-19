@@ -1,0 +1,974 @@
+{
+  "fleet_engine": {
+    "subtitle": "subtitles.pinnacleofpower.fleet_engine",
+    "sounds": [
+      "pinnacleofpower:fleet/engine"
+    ]
+  },
+  "fleet_salvo": {
+    "subtitle": "subtitles.pinnacleofpower.fleet_salvo",
+    "sounds": [
+      "pinnacleofpower:fleet/salvo"
+    ]
+  },
+  "fleet_collapse": {
+    "subtitle": "subtitles.pinnacleofpower.fleet_collapse",
+    "sounds": [
+      "pinnacleofpower:fleet/collapse"
+    ]
+  },
+  "fleet_launch": {
+    "subtitle": "subtitles.pinnacleofpower.fleet_launch",
+    "sounds": [
+      "pinnacleofpower:fleet/launch"
+    ]
+  },
+  "fleet_shield": {
+    "subtitle": "subtitles.pinnacleofpower.fleet_shield",
+    "sounds": [
+      "pinnacleofpower:fleet/shield"
+    ]
+  },
+  "awaken": {
+    "subtitle": "subtitles.pinnacleofpower.awaken",
+    "sounds": [
+      "pinnacleofpower:instinct/awaken"
+    ]
+  },
+  "slip": {
+    "subtitle": "subtitles.pinnacleofpower.slip",
+    "sounds": [
+      "pinnacleofpower:instinct/slip"
+    ]
+  },
+  "strike": {
+    "subtitle": "subtitles.pinnacleofpower.strike",
+    "sounds": [
+      "pinnacleofpower:instinct/strike"
+    ]
+  },
+  "ready": {
+    "subtitle": "subtitles.pinnacleofpower.ready",
+    "sounds": [
+      "pinnacleofpower:instinct/ready"
+    ]
+  },
+  "fade": {
+    "subtitle": "subtitles.pinnacleofpower.fade",
+    "sounds": [
+      "pinnacleofpower:instinct/fade"
+    ]
+  },
+  "rush": {
+    "subtitle": "subtitles.pinnacleofpower.rush",
+    "sounds": [
+      "pinnacleofpower:instinct/rush"
+    ]
+  },
+  "nova": {
+    "subtitle": "subtitles.pinnacleofpower.nova",
+    "sounds": [
+      "pinnacleofpower:instinct/nova"
+    ]
+  },
+  "saber_hum": {
+    "subtitle": "subtitles.pinnacleofpower.saber_hum",
+    "sounds": [
+      "pinnacleofpower:saber/hum"
+    ]
+  },
+  "saber_ignite": {
+    "subtitle": "subtitles.pinnacleofpower.saber_ignite",
+    "sounds": [
+      "pinnacleofpower:saber/ignite"
+    ]
+  },
+  "saber_extinguish": {
+    "subtitle": "subtitles.pinnacleofpower.saber_extinguish",
+    "sounds": [
+      "pinnacleofpower:saber/extinguish"
+    ]
+  },
+  "saber_ricochet": {
+    "subtitle": "subtitles.pinnacleofpower.saber_ricochet",
+    "sounds": [
+      "pinnacleofpower:saber/ricochet1",
+      "pinnacleofpower:saber/ricochet2",
+      "pinnacleofpower:saber/ricochet3"
+    ]
+  },
+  "saber_clash": {
+    "subtitle": "subtitles.pinnacleofpower.saber_clash",
+    "sounds": [
+      "pinnacleofpower:saber/clash",
+      "pinnacleofpower:saber/clash2",
+      "pinnacleofpower:saber/clash3"
+    ]
+  },
+  "saber_surge": {
+    "subtitle": "subtitles.pinnacleofpower.saber_surge",
+    "sounds": [
+      "pinnacleofpower:saber/surge"
+    ]
+  },
+  "solstice_swing": {
+    "subtitle": "subtitles.pinnacleofpower.saber_swing",
+    "sounds": [
+      "pinnacleofpower:saber/solstice_swing",
+      "pinnacleofpower:saber/solstice_swing2",
+      "pinnacleofpower:saber/solstice_swing3"
+    ]
+  },
+  "cinderwake_swing": {
+    "subtitle": "subtitles.pinnacleofpower.saber_swing",
+    "sounds": [
+      "pinnacleofpower:saber/cinderwake_swing",
+      "pinnacleofpower:saber/cinderwake_swing2",
+      "pinnacleofpower:saber/cinderwake_swing3"
+    ]
+  },
+  "vesper_swing": {
+    "subtitle": "subtitles.pinnacleofpower.saber_swing",
+    "sounds": [
+      "pinnacleofpower:saber/vesper_swing",
+      "pinnacleofpower:saber/vesper_swing2",
+      "pinnacleofpower:saber/vesper_swing3"
+    ]
+  },
+  "force_start": {
+    "subtitle": "subtitles.pinnacleofpower.force_start",
+    "sounds": [
+      "pinnacleofpower:force/force_start"
+    ]
+  },
+  "force_loop": {
+    "subtitle": "subtitles.pinnacleofpower.force_loop",
+    "sounds": [
+      "pinnacleofpower:force/force_loop"
+    ]
+  },
+  "force_release": {
+    "subtitle": "subtitles.pinnacleofpower.force_release",
+    "sounds": [
+      "pinnacleofpower:force/force_release"
+    ]
+  },
+  "pulse": {
+    "subtitle": "subtitles.pinnacleofpower.pulse",
+    "sounds": [
+      "pinnacleofpower:combat/pulse"
+    ]
+  },
+  "lance": {
+    "subtitle": "subtitles.pinnacleofpower.lance",
+    "sounds": [
+      "pinnacleofpower:combat/lance"
+    ]
+  },
+  "e11_shot": {
+    "subtitle": "subtitles.pinnacleofpower.e11_shot",
+    "sounds": [
+      "pinnacleofpower:combat/e11_shot"
+    ]
+  },
+  "dl44_shot": {
+    "subtitle": "subtitles.pinnacleofpower.dl44_shot",
+    "sounds": [
+      "pinnacleofpower:combat/dl44_shot"
+    ]
+  },
+  "westar34_shot": {
+    "subtitle": "subtitles.pinnacleofpower.westar34_shot",
+    "sounds": [
+      "pinnacleofpower:combat/westar34_shot"
+    ]
+  },
+  "dlt19x_shot": {
+    "subtitle": "subtitles.pinnacleofpower.dlt19x_shot",
+    "sounds": [
+      "pinnacleofpower:combat/dlt19x_shot"
+    ]
+  },
+  "charge": {
+    "subtitle": "subtitles.pinnacleofpower.charge",
+    "sounds": [
+      "pinnacleofpower:combat/charge"
+    ]
+  },
+  "vent": {
+    "subtitle": "subtitles.pinnacleofpower.vent",
+    "sounds": [
+      "pinnacleofpower:combat/vent"
+    ]
+  },
+  "plasma_hit": {
+    "subtitle": "subtitles.pinnacleofpower.plasma_hit",
+    "sounds": [
+      "pinnacleofpower:combat/plasma_hit"
+    ]
+  },
+  "wall_kick": {
+    "subtitle": "subtitles.pinnacleofpower.wall_kick",
+    "sounds": [
+      "pinnacleofpower:combat/wall_kick"
+    ]
+  },
+  "resonance": {
+    "subtitle": "subtitles.pinnacleofpower.resonance",
+    "sounds": [
+      "pinnacleofpower:combat/resonance"
+    ]
+  },
+  "rift_cut": {
+    "subtitle": "subtitles.pinnacleofpower.rift_cut",
+    "sounds": [
+      "pinnacleofpower:combat/rift_cut"
+    ]
+  },
+  "saber_hiss": {
+    "subtitle": "subtitles.pinnacleofpower.saber_hiss",
+    "sounds": [
+      "pinnacleofpower:force/pressure_a",
+      "pinnacleofpower:force/pressure_b",
+      "pinnacleofpower:force/pressure_c"
+    ]
+  },
+  "saber_contact": {
+    "subtitle": "subtitles.pinnacleofpower.saber_contact",
+    "sounds": [
+      "pinnacleofpower:force/saber_contact"
+    ]
+  },
+  "saber_lock": {
+    "subtitle": "subtitles.pinnacleofpower.saber_lock",
+    "sounds": [
+      "pinnacleofpower:force/saber_lock"
+    ]
+  },
+  "saber_sunder": {
+    "subtitle": "subtitles.pinnacleofpower.saber_sunder",
+    "sounds": [
+      "pinnacleofpower:force/saber_sunder"
+    ]
+  },
+  "saber_bind": {
+    "subtitle": "subtitles.pinnacleofpower.saber_bind",
+    "sounds": [
+      "pinnacleofpower:force/saber_bind"
+    ]
+  },
+  "saber_repel": {
+    "subtitle": "subtitles.pinnacleofpower.saber_repel",
+    "sounds": [
+      "pinnacleofpower:force/saber_repel"
+    ]
+  },
+  "force_push": {
+    "subtitle": "subtitles.pinnacleofpower.force_push",
+    "sounds": [
+      "pinnacleofpower:force/force_push"
+    ]
+  },
+  "force_pull": {
+    "subtitle": "subtitles.pinnacleofpower.force_pull",
+    "sounds": [
+      "pinnacleofpower:force/force_pull"
+    ]
+  },
+  "force_choke": {
+    "subtitle": "subtitles.pinnacleofpower.force_choke",
+    "sounds": [
+      "pinnacleofpower:force/force_choke"
+    ]
+  },
+  "force_crush": {
+    "subtitle": "subtitles.pinnacleofpower.force_crush",
+    "sounds": [
+      "pinnacleofpower:force/force_crush"
+    ]
+  },
+  "force_break": {
+    "subtitle": "subtitles.pinnacleofpower.force_break",
+    "sounds": [
+      "pinnacleofpower:force/force_break"
+    ]
+  },
+  "force_aegis": {
+    "subtitle": "subtitles.pinnacleofpower.force_aegis",
+    "sounds": [
+      "pinnacleofpower:force/force_aegis"
+    ]
+  },
+  "force_mirror": {
+    "subtitle": "subtitles.pinnacleofpower.force_mirror",
+    "sounds": [
+      "pinnacleofpower:force/force_mirror"
+    ]
+  },
+  "saber_hum_forge": {
+    "subtitle": "subtitles.pinnacleofpower.saber_hum",
+    "sounds": [
+      "pinnacleofpower:saber/hum_forge"
+    ]
+  },
+  "saber_ignite_forge": {
+    "subtitle": "subtitles.pinnacleofpower.saber_ignite",
+    "sounds": [
+      "pinnacleofpower:saber/ignite_forge"
+    ]
+  },
+  "saber_extinguish_forge": {
+    "subtitle": "subtitles.pinnacleofpower.saber_extinguish",
+    "sounds": [
+      "pinnacleofpower:saber/extinguish_forge"
+    ]
+  },
+  "saber_hum_prism": {
+    "subtitle": "subtitles.pinnacleofpower.saber_hum",
+    "sounds": [
+      "pinnacleofpower:saber/hum_prism"
+    ]
+  },
+  "saber_ignite_prism": {
+    "subtitle": "subtitles.pinnacleofpower.saber_ignite",
+    "sounds": [
+      "pinnacleofpower:saber/ignite_prism"
+    ]
+  },
+  "saber_extinguish_prism": {
+    "subtitle": "subtitles.pinnacleofpower.saber_extinguish",
+    "sounds": [
+      "pinnacleofpower:saber/extinguish_prism"
+    ]
+  },
+  "saber_hum_storm": {
+    "subtitle": "subtitles.pinnacleofpower.saber_hum",
+    "sounds": [
+      "pinnacleofpower:saber/hum_storm"
+    ]
+  },
+  "saber_ignite_storm": {
+    "subtitle": "subtitles.pinnacleofpower.saber_ignite",
+    "sounds": [
+      "pinnacleofpower:saber/ignite_storm"
+    ]
+  },
+  "saber_extinguish_storm": {
+    "subtitle": "subtitles.pinnacleofpower.saber_extinguish",
+    "sounds": [
+      "pinnacleofpower:saber/extinguish_storm"
+    ]
+  },
+  "saber_ignite_classic": {
+    "subtitle": "subtitles.pinnacleofpower.saber_ignite",
+    "sounds": [
+      "pinnacleofpower:saber/ignite_classic"
+    ]
+  },
+  "veli_guide_call": {
+    "subtitle": "subtitles.pinnacleofpower.veli_guide_call",
+    "sounds": [
+      "pinnacleofpower:life/veli_guide_call_0",
+      "pinnacleofpower:life/veli_guide_call_1",
+      "pinnacleofpower:life/veli_guide_call_2"
+    ]
+  },
+  "veli_guide_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.veli_guide_alarm",
+    "sounds": [
+      "pinnacleofpower:life/veli_guide_alarm_0",
+      "pinnacleofpower:life/veli_guide_alarm_1"
+    ]
+  },
+  "orri_broker_call": {
+    "subtitle": "subtitles.pinnacleofpower.orri_broker_call",
+    "sounds": [
+      "pinnacleofpower:life/orri_broker_call_0",
+      "pinnacleofpower:life/orri_broker_call_1",
+      "pinnacleofpower:life/orri_broker_call_2"
+    ]
+  },
+  "orri_broker_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.orri_broker_alarm",
+    "sounds": [
+      "pinnacleofpower:life/orri_broker_alarm_0",
+      "pinnacleofpower:life/orri_broker_alarm_1"
+    ]
+  },
+  "kesh_courier_call": {
+    "subtitle": "subtitles.pinnacleofpower.kesh_courier_call",
+    "sounds": [
+      "pinnacleofpower:life/kesh_courier_call_0",
+      "pinnacleofpower:life/kesh_courier_call_1",
+      "pinnacleofpower:life/kesh_courier_call_2"
+    ]
+  },
+  "kesh_courier_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.kesh_courier_alarm",
+    "sounds": [
+      "pinnacleofpower:life/kesh_courier_alarm_0",
+      "pinnacleofpower:life/kesh_courier_alarm_1"
+    ]
+  },
+  "dune_bellow_call": {
+    "subtitle": "subtitles.pinnacleofpower.dune_bellow_call",
+    "sounds": [
+      "pinnacleofpower:life/dune_bellow_call_0",
+      "pinnacleofpower:life/dune_bellow_call_1",
+      "pinnacleofpower:life/dune_bellow_call_2"
+    ]
+  },
+  "dune_bellow_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.dune_bellow_alarm",
+    "sounds": [
+      "pinnacleofpower:life/dune_bellow_alarm_0",
+      "pinnacleofpower:life/dune_bellow_alarm_1"
+    ]
+  },
+  "rime_strider_call": {
+    "subtitle": "subtitles.pinnacleofpower.rime_strider_call",
+    "sounds": [
+      "pinnacleofpower:life/rime_strider_call_0",
+      "pinnacleofpower:life/rime_strider_call_1",
+      "pinnacleofpower:life/rime_strider_call_2"
+    ]
+  },
+  "rime_strider_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.rime_strider_alarm",
+    "sounds": [
+      "pinnacleofpower:life/rime_strider_alarm_0",
+      "pinnacleofpower:life/rime_strider_alarm_1"
+    ]
+  },
+  "canopy_vix_call": {
+    "subtitle": "subtitles.pinnacleofpower.canopy_vix_call",
+    "sounds": [
+      "pinnacleofpower:life/canopy_vix_call_0",
+      "pinnacleofpower:life/canopy_vix_call_1",
+      "pinnacleofpower:life/canopy_vix_call_2"
+    ]
+  },
+  "canopy_vix_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.canopy_vix_alarm",
+    "sounds": [
+      "pinnacleofpower:life/canopy_vix_alarm_0",
+      "pinnacleofpower:life/canopy_vix_alarm_1"
+    ]
+  },
+  "iron_tusk_call": {
+    "subtitle": "subtitles.pinnacleofpower.iron_tusk_call",
+    "sounds": [
+      "pinnacleofpower:life/iron_tusk_call_0",
+      "pinnacleofpower:life/iron_tusk_call_1",
+      "pinnacleofpower:life/iron_tusk_call_2"
+    ]
+  },
+  "iron_tusk_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.iron_tusk_alarm",
+    "sounds": [
+      "pinnacleofpower:life/iron_tusk_alarm_0",
+      "pinnacleofpower:life/iron_tusk_alarm_1"
+    ]
+  },
+  "cinder_newt_call": {
+    "subtitle": "subtitles.pinnacleofpower.cinder_newt_call",
+    "sounds": [
+      "pinnacleofpower:life/cinder_newt_call_0",
+      "pinnacleofpower:life/cinder_newt_call_1",
+      "pinnacleofpower:life/cinder_newt_call_2"
+    ]
+  },
+  "cinder_newt_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.cinder_newt_alarm",
+    "sounds": [
+      "pinnacleofpower:life/cinder_newt_alarm_0",
+      "pinnacleofpower:life/cinder_newt_alarm_1"
+    ]
+  },
+  "crater_mite_call": {
+    "subtitle": "subtitles.pinnacleofpower.crater_mite_call",
+    "sounds": [
+      "pinnacleofpower:life/crater_mite_call_0",
+      "pinnacleofpower:life/crater_mite_call_1",
+      "pinnacleofpower:life/crater_mite_call_2"
+    ]
+  },
+  "crater_mite_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.crater_mite_alarm",
+    "sounds": [
+      "pinnacleofpower:life/crater_mite_alarm_0",
+      "pinnacleofpower:life/crater_mite_alarm_1"
+    ]
+  },
+  "rust_sail_call": {
+    "subtitle": "subtitles.pinnacleofpower.rust_sail_call",
+    "sounds": [
+      "pinnacleofpower:life/rust_sail_call_0",
+      "pinnacleofpower:life/rust_sail_call_1",
+      "pinnacleofpower:life/rust_sail_call_2"
+    ]
+  },
+  "rust_sail_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.rust_sail_alarm",
+    "sounds": [
+      "pinnacleofpower:life/rust_sail_alarm_0",
+      "pinnacleofpower:life/rust_sail_alarm_1"
+    ]
+  },
+  "speeder_hum": {
+    "subtitle": "subtitles.pinnacleofpower.speeder_hum",
+    "sounds": [
+      "pinnacleofpower:city/speeder_hum"
+    ]
+  },
+  "cantina_band": {
+    "subtitle": "subtitles.pinnacleofpower.cantina_band",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:city/cantina_band",
+        "stream": true
+      }
+    ]
+  },
+  "dune_wind": {
+    "subtitle": "subtitles.pinnacleofpower.dune_wind",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/dune_wind",
+        "stream": true
+      }
+    ]
+  },
+  "dune_song": {
+    "subtitle": "subtitles.pinnacleofpower.dune_song",
+    "sounds": [
+      "pinnacleofpower:planet/dune_song"
+    ]
+  },
+  "ice_wind": {
+    "subtitle": "subtitles.pinnacleofpower.ice_wind",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/ice_wind",
+        "stream": true
+      }
+    ]
+  },
+  "ice_crack": {
+    "subtitle": "subtitles.pinnacleofpower.ice_crack",
+    "sounds": [
+      "pinnacleofpower:planet/ice_crack"
+    ]
+  },
+  "forest_air": {
+    "subtitle": "subtitles.pinnacleofpower.forest_air",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/forest_air",
+        "stream": true
+      }
+    ]
+  },
+  "trunk_knock": {
+    "subtitle": "subtitles.pinnacleofpower.trunk_knock",
+    "sounds": [
+      "pinnacleofpower:planet/trunk_knock"
+    ]
+  },
+  "jetpack_ignite": {
+    "subtitle": "subtitles.pinnacleofpower.jetpack_ignite",
+    "sounds": [
+      "pinnacleofpower:jetpack/ignite"
+    ]
+  },
+  "jetpack_loop": {
+    "subtitle": "subtitles.pinnacleofpower.jetpack_loop",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:jetpack/thrust_loop",
+        "stream": true
+      }
+    ]
+  },
+  "jetpack_missile": {
+    "subtitle": "subtitles.pinnacleofpower.jetpack_missile",
+    "sounds": [
+      "pinnacleofpower:jetpack/missile_launch"
+    ]
+  },
+  "jetpack_explode": {
+    "subtitle": "subtitles.pinnacleofpower.jetpack_explode",
+    "sounds": [
+      "pinnacleofpower:jetpack/missile_explode"
+    ]
+  },
+  "ithorian_botanist_call": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_call",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_call_0",
+      "pinnacleofpower:life/ithorian_botanist_call_1",
+      "pinnacleofpower:life/ithorian_botanist_call_2"
+    ]
+  },
+  "ithorian_botanist_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_alarm",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_alarm_0",
+      "pinnacleofpower:life/ithorian_botanist_alarm_1"
+    ]
+  },
+  "seln_surveyor_call": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_call",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_call_0",
+      "pinnacleofpower:life/seln_surveyor_call_1",
+      "pinnacleofpower:life/seln_surveyor_call_2"
+    ]
+  },
+  "seln_surveyor_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_alarm",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_alarm_0",
+      "pinnacleofpower:life/seln_surveyor_alarm_1"
+    ]
+  },
+  "veyr_navigator_call": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_call",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_call_0",
+      "pinnacleofpower:life/veyr_navigator_call_1",
+      "pinnacleofpower:life/veyr_navigator_call_2"
+    ]
+  },
+  "veyr_navigator_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_alarm",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_alarm_0",
+      "pinnacleofpower:life/veyr_navigator_alarm_1"
+    ]
+  },
+  "ithorian_botanist_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_speech",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_speech_0"
+    ]
+  },
+  "ithorian_botanist_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_speech",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_speech_1"
+    ]
+  },
+  "ithorian_botanist_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_speech",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_speech_2"
+    ]
+  },
+  "ithorian_botanist_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_speech",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_speech_3"
+    ]
+  },
+  "ithorian_botanist_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.ithorian_botanist_speech",
+    "sounds": [
+      "pinnacleofpower:life/ithorian_botanist_speech_4"
+    ]
+  },
+  "seln_surveyor_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_speech",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_speech_0"
+    ]
+  },
+  "seln_surveyor_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_speech",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_speech_1"
+    ]
+  },
+  "seln_surveyor_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_speech",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_speech_2"
+    ]
+  },
+  "seln_surveyor_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_speech",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_speech_3"
+    ]
+  },
+  "seln_surveyor_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.seln_surveyor_speech",
+    "sounds": [
+      "pinnacleofpower:life/seln_surveyor_speech_4"
+    ]
+  },
+  "veyr_navigator_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_speech",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_speech_0"
+    ]
+  },
+  "veyr_navigator_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_speech",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_speech_1"
+    ]
+  },
+  "veyr_navigator_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_speech",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_speech_2"
+    ]
+  },
+  "veyr_navigator_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_speech",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_speech_3"
+    ]
+  },
+  "veyr_navigator_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.veyr_navigator_speech",
+    "sounds": [
+      "pinnacleofpower:life/veyr_navigator_speech_4"
+    ]
+  },
+  "veli_guide_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.veli_guide_speech",
+    "sounds": [
+      "pinnacleofpower:life/veli_guide_speech_0"
+    ]
+  },
+  "veli_guide_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.veli_guide_speech",
+    "sounds": [
+      "pinnacleofpower:life/veli_guide_speech_1"
+    ]
+  },
+  "veli_guide_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.veli_guide_speech",
+    "sounds": [
+      "pinnacleofpower:life/veli_guide_speech_2"
+    ]
+  },
+  "veli_guide_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.veli_guide_speech",
+    "sounds": [
+      "pinnacleofpower:life/veli_guide_speech_3"
+    ]
+  },
+  "veli_guide_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.veli_guide_speech",
+    "sounds": [
+      "pinnacleofpower:life/veli_guide_speech_4"
+    ]
+  },
+  "orri_broker_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.orri_broker_speech",
+    "sounds": [
+      "pinnacleofpower:life/orri_broker_speech_0"
+    ]
+  },
+  "orri_broker_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.orri_broker_speech",
+    "sounds": [
+      "pinnacleofpower:life/orri_broker_speech_1"
+    ]
+  },
+  "orri_broker_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.orri_broker_speech",
+    "sounds": [
+      "pinnacleofpower:life/orri_broker_speech_2"
+    ]
+  },
+  "orri_broker_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.orri_broker_speech",
+    "sounds": [
+      "pinnacleofpower:life/orri_broker_speech_3"
+    ]
+  },
+  "orri_broker_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.orri_broker_speech",
+    "sounds": [
+      "pinnacleofpower:life/orri_broker_speech_4"
+    ]
+  },
+  "kesh_courier_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.kesh_courier_speech",
+    "sounds": [
+      "pinnacleofpower:life/kesh_courier_speech_0"
+    ]
+  },
+  "kesh_courier_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.kesh_courier_speech",
+    "sounds": [
+      "pinnacleofpower:life/kesh_courier_speech_1"
+    ]
+  },
+  "kesh_courier_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.kesh_courier_speech",
+    "sounds": [
+      "pinnacleofpower:life/kesh_courier_speech_2"
+    ]
+  },
+  "kesh_courier_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.kesh_courier_speech",
+    "sounds": [
+      "pinnacleofpower:life/kesh_courier_speech_3"
+    ]
+  },
+  "kesh_courier_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.kesh_courier_speech",
+    "sounds": [
+      "pinnacleofpower:life/kesh_courier_speech_4"
+    ]
+  },
+  "wayfarer_engine": {
+    "subtitle": "subtitles.pinnacleofpower.wayfarer_engine",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/wayfarer_engine",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "falcon_engine": {
+    "subtitle": "subtitles.pinnacleofpower.falcon_engine",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/falcon_engine",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "transport_engine": {
+    "subtitle": "subtitles.pinnacleofpower.transport_engine",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/transport_engine",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "wayfarer_boost": {
+    "subtitle": "subtitles.pinnacleofpower.wayfarer_boost",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/wayfarer_boost",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "falcon_boost": {
+    "subtitle": "subtitles.pinnacleofpower.falcon_boost",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/falcon_boost",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "wayfarer_takeoff": {
+    "subtitle": "subtitles.pinnacleofpower.wayfarer_takeoff",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/wayfarer_takeoff",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "falcon_takeoff": {
+    "subtitle": "subtitles.pinnacleofpower.falcon_takeoff",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/falcon_takeoff",
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "wayfarer_landing": {
+    "subtitle": "subtitles.pinnacleofpower.wayfarer_landing",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/wayfarer_landing",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "falcon_landing": {
+    "subtitle": "subtitles.pinnacleofpower.falcon_landing",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/falcon_landing",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "starship_hyperspace_charge": {
+    "subtitle": "subtitles.pinnacleofpower.starship_hyperspace_charge",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/hyperspace_charge",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "starship_hyperspace_jump": {
+    "subtitle": "subtitles.pinnacleofpower.starship_hyperspace_jump",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/hyperspace_jump",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "starship_hyperspace_arrive": {
+    "subtitle": "subtitles.pinnacleofpower.starship_hyperspace_arrive",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/hyperspace_arrive",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "starship_hull_hit": {
+    "subtitle": "subtitles.pinnacleofpower.starship_hull_hit",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/hull_hit",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "starship_hull_break": {
+    "subtitle": "subtitles.pinnacleofpower.starship_hull_break",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/hull_break",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "transport_doors": {
+    "subtitle": "subtitles.pinnacleofpower.transport_doors",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/transport_doors",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "transport_liftoff": {
+    "subtitle": "subtitles.pinnacleofpower.transport_liftoff",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:starship/transport_liftoff",
+        "attenuation_distance": 56
+      }
+    ]
+  }
+}

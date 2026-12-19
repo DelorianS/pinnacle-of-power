@@ -1,0 +1,70 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "dark": "pinnacleofpower:block/dark_panel",
+    "metal": "pinnacleofpower:block/titanium_panel",
+    "screen": "pinnacleofpower:block/ice_windows",
+    "gold": "pinnacleofpower:block/gold_panel",
+    "particle": "#dark"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 2],
+      "to": [16, 4, 15],
+      "faces": {
+        "north": { "texture": "#dark" },
+        "east": { "texture": "#dark" },
+        "south": { "texture": "#dark" },
+        "west": { "texture": "#dark" },
+        "down": { "texture": "#dark" }
+      }
+    },
+    {
+      "from": [0, 4, 1],
+      "to": [16, 9, 16],
+      "faces": {
+        "north": { "texture": "#dark" },
+        "east": { "texture": "#metal" },
+        "south": { "texture": "#dark" },
+        "west": { "texture": "#metal" },
+        "up": { "texture": "#dark" },
+        "down": { "texture": "#dark" }
+      }
+    },
+    {
+      "from": [0, 9, 1],
+      "to": [16, 13, 12],
+      "rotation": { "origin": [8, 9, 6], "axis": "x", "angle": -22.5 },
+      "faces": {
+        "north": { "texture": "#dark" },
+        "east": { "texture": "#dark" },
+        "south": { "texture": "#dark" },
+        "west": { "texture": "#dark" },
+        "up": { "texture": "#screen" },
+        "down": { "texture": "#dark" }
+      }
+    },
+    {
+      "from": [0, 9, 11],
+      "to": [16, 14, 16],
+      "faces": {
+        "north": { "texture": "#metal" },
+        "east": { "texture": "#metal" },
+        "south": { "texture": "#metal" },
+        "west": { "texture": "#metal" },
+        "up": { "texture": "#metal" }
+      }
+    },
+    {
+      "from": [0, 13.5, 11],
+      "to": [16, 14.2, 12.2],
+      "faces": {
+        "north": { "texture": "#gold" },
+        "east": { "texture": "#gold" },
+        "south": { "texture": "#gold" },
+        "west": { "texture": "#gold" },
+        "up": { "texture": "#gold" }
+      }
+    }
+  ]
+}

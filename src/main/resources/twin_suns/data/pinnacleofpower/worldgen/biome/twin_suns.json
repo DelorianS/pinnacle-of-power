@@ -1,0 +1,15 @@
+{
+  "has_precipitation": false,
+  "temperature": 2.0,
+  "downfall": 0.0,
+  "effects": {
+    "fog_color": 16110022,
+    "sky_color": 9746654,
+    "water_color": 4427458,
+    "water_fog_color": 2110794
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [[], [], [], [], [], [], [], [], [], [], ["pinnacleofpower:tatooine/towns"]]
+}
