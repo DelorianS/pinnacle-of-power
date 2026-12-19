@@ -58,7 +58,7 @@ final class Chapters {
                     "Your father slips a brass docking token into your palm.",choice("Turn the token over",NEXT));
             return scene(2,"jedi","The last boarding call","Jori  /  Your father",
                     "My first ship. Berth seven. The number's nearly worn away. The Jedi can teach you what to do with those hands. Or the night crew can get you past the gate. Either way, you get to choose.",
-                    "Your path is permanent. The Jedi train on Ilum.",
+                    "Irin leads to the Jedi or Sith. Slip away to join the Guild. This choice is permanent.",
                     choice("Board with Irin  /  Jedi",FOLLOW),choice("Slip away  /  Runaway",FLEE));
         }
         if (step==RUNAWAY) return scene(0,"escape","II   Berth seven","Ves  /  Night dispatcher",
@@ -82,6 +82,8 @@ final class Chapters {
             boolean hunter=step==HUNTER;
             String line=hunter ? "Gingar keeps a stool in the Mos Eisley cantina. Ask for a live file if you can. Dead men can't tell you who paid for the hit." :
                     "Deploy your Wayfarer in the open. Pilot it to Naboo with the galaxy map. Find the Freight Fixer in Theed, pack the shipment and deliver it to Coruscant. Be polite at customs.";
+            if (hunter && count==1) line="Your first fee reached home. Your father sent the receipt back with one word on it. Again. Two more files and the Guild will match that Westar.";
+            if (hunter && count==2) line="One file left. There's a second Westar in my safe with the same scratch on the grip as yours. Bring me the proof and I'll turn the key.";
             if (count>=3) line=hunter ? "Two Westars, one for each hand. Gingar says you're ready for the palace files now. Read the small print twice." :
                     "The Falcon is yours. Lift a floor hatch, hide your cargo and let the inspectors argue about the paintwork.";
             return scene(0,hunter?"hunter":"smuggler",hunter?"The Guild ledger":"A quiet trade",hunter?"Gingar":"The Freight Fixer",line,
@@ -104,7 +106,7 @@ final class Chapters {
                         "A second voice rises through the stone.",choice("Who else is here?",NEXT));
                 return scene(1,"sith","What the dead remember","Ossar  /  Last of the buried",
                         "Let the Order teach you to let go. We can teach you to hold on. Take our names and our lightning. Or leave us here, and go to the strangers calling for help across the sea.",
-                        "This oath is final. Choose the Sith or the road to Jedi Master.",
+                        "Final oath  /  Sith arts or Republic command. Only a Jedi can command Venators.",
                         choice("Take their power  /  Sith",DARK_OATH),choice("Answer the distress call  /  Jedi",KEEP_OATH));
             }
             return scene(0,"tomb","IV   A voice in the static","A signal beneath the storm",
@@ -119,7 +121,7 @@ final class Chapters {
                     safe ? "The people you saved sent us a list of names. There's a space at the bottom for the one who came back for them. Come to the council seal, and bring that old token." :
                     rescue ? "The garrison has gone quiet. Three emergency lights still burn on the landing platform. Kneel at each beacon to bring the evacuation signal back online." :
                             "The sea has taken the lower levels. The last transport needs ninety seconds. Answer the south font on Kamino and hold the platform until every seat is filled.",
-                    safe ? "Return to Ilum. Kneel beside the council font at 160, 96, -26." :
+                    safe ? "Republic Army General  /  One Venator. Kneel at 160, 96, -26 on Ilum for fleet command." :
                     rescue ? (onSea ? Visions.directions(p) : "Kamino  /  Restore the three beacons in Peaceful.") :
                     "Kamino  /  Eight droids. Ninety seconds. Stay on the platform.",
                     safe ? (onIce ? CLOSE_BOOK : choice("Return to the council",ILUM)) :
@@ -127,11 +129,11 @@ final class Chapters {
         }
         if (step==SITH) return scene(0,"sith","A throne of ash","Ossar",
                 "The valley falls silent. For the first time since the engine fell, nothing stands between your anger and the sky. Far away, a cup splits down the middle.",
-                "Sith Lord  /  Ashfall, Lightning, Choke and Crush are yours.",
+                "Sith Lord  /  Wield Ashfall. Open Quests → Sith to master Choke, Crush and Lightning.",
                 onTomb ? CLOSE_BOOK : choice("Return to Moraband",VISIT_TOMB),home);
         return scene(0,"master","VIII   A place at the table","Mara  /  A message from home",
                 "A child came to the shop today. A little one, frightened of the things she can do. I thought you might know what to tell her. I set out a fourth cup.",
-                "Jedi Master  /  You receive Daybreak and learn Force Aegis, Force Restrain and Emerald Lightning.",
+                "Jedi Master  /  Daybreak, Aegis, Force Restrain and Emerald Lightning. Board in orbit with /venator board. G commands three Venators.",
                 nearPort ? choice("Visit Ilum",ILUM) : PORT,nearPort ? home : CLOSE_BOOK);
     }
     private Chapters() {}

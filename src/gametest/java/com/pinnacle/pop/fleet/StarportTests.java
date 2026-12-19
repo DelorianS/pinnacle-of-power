@@ -95,7 +95,9 @@ public class StarportTests {
         var previous=FleetCommand.get(server);
         var origin=new BlockPos(0,96,0);
         var captain=FleetCrewTests.player(deck,"Dockmaster",Vec3.atBottomCenterOf(origin.offset(FlightDeck.ENTRY)),new ArrayList<>());
+        FleetCrewTests.commission(captain);
         var other=FleetCrewTests.player(deck,"Waiting",Vec3.atBottomCenterOf(origin.offset(1024,0,0)),new ArrayList<>());
+        FleetCrewTests.commission(other);
         var t=new CompoundTag();
         var ships=new ListTag();
         ships.add(FleetCrewTests.berth(captain.getUUID(),origin));

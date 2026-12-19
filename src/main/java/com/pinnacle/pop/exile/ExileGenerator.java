@@ -31,15 +31,17 @@ import static net.minecraft.world.level.block.Blocks.*;
 final class ExileGenerator extends FlatLevelSource {
     static final Codec<ExileGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             FlatLevelGeneratorSettings.CODEC.fieldOf("settings").forGetter(ExileGenerator::settings),
-            Codec.BOOL.fieldOf("forest").forGetter(g -> g.forest)
+            Codec.BOOL.fieldOf("forest").forGetter(g -> g.forest),
+            Codec.BOOL.optionalFieldOf("mandalore", false).forGetter(g -> g.mandalore)
     ).apply(instance, ExileGenerator::new));
-    private final boolean forest;
+    private final boolean forest, mandalore;
     private static final int HEIGHT = 256;
     private static final int FLOOR = 80;
 
-    private ExileGenerator(FlatLevelGeneratorSettings settings, boolean forest) {
+    private ExileGenerator(FlatLevelGeneratorSettings settings, boolean forest, boolean mandalore) {
         super(settings);
         this.forest = forest;
+        this.mandalore = mandalore;
     }
 
     @Override protected Codec<? extends ChunkGenerator> codec() { return CODEC; }
@@ -52,6 +54,7 @@ final class ExileGenerator extends FlatLevelSource {
     private static final class Plans {
         static final BlockState[][] TREE = read("veil_tree", 73);
         static final BlockState[][] GATE = read("ashen_gate", 89);
+        static final BlockState[][] COURT = read("mandalore_court", 73);
 
         private static BlockState[][] read(String name, int depth) {
             try (var file = ExileGenerator.class.getResourceAsStream("/data/pinnacleofpower/structures/" + name + ".nbt")) {
@@ -98,11 +101,20 @@ final class ExileGenerator extends FlatLevelSource {
     private int surface(int x, int z, int margin) {
         double weathering = 3 * noise(x,z,8) + noise(x,z,3);
         double ridge = noise(x+700,z,41);
-        double bed = 11 * noise(x,z,32) + 27 * Math.max(0, ridge);
+        double bed = forest ? 11 * noise(x,z,32) + 27 * Math.max(0, ridge)
+                : 9 * noise(x,z,46) + Math.floor(9 * Mth.clamp((ridge-.12)*2, 0, 1)) * 5;
         return FLOOR + (int) ((bed + weathering) * Mth.clamp(margin / 31.0, 0, 1));
     }
 
     private void wilds(BlockState[] column, int x, int z, int top, int margin) {
+        if (mandalore) {
+            int strata = (int) (noise(x,z,29)*4);
+            for (int y = top - 16; y <= top; y++) {
+                int band = Math.floorMod(y + strata, 11);
+                column[y] = (band == 0 ? CALCITE : band < 5 ? TUFF : ANDESITE).defaultBlockState();
+            }
+            return;
+        }
         int h = hash(x,z);
         column[top] = (noise(x,z,7) > .35 ? WARPED_NYLIUM : CRIMSON_NYLIUM).defaultBlockState();
         if (h % 7 == 0) column[top+1] = (column[top].is(WARPED_NYLIUM) ? WARPED_ROOTS : CRIMSON_ROOTS).defaultBlockState();
@@ -128,17 +140,18 @@ final class ExileGenerator extends FlatLevelSource {
     }
 
     private BlockState[] column(BlockState[] out, int x, int z) {
-        if (!forest) {
+        if (!forest && !mandalore) {
             var gate = Math.abs(x) <= 24 && z >= -40 && z <= 48 ? Plans.GATE[(z + 40) * 49 + x + 24] : null;
             return MorabandTerrain.column(out, x, z, FLOOR, gate);
         }
         int margin = edge(x, z);
         int top = margin <= 0 ? FLOOR : surface(x, z, margin);
         out[0] = BEDROCK.defaultBlockState();
-        Arrays.fill(out, 1, top+1, BLACKSTONE.defaultBlockState());
+        Arrays.fill(out, 1, top+1, (mandalore ? STONE : BLACKSTONE).defaultBlockState());
         Arrays.fill(out, top+1, HEIGHT, AIR.defaultBlockState());
         if (margin <= 0) {
-            var shrine = Plans.TREE[(z + 24) * 49 + x + 24];
+            var plan = mandalore ? Plans.COURT : Plans.TREE;
+            var shrine = plan[(z + 24) * 49 + x + 24];
             System.arraycopy(shrine, 0, out, FLOOR, shrine.length);
         } else wilds(out, x, z, top, margin);
         return out;

@@ -1,5 +1,6 @@
 package com.pinnacle.pop.power;
 
+import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.Config;
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.net.Network;
@@ -7,6 +8,8 @@ import com.pinnacle.pop.net.SyncPacket;
 import com.pinnacle.pop.power.impl.ForceLightning;
 import com.pinnacle.pop.power.impl.VoxelLegion;
 import com.pinnacle.pop.power.impl.VoxelSwarm;
+import com.pinnacle.pop.quest.Deed;
+import com.pinnacle.pop.quest.Quests;
 import com.pinnacle.pop.story.Campaign;
 import com.pinnacle.pop.util.Fx;
 import net.minecraft.ChatFormatting;
@@ -43,6 +46,10 @@ public class PowerManager {
 
         if (power.cast(p, (ServerLevel) p.level())) {
             PowerData.setMana(p, mana - power.cost);
+            if (ForcePath.current(p) == ForcePath.SITH) {
+                if (power == Powers.FORCE_CHOKE) Quests.record(p, Deed.CHOKE);
+                else if (power == Powers.FORCE_CRUSH) Quests.record(p, Deed.CRUSH);
+            }
             if ((power == Powers.FORCE_CHOKE || power == Powers.FORCE_CRUSH) && ForcePath.current(p) != ForcePath.TEST) {
                 long now = p.level().getGameTime();
                 var root = PowerData.root(p);
@@ -168,8 +175,7 @@ public class PowerManager {
                 Fx.soundVar(l, p.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 1.25f);
                 Fx.soundVar(l, p.position(), SoundEvents.PLAYER_LEVELUP, 0.65f, 1.45f);
             }
-            p.displayClientMessage(Component.literal("Max Mana increased to " + Math.round(nextMax) + "!")
-                    .withStyle(ChatFormatting.AQUA), true);
+            Reward.SKILL.flash(p,"Max mana",Component.literal(Integer.toString(Math.round(nextMax))));
             return true;
         }
         return grantMana(p, curMax, 0, true) > 0f;

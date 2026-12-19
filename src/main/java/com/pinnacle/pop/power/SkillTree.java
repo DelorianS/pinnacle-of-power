@@ -1,5 +1,6 @@
 package com.pinnacle.pop.power;
 
+import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.Config;
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.story.Campaign;
@@ -126,8 +127,8 @@ public final class SkillTree {
             case OK -> {
                 // Jump straight to the new power so it can be tried immediately.
                 PowerManager.select(p, index);
-                p.displayClientMessage(Component.literal("Unlocked ").append(power.displayName())
-                        .withStyle(s -> s.withColor(power.tier.color & 0xFFFFFF)), true);
+                Reward.SKILL.flash(p,"Unlocked",power.displayName().copy()
+                        .withStyle(s -> s.withColor(power.tier.color & 0xFFFFFF)));
                 return;
             }
             case PREREQUISITES -> p.displayClientMessage(Component.literal("Unlock its prerequisites first").withStyle(ChatFormatting.RED), true);
@@ -166,8 +167,8 @@ public final class SkillTree {
         if (gained <= 0) return;
         PowerData.setSkillPoints(p, PowerData.skillPoints(p) + gained);
         if (enabled() && p.tickCount > 40) { // stay quiet for the retroactive grant at login
-            p.displayClientMessage(Component.literal("+" + gained + " skill point" + (gained == 1 ? "" : "s")
-                    + "  (" + PowerData.skillPoints(p) + ")  - open the skill tree with O").withStyle(ChatFormatting.GOLD), true);
+            Reward.SKILL.flash(p,"Level up",Component.literal("+" + gained + " skill point" + (gained == 1 ? "" : "s")
+                    + "  (" + PowerData.skillPoints(p) + ")   [O] Skill tree"));
         }
         PowerManager.sync(p);
     }

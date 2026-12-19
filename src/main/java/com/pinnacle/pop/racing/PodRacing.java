@@ -1,5 +1,6 @@
 package com.pinnacle.pop.racing;
 
+import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.planet.TatooineTowns;
 import com.pinnacle.pop.power.PowerData;
@@ -289,7 +290,8 @@ public final class PodRacing {
                     entries.remove(r.player);
                     int paid=Credits.add(r.player,prize);
                     com.pinnacle.pop.quest.Quests.record(r.player,com.pinnacle.pop.quest.Deed.POD_RACE);
-                    tell(r.player,"Finished #"+places+"   +"+paid+" cr   •   /pod to tune your pod");
+                    r.player.sendSystemMessage(Reward.link(Reward.VICTORY.line("Finish #"+places,
+                            Reward.paid(paid).append("  [Tune pod]")), "/pod", "Tune your pod"));
                     r.player.stopRiding();
                     r.player.teleportTo(level,X+.5,y+1,Z+9.5,180,0);
                 }

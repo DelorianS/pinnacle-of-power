@@ -1,5 +1,6 @@
 package com.pinnacle.pop.fleet;
 
+import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.entity.BattleDroid;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.space.Credits;
@@ -197,7 +198,7 @@ final class Incursion {
             return false;
         });
         if (attackers.isEmpty()) {
-            if (wave == WAVES) return finish(true, "Separatist attack repelled. Port secured.");
+            if (wave == WAVES) return finish(true, "Separatist attack repelled.");
             if (--next <= 0) {
                 if (!advance()) return finish(false, "Approaches blocked. Ground battle cancelled.");
                 next = 14;
@@ -213,7 +214,8 @@ final class Incursion {
         for (var p : bar.getPlayers()) {
             var result = Component.literal(message).withStyle(victory ? ChatFormatting.GREEN : ChatFormatting.GOLD);
             if (victory && commanders.contains(p.getUUID())) result.append("  +" + Credits.add(p, 120) + " credits");
-            p.sendSystemMessage(result);
+            if (victory) Reward.VICTORY.send(p,"Port secured",result);
+            else p.sendSystemMessage(result);
             p.playNotifySound(victory ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.BEACON_DEACTIVATE,
                     SoundSource.PLAYERS, .6f, 1);
             if (FleetCommand.awaitingExtraction(p)) p.sendSystemMessage(GroundBattle.link("Return to bridge", "/venator extract"));

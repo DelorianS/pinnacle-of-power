@@ -1,5 +1,6 @@
 package com.pinnacle.pop.space;
 
+import com.pinnacle.pop.util.Reward;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.pinnacle.pop.Config;
 import com.pinnacle.pop.net.CreditsPacket;
@@ -89,7 +90,7 @@ public final class Credits {
         int raw = bounty(e.getEntity());
         int scaled = raw > 0 ? Math.round(raw * com.pinnacle.pop.mmo.GalacticProfile.creditMultiplier(p, com.pinnacle.pop.mmo.GalacticFaction.BOUNTY_GUILD)) : 0;
         int paid = add(p, scaled);
-        if (paid > 0) p.displayClientMessage(Component.literal("+").withStyle(ChatFormatting.GOLD).append(amount(paid)), true);
+        if (paid > 0) Reward.CREDITS.flash(p,"Bounty",Reward.paid(paid));
     }
 
     @SubscribeEvent
@@ -133,7 +134,7 @@ public final class Credits {
         }
         add(to, amount);
         src.sendSuccess(() -> Component.translatable("credits.pinnacleofpower.sent", amount(amount), to.getDisplayName()), false);
-        to.sendSystemMessage(Component.translatable("credits.pinnacleofpower.received", amount(amount), from.getDisplayName()));
+        Reward.CREDITS.send(to,"Transfer",Component.translatable("credits.pinnacleofpower.received", amount(amount), from.getDisplayName()));
         return amount;
     }
 

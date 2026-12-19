@@ -1,5 +1,6 @@
 package com.pinnacle.pop.mmo;
 
+import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.identity.PlayerIdentity;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.net.StandingPacket;
@@ -200,8 +201,10 @@ public final class GalacticProfile {
         } else if (Math.abs(applied) >= 15) {
             String sign = applied > 0 ? "+" : "";
             String suffix = (reason != null && !reason.isEmpty()) ? "  (" + reason + ")" : "";
-            p.displayClientMessage(Component.literal(sign + applied + " " + faction.displayName + suffix)
-                    .withStyle(s -> s.withColor(applied > 0 ? (faction.color & 0xFFFFFF) : 0xFF7A6A)), true);
+            var deltaText = Component.literal(sign + applied + " " + faction.displayName + suffix)
+                    .withStyle(s -> s.withColor(applied > 0 ? (faction.color & 0xFFFFFF) : 0xFF7A6A));
+            if (applied > 0) Reward.RANK.flash(p,"Standing",deltaText);
+            else p.displayClientMessage(deltaText,true);
         }
 
         sync(p, false);
@@ -211,11 +214,9 @@ public final class GalacticProfile {
     private static void announcePromotion(ServerPlayer p, GalacticFaction faction, int rep) {
         String title = faction.rankTitle(rep);
         p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.72f, 1.22f);
-        p.sendSystemMessage(Component.literal("▲ Rank Promoted: ")
-                .withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(title).withStyle(s -> s.withColor(faction.color & 0xFFFFFF).withBold(true)))
-                .append(Component.literal("  •  " + faction.displayName + " (" + faction.standing(rep).label + ")")
-                        .withStyle(ChatFormatting.GRAY)));
+        Reward.RANK.send(p,"Promoted",Component.literal(title).withStyle(s -> s.withColor(faction.color & 0xFFFFFF))
+                .append(Component.literal("   "+faction.displayName+"  •  "+faction.standing(rep).label)
+                        .withStyle(s -> s.withColor(0xDBE5ED))));
     }
 
     /** Keeps PlayerIdentity Chain Code fields synchronized with registered Species, Affiliation, and Rank. */

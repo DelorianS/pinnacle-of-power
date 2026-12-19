@@ -1,16 +1,17 @@
 package com.pinnacle.pop.bounty;
 
+import com.pinnacle.pop.util.Reward;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.HomePlan;
-import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.law.Constable;
+import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.life.Inhabitant;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.npc.AbstractVillager;
 import com.pinnacle.pop.naboo.Naboo;
 import com.pinnacle.pop.planet.TatooineTowns;
 import com.pinnacle.pop.power.PowerData;
+import com.pinnacle.pop.quest.Deed;
+import com.pinnacle.pop.quest.Quests;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.space.Galaxy;
@@ -24,6 +25,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -52,6 +55,8 @@ public final class Bounties {
 
     public static int wins(Player p) { return ledger(p).getInt("wins"); }
 
+    public static Contract current(ServerPlayer p) { return job(active(p)); }
+    public static boolean returning(ServerPlayer p) { return active(p).getBoolean("proof"); }
     public static boolean onContract(ServerPlayer p) { return !active(p).isEmpty(); }
     static CompoundTag active(Player p) {
         return PowerData.root(p).getCompound(KEY).getCompound(ACTIVE);
@@ -69,7 +74,8 @@ public final class Bounties {
     }
 
     private static void notice(ServerPlayer p,String line,boolean good) {
-        tell(p,line,good ? ChatFormatting.AQUA : ChatFormatting.RED);
+        if (good) Reward.CONTRACT.send(p,"Bounty",line);
+        else tell(p,line,ChatFormatting.RED);
         p.playNotifySound(good ? SoundEvents.EXPERIENCE_ORB_PICKUP : SoundEvents.BEACON_DEACTIVATE,
                 SoundSource.PLAYERS,.8f,good ? 1.15f : .78f);
     }
@@ -123,15 +129,20 @@ public final class Bounties {
             l.remove(ACTIVE);
             l.putInt("wins",l.getInt("wins")+1);
             Credits.add(p,pay);
-            if (j.hard) com.pinnacle.pop.quest.Quests.record(p,com.pinnacle.pop.quest.Deed.PALACE_BOUNTY);
+            if (j.hard && !j.kill) Quests.record(p,Deed.LIVE_PALACE);
+            if (j.hard) Quests.record(p,Deed.PALACE_BOUNTY);
             com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.BOUNTY_GUILD,
                     j.hard ? 140 : 75,"Bounty completed");
             if (j.hard) {
                 com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.CRIMSON_SYNDICATE,45,"Palace contract");
                 if (j.kill) com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.SITH_COVENANT,30,"Assassination");
             }
-            notice(p,(j.kill ? "Elimination confirmed • " : "Prisoner delivered • ")+j.name+" • +"+pay+" credits",true);
-            tell(p,"Contracts cleared  "+l.getInt("wins")+"   •   Reputation bonus grows through ten jobs.",ChatFormatting.GOLD);
+            var payment = Reward.CONTRACT.line(j.kill ? "Elimination" : "Live capture",
+                    Component.literal(j.name+"   ").append(Reward.paid(pay)));
+            p.sendSystemMessage(payment.withStyle(s -> s.withHoverEvent(new net.minecraft.network.chat.HoverEvent(
+                    net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Contracts cleared  "+l.getInt("wins")
+                    +"   •   Reputation bonus grows through ten jobs.")))));
+            p.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP,SoundSource.PLAYERS,.8f,1.15f);
             return 1;
         }
         if (l.getLong("retry")>clock(p)) return tell(p,"New leads in "+((l.getLong("retry")-clock(p)+19)/20)+"s.",ChatFormatting.GOLD);

@@ -1,6 +1,8 @@
 package com.pinnacle.pop.registry;
 
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.geonosis.Acklay;
+import com.pinnacle.pop.mandalore.MandaloreSpirit;
 import com.pinnacle.pop.racing.Pod;
 import com.pinnacle.pop.law.Constable;
 import com.pinnacle.pop.bounty.BountyActor;
@@ -26,6 +28,14 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, PinnacleOfPower.MODID);
+
+    public static final RegistryObject<EntityType<MandaloreSpirit>> MANDALORE_SPIRIT = ENTITIES.register("mandalore_spirit", () ->
+            EntityType.Builder.of(MandaloreSpirit::new, MobCategory.MONSTER).sized(1.05f,2.55f)
+                    .noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("mandalore_spirit"));
+
+    public static final RegistryObject<EntityType<Acklay>> ACKLAY = ENTITIES.register("acklay", () ->
+            EntityType.Builder.of(Acklay::new, MobCategory.MONSTER).sized(3.25f, 3.65f)
+                    .noSave().noSummon().clientTrackingRange(10).updateInterval(1).build("acklay"));
 
     public static final RegistryObject<EntityType<LakeTern>> LAKE_TERN = ENTITIES.register("lake_tern", () ->
             EntityType.Builder.of(LakeTern::new,MobCategory.AMBIENT).sized(.64f,.52f)
@@ -96,6 +106,8 @@ public class ModEntities {
     }
 
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(MANDALORE_SPIRIT.get(), MandaloreSpirit.attributes().build());
+        event.put(ACKLAY.get(), Acklay.attributes().build());
         event.put(LAKE_TERN.get(),LakeTern.createMobAttributes().build());
         event.put(JABBA.get(),BountyActor.attributes().build());
         event.put(BOUNTY_ACTOR.get(),BountyActor.attributes().build());

@@ -6,40 +6,46 @@ import com.pinnacle.pop.quest.Line;
 import com.pinnacle.pop.quest.Quest;
 import com.pinnacle.pop.quest.QuestPacket;
 import com.pinnacle.pop.quest.Quests.Status;
+import com.pinnacle.pop.quest.Route;
+import com.pinnacle.pop.registry.QuestSounds;
 import com.pinnacle.pop.registry.SpaceRegistry;
+import com.pinnacle.pop.story.Campaign;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The quest journal: series and quests on the left, the chosen quest and its rewards on the right.
  * Opened from the Player ID. It shows what the server last sent and asks it for every change.
  */
 public final class QuestScreen extends Screen {
-    private static final int GOLD = 0xFFE3C58A, CREAM = 0xFFF1EADB, MUTED = 0xFF9DA9BF, DARK = 0xFF333B4D,
-            ROW = 0xB0394A5E, BLUE = 0xFF7F9BE8;
-    private static final int TOP = 24, FOOT = 30, HEAD_H = 15, SERIES_H = 25, QUEST_H = 23, TAB_W = 26;
+    private static final int GOLD = 0xFFE3C58A, CREAM = 0xFFF1EADB, MUTED = 0xFFAFBED2, DARK = 0xFF18263B,
+            ROW = 0x9D283952, BLUE = 0xFF90B6ED;
+    private static final int FOOT = 30, HEAD_H = 15, SERIES_H = 25, QUEST_H = 23;
 
     private enum Tab {
-        ALL("In Progress"), JEDI("Jedi Quests"), WORLD("World Quests"), CONTRACT("Contracts"), DONE("Completed");
+        ALL("Active"), JEDI("Jedi", Route.JEDI), HUNTER("Hunter", Route.HUNTER), SITH("Sith", Route.SITH),
+        WORLD("World"), CONTRACT("Jobs"), DONE("Done");
         final String title;
-        Tab(String title) { this.title = title; }
+        final Route route;
+        Tab(String title) { this(title, null); }
+        Tab(String title, Route route) { this.title = title; this.route = route; }
     }
 
     /** One line of the list. Headings carry a kind, series a line and quests both a line and a quest. */
     private record Row(Line.Kind kind, Line line, Quest quest, int y, int h) {}
     private record Reward(ItemStack icon, int color, int count, Component name) {}
 
-    private static Quest remembered;
-
+    private final Map<String, ResourceLocation> illustrations = new HashMap<>();
     private QuestPacket.View view;
     private final List<Row> rows = new ArrayList<>();
     private Tab tab = Tab.ALL;
@@ -50,12 +56,20 @@ public final class QuestScreen extends Screen {
     public QuestScreen(QuestPacket.View view) {
         super(Component.translatable("screen.pinnacleofpower.quests"));
         this.view = view;
-        selected = view.tracked() != null ? view.tracked() : remembered;
+        selected = view.tracked();
+        Route current = Route.current(view.guide().stage());
+        if (current != null && (selected == null || current.beats.contains(selected)))
+            tab = Tab.valueOf(current.name());
     }
 
     void update(QuestPacket.View next) {
+        boolean claimed = selected != null && view.status(selected) == Status.READY && next.status(selected) == Status.CLAIMED;
+        if (!claimed && view.tracked() != next.tracked())
+            QuestClient.play(next.tracked() == null ? QuestSounds.UNPIN : QuestSounds.PIN, .54f);
         view = next;
+        if (claimed) selected = null;
         layout();
+        if (claimed) reveal();
     }
 
     @Override protected void init() {
@@ -63,22 +77,39 @@ public final class QuestScreen extends Screen {
         reveal();
     }
 
+    @Override public Component getNarrationMessage() {
+        if (selected == null) return getTitle();
+        String path = tab.route == null ? tab.title : tab.route.title;
+        return Component.literal(path + ". " + selected.title + ". " + view.status(selected) + ". "
+                + (view.status(selected) == Status.ACTIVE ? view.guide().objective(selected) : selected.objective)
+                + ". " + view.progress(selected) + " of " + selected.need + ". " + selected.brief);
+    }
+
+    @Override public void removed() {
+        illustrations.values().forEach(minecraft.getTextureManager()::release);
+        illustrations.clear();
+        super.removed();
+    }
+
     @Override public void tick() { age++; }
     @Override public boolean isPauseScreen() { return false; }
 
     // ---- geometry, in GUI pixels so text stays crisp at every scale ----
 
+    private int top() { return tab.route == null ? 25 : 54; }
+    private int accent() { return tab.route == null ? BLUE : tab.route.color; }
+    private int tabW() { return Math.min(64, (width - 78) / Tab.values().length); }
     private int listX() { return Math.max(8, width / 15); }
     private int listW() { return width * 36 / 100; }
     private int listBottom() { return height - FOOT; }
     private int paneX() { return listX() + listW() + Math.max(14, width / 30); }
     private int paneR() { return width - Math.max(10, width / 14); }
-    private int tabX(Tab t) { return width / 2 - Tab.values().length * TAB_W / 2 + t.ordinal() * TAB_W; }
+    private int tabX(Tab t) { return width / 2 - Tab.values().length * tabW() / 2 + t.ordinal() * tabW(); }
     private int buttonW() { return Math.min(124, width * 32 / 100); }
 
     private boolean shown(Quest q) {
         Status s = view.status(q);
-        if (s == Status.UNAVAILABLE) return false;
+        if (s == Status.UNAVAILABLE || s == Status.CLOSED) return false;
         if (tab == Tab.DONE) return s == Status.CLAIMED;
         if (tab != Tab.ALL && !q.line.kind.name().equals(tab.name())) return false;
         return overview || s == Status.ACTIVE || s == Status.READY;
@@ -87,7 +118,12 @@ public final class QuestScreen extends Screen {
     private void layout() {
         rows.clear();
         int y = 0;
-        for (var kind : Line.Kind.values()) {
+        if (tab.route != null) {
+            for (var q : tab.route.beats) {
+                rows.add(new Row(null, q.line, q, y, QUEST_H));
+                y += QUEST_H + 2;
+            }
+        } else for (var kind : Line.Kind.values()) {
             boolean heading = false;
             for (var line : Line.values()) {
                 if (line.kind != kind) continue;
@@ -108,16 +144,23 @@ public final class QuestScreen extends Screen {
             }
         }
         content = y;
-        if (selected == null || rows.stream().noneMatch(r -> r.quest == selected))
-            selected = rows.stream().filter(r -> r.quest != null).map(Row::quest).findFirst().orElse(null);
+        if (selected == null || rows.stream().noneMatch(r -> r.quest == selected)) {
+            var quests = rows.stream().map(Row::quest).filter(q -> q != null).toList();
+            // An old save may have many unclaimed rewards. Open a career on its next playable step.
+            Status first = tab.route == null ? Status.READY : Status.ACTIVE;
+            Status second = tab.route == null ? Status.ACTIVE : Status.READY;
+            selected = quests.stream().filter(q -> view.status(q) == first).findFirst().orElse(null);
+            if (selected == null) selected = quests.stream().filter(q -> view.status(q) == second)
+                    .findFirst().orElse(quests.isEmpty() ? null : quests.get(0));
+        }
         scrollTo(scroll);
     }
 
-    private void scrollTo(int to) { scroll = Mth.clamp(to, 0, Math.max(0, content - (listBottom() - TOP - 4))); }
+    private void scrollTo(int to) { scroll = Mth.clamp(to, 0, Math.max(0, content - (listBottom() - top() - 4))); }
 
     private void reveal() {
         for (var r : rows) if (r.quest != null && r.quest == selected) {
-            int span = listBottom() - TOP - 4;
+            int span = listBottom() - top() - 4;
             if (r.y < scroll) scrollTo(r.y - SERIES_H - HEAD_H);
             else if (r.y + r.h > scroll + span) scrollTo(r.y + r.h - span + 8);
         }
@@ -127,58 +170,38 @@ public final class QuestScreen extends Screen {
 
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
         float fade = Mth.clamp((age + partial) / 5f, 0, 1);
-        g.fillGradient(0, 0, width, height, (int) (0xDC * fade) << 24 | 0x3E4A68, (int) (0xF2 * fade) << 24 | 0x565878);
+        g.fillGradient(0, 0, width, height, (int) (0xF8 * fade) << 24 | 0x0B1526, (int) (0xFD * fade) << 24 | 0x1F2D46);
         RenderSystem.enableBlend();
         header(g, mx, my);
+        if (tab.route != null) timeline(g);
         list(g, mx, my);
         if (selected != null) details(g, mx, my);
-        else g.drawString(font, "Nothing here yet.", paneX(), TOP + 12, MUTED);
+        else g.drawString(font, "Nothing here yet.", paneX(), top() + 12, MUTED);
         footer(g, mx, my);
         RenderSystem.disableBlend();
         super.render(g, mx, my, partial);
     }
 
     private void header(GuiGraphics g, int mx, int my) {
-        g.fill(0, 0, width, 20, 0xC82B3347);
-        // Ribbon with an exclamation mark
-        g.fill(8, 2, 18, 14, GOLD);
-        for (int i = 0; i < 5; i++) {
-            g.fill(8, 14 + i, 13 - i, 15 + i, GOLD);
-            g.fill(13 + i, 14 + i, 18, 15 + i, GOLD);
-        }
-        mark(g, 13, 8, DARK);
-        fit(g, overview && tab == Tab.ALL ? "All Quests" : tab.title, listX() + 12, 6, tabX(Tab.ALL) - listX() - 32, 1, GOLD);
-
+        g.fill(0, 0, width, 21, 0xE0091121);
+        diamond(g, 13, 10, 7, GOLD);
+        diamond(g, 13, 10, 5, DARK);
+        mark(g, 13, 10, GOLD);
+        if (tabX(Tab.ALL) > 90) g.drawString(font, "Journal", 26, 6, GOLD);
         chip(g, "Q", tabX(Tab.ALL) - 14, 4);
-        chip(g, "E", tabX(Tab.DONE) + TAB_W + 3, 4);
+        chip(g, "E", tabX(Tab.DONE) + tabW() + 3, 4);
         for (var t : Tab.values()) {
-            int cx = tabX(t) + TAB_W / 2;
-            boolean on = t == tab, hover = my < 20 && mx >= tabX(t) && mx < tabX(t) + TAB_W;
-            if (on) {
-                disc(g, cx, 9, 8, CREAM);
-                g.fill(tabX(t), 19, tabX(t) + TAB_W, 20, GOLD);
-            }
-            int c = on ? DARK : hover ? CREAM : 0xFFB3B09F;
-            switch (t) {
-                case ALL -> {
-                    diamond(g, cx, 5, 2, c);
-                    diamond(g, cx, 13, 2, c);
-                    diamond(g, cx - 4, 9, 2, c);
-                    diamond(g, cx + 4, 9, 2, c);
-                }
-                case JEDI -> {
-                    diamond(g, cx, 9, 6, c);
-                    diamond(g, cx, 9, 4, on ? CREAM : 0xFF2B3347);
-                    diamond(g, cx, 9, 2, c);
-                }
-                case WORLD -> mark(g, cx, 9, c);
-                case CONTRACT -> {
-                    g.renderOutline(cx - 5, 4, 10, 11, c);
-                    for (int i = 0; i < 3; i++) g.fill(cx - 3, 7 + i * 2, cx + (i == 2 ? 0 : 3), 8 + i * 2, c);
-                }
-                case DONE -> check(g, cx, 9, c);
-            }
-            if (t == Tab.ALL && view.claimable()) diamond(g, cx + 9, 4, 2, 0xFFFFCF5C);
+            int x = tabX(t), w = tabW();
+            boolean on = t == tab, hover = my < 21 && mx >= x && mx < x + w;
+            int color = t.route == null ? CREAM : t.route.color;
+            if (on || hover) g.fillGradient(x, 0, x + w, 21, 0x002D465C, on ? 0xFF30445D : 0x90253752);
+            if (on) g.fill(x + 2, 19, x + w - 2, 21, color);
+            float scale = Math.min(1, (w - 5f) / font.width(t.title));
+            fit(g, t.title, x + (w - Math.round(font.width(t.title) * scale)) / 2, 6, w - 4, scale,
+                    on || hover || t.route != null ? color : MUTED);
+            if (t == Tab.ALL ? view.claimable() : t.route != null && !t.route.closed(view.guide().stage()) &&
+                    t.route.beats.stream().anyMatch(q -> view.status(q) == Status.READY))
+                diamond(g, x + w - 3, 4, 2, 0xFFFFCF5C);
         }
         boolean hover = overClose(mx, my);
         disc(g, width - 16, 10, 8, hover ? 0xFFFFFFFF : CREAM);
@@ -188,13 +211,49 @@ public final class QuestScreen extends Screen {
         }
     }
 
+    private void timeline(GuiGraphics g) {
+        Route route = tab.route;
+        int x = listX(), r = paneR(), n = route.beats.size(), color = route.color;
+        int finished = 0;
+        for (var q : route.beats) if (view.progress(q) >= q.need) finished++;
+        boolean closed = route.closed(view.guide().stage());
+        String label = route.title + "   " + finished + " / " + n;
+        String rank = closed ? "Path closed" : view.guide().stage() == Campaign.Stage.LEGACY ? "Free study" : view.guide().stage().title;
+        if (!closed && route == Route.JEDI && view.guide().venators() > 0)
+            rank = (view.guide().venators() == 1 ? "Knight" : "Master") + "  /  General  /  " +
+                    (view.guide().venators() == 1 ? "1 Venator" : "3 Venators");
+        if (!closed && route == Route.HUNTER && view.guide().stage() == Campaign.Stage.HUNTER)
+            rank = view.progress(Quest.LIVING_PROOF) > 0 ? "Palace hunter" :
+                    view.progress(Quest.MATCHED_PAIR) == 3 ? "Matched Westars" :
+                    view.progress(Quest.MATCHED_PAIR) + " / 3 career contracts";
+        g.fill(0, 21, width, 50, 0xA01A283E);
+        fit(g, label, x, 27, paneX() - x - 5, 1, color);
+        int labelX = Math.max(paneX(), r - font.width(rank));
+        fit(g, rank, labelX, 27, r - labelX, 1, closed ? MUTED : CREAM);
+        for (int i = 0; i < n; i++) {
+            var q = route.beats.get(i);
+            int from = x + (r - x) * i / n, end = x + (r - x) * (i + 1) / n - 2;
+            int c = switch (view.status(q)) {
+                case READY -> GOLD;
+                case CLAIMED -> color;
+                case ACTIVE -> mix(color, DARK, .56f);
+                default -> 0xFF394D63;
+            };
+            g.fill(from, 41, end, 44, c);
+            if (q == selected) {
+                diamond(g, (from + end) / 2, 42, 4, CREAM);
+                diamond(g, (from + end) / 2, 42, 2, DARK);
+            }
+        }
+    }
+
     private void list(GuiGraphics g, int mx, int my) {
         int x = listX(), w = listW(), bottom = listBottom();
-        g.enableScissor(x - 2, TOP, x + w + 2, bottom);
-        boolean inside = my >= TOP && my < bottom && mx >= x && mx < x + w;
+        g.enableScissor(x - 2, top(), x + w + 2, bottom);
+        boolean inside = my >= top() && my < bottom && mx >= x && mx < x + w;
         for (var r : rows) {
-            int y = TOP + 2 + r.y - scroll;
-            if (y + r.h < TOP || y > bottom) continue;
+            int y = top() + 2 + r.y - scroll;
+            if (y + r.h < top() || y > bottom) continue;
             if (r.kind != null) {
                 mark(g, x + 5, y + 6, CREAM);
                 g.drawString(font, r.kind.title, x + 13, y + 3, CREAM);
@@ -214,28 +273,41 @@ public final class QuestScreen extends Screen {
         }
         g.disableScissor();
 
-        int span = bottom - TOP - 4;
+        int span = bottom - top() - 4;
         if (content <= span) return;
-        int bar = Math.max(12, span * span / content), at = TOP + 2 + (span - bar) * scroll / (content - span);
-        g.fill(x + w + 5, TOP + 2, x + w + 6, bottom - 2, 0x508C9ABA);
+        int bar = Math.max(12, span * span / content), at = top() + 2 + (span - bar) * scroll / (content - span);
+        g.fill(x + w + 5, top() + 2, x + w + 6, bottom - 2, 0x508C9ABA);
         g.fill(x + w + 4, at, x + w + 7, at + bar, 0xFFD8D2C4);
     }
 
     private void quest(GuiGraphics g, Quest q, int x, int y, int w, boolean hover) {
         Status s = view.status(q);
         boolean on = q == selected, ready = s == Status.READY;
-        g.fill(x, y, x + w, y + QUEST_H, on ? 0xD84C6180 : hover ? 0xC4455870 : ROW);
+        if (tab.route != null) {
+            int index = tab.route.beats.indexOf(q);
+            int c = s == Status.READY ? GOLD : s == Status.ACTIVE || s == Status.CLAIMED ? accent() : MUTED;
+            if (index > 0) g.fill(x + 2, y - 3, x + 3, y + 5, 0x90596A80);
+            if (index + 1 < tab.route.beats.size()) g.fill(x + 2, y + 17, x + 3, y + QUEST_H, 0x90596A80);
+            String number = String.valueOf(index + 1);
+            fit(g, number, x + 3 - font.width(number) / 2, y + 7, 12, .9f, c);
+            x += 12;
+            w -= 12;
+        }
+        g.fill(x, y, x + w, y + QUEST_H, on ? mix(accent(), DARK, .78f) : hover ? 0xC4455870 : ROW);
         if (on) {
-            g.renderOutline(x, y, w, QUEST_H, 0xA0B9C8F0);
-            g.fill(x, y, x + 4, y + QUEST_H, BLUE);
+            g.renderOutline(x, y, w, QUEST_H, accent());
+            g.fill(x, y, x + 3, y + QUEST_H, accent());
             diamond(g, x + 2, y + QUEST_H / 2, 1, 0xFFD9FBFF);
         }
-        fit(g, q.title, x + 8, y + 4, w - 30, 1, s == Status.LOCKED ? MUTED : CREAM);
+        boolean locked = s == Status.LOCKED || s == Status.CLOSED || s == Status.UNAVAILABLE;
+        fit(g, q.title, x + 7, y + 4, w - 27, 1, locked ? MUTED : CREAM);
         String sub = switch (s) {
             case READY -> "Reward ready";
+            case CLOSED -> "Path closed";
+            case UNAVAILABLE -> "Unavailable";
             case LOCKED -> "Locked";
             case CLAIMED -> "Completed";
-            default -> QuestClient.whereabouts(q);
+            default -> (q.need > 1 ? view.progress(q) + "/" + q.need + "   " : "") + QuestClient.whereabouts(q);
         };
         fit(g, sub, x + 8, y + 14, w - 30, .75f, ready ? 0xFFFFCF5C : MUTED);
         int cx = x + w - 13, cy = y + QUEST_H / 2;
@@ -245,7 +317,7 @@ public final class QuestScreen extends Screen {
                 mark(g, cx, cy, DARK);
             }
             case CLAIMED -> check(g, cx, cy, 0xFF8FD6A4);
-            case LOCKED -> lock(g, cx, cy, MUTED);
+            case CLOSED, LOCKED, UNAVAILABLE -> lock(g, cx, cy, MUTED);
             default -> {
                 boolean tracked = q == view.tracked();
                 disc(g, cx, cy, 7, tracked ? 0xFF6D84C9 : 0x50202838);
@@ -254,16 +326,50 @@ public final class QuestScreen extends Screen {
         }
     }
 
+    private void banner(GuiGraphics g, Quest q, int x, int y, int w, int h) {
+        String scene = switch (q) {
+            case RED_ECHOES, CHART_MORABAND, ANSWER_KAMINO -> "tomb";
+            case STORM_OVER_KAMINO, LINE_OF_BATTLE -> "fleet";
+            case LAST_VIGIL -> "master";
+            default -> switch (q.line) {
+                case LAST_TAUNG -> "mandalore";
+                case HUNTER -> "hunter";
+                case SITH -> "sith";
+                default -> "jedi";
+            };
+        };
+        var image = illustrations.computeIfAbsent(scene, ChronicleScreen::illustration);
+        int iw = ChronicleScreen.Panorama.W, ih = ChronicleScreen.Panorama.H;
+        int crop = Math.min(ih, iw * h / w);
+        int focus = switch (scene) {
+            case "sith", "tomb" -> 86;
+            case "fleet" -> crop > 70 ? 95 : 111;
+            default -> 111;
+        };
+        int offset = Mth.clamp(focus - crop * 2 / 5, 0, ih - crop);
+        g.blit(image, x, y, w, h, 0, offset, iw, crop, iw, ih);
+        g.fillGradient(x, y, x + w, y + h, h < 44 ? 0x60091426 : 0x08091426, 0xF5091426);
+        g.fill(x, y + h - 1, x + w, y + h, accent());
+        fit(g, q.title, x + 6, y + h - 16, w - 12, 1.3f, CREAM);
+    }
+
     private void details(GuiGraphics g, int mx, int my) {
         Quest q = selected;
         Status s = view.status(q);
-        int x = paneX(), r = paneR(), w = r - x, y = TOP + 5;
-        fit(g, q.title, x, y, w, 1.3f, CREAM);
-        y += 15;
+        int x = paneX(), r = paneR(), w = r - x, y = top() + 5;
+        if (tab.route == null && (q.line != Line.LAST_TAUNG || height < 240)) {
+            fit(g, q.title, x, y, w, 1.3f, CREAM);
+            y += 15;
+        } else {
+            int reserve = tab.route == null ? 220 : 250;
+            int h = Math.max(24, Math.min(w * 2 / 3, height - reserve));
+            banner(g, q, x, y - 3, w, h);
+            y += h + 3;
+        }
         String journal = q.line.title;
         int jw = Math.min(font.width(journal), w * 6 / 10);
         pin(g, x + 3, y + 4, GOLD, 0xFF48526D);
-        fit(g, q.place == null ? "Any world" : q.place.site(), x + 11, y, w - jw - 18, 1, 0xFFC9C3B4);
+        fit(g, q.place == null ? QuestClient.whereabouts(q) : QuestClient.destination(q).site(), x + 11, y, w - jw - 18, 1, 0xFFC9C3B4);
         fit(g, journal, r - jw, y, jw, 1, GOLD);
         y += 13;
         rule(g, x, r, y);
@@ -276,17 +382,36 @@ public final class QuestScreen extends Screen {
         String count = "(" + view.progress(q) + "/" + q.need + ")";
         int cw = font.width(count);
         g.drawString(font, count, r - cw - 5, y + 4, view.progress(q) >= q.need ? 0xFF9FE3B1 : CREAM);
-        fit(g, q.objective, x + 17, y + 4, w - cw - 28, 1, CREAM);
-        y += 22;
+        fit(g, s == Status.ACTIVE ? view.guide().objective(q) : q.objective, x + 17, y + 4, w - cw - 28, 1, CREAM);
+        g.fill(x, y + 16, r, y + 18, 0xFF364961);
+        g.fill(x, y + 16, x + w * view.progress(q) / q.need, y + 18, accent());
+        y += 23;
 
         int rewardsY = height - FOOT - 47;
         String text = q.brief;
-        if (s == Status.LOCKED) text = "Finish the earlier quests in this series first.";
-        for (var row : font.split(Component.literal(text), w)) {
-            if (y + 9 > rewardsY - 2) break;
-            g.drawString(font, row, x, y, 0xFFE4E1DA);
-            y += 10;
+        if (s == Status.CLOSED) text = "Your story choice closed this path. " + text;
+        else if (s == Status.UNAVAILABLE) text = "This world is unavailable on the server.";
+        else if (s == Status.LOCKED) {
+            var order = tab.route != null ? tab.route.beats : q.line.quests();
+            int index = order.indexOf(q);
+            if (index > 0 && view.progress(order.get(index - 1)) < order.get(index - 1).need)
+                text = "After " + order.get(index - 1).title + ". " + text;
         }
+        if (q == Quest.STORM_OVER_KAMINO && view.guide().venators() > 0)
+            text = "Republic Army General. Fly a solo Wayfarer into orbit, then use /venator board. Take the white helm on the bridge.";
+        float scale = 1;
+        while (scale > .68f && font.split(Component.literal(text), (int)(w / scale)).size() * 10 * scale > rewardsY - y - 2)
+            scale -= .05f;
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(scale, scale, 1);
+        int offset = 0;
+        for (var row : font.split(Component.literal(text), (int)(w / scale))) {
+            if (y + (offset + 9) * scale > rewardsY) break;
+            g.drawString(font, row, 0, offset, 0xFFE4E7EE);
+            offset += 10;
+        }
+        g.pose().popPose();
         rewards(g, q, s, x, r, rewardsY, mx, my);
     }
 
@@ -303,7 +428,12 @@ public final class QuestScreen extends Screen {
     private void rewards(GuiGraphics g, Quest q, Status s, int x, int r, int y, int mx, int my) {
         g.fill(x, y, r, y + 1, 0x60C9C3D8);
         boolean paid = s == Status.CLAIMED;
-        String caption = paid ? "Rewards claimed" : s == Status.READY ? "Your rewards are ready" : "Complete the quest to obtain rewards";
+        String caption = switch (s) {
+            case CLAIMED -> "Rewards claimed";
+            case CLOSED, UNAVAILABLE -> "Rewards unavailable";
+            case READY -> "Your rewards are ready";
+            default -> "Quest rewards";
+        };
         fit(g, caption, x, y + 5, r - x, 1, s == Status.READY ? 0xFFFFCF5C : CREAM);
         Component tip = null;
         int at = x;
@@ -331,7 +461,8 @@ public final class QuestScreen extends Screen {
             at += size + 5;
         }
         // Series bonus beside the cards
-        boolean open = q.line.quests().stream().anyMatch(o -> view.status(o) != Status.CLAIMED && view.status(o) != Status.UNAVAILABLE);
+        boolean open = q.line.quests().stream().noneMatch(o -> view.status(o) == Status.CLOSED)
+                && q.line.quests().stream().anyMatch(o -> view.status(o) != Status.CLAIMED && view.status(o) != Status.UNAVAILABLE);
         if (open && r - at > 60) {
             var lines = font.split(Component.literal("Finish the series for " + q.line.bonus + " more Jedi Holocrons"), (int) ((r - at - 4) / .8f));
             for (int i = 0; i < Math.min(3, lines.size()); i++) {
@@ -347,12 +478,14 @@ public final class QuestScreen extends Screen {
 
     private void footer(GuiGraphics g, int mx, int my) {
         rule(g, 4, width - 4, height - FOOT + 3);
-        button(g, listX(), overview ? "Active Quests" : "Quest Overview", "", true, over(listX(), mx, my));
+        button(g, listX(), tab.route != null ? "Open Story" : overview ? "Active Quests" : "Quest Overview", "", true, over(listX(), mx, my));
         if (selected == null) return;
         Status s = view.status(selected);
         String label = switch (s) {
             case READY -> "Claim Rewards";
             case ACTIVE -> selected == view.tracked() ? "Cancel Navigation" : "Navigate";
+            case CLOSED -> "Path closed";
+            case UNAVAILABLE -> "Unavailable";
             case LOCKED -> "Locked";
             default -> "Completed";
         };
@@ -454,22 +587,30 @@ public final class QuestScreen extends Screen {
         return mx >= x && mx < x + buttonW() && my >= height - 21 && my < height - 4;
     }
 
-    private void click(float pitch) {
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), pitch));
+    @Override public void onClose() {
+        QuestClient.play(QuestSounds.CLOSE, .42f);
+        super.onClose();
     }
 
     private void select(Quest q) {
-        selected = remembered = q;
-        click(1.5f);
+        if (selected != q) QuestClient.play(QuestSounds.SELECT, .38f);
+        selected = q;
         reveal();
     }
 
     private void show(Tab next) {
         if (next == tab) return;
         tab = next;
+        selected = null;
         scroll = 0;
         layout();
-        click(1.25f);
+        reveal();
+        QuestClient.play(switch (tab) {
+            case JEDI -> QuestSounds.JEDI;
+            case HUNTER -> QuestSounds.HUNTER;
+            case SITH -> QuestSounds.SITH;
+            default -> QuestSounds.PAGE;
+        }, .5f);
     }
 
     private void act() {
@@ -479,7 +620,6 @@ public final class QuestScreen extends Screen {
             case ACTIVE -> QuestClient.send(QuestPacket.Action.TRACK, selected == view.tracked() ? null : selected);
             default -> { return; }
         }
-        click(1);
     }
 
     private void step(int by) {
@@ -489,30 +629,40 @@ public final class QuestScreen extends Screen {
 
     private boolean onBar(double mx, double my) {
         int x = listX() + listW();
-        return content > listBottom() - TOP - 4 && mx >= x + 2 && mx < x + 10 && my >= TOP && my < listBottom();
+        return content > listBottom() - top() - 4 && mx >= x + 2 && mx < x + 10 && my >= top() && my < listBottom();
     }
 
     private void dragTo(double my) {
-        int span = listBottom() - TOP - 4, bar = Math.max(12, span * span / content);
-        scrollTo((int) ((my - TOP - 2 - bar / 2.0) * (content - span) / Math.max(1, span - bar)));
+        int span = listBottom() - top() - 4, bar = Math.max(12, span * span / content);
+        scrollTo((int) ((my - top() - 2 - bar / 2.0) * (content - span) / Math.max(1, span - bar)));
     }
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return super.mouseClicked(mx, my, button);
         if (overClose(mx, my)) { onClose(); return true; }
-        if (my < 20) for (var t : Tab.values()) if (mx >= tabX(t) && mx < tabX(t) + TAB_W) { show(t); return true; }
+        if (my < 21) for (var t : Tab.values()) if (mx >= tabX(t) && mx < tabX(t) + tabW()) { show(t); return true; }
+        if (tab.route != null && my >= 37 && my <= 48 && mx >= listX() && mx < paneR()) {
+            var beats = tab.route.beats;
+            select(beats.get((int) ((mx - listX()) * beats.size() / (paneR() - listX()))));
+            return true;
+        }
         if (over(listX(), mx, my)) {
+            if (tab.route != null) {
+                minecraft.player.connection.sendCommand("story");
+                return true;
+            }
             overview = !overview;
             if (tab == Tab.DONE) tab = Tab.ALL;
             layout();
-            click(1.1f);
+            reveal();
+            QuestClient.play(QuestSounds.PAGE, .46f);
             return true;
         }
         if (over(paneR() - buttonW(), mx, my)) { act(); return true; }
         if (onBar(mx, my)) { dragging = true; dragTo(my); return true; }
-        if (my >= TOP && my < listBottom() && mx >= listX() + 6 && mx < listX() + listW() - 6)
+        if (my >= top() && my < listBottom() && mx >= listX() + 6 && mx < listX() + listW() - 6)
             for (var r : rows) {
-                int y = TOP + 2 + r.y - scroll;
+                int y = top() + 2 + r.y - scroll;
                 if (r.quest != null && my >= y && my < y + r.h) { select(r.quest); return true; }
             }
         return super.mouseClicked(mx, my, button);

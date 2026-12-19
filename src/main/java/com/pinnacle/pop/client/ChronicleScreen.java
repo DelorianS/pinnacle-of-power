@@ -1,18 +1,17 @@
 package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.pinnacle.pop.registry.QuestSounds;
 import com.pinnacle.pop.story.StoryWire;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
@@ -60,6 +59,13 @@ public final class ChronicleScreen extends Screen {
 
     public static void open(int token, String scene, String chapter, String speaker,
                             String text, String objective, List<String> choices) {
+        if (!(Minecraft.getInstance().screen instanceof ChronicleScreen))
+            QuestClient.play(switch (scene) {
+                case "hunter" -> QuestSounds.HUNTER;
+                case "jedi", "master" -> QuestSounds.JEDI;
+                case "tomb", "sith" -> QuestSounds.SITH;
+                default -> QuestSounds.OPEN;
+            }, .42f);
         Minecraft.getInstance().setScreen(new ChronicleScreen(token, scene, chapter, speaker, text, objective, choices));
     }
 
@@ -75,15 +81,20 @@ public final class ChronicleScreen extends Screen {
                 .map(FormattedText::getString).toList();
     }
 
+    /** Shared with the journal. The owning screen releases each texture when removed. */
+    static ResourceLocation illustration(String scene) {
+        Panorama art = new Panorama(scene);
+        NativeImage pixels = new NativeImage(Panorama.W, Panorama.H, false);
+        for (int y = 0; y < Panorama.H; y++) for (int x = 0; x < Panorama.W; x++) {
+            int rgb = art.data[y * Panorama.W + x];
+            pixels.setPixelRGBA(x, y, 0xFF000000 | (rgb & 255) << 16 | rgb & 0xFF00 | rgb >> 16 & 255);
+        }
+        return Minecraft.getInstance().getTextureManager().register("chronicle", new DynamicTexture(pixels));
+    }
+
     @Override protected void init() {
         if (image == null) {
-            Panorama art = new Panorama(scene);
-            NativeImage pixels = new NativeImage(Panorama.W, Panorama.H, false);
-            for (int y = 0; y < Panorama.H; y++) for (int x = 0; x < Panorama.W; x++) {
-                int rgb = art.data[y * Panorama.W + x];
-                pixels.setPixelRGBA(x, y, 0xFF000000 | (rgb & 255) << 16 | rgb & 0xFF00 | rgb >> 16 & 255);
-            }
-            image = minecraft.getTextureManager().register("chronicle", new DynamicTexture(pixels));
+            image = illustration(scene);
             started = Util.getMillis();
         }
 
@@ -254,6 +265,7 @@ public final class ChronicleScreen extends Screen {
 
     private void focus(int i) {
         keyboard = true;
+        if (selected != i) QuestClient.play(QuestSounds.SELECT, .34f);
         selected = i;
         Row r = rows.get(i);
         if (r.y < scroll) scrollTo(r.y);
@@ -269,7 +281,7 @@ public final class ChronicleScreen extends Screen {
             return;
         }
         sent = true;
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, .78f));
+        QuestClient.play(QuestSounds.PAGE, .42f);
         StoryWire.choose(token, i);
         onClose();
     }
@@ -322,7 +334,7 @@ public final class ChronicleScreen extends Screen {
     }
 
     /** Small illustrated backplates. Paint once on page entry, then draw a single textured quad per frame. */
-    private static final class Panorama {
+    static final class Panorama {
         static final int W = 256, H = 240;
         final int[] data = new int[W * H];
         private final Random random = new Random(4292);
@@ -331,7 +343,9 @@ public final class ChronicleScreen extends Screen {
             switch (scene) {
                 case "jedi" -> crystal();
                 case "master" -> temple();
+                case "fleet" -> fleet();
                 case "smuggler", "hunter" -> port(scene.equals("hunter"));
+                case "mandalore" -> oathCourt();
                 case "witch" -> grove();
                 case "sith", "tomb" -> tomb(scene.equals("sith"));
                 default -> homestead(scene.equals("escape"));
@@ -529,6 +543,82 @@ public final class ChronicleScreen extends Screen {
             }
             skyline(0x1B1930, 0xFFAB71, 207, 29);
             robe(128, 201, 46, 0x101528, 0xFFE08F);
+        }
+
+        private void fleet() {
+            sky(0x060F2C, 0x232046, 0xFC8860);
+            glow(0xFF9C52, 193, 105, 72);
+            oval(0xFFE2A7, 193, 105, 19, 19);
+            for (int x = 0; x < W; x++) {
+                int y = 134 + (x - 172) * (x - 172) / 730;
+                rect(0xA1F5FF, x, y, 1, 2);
+                rect(0x419ADF, x, y+2, 1, 5);
+                rect(0x16325F, x, y+7, 1, H-y);
+                for (int i = 0; i < 3; i++)
+                    rect(0x305783, x, y+7+random.nextInt(21), 1, 2);
+            }
+            carrier(137, 78, 46);
+            carrier(46, 81, 62);
+            carrier(62, 125, 120);
+        }
+
+        // A low side view across the engine bank, twin towers and tapering flight deck.
+        private void carrier(int x, int y, int size) {
+            int h = size / 6;
+            for (int i = 0; i < size; i++) {
+                int edge = y - i / 8, depth = Math.max(1, (size-i)*h/size);
+                rect(0x111933, x+i, edge-depth, 1, depth+depth/2+1);
+                rect(0x607FA3, x+i, edge-depth, 1, Math.max(1,depth/3));
+                rect(0xFFE1AC, x+i, edge-depth, 1, 1);
+                if (depth > 3) rect(0xBC3F42, x+i, edge-depth+1, 1, Math.max(1,depth/7));
+                if (i%5 < 2 && depth > 2) rect(0x7BD9FF, x+i, edge, 1, 1);
+            }
+            for (int i = 0; i < 2; i++) {
+                int base = x + size/7 + i*h/2;
+                rect(0x182440, base, y-h*3/2, h/4, h);
+                rect(0x101B33, base-h/7, y-h*3/2, h/2, h/4);
+                rect(0xFFCD83, base-h/7, y-h*3/2, h/2, 1);
+                int jet = y - i*h/2;
+                glow(0x23BCFF, x, jet, h);
+                rect(0x71E5FF, x-h, jet, h, 1);
+                rect(0xDDFFFF, x-h/2, jet-1, h/2, 2);
+            }
+        }
+
+        private void oathCourt() {
+            sky(0x172337,0x587993,0xFFD08B);
+            glow(0xFFDF9E,156,117,84);
+            oval(0xFFF1B4,156,117,35,35);
+            ridge(0x8B7773,151,39,21);
+            ridge(0x43435B,162,33,19);
+            ridge(0x1B1E32,177,16,23);
+            for (int x : new int[]{26,66,190,230}) {
+                int y = x==26 || x==230 ? 48 : 81;
+                rect(0x182137,x-7,y,15,155);
+                rect(0x10192C,x-10,y,21,5);
+                rect(0xA42737,x-4,y+5,9,54);
+                rect(0xFFA348,x-4,y+10,9,2);
+                rect(0xFFA348,x-1,y+11,3,4);
+                glow(0xFF9B40,x,y+65,10);
+                rect(0xFFFFCC,x-1,y+64,3,3);
+            }
+            // Wind catches the mantle behind the mask and the raised spear.
+            for (int i=0;i<39;i++)
+                line(i%9==0 ? 0x8B2033 : 0xBC3030,126,119+i,56+i,145+i/2);
+            robe(129,175,77,0x161826,0xFFAC49);
+            oval(0xDA8939,129,104,8,8);
+            rect(0xFFCA63,121,105,17,9);
+            rect(0x091124,121,105,17,2);
+            rect(0x091124,128,105,3,10);
+            rect(0xA3FDF9,124,105,11,1);
+            rect(0x292B42,114,117,31,7);
+            rect(0x8895A5,116,117,26,2);
+            line(0x141727,98,132,169,89);
+            line(0x141727,98,133,169,90);
+            line(0xCBFEF5,165,90,176,85);
+            oval(0xD3994C,144,131,8,9);
+            oval(0x363650,144,131,6,7);
+            glow(0x59F0FF,144,131,5);
         }
 
         private void port(boolean hunter) {

@@ -78,6 +78,7 @@ public final class LandingPreview {
                     var port=Starport.get(Galaxy.level(q.server,Coruscant.CITY));
                     port.level.setDayTime(5500);
                     port.request();
+                    FleetCrewTests.commission(q);
                     note("board "+FleetCommand.board(q));
                 });
                 if(deck && time%15==0) server(q->ready=Starport.get(Galaxy.level(q.server,Coruscant.CITY)).ready());

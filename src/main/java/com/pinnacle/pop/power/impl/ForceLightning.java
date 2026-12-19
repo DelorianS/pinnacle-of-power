@@ -4,11 +4,14 @@ import com.pinnacle.pop.Config;
 import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.net.FxKind;
+import com.pinnacle.pop.power.ForcePath;
 import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.power.PowerManager;
 import com.pinnacle.pop.power.Powers;
 import com.pinnacle.pop.power.SkillTree;
+import com.pinnacle.pop.quest.Deed;
+import com.pinnacle.pop.quest.Quests;
 import com.pinnacle.pop.registry.ForceSounds;
 import com.pinnacle.pop.util.Fx;
 import com.pinnacle.pop.util.Scheduler;
@@ -115,6 +118,8 @@ public class ForceLightning extends Power {
 
         ChannelState state = new ChannelState(p, level);
         active.put(p.getUUID(), state);
+        if (ForcePath.current(p) == ForcePath.SITH)
+            Quests.record(p, Deed.LIGHTNING);
 
         Fx.soundVar(level, p.position(), ForceSounds.START.get(), 1.1f, emerald ? 1.32f : 1.0f);
         updateTargetsAndSync(state, 0f, true);

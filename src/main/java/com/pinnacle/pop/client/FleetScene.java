@@ -197,7 +197,7 @@ final class FleetScene {
             ps.mulPose(Axis.XP.rotationDegrees(c.pitch()));
             ps.mulPose(Axis.ZP.rotationDegrees(c.bank()));
             if(c.kind()==FLAGSHIP) VenatorHull.render(ps,buffers,time+jump*100,Math.max(jump,Math.abs(c.speed())/3.6f),
-                    Mth.lerp(t,previous.doors(),frame.doors())/16f);
+                    c.id()==0?Mth.lerp(t,previous.doors(),frame.doors())/16f:0);
             else FleetModels.render(c.kind(),ps,buffers,time,Mth.clamp(Math.abs(c.speed())/7,.25f,1),p.lengthSqr());
             ps.popPose();
         }

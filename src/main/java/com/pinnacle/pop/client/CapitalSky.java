@@ -69,7 +69,7 @@ public final class CapitalSky {
             return;
         }
         boolean orbit = world.equals(Coruscant.ORBIT) || world.equals(Naboo.ORBIT) || world.equals(com.pinnacle.pop.geonosis.Geonosis.ORBIT)
-                || TrialGenerator.ORBITS.containsValue(world);
+                || world.equals(com.pinnacle.pop.mandalore.Mandalore.ORBIT) || TrialGenerator.ORBITS.containsValue(world);
         boolean bespin = world.equals(Bespin.WORLD);
         if (!orbit && !bespin && !world.equals(Coruscant.CITY)) return;
         // Complementary treats custom worlds like the Overworld. Composite the orbital sky
@@ -212,7 +212,8 @@ public final class CapitalSky {
 
         ResourceLocation dim = Minecraft.getInstance().level.dimension().location();
         var texture = dim.equals(Naboo.ORBIT) ? NABOO_PLANET : PLANET;
-        if (TrialGenerator.ORBITS.containsValue(dim) || dim.equals(com.pinnacle.pop.geonosis.Geonosis.ORBIT))
+        if (TrialGenerator.ORBITS.containsValue(dim) || dim.equals(com.pinnacle.pop.geonosis.Geonosis.ORBIT)
+                || dim.equals(com.pinnacle.pop.mandalore.Mandalore.ORBIT))
             texture = dim.withPath("textures/environment/" + dim.getPath().replace("_orbit", "") + ".png");
         var type = RenderType.entityTranslucentEmissive(texture);
         if(type==null) return;
