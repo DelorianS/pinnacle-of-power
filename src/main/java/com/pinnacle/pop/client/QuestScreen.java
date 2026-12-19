@@ -332,6 +332,7 @@ public final class QuestScreen extends Screen {
             case STORM_OVER_KAMINO, LINE_OF_BATTLE -> "fleet";
             case LAST_VIGIL -> "master";
             default -> switch (q.line) {
+                case LAST_TAUNG -> "mandalore";
                 case HUNTER -> "hunter";
                 case SITH -> "sith";
                 default -> "jedi";
@@ -356,11 +357,12 @@ public final class QuestScreen extends Screen {
         Quest q = selected;
         Status s = view.status(q);
         int x = paneX(), r = paneR(), w = r - x, y = top() + 5;
-        if (tab.route == null) {
+        if (tab.route == null && (q.line != Line.LAST_TAUNG || height < 240)) {
             fit(g, q.title, x, y, w, 1.3f, CREAM);
             y += 15;
         } else {
-            int h = Math.max(24, Math.min(w * 2 / 3, height - 250));
+            int reserve = tab.route == null ? 220 : 250;
+            int h = Math.max(24, Math.min(w * 2 / 3, height - reserve));
             banner(g, q, x, y - 3, w, h);
             y += h + 3;
         }

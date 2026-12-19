@@ -9,6 +9,7 @@ import com.pinnacle.pop.identity.PlayerIdentity;
 import com.pinnacle.pop.mmo.GalacticFaction;
 import com.pinnacle.pop.mmo.GalacticProfile;
 import com.pinnacle.pop.naboo.Naboo;
+import com.pinnacle.pop.mandalore.Mandalore;
 import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.power.Powers;
 import com.pinnacle.pop.power.SkillTree;
@@ -165,7 +166,18 @@ public enum Quest {
     STEADY_ROUTE(Line.QUIET_TRADE, "A Steady Route", "Deliver spice shipments",
             "Run it three times and the fixers stop checking the seals. Customs, sadly, do not.",
             state(3, Smuggling::deliveries).at(Place.at(Coruscant.CITY, "Coruscant", "Coruscant Freight Fixer", 86, 30))
-                    .holocrons(2).rep(CRIMSON_SYNDICATE, 40));
+                    .holocrons(2).rep(CRIMSON_SYNDICATE, 40)),
+
+    THREE_OATHS(Line.LAST_TAUNG, "Oaths in Iron", "Kneel at each oath seal",
+            "Fly to Mandalore in the Outer Rim. Walk north from the landing strip. Hold Sneak for two seconds in each blue flame, west, east, then beneath the mask.",
+            state(3, Mandalore::oaths).at(Place.at(Mandalore.WORLD, "Mandalore", "West seal", -13, 0))),
+    RAISE_MANDALORE(Line.LAST_TAUNG, "A Name Carried Forward", "Revive Mandalore the Ultimate",
+            "The clans gave him a name. Give him a voice. Hold Sneak for three seconds at the centre of the court. His spirit will answer whenever you call.",
+            state(1, p -> Mandalore.awake(p) ? 1 : 0).at(Place.at(Mandalore.WORLD, "Mandalore", "Heart seal", 0, 0)).holocrons(2)),
+    ULTIMATE_DUEL(Line.LAST_TAUNG, "The Weight of the Mask", "Win the spirit duel",
+            "Sneak and use the heart seal empty-handed, or type /mandalore duel. Circle his shield and jump the shockwave. Leave the court to yield. Rematch any time.",
+            state(1, Mandalore::wins).at(Place.at(Mandalore.WORLD, "Mandalore", "Heart seal", 0, 0))
+                    .holocrons(4).credits(750));
 
     public final Line line;
     public final String title, objective, brief;

@@ -54,6 +54,10 @@ public record QuestGuide(Campaign.Stage stage, int venators, JediTrials.Stage le
             return Place.at(contract.world, contract.planet(), contract.site, contract.x, contract.z);
         }
         return switch (q) {
+            case THREE_OATHS -> {
+                var seal = com.pinnacle.pop.mandalore.Mandalore.seal(progress);
+                yield Place.at(q.place.world(), "Mandalore", seal.name(), seal.x(), seal.z());
+            }
             case CHITIN_GUARD -> scales >= 3 ? Place.on(q.place.world(), "In inventory") : q.place;
             case RED_ECHOES -> Place.at(q.place.world(), "Moraband", switch (progress) {
                 case 0 -> "Fear";

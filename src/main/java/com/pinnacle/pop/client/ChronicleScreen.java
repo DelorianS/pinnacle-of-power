@@ -341,6 +341,7 @@ public final class ChronicleScreen extends Screen {
                 case "master" -> temple();
                 case "fleet" -> fleet();
                 case "smuggler", "hunter" -> port(scene.equals("hunter"));
+                case "mandalore" -> oathCourt();
                 case "witch" -> grove();
                 case "sith", "tomb" -> tomb(scene.equals("sith"));
                 default -> homestead(scene.equals("escape"));
@@ -578,6 +579,42 @@ public final class ChronicleScreen extends Screen {
                 rect(0x71E5FF, x-h, jet, h, 1);
                 rect(0xDDFFFF, x-h/2, jet-1, h/2, 2);
             }
+        }
+
+        private void oathCourt() {
+            sky(0x172337,0x587993,0xFFD08B);
+            glow(0xFFDF9E,156,117,84);
+            oval(0xFFF1B4,156,117,35,35);
+            ridge(0x8B7773,151,39,21);
+            ridge(0x43435B,162,33,19);
+            ridge(0x1B1E32,177,16,23);
+            for (int x : new int[]{26,66,190,230}) {
+                int y = x==26 || x==230 ? 48 : 81;
+                rect(0x182137,x-7,y,15,155);
+                rect(0x10192C,x-10,y,21,5);
+                rect(0xA42737,x-4,y+5,9,54);
+                rect(0xFFA348,x-4,y+10,9,2);
+                rect(0xFFA348,x-1,y+11,3,4);
+                glow(0xFF9B40,x,y+65,10);
+                rect(0xFFFFCC,x-1,y+64,3,3);
+            }
+            // Wind catches the mantle behind the mask and the raised spear.
+            for (int i=0;i<39;i++)
+                line(i%9==0 ? 0x8B2033 : 0xBC3030,126,119+i,56+i,145+i/2);
+            robe(129,175,77,0x161826,0xFFAC49);
+            oval(0xDA8939,129,104,8,8);
+            rect(0xFFCA63,121,105,17,9);
+            rect(0x091124,121,105,17,2);
+            rect(0x091124,128,105,3,10);
+            rect(0xA3FDF9,124,105,11,1);
+            rect(0x292B42,114,117,31,7);
+            rect(0x8895A5,116,117,26,2);
+            line(0x141727,98,132,169,89);
+            line(0x141727,98,133,169,90);
+            line(0xCBFEF5,165,90,176,85);
+            oval(0xD3994C,144,131,8,9);
+            oval(0x363650,144,131,6,7);
+            glow(0x59F0FF,144,131,5);
         }
 
         private void port(boolean hunter) {

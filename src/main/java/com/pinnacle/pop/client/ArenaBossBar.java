@@ -15,17 +15,19 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.UUID;
 
-/** Forge still lays out the boss stack. Only Petranaki's own translated events get the crest. */
+/** Forge still lays out the boss stack. Only our two arena bosses get a crest. */
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, value = Dist.CLIENT)
-public final class AcklayBar {
+public final class ArenaBossBar {
+    private static final ResourceLocation MASK = ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID,"textures/gui/mandalore_crest.png");
     private static final ResourceLocation CREST = ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID,"textures/gui/acklay_crest.png");
     private static UUID current;
     private static float trail, lastTick;
 
     @SubscribeEvent public static void draw(CustomizeGuiOverlayEvent.BossEventProgress event) {
         var boss = event.getBossEvent();
-        if (!(boss.getName().getContents() instanceof TranslatableContents title)
-                || !title.getKey().startsWith("boss.pinnacleofpower.acklay.")) return;
+        if (!(boss.getName().getContents() instanceof TranslatableContents title)) return;
+        boolean spirit = title.getKey().startsWith("boss.pinnacleofpower.mandalore.");
+        if (!spirit && !title.getKey().startsWith("boss.pinnacleofpower.acklay.")) return;
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
         event.setCanceled(true);
@@ -43,8 +45,8 @@ public final class AcklayBar {
         lastTick = now;
         boolean stunned = boss.getColor()==BossEvent.BossBarColor.BLUE;
         boolean rage = boss.getColor()==BossEvent.BossBarColor.RED;
-        int bright = stunned ? 0xFF9CFAFF : rage ? 0xFFFF785B : 0xFFC9EF79;
-        int base = stunned ? 0xFF22789D : rage ? 0xFF9E2430 : 0xFF527F40;
+        int bright = stunned ? 0xFF9CFAFF : rage ? 0xFFFF785B : spirit ? 0xFFFFDC76 : 0xFFC9EF79;
+        int base = stunned ? 0xFF22789D : rage ? 0xFF9E2430 : spirit ? 0xFFBC5720 : 0xFF527F40;
         int brass = 0xFFDCAB63;
         // Stepped brass casing, recessed health rail and a narrow phase marker at half health.
         g.fill(x-9,y,r-5,y+32,0xE710171E);
@@ -65,12 +67,16 @@ public final class AcklayBar {
             g.fill(at,y+13,at+1,y+20,0xA0111318);
         }
         for (int i=0;i<3;i++) g.fill(x+span/2-2+i,y+12+i,x+span/2+3-i,y+13+i,0xFFFFD086);
-        g.blit(CREST,x-37,y-1,0,0,35,35,35,35);
-        g.drawString(font,Component.translatable("entity.pinnacleofpower.acklay").withStyle(s->s.withBold(true)),x,y+3,0xFFFFE6AC);
+        g.blit(spirit ? MASK : CREST,x-37,y-1,0,0,35,35,35,35);
+        var name = Component.translatable(spirit ? "entity.pinnacleofpower.mandalore_spirit" :
+                "entity.pinnacleofpower.acklay").withStyle(s->s.withBold(true));
+        g.drawString(font,name,x,y+3,0xFFFFE6AC);
         String amount = Mth.ceil(hp*100)+"%";
         g.drawString(font,amount,r-8-font.width(amount),y+3,bright);
-        String phase = stunned ? "EXPOSED" : rage ? "FRENZY" : "PETRANAKI";
-        g.drawCenteredString(font,phase,x+span/2,y+3,stunned || rage ? bright : 0xFFC1A888);
+        String phase = stunned ? "EXPOSED" : rage ? "FRENZY" : spirit ? "SPIRIT" : "PETRANAKI";
+        int left = Math.max(x+font.width(name)+5,x+(span-font.width(phase))/2);
+        if (left+font.width(phase)<r-13-font.width(amount))
+            g.drawString(font,phase,left,y+3,stunned || rage ? bright : 0xFFC1A888);
         String cue = boss.getName().getString();
         int separator = cue.indexOf('◆');
         if (separator>=0) cue = cue.substring(separator+1).strip();

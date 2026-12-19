@@ -1,0 +1,10 @@
+{
+  "dimension": "pinnacleofpower:mandalore",
+  "gravity": 9.8,
+  "oxygen": true,
+  "solar_power": 22,
+  "solar_system": "swplanets:outer_rims",
+  "temperature": 9,
+  "orbit": "pinnacleofpower:mandalore_orbit",
+  "tier": 3
+}

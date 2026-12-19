@@ -31,6 +31,18 @@ Jedi, Hunter and Sith tabs each have a distinct sound. Opening, selection, pinni
 
 Open **World → Under the Carapace** to track the [Acklay hunt](GEONOSIS.md#the-acklay) on Geonosis. Your tracker counts scales in your inventory. Hold three in one stack and use them to permanently gain two armor points. Claim three Jedi Holocrons and 400 credits in the journal. All careers can earn this upgrade.
 
+## The Last Taung
+
+All three paths can fly to **Mandalore** in the Outer Rim. Open **World → Oaths in Iron** and select **Navigate**. From the landing strip, walk north toward the mask. Type `/mandalore` for your next step.
+
+1. Hold Sneak for two uninterrupted seconds in the blue flame at each oath seal. Follow the memories west, east and north.
+2. Kneel for three seconds on the central diamond at X 0, Z 0. Reviving Mandalore the Ultimate permanently unlocks the challenge for that character.
+3. Stand on the heart seal. Sneak and right-click the glowing centre block with an empty main hand, click **[Challenge]** in chat or use `/mandalore duel`. The court hosts one solo duel at a time on Easy or harder. Leaving the court, boarding a vehicle, dying or disconnecting ends your attempt. Return to the seal for an immediate rematch.
+
+Sidestep the spear and the two aimed shots. Circle the shield to hit the blue side. A frontal hit draws a riposte, while flanking opens a short window for 60% extra damage. Jump the spreading shockwave. Below half health, expect a cleave after each rush.
+
+The first win unlocks four Jedi Holocrons and 750 credits in the journal. Rematches count toward your wins and pay the usual hostile bounty. They do not reset quest claims.
+
 ## Rewards
 
 Click **[Claim]** in the turquoise quest completion message to open the journal. Select **Claim Rewards** to collect your payout. A blue receipt in chat lists the holocrons, credits and standing you received. A gold medal marks a series bonus. Hover over a bounty payment to check your lifetime contract count.
@@ -48,10 +60,11 @@ Every quest pays at least one **Jedi Holocron**. Use one to study it and gain a 
 | A Name in the Stars | The Core and Mid Rim | Any | 2 |
 | Under Twin Suns | Tatooine | Any | 2 |
 | The Iron Hive | Geonosis | Any | 2 |
+| The Last Taung | Mandalore | In order | 3 |
 | The Guild Ledger | Tatooine | In order | 2 |
 | The Quiet Trade | Naboo and Coruscant | In order | 2 |
 
-Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 47 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
+Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 48 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
 
 ## Operators
 

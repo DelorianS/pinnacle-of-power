@@ -1,6 +1,7 @@
 package com.pinnacle.pop.entity;
 
 import com.pinnacle.pop.util.Reward;
+import com.pinnacle.pop.mandalore.Mandalore;
 import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.trials.TrialGenerator;
 import com.pinnacle.pop.city.Coruscant;
@@ -487,6 +488,11 @@ public final class Starship extends Entity {
             x = Naboo.PORT.getX() + .5;
             z = Naboo.PORT.getZ() + .5;
         } else naboo = false;
+        boolean mandalore = target.dimension().location().equals(Mandalore.WORLD) && border.isWithinBounds(Mandalore.PORT);
+        if (mandalore) {
+            x = Mandalore.PORT.getX() + .5;
+            z = Mandalore.PORT.getZ() + .5;
+        }
         // Geonosis: in over the landing ground, with the arena's gorge straight ahead to the north.
         if (target.dimension().location().equals(com.pinnacle.pop.geonosis.Geonosis.WORLD)
                 && !level().dimension().location().equals(com.pinnacle.pop.geonosis.Geonosis.ORBIT)
@@ -537,9 +543,9 @@ public final class Starship extends Entity {
         next.restoreFrom(this);
         next.entityData.set(JUMP, 0);
         next.setDeltaMovement(Vec3.ZERO);
-        boolean faceNorth = bespin || naboo || tatooine || expedition;
+        boolean faceNorth = mandalore || bespin || naboo || tatooine || expedition;
         float arriveYaw = capital ? 90 : faceNorth ? 180 : getYRot();
-        float arrivePitch = bespin ? 22 : capital ? 19 : naboo ? 14 : tatooine ? 31 : orbitalJump ? 62 : expedition ? 29 : 0;
+        float arrivePitch = mandalore ? 42 : bespin ? 22 : capital ? 19 : naboo ? 14 : tatooine ? 31 : orbitalJump ? 62 : expedition ? 29 : 0;
         if (pad!=null) {
             arriveYaw=180;
             arrivePitch=23;

@@ -31,15 +31,17 @@ import static net.minecraft.world.level.block.Blocks.*;
 final class ExileGenerator extends FlatLevelSource {
     static final Codec<ExileGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             FlatLevelGeneratorSettings.CODEC.fieldOf("settings").forGetter(ExileGenerator::settings),
-            Codec.BOOL.fieldOf("forest").forGetter(g -> g.forest)
+            Codec.BOOL.fieldOf("forest").forGetter(g -> g.forest),
+            Codec.BOOL.optionalFieldOf("mandalore", false).forGetter(g -> g.mandalore)
     ).apply(instance, ExileGenerator::new));
-    private final boolean forest;
+    private final boolean forest, mandalore;
     private static final int HEIGHT = 256;
     private static final int FLOOR = 80;
 
-    private ExileGenerator(FlatLevelGeneratorSettings settings, boolean forest) {
+    private ExileGenerator(FlatLevelGeneratorSettings settings, boolean forest, boolean mandalore) {
         super(settings);
         this.forest = forest;
+        this.mandalore = mandalore;
     }
 
     @Override protected Codec<? extends ChunkGenerator> codec() { return CODEC; }
@@ -51,6 +53,7 @@ final class ExileGenerator extends FlatLevelSource {
     // Initialized only when the first shrine chunk is requested, after block registration.
     private static final class Plans {
         static final BlockState[][] TREE = read("veil_tree");
+        static final BlockState[][] COURT = read("mandalore_court");
         static final BlockState[][] GATE = read("ashen_gate");
 
         private static BlockState[][] read(String name) {
@@ -104,6 +107,14 @@ final class ExileGenerator extends FlatLevelSource {
     }
 
     private void wilds(BlockState[] column, int x, int z, int top, int margin) {
+        if (mandalore) {
+            int strata = (int) (noise(x,z,29)*4);
+            for (int y = top - 16; y <= top; y++) {
+                int band = Math.floorMod(y + strata, 11);
+                column[y] = (band == 0 ? CALCITE : band < 5 ? TUFF : ANDESITE).defaultBlockState();
+            }
+            return;
+        }
         int h = hash(x,z);
         if (forest) {
             column[top] = (noise(x,z,7) > .35 ? WARPED_NYLIUM : CRIMSON_NYLIUM).defaultBlockState();
@@ -145,10 +156,10 @@ final class ExileGenerator extends FlatLevelSource {
         int margin = edge(x, z);
         int top = margin <= 0 ? FLOOR : surface(x, z, margin);
         out[0] = BEDROCK.defaultBlockState();
-        Arrays.fill(out, 1, top+1, (forest ? BLACKSTONE : TERRACOTTA).defaultBlockState());
+        Arrays.fill(out, 1, top+1, (mandalore ? STONE : forest ? BLACKSTONE : TERRACOTTA).defaultBlockState());
         Arrays.fill(out, top+1, HEIGHT, AIR.defaultBlockState());
         if (margin <= 0) {
-            var plan = forest ? Plans.TREE : Plans.GATE;
+            var plan = mandalore ? Plans.COURT : forest ? Plans.TREE : Plans.GATE;
             var shrine = plan[(z + 24) * 49 + x + 24];
             System.arraycopy(shrine, 0, out, FLOOR, shrine.length);
         } else wilds(out, x, z, top, margin);
