@@ -4,6 +4,7 @@ import com.pinnacle.pop.bounty.Bounties;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.exile.ExileWorlds;
 import com.pinnacle.pop.geonosis.Geonosis;
+import com.pinnacle.pop.geonosis.AcklayScales;
 import com.pinnacle.pop.identity.PlayerIdentity;
 import com.pinnacle.pop.mmo.GalacticFaction;
 import com.pinnacle.pop.mmo.GalacticProfile;
@@ -140,6 +141,11 @@ public enum Quest {
     SHIELD_BREAKER(Line.IRON_HIVE, "Shield Breaker", "Destroy a Droideka",
             "It rolls in, unfolds and raises a shield. You have about as long as it takes to read this.",
             deed(Deed.DROIDEKA, 1).holocrons(2)),
+
+    CHITIN_GUARD(Line.IRON_HIVE, "Under the Carapace", "Use 3 Acklay Scales together",
+            "Hunt the Acklay on the arena floor. Bait a charge into a pillar, circle its claws and jump the shockwave. Use three scales to gain +2 armor forever.",
+            state(1, p -> AcklayScales.hardened(p) ? 1 : 0)
+                    .at(Place.at(Geonosis.WORLD, "Geonosis", "Petranaki arena", 0, 9)).credits(400).holocrons(3)),
 
     FIRST_CONTRACT(Line.GUILD_LEDGER, "First Contract", "Complete a bounty contract",
             "Gingar keeps a place inside the Mos Eisley cantina. Take a file, find the name on it and come back with proof.",

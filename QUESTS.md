@@ -27,6 +27,10 @@ The Jedi and Sith routes share their opening steps and rewards. The tracker can 
 
 Jedi, Hunter and Sith tabs each have a distinct sound. Opening, selection, pinning, completion and claiming have separate cues. The final claim in a series plays a longer cadence. The files are synthesized by `tools/gen_quest_sounds.py`.
 
+## The Iron Hive
+
+Open **World → Under the Carapace** to track the [Acklay hunt](GEONOSIS.md#the-acklay) on Geonosis. Your tracker counts scales in your inventory. Hold three in one stack and use them to permanently gain two armor points. Claim three Jedi Holocrons and 400 credits in the journal. All careers can earn this upgrade.
+
 ## Rewards
 
 Every quest pays at least one **Jedi Holocron**. Use one to study it and gain a skill point. Harder quests pay more, or add credits and faction reputation. Claiming every quest in a series pays a bonus. Holocrons that don't fit in your inventory drop at your feet.
@@ -45,7 +49,7 @@ Every quest pays at least one **Jedi Holocron**. Use one to study it and gain a 
 | The Guild Ledger | Tatooine | In order | 2 |
 | The Quiet Trade | Naboo and Coruscant | In order | 2 |
 
-Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 46 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
+Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 47 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
 
 ## Operators
 

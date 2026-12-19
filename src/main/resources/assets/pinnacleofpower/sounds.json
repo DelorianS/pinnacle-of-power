@@ -1,4 +1,22 @@
 {
+  "acklay_cry": {
+    "subtitle": "subtitles.pinnacleofpower.acklay_cry",
+    "sounds": [
+      "pinnacleofpower:acklay/cry"
+    ]
+  },
+  "acklay_rattle": {
+    "subtitle": "subtitles.pinnacleofpower.acklay_rattle",
+    "sounds": [
+      "pinnacleofpower:acklay/rattle"
+    ]
+  },
+  "acklay_step": {
+    "subtitle": "subtitles.pinnacleofpower.acklay_step",
+    "sounds": [
+      "pinnacleofpower:acklay/step"
+    ]
+  },
   "quest_open": {
     "subtitle": "subtitles.pinnacleofpower.quest_open",
     "sounds": [

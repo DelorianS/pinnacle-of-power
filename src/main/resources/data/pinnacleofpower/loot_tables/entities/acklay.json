@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:entity",
+  "pools": [{
+    "rolls": 1,
+    "entries": [{
+      "type": "minecraft:item",
+      "name": "pinnacleofpower:acklay_scales",
+      "functions": [
+        { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 3, "max": 5 } }
+      ]
+    }]
+  }]
+}
