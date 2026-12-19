@@ -1,7 +1,6 @@
 package com.pinnacle.pop.client.helmet;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.pinnacle.pop.helmet.CustomHelmetItem;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -30,7 +29,7 @@ public final class EpicFightHelmetCompat {
                                    PoseStack ps, MultiBufferSource buffers, int packedLight,
                                    OpenMatrix4f[] poses, float bob, float yRot, float xRot, float partialTicks) {
             ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
-            if (!(head.getItem() instanceof CustomHelmetItem) || poses == null || poses.length <= 9) return;
+            if (!HelmetRenderer.supports(head) || poses == null || poses.length <= 9) return;
 
             OpenMatrix4f mat = new OpenMatrix4f()
                     .scale(new Vec3f(-1f, -1f, 1f))

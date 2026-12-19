@@ -135,6 +135,21 @@ public class CampaignTests {
     }
 
     @GameTest(template="arena",batch="chronicle")
+    public static void tombPassage(GameTestHelper h) {
+        var visitor=actor(h.getLevel(),LEGACY);
+        try {
+            for (Stage step:Stage.values()) {
+                data(visitor).putString("stage",step.name());
+                var choices=Chapters.page(visitor,0).options();
+                long routes=choices.stream().filter(opt -> opt.action()==Chapters.Action.VISIT_TOMB).count();
+                h.assertTrue(routes==(step==CALL || step==RUNAWAY ? 0 : 1),"Moraband passage for "+step);
+                h.assertTrue(stage(visitor)==step,"Reading the invitation preserves "+step);
+            }
+        } finally { discard(visitor); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="chronicle")
     public static void twoOaths(GameTestHelper h) {
         var l=h.getLevel().getServer().getLevel(ExileWorlds.MORABAND);
         for (int choice=0;choice<2;choice++) {

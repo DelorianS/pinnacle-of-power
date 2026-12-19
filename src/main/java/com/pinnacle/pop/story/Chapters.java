@@ -35,6 +35,21 @@ final class Chapters {
         return new Page(branch,art,name,voice,dialogue,task,List.of(choices));
     }
     static Page page(ServerPlayer p,int branch) {
+        Page story = chapter(p,branch);
+        // Reuse the guarded story passage. Leave the opening choices and the two buried spirits alone.
+        if (p.level().dimension()==MORABAND) return story;
+        return switch (stage(p)) {
+            case CALL, RUNAWAY, KNIGHT, SITH -> story;
+            default -> {
+                var choices = new java.util.ArrayList<>(story.options());
+                choices.add(choice("Moraband  /  Darth Bane’s tomb",VISIT_TOMB));
+                yield new Page(story.branch(),story.scene(),story.chapter(),story.speaker(),story.text(),
+                        story.objective(),List.copyOf(choices));
+            }
+        };
+    }
+
+    private static Page chapter(ServerPlayer p,int branch) {
         Stage step=stage(p);
         boolean nearPort=at(p,TatooineTowns.WORLD);
         boolean onIce=at(p,TrialGenerator.ILUM);
@@ -42,6 +57,10 @@ final class Chapters {
         boolean onTomb=p.level().dimension()==MORABAND;
         boolean onTree=p.level().dimension()==DATHOMIR;
         Option home=nearPort ? choice("Book passage to the Overworld",EARTH) : PORT;
+        if (step==LEGACY && onTomb) return scene(0,"tomb","The Rule of Two","The Ashen Gate",
+                "North of the gate, a rune burns on a sarcophagus. The dead have left room for one visitor.",
+                "Sneak and use the rune with an empty hand to challenge Darth Bane.",
+                CLOSE_BOOK,choice("Return to the Overworld",EARTH));
         if (step==LEGACY && !onTree) return scene(0,"suns","The buried transmission","A recording from home",
                 "The tape still smells of engine oil. Your father's voice breaks through the static. Starting this story takes you to Tatooine and ties Force access to your path. Your saved training stays on file.",
                 "Keep free study or enter the campaign permanently.",

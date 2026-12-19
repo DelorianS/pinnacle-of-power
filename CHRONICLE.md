@@ -38,6 +38,20 @@ Run away to choose one of three careers.
 
 Your first new freight or hunting job earns an additional 350 credits. Story counts completed contracts from the day you chose that career. The [quest journal](QUESTS.md) tracks the current career under Hunter and lifetime contracts under Jobs. After earning the matched pair, return a live palace target to Jabba to complete the Hunter route.
 
+## Darth Bane’s tomb
+
+Take passage to **Moraband** in `/story` after choosing a career or in free study. Walk north past the three echoes and through the Ashen Gate. Under the eclipse, stand beside the sarcophagus and **sneak + right-click** the glowing rune at **0, 83, -27** with an empty main hand. The optional solo duel is available on Easy or higher. It leaves the oath at the gate untouched.
+
+Bane has 420 health and starts chaining two attacks at 280 health and three at 140. Sidestep the lightning lane, leave the triangular death mark and move behind his raised claw. For the **Rule of Two**, step outside the four-block ring for the Master, then rush inside for the Apprentice. Each hit he lands with the ring restores 8 health. Dodge both to expose him for 1.8 seconds and deal 75% extra damage. If he knocks you into the doorway, get back inside within three seconds.
+
+Touch the rune again for a rematch. Each victory rolls each relic separately.
+
+| Relic | Chance | Use |
+| --- | ---: | --- |
+| Sith Holocron | 30% | Study it once for two skill points. |
+| Dark Essence | 80% | Restore half your maximum mana. Cooldown is ten seconds. |
+| Darth Bane’s Helmet | 5% | Wear the fireproof mask with netherite protection. |
+
 ## Testing
 
 Operators with permission level 2 can use `/forceall` or `/forceall on` for all nine Jedi and Sith techniques at rank V. Use **O** to equip them. `/forceall off` restores normal progression and your previous selection if it is available. This override leaves Sorcery locked until the Dathomir ritual. The same rule applies in Creative and with the skill tree disabled.

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.30 }],
+      "entries": [{ "type": "minecraft:item", "name": "pinnacleofpower:sith_holocron" }]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.80 }],
+      "entries": [{ "type": "minecraft:item", "name": "pinnacleofpower:dark_essence" }]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.05 }],
+      "entries": [{ "type": "minecraft:item", "name": "pinnacleofpower:bane_helmet" }]
+    }
+  ]
+}

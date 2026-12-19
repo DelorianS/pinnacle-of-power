@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.helmet.CustomHelmetItem;
+import com.pinnacle.pop.exile.BaneRelics;
 import com.pinnacle.pop.helmet.HelmetDesign;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -76,12 +77,20 @@ public final class HelmetRenderer extends BlockEntityWithoutLevelRenderer {
         ps.popPose();
     }
 
+    static boolean supports(ItemStack stack) {
+        return stack.getItem() instanceof CustomHelmetItem || stack.is(BaneRelics.HELMET.get());
+    }
+
     /** Renders the helmet aligned inside HumanoidModel.getHead() space (+Y down, -Z front, origin at neck). */
     public static void renderOnHead(PoseStack ps, MultiBufferSource buffers, int light, int overlay, ItemStack stack) {
         ps.pushPose();
         ps.translate(0.0, -0.25, 0.0);
         ps.mulPose(Axis.XP.rotationDegrees(180f));
-        renderDesign(ps, buffers, HelmetDesign.read(stack), light, overlay);
+        if (stack.is(BaneRelics.HELMET.get())) {
+            ps.mulPose(Axis.YP.rotationDegrees(180));
+            var mc = Minecraft.getInstance();
+            mc.getItemRenderer().renderStatic(stack, ItemDisplayContext.HEAD, light, overlay, ps, buffers, mc.level, 0);
+        } else renderDesign(ps, buffers, HelmetDesign.read(stack), light, overlay);
         ps.popPose();
     }
 
