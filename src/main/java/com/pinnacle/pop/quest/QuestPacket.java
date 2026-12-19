@@ -46,7 +46,7 @@ public record QuestPacket(Action action, Quest quest) {
     }
 
     /** One player's journal, indexed by quest ordinal. */
-    public record View(Quests.Status[] status, int[] progress, Quest tracked, boolean open) {
+    public record View(Quests.Status[] status, int[] progress, Quest tracked, boolean open, QuestGuide guide) {
         public Quests.Status status(Quest q) { return status[q.ordinal()]; }
         public int progress(Quest q) { return progress[q.ordinal()]; }
 
@@ -62,6 +62,7 @@ public record QuestPacket(Action action, Quest quest) {
             }
             write(b, m.tracked);
             b.writeBoolean(m.open);
+            m.guide.write(b);
         }
 
         public static View decode(FriendlyByteBuf b) {
@@ -72,7 +73,7 @@ public record QuestPacket(Action action, Quest quest) {
                 status[i] = b.readEnum(Quests.Status.class);
                 progress[i] = b.readVarInt();
             }
-            return new View(status, progress, read(b), b.readBoolean());
+            return new View(status, progress, read(b), b.readBoolean(), QuestGuide.decode(b));
         }
 
         public static void handle(View m, Supplier<NetworkEvent.Context> ctx) {

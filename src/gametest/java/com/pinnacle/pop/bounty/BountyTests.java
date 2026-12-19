@@ -5,6 +5,9 @@ import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.naboo.Naboo;
 import com.pinnacle.pop.planet.TatooineTowns;
+import com.pinnacle.pop.quest.Quest;
+import com.pinnacle.pop.quest.QuestPacket;
+import com.pinnacle.pop.quest.Quests;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.space.Galaxy;
@@ -264,10 +267,20 @@ public class BountyTests {
                         } finally { buf.release(); }
                         h.assertTrue(take(p,agent.getId(),j.ordinal(),0)==1,"Accept on location");
                         h.assertTrue(take(p,agent.getId(),other.ordinal(),0)==0,"No double signing");
+                        var journal=new FriendlyByteBuf(Unpooled.buffer());
+                        try {
+                            QuestPacket.View.encode(Quests.view(p,true),journal);
+                            var guide=QuestPacket.View.decode(journal).guide();
+                            var target=guide.destination(Quest.FIRST_FEE,0);
+                            h.assertTrue(guide.contract()==j && !guide.returning() && target.world().equals(j.world)
+                                    && target.x()==j.x && target.z()==j.z,"Tracker carries the signed target");
+                        } finally { journal.release(); }
                         var actor=mark(p,j,2);
                         actor.moveTo(p.position().add(1,0,0));
                         bind(p,actor);
                         for (int i=0;i<j.bindTicks();i++) watch(p,actor);
+                        var broker=Quests.view(p,false).guide().destination(Quest.FIRST_FEE,0);
+                        h.assertTrue(broker.x()==deskX(hard) && broker.z()==deskZ(hard),"Proof redirects to the issuer");
                         h.assertTrue(desk(p,agent)==1 && Credits.get(p)==j.price,"Paid at issuing contact");
                         desk(p,agent);
                         h.assertTrue(Credits.get(p)==j.price && ledger(p).getInt("wins")==1,"Exactly one payout");

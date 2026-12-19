@@ -8,8 +8,11 @@ import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.mmo.GalacticProfile;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.power.PowerData;
+import com.pinnacle.pop.registry.QuestSounds;
 import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.space.Galaxy;
+import com.pinnacle.pop.story.Campaign.Stage;
+import com.pinnacle.pop.story.Campaign;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -19,7 +22,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
@@ -39,6 +41,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.WeakHashMap;
 
 /**
  * Server side of the quest journal. Quests watch what the player already does and need no accepting. Finishing one
@@ -47,10 +50,12 @@ import java.util.Locale;
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID)
 public final class Quests {
     /** UNAVAILABLE: this server lacks the world it needs. READY: finished, with rewards waiting. */
-    public enum Status { UNAVAILABLE, LOCKED, ACTIVE, READY, CLAIMED }
+    public enum Status { UNAVAILABLE, LOCKED, ACTIVE, READY, CLAIMED, CLOSED }
 
     private static final String KEY = "quests", PROGRESS = "progress", CLAIMED = "claimed", LINES = "lines",
             VISITED = "visited", TRACKED = "tracked", GREETED = "greeted";
+
+    private static final WeakHashMap<ServerPlayer, QuestGuide> lastGuide = new WeakHashMap<>();
 
     private static CompoundTag data(Player p) { return child(PowerData.root(p), KEY); }
 
@@ -75,19 +80,54 @@ public final class Quests {
         return q.place == null || Galaxy.level(p.server, q.place.world()) != null;
     }
 
+    private static boolean atGate(ServerPlayer p) {
+        return Campaign.stage(p) == Stage.KNIGHT && Campaign.echoes(p) >= 3;
+    }
+
     public static Status status(ServerPlayer p, Quest q) {
         if (!available(p, q)) return Status.UNAVAILABLE;
         if (child(data(p), CLAIMED).getBoolean(q.name())) return Status.CLAIMED;
+        // Preserve earned rewards across an oath, but never count a deed for a different career.
+        if (progress(p, q) >= q.need) return Status.READY;
+        Stage stage = Campaign.stage(p);
+        switch (q.line) {
+            case HUNTER -> {
+                if (Route.HUNTER.closed(stage)) return Status.CLOSED;
+                if (stage != Stage.HUNTER && (q != Quest.SIGN_THE_LEDGER || stage != Stage.RUNAWAY))
+                    return Status.LOCKED;
+            }
+            case SITH -> {
+                if (Route.SITH.closed(stage)) return Status.CLOSED;
+                if (stage != Stage.SITH && !(q == Quest.ASHFALL && atGate(p))) return Status.LOCKED;
+            }
+            case ECHOES, ASHEN_GATE -> {
+                if (Route.JEDI.closed(stage) && Route.SITH.closed(stage)) return Status.CLOSED;
+                if (q.line == Line.ASHEN_GATE && Campaign.forceRank(p) < 3) return Status.LOCKED;
+                if (q == Quest.STORM_OVER_KAMINO) {
+                    if (Campaign.sith(p)) return Status.CLOSED;
+                    if (stage == Stage.KNIGHT && !Campaign.defended(p)) return Status.LOCKED;
+                }
+            }
+            case REPUBLIC -> {
+                if (Route.JEDI.closed(stage)) return Status.CLOSED;
+                if (q == Quest.ANSWER_KAMINO) {
+                    if (stage != Stage.LIGHT && stage != Stage.MASTER && !atGate(p)) return Status.LOCKED;
+                } else {
+                    if (!Campaign.general(p) || stage != Stage.LIGHT && stage != Stage.MASTER) return Status.LOCKED;
+                    if (q == Quest.LINE_OF_BATTLE && stage != Stage.MASTER) return Status.LOCKED;
+                }
+            }
+        }
         if (q.line.ordered) for (var before : q.line.quests()) {
             if (before == q) break;
             if (available(p, before) && progress(p, before) < before.need) return Status.LOCKED;
         }
-        return progress(p, q) >= q.need ? Status.READY : Status.ACTIVE;
+        return Status.ACTIVE;
     }
 
     private static void announce(ServerPlayer p, List<Quest> done) {
         if (done.isEmpty() || com.pinnacle.pop.story.Campaign.opening(p)) return;
-        p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, .5f, 1.25f);
+        p.playNotifySound(QuestSounds.COMPLETE.get(), SoundSource.PLAYERS, .56f, 1);
         // An established player can finish several the moment the journal first reads their save.
         String what = done.size() == 1 ? done.get(0).title : done.size() + " quests";
         p.sendSystemMessage(Component.literal("◆ Quest complete: ").withStyle(ChatFormatting.GOLD)
@@ -113,9 +153,15 @@ public final class Quests {
 
     /** Reads state quests from the save. Progress never falls, so leaving a place or selling a ship undoes nothing. */
     public static void refresh(ServerPlayer p) {
-        child(data(p), VISITED).putBoolean(p.level().dimension().location().toString(), true);
+        var journal = data(p);
+        child(journal, VISITED).putBoolean(p.level().dimension().location().toString(), true);
         var done = new ArrayList<Quest>();
-        boolean changed = false;
+        boolean changed = !QuestGuide.read(p).equals(lastGuide.get(p));
+        var pin = tracked(p);
+        if (pin != null && status(p, pin) == Status.CLOSED) {
+            journal.remove(TRACKED);
+            changed = true;
+        }
         for (var q : Quest.values()) {
             if (q.state == null || status(p, q) != Status.ACTIVE) continue;
             int now = Math.min(q.need, q.state.applyAsInt(p));
@@ -144,20 +190,24 @@ public final class Quests {
         give(p, q.holocrons);
         Credits.add(p, q.credits);
         if (q.faction != null) GalacticProfile.addReputation(p, q.faction, q.rep, "");
-        p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.4f, 1.1f);
 
         var rest = q.line.quests().stream()
                 .filter(o -> status(p, o) != Status.CLAIMED && status(p, o) != Status.UNAVAILABLE).toList();
         var paid = child(data(p), LINES);
-        if (rest.isEmpty() && !paid.getBoolean(q.line.name())) {
+        boolean finale = rest.isEmpty() && !paid.getBoolean(q.line.name());
+        p.playNotifySound((finale ? QuestSounds.SERIES : QuestSounds.CLAIM).get(), SoundSource.PLAYERS, .65f, 1);
+        if (finale) {
             paid.putBoolean(q.line.name(), true);
             give(p, q.line.bonus);
-            p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, .7f, 1.2f);
             p.sendSystemMessage(Component.literal("◆ " + q.line.title + " complete").withStyle(ChatFormatting.GOLD)
                     .append(Component.literal("  +" + q.line.bonus + " Jedi Holocrons").withStyle(ChatFormatting.AQUA)));
         }
         if (tracked(p) == q) {
-            var next = rest.stream().filter(o -> status(p, o) == Status.ACTIVE).findFirst().orElse(null);
+            Route route = Route.current(Campaign.stage(p));
+            int step = route == null ? -1 : route.beats.indexOf(q);
+            // A later story checkpoint may be present even if an old journal lacks an earlier step.
+            var candidates = step < 0 ? rest : route.beats.subList(step + 1, route.beats.size());
+            var next = candidates.stream().filter(o -> status(p, o) == Status.ACTIVE).findFirst().orElse(null);
             data(p).putString(TRACKED, next == null ? "" : next.name());
         }
         sync(p, false);
@@ -177,11 +227,14 @@ public final class Quests {
             status[q.ordinal()] = status(p, q);
             progress[q.ordinal()] = progress(p, q);
         }
-        return new QuestPacket.View(status, progress, tracked(p), open);
+        return new QuestPacket.View(status, progress, tracked(p), open, QuestGuide.read(p));
     }
 
     private static void sync(ServerPlayer p, boolean open) {
-        if (p.connection != null) Network.CH.send(PacketDistributor.PLAYER.with(() -> p), view(p, open));
+        if (p.connection == null) return;
+        var snapshot = view(p, open);
+        lastGuide.put(p, snapshot.guide());
+        Network.CH.send(PacketDistributor.PLAYER.with(() -> p), snapshot);
     }
 
     public static void open(ServerPlayer p) {

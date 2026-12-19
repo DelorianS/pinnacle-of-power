@@ -77,6 +77,13 @@ public class FleetCrewTests {
         return p;
     }
 
+    static void commission(ServerPlayer p) {
+        var story=new CompoundTag();
+        story.putString("stage","LIGHT");
+        story.putBoolean("rescue",true);
+        com.pinnacle.pop.power.PowerData.root(p).put("chronicle",story);
+    }
+
     static CompoundTag berth(UUID owner,BlockPos origin) {
         var t=new CompoundTag();
         t.putByte("Refit",(byte)FleetCommand.DECK_VERSION);
@@ -122,6 +129,7 @@ public class FleetCrewTests {
         var previous=FleetCommand.get(server);
         var origin=new BlockPos(0,96,0);
         var captain=player(deck,"Pilot",Vec3.atBottomCenterOf(origin.offset(FlightDeck.ENTRY)),new ArrayList<>());
+        commission(captain);
         try {
             var t=new CompoundTag();
             var ships=new ListTag();
@@ -159,6 +167,7 @@ public class FleetCrewTests {
         var cockpit=new ArrayList<View>();
         var window=new ArrayList<View>();
         var captain=player(deck,"Helm",Vec3.atBottomCenterOf(origin.offset(FlightDeck.ENTRY)),cockpit);
+        commission(captain);
         var home=h.absoluteVec(new Vec3(3,2,3));
         var guest=player(h.getLevel(),"Crew",home,window);
         var players=List.of(guest,captain); // Observe before the captain in the server list.

@@ -52,12 +52,12 @@ import static com.pinnacle.pop.story.Campaign.Stage.*;
 /** Only named stages and earned milestones persist. Conversations, actors and partial channels are disposable. */
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID)
 public final class Campaign {
-    enum Stage {
+    public enum Stage {
         LEGACY("",0), CALL("Twin Suns",0), RUNAWAY("Runaway",0),
         INITIATE("Jedi Initiate",1), PADAWAN("Padawan",2), KNIGHT("Jedi Knight",3),
         LIGHT("Jedi Knight",3), MASTER("Jedi Master",4), SITH("Sith Lord",4),
         WITCH("Witch",0), HUNTER("Bounty Hunter",0), SMUGGLER("Smuggler",0);
-        final String title;
+        public final String title;
         final int rank;
         Stage(String title, int rank) { this.title=title; this.rank=rank; }
     }
@@ -74,7 +74,7 @@ public final class Campaign {
         if (!r.contains(KEY)) r.put(KEY,new CompoundTag());
         return r.getCompound(KEY);
     }
-    static Stage stage(Player p) {
+    public static Stage stage(Player p) {
         String id=PowerData.root(p).getCompound(KEY).getString("stage");
         if (id.isEmpty()) return LEGACY;
         try { return Stage.valueOf(id); }
@@ -94,6 +94,8 @@ public final class Campaign {
     public static boolean canTrain(Player p) { return !active(p) || forceRank(p)>0 && !sith(p); }
     public static String title(Player p, GalacticFaction faction, String normal) {
         Stage step=stage(p);
+        if (faction==GalacticFaction.JEDI_ORDER && p instanceof ServerPlayer player && general(player))
+            return step==MASTER ? "Master / General" : "Knight / General";
         if (step.rank>0 && faction==(step==SITH ? GalacticFaction.SITH_COVENANT : GalacticFaction.JEDI_ORDER))
             return step.title;
         return normal;
@@ -102,7 +104,29 @@ public final class Campaign {
     public static boolean defended(ServerPlayer p) {
         return JediTrials.progress(p)>=JediTrials.Stage.KNIGHT.ordinal() || data(p).getBoolean("rescue");
     }
-    static int jobs(ServerPlayer p) {
+    /** Army commissions follow the saved Kamino result, including the Peaceful evacuation.
+     * Free study uses the actual council oath. Reputation and /forceall never confer command. */
+    public static boolean jediKnight(ServerPlayer p) {
+        return switch (stage(p)) {
+            case KNIGHT, LIGHT, MASTER -> true;
+            case LEGACY -> JediTrials.progress(p) >= JediTrials.Stage.DEFENCE.ordinal();
+            default -> false;
+        };
+    }
+    public static boolean general(ServerPlayer p) { return jediKnight(p) && defended(p); }
+    public static int venators(ServerPlayer p) {
+        if (!general(p)) return 0;
+        return stage(p)==MASTER ? 3 : 1;
+    }
+    public static int signals(ServerPlayer p) { return data(p).getInt("signals"); }
+    public static int echoes(ServerPlayer p) {
+        // The oath is only offered after all three echoes, including in pre-journal saves.
+        return switch (stage(p)) {
+            case LIGHT, MASTER, SITH -> 3;
+            default -> data(p).getInt("echoes");
+        };
+    }
+    public static int jobs(ServerPlayer p) {
         int current=stage(p)==HUNTER ? Bounties.wins(p) : Smuggling.deliveries(p);
         return Math.max(0,current-data(p).getInt("baseline"));
     }
@@ -307,6 +331,7 @@ public final class Campaign {
             if (GalacticProfile.pledged(p)!=faction) GalacticProfile.pledge(p,faction,true);
         }
         refresh(p);
+        com.pinnacle.pop.quest.Quests.refresh(p);
         if (next==RUNAWAY) return; // The next decision opens immediately.
         String name=switch(next) {
             case LEGACY -> "Sorcery";
@@ -320,7 +345,7 @@ public final class Campaign {
             case KNIGHT -> "The call of Moraband";
             case SITH -> "Moraband  /  Ashfall";
             case LIGHT -> "Kamino  /  The distress call";
-            case MASTER -> "Ilum  /  Daybreak";
+            case MASTER -> "Daybreak  /  Three Venators under your command";
             case LEGACY, WITCH -> sorcery(p) ? "The three threads are bound" : "Dathomir  /  The veil tree";
             case SMUGGLER -> "A ship of your own";
             case HUNTER -> "The Guild ledger";
@@ -335,6 +360,11 @@ public final class Campaign {
 
     static void advance(ServerPlayer p) {
         Stage now=stage(p);
+        if (general(p) && !data(p).getBoolean("commission")) {
+            data(p).putBoolean("commission",true);
+            GalacticProfile.syncIdentity(p);
+            hint(p,"Republic Army  •  General. Kamino is safe. Take a solo Wayfarer into orbit and use /venator board.");
+        }
         if (now==INITIATE && JediTrials.progress(p)>=JediTrials.Stage.STRIKE.ordinal()) {
             promote(p,PADAWAN,2);
             hint(p,"Your blade is your bond. Learn Force Pull and face the three lessons in the ring.");

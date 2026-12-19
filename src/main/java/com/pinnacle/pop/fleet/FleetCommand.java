@@ -2,31 +2,33 @@ package com.pinnacle.pop.fleet;
 
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.entity.Starship;
-import com.pinnacle.pop.net.FleetPacket;
-import com.pinnacle.pop.net.FleetPacket.View;
-import com.pinnacle.pop.net.Network;
-import com.pinnacle.pop.net.RampTransit;
 import com.pinnacle.pop.net.BridgeMenu;
-import com.pinnacle.pop.net.OrbitalTraffic;
 import com.pinnacle.pop.net.ConsolePacket;
-import com.pinnacle.pop.space.Credits;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import com.pinnacle.pop.net.FleetPacket.View;
+import com.pinnacle.pop.net.FleetPacket;
+import com.pinnacle.pop.net.Network;
+import com.pinnacle.pop.net.OrbitalTraffic;
+import com.pinnacle.pop.net.RampTransit;
+import com.pinnacle.pop.quest.Deed;
+import com.pinnacle.pop.quest.Quests;
 import com.pinnacle.pop.registry.ModEntities;
-
+import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.space.Galaxy;
+import com.pinnacle.pop.story.Campaign;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.Level;
@@ -150,6 +152,7 @@ public final class FleetCommand extends SavedData {
             if(strip.reserved()) {tell(p,"Surface moorings engaged. Use /venator takeoff first.");return;}
             if(live || evacuation>0 || !p.isAlive() || p.isSpectator() || p.isPassenger() || !contains(p)
                     || !p.blockPosition().closerThan(pos,14) || !battle.pilot(seat)) return;
+            battle.squadron(Campaign.venators(p)>1);
             if(seat==0) stationCaptain(p);
             console=pos;live=true;timeout=120;
             keys=action=0;steer=tilt=0;selected=-1;
@@ -174,9 +177,17 @@ public final class FleetCommand extends SavedData {
     }
 
     /** Owning a ship never gives a visitor the right to command the ship they are visiting. */
-    private Berth command(ServerPlayer p) {
+    private Berth ownedDeck(ServerPlayer p) {
         var ship=ships.get(p.getUUID());
         return ship!=null && crew.visit(p.getUUID())==null && ship.contains(p) ? ship : null;
+    }
+    private Berth command(ServerPlayer p) {
+        return Campaign.general(p) ? ownedDeck(p) : null;
+    }
+    private static int locked(ServerPlayer p) {
+        return tell(p,Campaign.sith(p) ?
+                "Your Sith oath bars Republic command. You can still join another captain's crew." :
+                "Venator locked. Become a Jedi Knight on Ilum and earn Republic Army General by saving Kamino. See Quests → Jedi.");
     }
     private Berth current(ServerPlayer p) {
         var visit=crew.visit(p.getUUID());
@@ -203,6 +214,7 @@ public final class FleetCommand extends SavedData {
             .then(Commands.literal("locate").executes(ctx->{
                 var p=ctx.getSource().getPlayerOrException();
                 var b=get(p.server).current(p);
+                if(b==null && !Campaign.general(p)) return locked(p);
                 if(b==null) return tell(p,"Commission your Venator with /venator board from orbit.");
                 if(b.strip.reserved()) {
                     var port=homePort(p.server,b);
@@ -214,6 +226,7 @@ public final class FleetCommand extends SavedData {
             }))
             .then(Commands.literal("helm").executes(ctx->{
                 var p=ctx.getSource().getPlayerOrException();
+                if(!Campaign.general(p)) return locked(p);
                 var b=get(p.server).command(p);
                 if(b==null) return tell(p,"Only the captain can take the helm aboard their own Venator.");
                 var pos=b.origin.offset(FlightDeck.HELM);
@@ -268,7 +281,9 @@ public final class FleetCommand extends SavedData {
 
     static int takeoff(ServerPlayer p) {
         var data=get(p.server);
-        var b=data.command(p);
+        // Automated departure clears a legacy berth so its owner can retrieve the shuttle.
+        // Neither this nor launchShuttle gives the owner control of the helm.
+        var b=data.ownedDeck(p);
         if(b==null || !p.isAlive() || p.isSpectator() || !b.strip.landed())
             return tell(p,"Board your landed Venator at the gold gate first.");
         var port=homePort(p.server,b);
@@ -318,7 +333,7 @@ public final class FleetCommand extends SavedData {
             if(!b.strip.landed() || homePort(p.server,b)!=port) continue;
             var id=p.getUUID();
             var pass=b.ashore.get(id);
-            if(!entry.getKey().equals(id) && pass==null) return false;
+            if(pass==null && (!entry.getKey().equals(id) || !Campaign.general(p))) return false;
             var deck=Galaxy.level(p.server,DECK);
             if(deck==null) return false;
             var at=Vec3.atBottomCenterOf(b.origin.offset(-6,14,-7)).add(side,0,0);
@@ -495,8 +510,11 @@ public final class FleetCommand extends SavedData {
         boolean orbit=Galaxy.isOrbit(p.level());
         Starship shuttle=p.getVehicle() instanceof Starship s?s:null;
         var registry=get(p.server);
-        registry.forgetGuest(p.getUUID());
         var b=registry.ships.get(p.getUUID());
+        // A captain from an older save may still need to collect a docked shuttle.
+        boolean recovery=b!=null && b.docked!=null && shuttle==null;
+        if(!Campaign.general(p) && !recovery && (b==null || !b.strip.landed())) return locked(p);
+        registry.forgetGuest(p.getUUID());
         if(b!=null && b.strip.reserved()) {
             var port=homePort(p.server,b);
             if(!b.strip.landed()) return tell(p,"Landing or takeoff in progress.");
@@ -508,10 +526,10 @@ public final class FleetCommand extends SavedData {
             p.teleportTo(deck,entry.getX()+.5,entry.getY(),entry.getZ()+.5,0,0);
             p.resetFallDistance();
             b.windowPilot=-1;
-            tell(p,"Surface berth. /venator takeoff for orbit or /venator leave for the pier.");
+            tell(p,Campaign.general(p) ? "Surface berth. /venator takeoff for orbit or /venator leave for the pier." :
+                    "Recovery only. Use /venator takeoff, then /venator leave to collect your shuttle.");
             return 1;
         }
-        boolean recovery=b!=null && b.docked!=null && shuttle==null;
         if(!p.isCreative() && (!orbit || shuttle==null && !recovery))
             return tell(p,"Fly a Wayfarer into orbit, then use /venator board.");
         if(p.isPassenger() && (shuttle==null || shuttle.getPassengers().size()!=1 || shuttle.jumpTicks()!=0))
@@ -544,6 +562,7 @@ public final class FleetCommand extends SavedData {
             var offset=Vec3.directionFromRotation(0,b.yaw).scale(425);
             b.battle=new FleetBattle(new Vec3(p.getX()+offset.x,205,p.getZ()+offset.z),b.yaw);
         }
+        b.battle.squadron(Campaign.venators(p)>1);
         registry.setDirty();
         if(shuttle!=null) {
             p.stopRiding();
@@ -557,7 +576,9 @@ public final class FleetCommand extends SavedData {
         var entry=b.origin.offset(FlightDeck.ENTRY);
         p.teleportTo(deck,entry.getX()+.5,entry.getY(),entry.getZ()+.5,0,0);
         p.resetFallDistance();
-        p.displayClientMessage(Component.literal("White helm light ahead    /    Sneak + use for landing and crew"),true);
+        p.displayClientMessage(Component.literal(Campaign.general(p) ?
+                "White helm light ahead    /    Sneak + use for landing and crew" :
+                "Recovery only    /    Use /venator leave to collect your shuttle"),true);
         return 1;
     }
 
@@ -589,7 +610,7 @@ public final class FleetCommand extends SavedData {
 
     public static int launchShuttle(ServerPlayer p,Starship clicked) {
         var data=get(p.server);
-        var b=data.command(p);
+        var b=data.ownedDeck(p);
         if(b==null || !p.isAlive() || p.isSpectator() || p.isPassenger() || b.live) return 0;
         if(b.strip.reserved()) return tell(p,"Use /venator takeoff before launching a shuttle.");
         if(b.docked==null) return tell(p,"No shuttle docked. Use /venator leave.");
@@ -911,11 +932,15 @@ public final class FleetCommand extends SavedData {
             }
             if(b.live) {
                 data.setDirty();
-                if(!onDeck(p) || !p.isAlive() || p.isSpectator() || --b.timeout<=0 || !p.blockPosition().closerThan(b.console,15)) {
+                if(!onDeck(p) || !Campaign.general(p) || !p.isAlive() || p.isSpectator() || --b.timeout<=0 || !p.blockPosition().closerThan(b.console,15)) {
                     b.close(p);continue;
                 }
                 if(b.charge>0) advanceJump(p,b);
-                else b.battle.step(b.keys,b.action,b.selected,b.steer,b.tilt);
+                else {
+                    boolean won=b.battle.won();
+                    b.battle.step(b.keys,b.action,b.selected,b.steer,b.tilt);
+                    if(!won && b.battle.won()) Quests.record(p,Deed.FLEET_VICTORY);
+                }
                 b.action=0;b.selected=-1;
                 b.pads(p.serverLevel());
                 if(now%2==0) {
@@ -942,7 +967,7 @@ public final class FleetCommand extends SavedData {
         for(var berth:ships.values()) {
             if(berth.strip.reserved() || !berth.battle.visibleFromSurface()) continue;
             var surface=Galaxy.surface(berth.orbit);
-            if(!surface.equals(berth.orbit)) counts.merge(surface,1,Integer::sum);
+            if(!surface.equals(berth.orbit)) counts.merge(surface,berth.battle.venators(),Integer::sum);
         }
         return counts;
     }

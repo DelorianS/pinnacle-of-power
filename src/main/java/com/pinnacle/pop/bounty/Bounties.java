@@ -3,14 +3,14 @@ package com.pinnacle.pop.bounty;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.HomePlan;
-import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.law.Constable;
+import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.life.Inhabitant;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.npc.AbstractVillager;
 import com.pinnacle.pop.naboo.Naboo;
 import com.pinnacle.pop.planet.TatooineTowns;
 import com.pinnacle.pop.power.PowerData;
+import com.pinnacle.pop.quest.Deed;
+import com.pinnacle.pop.quest.Quests;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.space.Galaxy;
@@ -24,6 +24,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -52,6 +54,8 @@ public final class Bounties {
 
     public static int wins(Player p) { return ledger(p).getInt("wins"); }
 
+    public static Contract current(ServerPlayer p) { return job(active(p)); }
+    public static boolean returning(ServerPlayer p) { return active(p).getBoolean("proof"); }
     public static boolean onContract(ServerPlayer p) { return !active(p).isEmpty(); }
     static CompoundTag active(Player p) {
         return PowerData.root(p).getCompound(KEY).getCompound(ACTIVE);
@@ -123,7 +127,8 @@ public final class Bounties {
             l.remove(ACTIVE);
             l.putInt("wins",l.getInt("wins")+1);
             Credits.add(p,pay);
-            if (j.hard) com.pinnacle.pop.quest.Quests.record(p,com.pinnacle.pop.quest.Deed.PALACE_BOUNTY);
+            if (j.hard && !j.kill) Quests.record(p,Deed.LIVE_PALACE);
+            if (j.hard) Quests.record(p,Deed.PALACE_BOUNTY);
             com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.BOUNTY_GUILD,
                     j.hard ? 140 : 75,"Bounty completed");
             if (j.hard) {

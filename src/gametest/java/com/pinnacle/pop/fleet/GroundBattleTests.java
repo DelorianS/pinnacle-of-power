@@ -33,6 +33,7 @@ public class GroundBattleTests {
         var origin = new BlockPos(2048,96,2048);
         var entry = Vec3.atBottomCenterOf(origin.offset(FlightDeck.ENTRY));
         var captain = FleetCrewTests.player(deck,"SortiePilot",entry,new ArrayList<>());
+        FleetCrewTests.commission(captain);
         var berth = FleetCrewTests.berth(captain.getUUID(),origin);
         var ships = new ListTag();
         ships.add(berth);

@@ -136,6 +136,7 @@ public class QuestTests {
             QuestPacket.View.encode(sent, buf);
             var got = QuestPacket.View.decode(buf);
             h.assertTrue(got.open() && got.tracked() == Quest.CROSSED_BLADES && Arrays.equals(sent.status(), got.status())
+                    && sent.guide().equals(got.guide())
                     && Arrays.equals(sent.progress(), got.progress()) && buf.readableBytes() == 0, "Journal packet round trip");
         } finally {
             buf.release();

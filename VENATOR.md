@@ -1,8 +1,16 @@
 # Venator flight manual
 
+## Earn command
+
+Take the council oath on Ilum to become a **Jedi Knight**. Follow the echoes on Moraband, answer the distress call and save Kamino. Hold the platform for 90 seconds with eight team kills or restore all three beacons in Peaceful. The Republic Army commissions you as **General** and assigns one Venator. Existing free-study Knights who completed the defence also qualify. The Jedi tab under **U → Quests** shows your command limit.
+
+Return to Ilum and kneel at the council seal for four seconds to become a **Jedi Master**. Two more Venators join your formation the next time you board or take the helm. Your flagship keeps its bridge, crew and shuttle. The two sister ships have their own hulls, engines and guns. Use **G** at the helm to order all three ships into formation. The two small hull bars below the Venator count show the condition of your sister ships. Lost ships return at the next engagement.
+
+Faction standing and `/forceall` cannot grant command. The Sith oath bars command. Anyone can still join an invited crew. Returning captains from earlier saves can retrieve an already docked shuttle with `/venator board` and `/venator leave`. If the ship is landed, use `/venator takeoff` first to free the runway.
+
 ## Boarding
 
-In Creative, run `/venator board` from the ground. In Survival, fly a Wayfarer into orbit alone, open its galaxy map with **M** and select **Board Venator**. The command also works aboard the shuttle. Complete any active jump first.
+Once commissioned in Creative, run `/venator board` from the ground. In Survival, fly a Wayfarer into orbit alone, open its galaxy map with **M** and select **Board Venator**. The command also works aboard the shuttle. Complete any active jump first.
 
 You arrive on the command deck facing the helm. Right-click the white helm light at the end of the central walkway or use `/venator helm` on the bridge. Speak to the crew for a briefing. Take either side stairway down to the hangars and right-click the center of a parked Kite to launch it yourself. Each hangar houses four interceptors. If all pilots are already deployed, recall the wing at the helm and wait for a free pad.
 
@@ -93,7 +101,7 @@ Find Brushed Titanium, Carbon Cladding and Smooth Sandstone slopes under Buildin
 | Hold right mouse | Point away from center to steer and pitch |
 | Left mouse | Click a hostile contact to lock it. Hold to fire. |
 | Tab | Cycle enemy contacts, including those outside the current window |
-| G | Cycle escort orders at the flagship helm |
+| G | Cycle Venator and escort orders at the flagship helm |
 | R | Launch the wing or signal it to return |
 | B | Restore up to 850 shield and reduce incoming damage for 3.75 seconds. Recharges in 23 seconds. |
 | F | Start an engagement or restart after victory or defeat |
@@ -119,6 +127,6 @@ The carrier can engage a selected target within 2,300 blocks. The Kite has a 1,0
 
 ## World and multiplayer behavior
 
-The server records one Venator and encounter per commander, stationed in the last orbit reached. A ground start in Creative uses Coruscant orbit. Other players nearby in that orbit can see the fleet. The walkable flagship is the only boardable capital ship. The other capital ships maneuver in the same orbital simulation. The hull spans 500 world units and uses a fleet simulation independent of terrain chunks. In space the exterior has no terrain collision. At the starport the landed ship is built from solid blocks.
+The server records one flagship, its formation and encounter per commander, stationed in the last orbit reached. A ground start in Creative uses Coruscant orbit. Other players nearby in that orbit can see the fleet. The walkable flagship is the only boardable capital ship. The other capital ships maneuver in the same orbital simulation. The hull spans 500 world units and uses a fleet simulation independent of terrain chunks. In space the exterior has no terrain collision. At the starport the landed ship is built from solid blocks.
 
-The bridge and two hangars are walkable Minecraft builds in a separate protected dimension. The ship, cockpit and decks share the same eight fighter slots. Battle time pauses when you leave the controls, including while walking the deck. Your ship and encounter persist between sessions. Install the same mod version on the client and server.
+The bridge and two hangars are walkable Minecraft builds in a separate protected dimension. The ship, cockpit and decks share the same eight fighter slots. Battle time pauses when you leave the controls, including while walking the deck. Your ship and encounter persist between sessions. Use protocol 46 on the client and server.

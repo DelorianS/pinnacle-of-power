@@ -19,7 +19,8 @@ The book offers passage for your current objective. Travel on foot on solid grou
 | Knight | Finish the three remote lessons, build a scout and take the council oath. | Dawn cloak, Sling, 3 points |
 | Moraband | Open Story and chart Moraband. Follow three red echoes north to the Ashen Gate. Hold Sneak on each one. | A private audience with two Sith spirits |
 | Sith Lord | Accept the offer at the gate. | Ashfall, an ash cloak, Choke, Crush, Lightning and 4 points |
-| Jedi Master | Reject the offer, help Kamino and kneel at the Ilum council font at 160, 96, -26. | Daybreak, a cloak, Aegis and 4 points |
+| Republic Army General | Reject the offer and save Kamino. | Command of one [Venator](VENATOR.md) |
+| Jedi Master | Kneel at the Ilum council font at 160, 96, -26. | Daybreak, a cloak, Aegis, 4 points and a three-Venator formation |
 
 Use `/trials` for the [Ilum lessons and Kamino defence](JEDI_TRIALS.md). On Easy or higher, activate the south font on Kamino. Stay on the platform for 90 seconds with eight team kills. In Peaceful, hold Sneak at each of the three evacuation beacons instead. The last vigil on Ilum takes four seconds.
 
@@ -33,13 +34,13 @@ Run away to choose one of three careers.
 * **Bounty hunter** — Collect your Westar and jetpack. Meet Gingar in the Mos Eisley cantina at X -2056, Z 1057. Turn in three new live or elimination contracts for matched Westars.
 * **Witch** — Take the shuttle to Dathomir. Kneel in the green wisps at X 0, Z 28, 14 and 0, in order. Hold Sneak for two seconds at each. The Veil Tree grants Sorcery, an ash cloak and four skill points. After initiation you can use Sorcery off-world.
 
-Your first new freight or hunting job earns an additional 350 credits. Story counts completed contracts from the day you chose that career. The separate [quest journal](QUESTS.md) still counts earlier work.
+Your first new freight or hunting job earns an additional 350 credits. Story counts completed contracts from the day you chose that career. The [quest journal](QUESTS.md) tracks the current career under Hunter and lifetime contracts under Jobs. After earning the matched pair, return a live palace target to Jabba to complete the Hunter route.
 
 ## Testing
 
 Operators with permission level 2 can use `/forceall` or `/forceall on` for all seven Jedi and Sith techniques at rank V. Use **O** to equip them. `/forceall off` restores normal progression and your previous selection if it is available. This override leaves Sorcery locked until the Dathomir ritual. The same rule applies in Creative and with the skill tree disabled.
 
-Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 45. Back up worlds before upgrading.
+Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 46. Back up worlds before upgrading.
 
 ## Reproducing the checks
 

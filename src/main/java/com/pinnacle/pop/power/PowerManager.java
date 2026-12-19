@@ -6,6 +6,8 @@ import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.net.SyncPacket;
 import com.pinnacle.pop.power.impl.VoxelLegion;
 import com.pinnacle.pop.power.impl.VoxelSwarm;
+import com.pinnacle.pop.quest.Deed;
+import com.pinnacle.pop.quest.Quests;
 import com.pinnacle.pop.story.Campaign;
 import com.pinnacle.pop.util.Fx;
 import net.minecraft.ChatFormatting;
@@ -42,6 +44,10 @@ public class PowerManager {
 
         if (power.cast(p, (ServerLevel) p.level())) {
             PowerData.setMana(p, mana - power.cost);
+            if (ForcePath.current(p) == ForcePath.SITH) {
+                if (power == Powers.FORCE_CHOKE) Quests.record(p, Deed.CHOKE);
+                else if (power == Powers.FORCE_CRUSH) Quests.record(p, Deed.CRUSH);
+            }
             if ((power == Powers.FORCE_CHOKE || power == Powers.FORCE_CRUSH) && ForcePath.current(p) != ForcePath.TEST) {
                 long now = p.level().getGameTime();
                 var root = PowerData.root(p);

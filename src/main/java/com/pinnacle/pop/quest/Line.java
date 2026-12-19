@@ -6,6 +6,10 @@ import java.util.List;
 /** A quest series. Claiming every quest in one pays {@link #bonus} more holocrons. */
 public enum Line {
     ECHOES(Kind.JEDI, "Echoes of the Order", "Ilum and Kamino", true, 3),
+    ASHEN_GATE(Kind.JEDI, "The Ashen Gate", "Moraband", true, 2),
+    REPUBLIC(Kind.JEDI, "Republic Command", "Moraband to orbit", true, 3),
+    HUNTER(Kind.HUNTER, "A Hunter’s Mark", "Tatooine", true, 3),
+    SITH(Kind.SITH, "The Price of Power", "Moraband and beyond", true, 3),
     LIVING_FORCE(Kind.JEDI, "The Living Force", "Any world", false, 2),
     CHAIN_CODE(Kind.WORLD, "A Name in the Stars", "The Core and Mid Rim", false, 2),
     TWIN_SUNS(Kind.WORLD, "Under Twin Suns", "Tatooine", false, 2),
@@ -14,7 +18,7 @@ public enum Line {
     QUIET_TRADE(Kind.CONTRACT, "The Quiet Trade", "Naboo and Coruscant", true, 2);
 
     public enum Kind {
-        JEDI("Jedi Quests"), WORLD("World Quests"), CONTRACT("Contracts");
+        JEDI("Jedi Quests"), HUNTER("Bounty Hunter"), SITH("Sith"), WORLD("World Quests"), CONTRACT("Contracts");
         public final String title;
         Kind(String title) { this.title = title; }
     }

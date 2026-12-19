@@ -2,6 +2,7 @@ package com.pinnacle.pop.quest;
 
 import com.pinnacle.pop.bounty.Bounties;
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.exile.ExileWorlds;
 import com.pinnacle.pop.geonosis.Geonosis;
 import com.pinnacle.pop.identity.PlayerIdentity;
 import com.pinnacle.pop.mmo.GalacticFaction;
@@ -12,6 +13,7 @@ import com.pinnacle.pop.power.Powers;
 import com.pinnacle.pop.power.SkillTree;
 import com.pinnacle.pop.racing.Circuit;
 import com.pinnacle.pop.smuggling.Smuggling;
+import com.pinnacle.pop.story.Campaign;
 import com.pinnacle.pop.trials.JediTrials.Stage;
 import com.pinnacle.pop.trials.JediTrials;
 import com.pinnacle.pop.trials.TrialGenerator;
@@ -32,18 +34,68 @@ public enum Quest {
             "Follow the Jedi in /story to reach Ilum. Listen beneath the ice, then cross the chasm and draw kyber. Free study characters can depart from the Overworld with a Trial Holocron.",
             trial(Stage.FORGE).at(Place.on(TrialGenerator.ILUM, "Ilum"))),
     BLADE_OF_YOUR_OWN(Line.ECHOES, "A Blade of Your Own", "Build a lightsaber at the Ilum forge",
-            "The crystal chose you. Take it to the workbench in the training hall and pick the hilt that will carry it.",
+            "Use /trials at the dais or south font to enter the hall. Choose your hilt at the workbench and keep a slot free. Forging earns Padawan and Force Pull.",
             trial(Stage.STRIKE).at(Place.on(TrialGenerator.ILUM, "Ilum")).rep(JEDI_ORDER, 25)),
     THREE_LESSONS(Line.ECHOES, "Three Lessons", "Pass the training remote's lessons",
             "Strike, guard, return. The remote in the training ring has outlasted better students than you.",
             state(3, p -> Mth.clamp(JediTrials.progress(p) - Stage.STRIKE.ordinal(), 0, 3))
                     .at(Place.on(TrialGenerator.ILUM, "Ilum")).credits(150)),
     BEFORE_THE_COUNCIL(Line.ECHOES, "Before the Council", "Take the oath of a Jedi Knight",
-            "Choose a scout to travel with you, then stand at the seal. The council is waiting for your answer.",
+            "Build a scout at the south bench. Use the north font and stand beside it with a free slot for your cloak. The oath grants knighthood and Force Sling.",
             trial(Stage.DEFENCE).at(Place.on(TrialGenerator.ILUM, "Ilum")).holocrons(2)),
     STORM_OVER_KAMINO(Line.ECHOES, "Storm over Kamino", "Hold the platform on Kamino",
-            "Answer Kamino in /story. Keep the platform standing against eight droids, or restore all three evacuation beacons in Peaceful.",
-            state(1, p -> com.pinnacle.pop.story.Campaign.defended(p) ? 1 : 0).at(Place.on(TrialGenerator.KAMINO, "Kamino")).holocrons(3).credits(250)),
+            "Hold Kamino for 90 seconds with 8 team kills, or restore 3 beacons in Peaceful. Jedi Knights earn the rank of Republic Army General and one Venator.",
+            state(1, p -> Campaign.defended(p) ? 1 : 0).at(Place.on(TrialGenerator.KAMINO, "Kamino")).holocrons(3).credits(250)),
+
+    CHART_MORABAND(Line.ASHEN_GATE, "A Voice in the Static", "Travel to Moraband",
+            "Your father's token has changed. Open /story as a Jedi Knight and chart Moraband. Two spirits are waiting at the end of the valley.",
+            state(1, p -> p.level().dimension() == ExileWorlds.MORABAND || Campaign.echoes(p) > 0 ? 1 : 0)
+                    .at(Place.on(ExileWorlds.MORABAND.location(), "Moraband"))),
+    RED_ECHOES(Line.ASHEN_GATE, "The Buried Signal", "Listen to three red echoes",
+            "As a Jedi Knight, chart Moraband in /story. Walk north and hold Sneak for two seconds at each red light. Fear, grief, then desire.",
+            state(3, Campaign::echoes).at(Place.on(ExileWorlds.MORABAND.location(), "Moraband"))),
+    ANSWER_KAMINO(Line.REPUBLIC, "The Distress Call", "Keep your Jedi oath",
+            "Open /story beside the spirits and answer Kamino. This choice closes the Sith path. Save the platform to earn your first Venator.",
+            state(1, p -> Campaign.stage(p) == Campaign.Stage.LIGHT || Campaign.stage(p) == Campaign.Stage.MASTER ? 1 : 0)
+                    .at(Place.at(ExileWorlds.MORABAND.location(), "Moraband", "Ashen Gate", 0, 0))),
+    LAST_VIGIL(Line.REPUBLIC, "The Fourth Cup", "Kneel at the Ilum council font",
+            "After saving Kamino, return via /story. Hold Sneak at the seal for four seconds. A Jedi Master carries Daybreak and commands three Venators.",
+            state(1, p -> Campaign.stage(p) == Campaign.Stage.MASTER ? 1 : 0)
+                    .at(Place.at(TrialGenerator.ILUM, "Ilum", "Council font", 160, -26)).holocrons(3).rep(JEDI_ORDER, 100)),
+    LINE_OF_BATTLE(Line.REPUBLIC, "Line of Battle", "Win an orbital engagement",
+            "Fly a solo Wayfarer into orbit. Use /venator board and take the white helm. F starts the battle. Use G to direct your formation through all three waves.",
+            deed(Deed.FLEET_VICTORY, 1).holocrons(3).credits(600)),
+
+    SIGN_THE_LEDGER(Line.HUNTER, "Berth Seven", "Sign the Guild ledger",
+            "Slip away from Irin in /story. Choose Bounty Hunter at the night docks to receive a Westar and jetpack. Your career starts with a clean ledger.",
+            state(1, p -> Campaign.stage(p) == Campaign.Stage.HUNTER ? 1 : 0).at(Place.on(WORLD, "Tatooine"))),
+    FIRST_FEE(Line.HUNTER, "Money Home", "Turn in your first new file",
+            "Find Gingar in the Mos Eisley cantina. Take a live or elimination job, then bring proof back to the issuer. Your family sends 350 credits.",
+            state(1, Campaign::jobs).at(Place.at(WORLD, "Tatooine", "Mos Eisley cantina", EISLEY - 16, LATITUDE + 25))),
+    MATCHED_PAIR(Line.HUNTER, "Matched Pair", "Clear three career contracts",
+            "Gingar has a second Westar in the safe. Finish three jobs since signing the ledger, including your first. Older work stays in Jobs.",
+            state(3, Campaign::jobs).at(Place.at(WORLD, "Tatooine", "Mos Eisley cantina", EISLEY - 16, LATITUDE + 25))
+                    .rep(BOUNTY_GUILD, 50)),
+    LIVING_PROOF(Line.HUNTER, "Living Proof", "Return a live palace target",
+            "Take a live file at Jabba's palace. Approach unseen from behind. Right-click empty-handed and stay close for 2.5 seconds. Return for payment.",
+            deed(Deed.LIVE_PALACE, 1).at(Place.at(WORLD, "Tatooine", "Jabba's palace", EISLEY, COURT_Z - 6))
+                    .credits(450).holocrons(2)),
+
+    ASHFALL(Line.SITH, "A Throne of Ash", "Take the spirits' power",
+            "Open /story beside the spirits and take their power. The Sith oath grants Ashfall and the dark arts. You give up Republic command permanently.",
+            state(1, p -> Campaign.sith(p) ? 1 : 0).at(Place.at(ExileWorlds.MORABAND.location(), "Moraband", "Ashen Gate", 0, 0))),
+    SILENCE(Line.SITH, "A Stolen Breath", "Use Force Choke on a target",
+            "Veyr asks for silence. Equip Force Choke in your power menu, face a living enemy and catch them in your grip.",
+            deed(Deed.CHOKE, 1).rep(SITH_COVENANT, 30)),
+    IRON_GRIP(Line.SITH, "Bend the Iron", "Cast Force Crush twice",
+            "Ossar remembers the engine you held aloft. Show him what those hands can do now. Use Force Crush successfully twice.",
+            deed(Deed.CRUSH, 2).rep(SITH_COVENANT, 40)),
+    STORM_CALLER(Line.SITH, "The Storm Within", "Unleash Force Lightning",
+            "Equip Force Lightning. Release the storm, then take your blade back to the Overworld for the final test.",
+            deed(Deed.LIGHTNING, 1).holocrons(2)),
+    NO_MASTERS(Line.SITH, "No Masters", "Defeat a saber duelist",
+            "The voices fall silent. Hunt an Ash Knight or Tide Duelist in the Overworld. Take the last victory in your own name.",
+            deed(Deed.DUELIST, 1).at(Place.on(com.pinnacle.pop.space.Galaxy.HOME, "Overworld")).holocrons(3).rep(SITH_COVENANT, 100)),
 
     FIRST_LIGHT(Line.LIVING_FORCE, "First Light", "Learn three techniques",
             "Learn three powers through Jedi training or study in the skill tree. Studying a Jedi Holocron grants a skill point.",
