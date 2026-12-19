@@ -67,7 +67,7 @@ public final class Campaign {
     static final class Session {
         Chapters.Page page;
         StoryGuide sentGuide;
-        int token, hold, openAt, nextRequest;
+        int token, hold, openAt, nextRequest, escortUntil;
         int[] actors;
     }
 
@@ -264,7 +264,19 @@ public final class Campaign {
                 }
             }
             case VISIT_COVEN -> passage(p,ExileWorlds.DATHOMIR.location(),ExileWorlds.landing(ExileWorlds.DATHOMIR));
-            case VISIT_TOMB -> passage(p,ExileWorlds.MORABAND.location(),ExileWorlds.landing(ExileWorlds.MORABAND));
+            case FIND_ESCORT -> {
+                if (atEscort(p)) open(p,1);
+                // Let the dimension load and Varo appear before opening his dialogue.
+                else if (port(p)) session(p).openAt=p.tickCount+30;
+            }
+            case VISIT_TOMB, ACCEPT_ESCORT -> {
+                boolean escorted=action==Chapters.Action.ACCEPT_ESCORT;
+                if (needsEscort(stage(p)) && (!escorted || !atEscort(p))) return;
+                if (passage(p,ExileWorlds.MORABAND.location(),ExileWorlds.landing(ExileWorlds.MORABAND)) && escorted) {
+                    session(p).escortUntil=p.tickCount+200;
+                    hint(p,"Varo  /  Past those red lights lies Bane’s tomb. From here you walk alone.");
+                }
+            }
             case ILUM -> passage(p,TrialGenerator.ILUM,JediTrials.landing(p));
             case STORM -> passage(p,TrialGenerator.KAMINO,new BlockPos(0,96,32));
             case RETURN_PORT -> port(p);
@@ -294,6 +306,14 @@ public final class Campaign {
         clear(p);
         if (active(p) && !opening(p) && stage(p)!=RUNAWAY) p.displayClientMessage(Component.literal("§6/story   §fObjectives and return passage"),true);
         return true;
+    }
+    static boolean needsEscort(Stage step) { return step==SMUGGLER || step==HUNTER; }
+    static boolean atEscort(ServerPlayer p) {
+        return at(p,TatooineTowns.WORLD) && Math.abs(p.getX()-TatooineTowns.EISLEY)<7
+                && escortPosition(p).closerToCenterThan(p.position(),6);
+    }
+    static BlockPos escortPosition(ServerPlayer p) {
+        return portPosition(p.serverLevel()).north(3);
     }
     static BlockPos portPosition(net.minecraft.server.level.ServerLevel l) {
         return TatooineTowns.APPROACH.south(9).atY(TatooineTowns.portFloor(l)+1);
@@ -404,7 +424,7 @@ public final class Campaign {
             if (active(p)) StoryGuide.sync(p,session(p));
         }
         Session s=sessions.get(p);
-        if (s!=null && s.openAt>0 && p.tickCount>=s.openAt) open(p,0);
+        if (s!=null && s.openAt>0 && p.tickCount>=s.openAt) open(p,needsEscort(stage(p)) ? 1 : 0);
         Visions.tick(p,stage(p),s);
     }
     static Session visuals(ServerPlayer p) { return session(p); }

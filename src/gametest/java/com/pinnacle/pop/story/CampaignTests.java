@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -142,10 +143,46 @@ public class CampaignTests {
                 data(visitor).putString("stage",step.name());
                 var choices=Chapters.page(visitor,0).options();
                 long routes=choices.stream().filter(opt -> opt.action()==Chapters.Action.VISIT_TOMB).count();
-                h.assertTrue(routes==(step==CALL || step==RUNAWAY ? 0 : 1),"Moraband passage for "+step);
+                h.assertTrue(routes==(step==CALL || step==RUNAWAY || step==HUNTER || step==SMUGGLER ? 0 : 1),"Moraband passage for "+step);
                 h.assertTrue(stage(visitor)==step,"Reading the invitation preserves "+step);
             }
         } finally { discard(visitor); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="chronicle")
+    public static void corruptJediPassage(GameTestHelper h) {
+        var port=Galaxy.level(h.getLevel().getServer(),TatooineTowns.WORLD);
+        var gate=portPosition(port);
+        for (Stage step:new Stage[]{HUNTER,SMUGGLER}) {
+            var p=actor(h.getLevel(),step);
+            try {
+                p.setOnGround(true);
+                open(p,0);
+                var options=visuals(p).page.options();
+                int meet=options.size()-1;
+                h.assertTrue(options.get(meet).action()==Chapters.Action.FIND_ESCORT,"Find Varo");
+                answer(p,meet);
+                h.assertTrue(p.level()==port && atEscort(p),"Meet at Mos Eisley before crossing");
+                p.tickCount+=30;
+                tick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END,p));
+                h.assertTrue(visuals(p).page.options().get(0).action()==Chapters.Action.ACCEPT_ESCORT,"Escort offered");
+                p.moveTo(Vec3.atBottomCenterOf(gate.south(15)));
+                answer(p,0);
+                h.assertTrue(p.level()==port && visuals(p).page.branch()==0,"Stale acceptance rejected");
+                p.moveTo(Vec3.atBottomCenterOf(gate));
+                answer(p,meet);
+                p.setOnGround(true);
+                answer(p,0);
+                h.assertTrue(p.level().dimension()==ExileWorlds.MORABAND && stage(p)==step,"Escorted crossing for "+step);
+                Visions.tick(p,step,visuals(p));
+                h.assertTrue(visuals(p).actors!=null,"Varo accompanies the player");
+                p.tickCount+=200;
+                Visions.tick(p,step,visuals(p));
+                h.assertTrue(visuals(p).actors==null,"Varo leaves the landing");
+                h.assertTrue(Chapters.page(p,0).options().stream().anyMatch(o -> o.action()==Chapters.Action.RETURN_PORT),"Free return");
+            } finally { discard(p); }
+        }
         h.succeed();
     }
 

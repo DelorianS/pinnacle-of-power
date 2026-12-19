@@ -18,7 +18,7 @@ import static com.pinnacle.pop.story.Chapters.Action.*;
 final class Chapters {
     enum Action {
         CLOSE, BACK, NEXT, START, FOLLOW, FLEE, TAKE_CARGO, TAKE_BOUNTY, SEEK_COVEN,
-        VISIT_COVEN, VISIT_TOMB, ILUM, STORM, RETURN_PORT, EARTH, JOURNAL, DARK_OATH, KEEP_OATH
+        VISIT_COVEN, VISIT_TOMB, FIND_ESCORT, ACCEPT_ESCORT, ILUM, STORM, RETURN_PORT, EARTH, JOURNAL, DARK_OATH, KEEP_OATH
     }
     record Option(String label,Action action) {}
     record Page(int branch,String scene,String chapter,String speaker,String text,String objective,List<Option> options) {
@@ -38,11 +38,21 @@ final class Chapters {
         Page story = chapter(p,branch);
         // Reuse the guarded story passage. Leave the opening choices and the two buried spirits alone.
         if (p.level().dimension()==MORABAND) return story;
-        return switch (stage(p)) {
+        Stage step=stage(p);
+        if (needsEscort(step) && branch==1 && atEscort(p)) {
+            return scene(1,"jedi","The forbidden crossing","Jedi Varo  /  Corrupt Jedi",
+                    step==HUNTER
+                    ? "I saw my name on a Guild puck once. If you have it, leave it here. I can get you past the wards on Moraband. Collect on me and you walk home."
+                    : "You know how to slip a cargo past customs. Try that with the dead. I sold the Council’s charts years ago, but I still remember the way. Stay close.",
+                    "Varo will escort you to Moraband. His protection ends at the landing.",
+                    choice("Leave with Varo",ACCEPT_ESCORT),choice("Walk away",BACK));
+        }
+        return switch (step) {
             case CALL, RUNAWAY, KNIGHT, SITH -> story;
             default -> {
                 var choices = new java.util.ArrayList<>(story.options());
-                choices.add(choice("Moraband  /  Darth Bane’s tomb",VISIT_TOMB));
+                choices.add(needsEscort(step) ? choice("Moraband  /  Meet Varo in Mos Eisley",FIND_ESCORT)
+                        : choice("Moraband  /  Darth Bane’s tomb",VISIT_TOMB));
                 yield new Page(story.branch(),story.scene(),story.chapter(),story.speaker(),story.text(),
                         story.objective(),List.copyOf(choices));
             }

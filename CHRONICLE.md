@@ -40,7 +40,7 @@ Your first new freight or hunting job earns an additional 350 credits. Story cou
 
 ## Darth Bane’s tomb
 
-Take passage to **Moraband** in `/story` after choosing a career or in free study. Walk north past the three echoes and through the Ashen Gate. Under the eclipse, stand beside the sarcophagus and **sneak + right-click** the glowing rune at **0, 83, -27** with an empty main hand. The optional solo duel is available on Easy or higher. It leaves the oath at the gate untouched.
+Take passage to **Moraband** in `/story` after choosing a career or in free study. **Smugglers and bounty hunters** must choose **Meet Varo in Mos Eisley** in the book and accept the corrupt Jedi’s escort for each crossing. He leaves you at the landing. Walk north past the three echoes and through the Ashen Gate. Under the eclipse, stand beside the sarcophagus and **sneak + right-click** the glowing rune at **0, 83, -27** with an empty main hand. The optional solo duel is available on Easy or higher. It leaves the oath at the gate untouched.
 
 Bane has 420 health and starts chaining two attacks at 280 health and three at 140. Sidestep the lightning lane, leave the triangular death mark and move behind his raised claw. For the **Rule of Two**, step outside the four-block ring for the Master, then rush inside for the Apprentice. Each hit he lands with the ring restores 8 health. Dodge both to expose him for 1.8 seconds and deal 75% extra damage. If he knocks you into the doorway, get back inside within three seconds.
 

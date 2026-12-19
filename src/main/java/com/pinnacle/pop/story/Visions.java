@@ -88,6 +88,20 @@ final class Visions {
             }
             return;
         }
+        if (needsEscort(step)) {
+            if (p.tickCount%10!=0) return;
+            boolean arrival=p.level().dimension()==MORABAND && s!=null && p.tickCount<s.escortUntil
+                    && landing(MORABAND).closerToCenterThan(p.position(),12);
+            if (arrival || atEscort(p)) {
+                if (s==null) s=visuals(p);
+                if (s.actors==null) {
+                    var spot=arrival ? landing(MORABAND).offset(2,0,-2) : escortPosition(p);
+                    s.actors=new int[]{actor(p,Species.VELI_GUIDE,spot,"§6Varo  §8/  §cCorrupt Jedi",arrival?45:0,false)};
+                    p.playNotifySound(Species.VELI_GUIDE.speech(0),SoundSource.VOICE,.6f,.76f);
+                }
+            } else if (s!=null) dismiss(p,s);
+            return;
+        }
         var rite=rite(p,step);
         if (rite==null || p.isPassenger() || p.isSleeping()) {
             if (s!=null) { s.hold=0; dismiss(p,s); }
