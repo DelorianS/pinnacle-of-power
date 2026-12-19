@@ -4,7 +4,9 @@ A freighter engine falls in the yard at Mos Eisley. Everyone walks away. A Jedi 
 
 ## Starting a story
 
-A new character starts outside the south gate on Tatooine. The family conversation opens after arrival. Press Space to reveal a line, then click a reply, use a number key, or navigate with the arrows and Enter. Escape closes the book without choosing. Open **Player ID → Story** (default **U**) or type `/story` to resume.
+A new character starts outside the south gate on Tatooine. The family conversation opens after arrival. Press Space to reveal a line, then click a reply, use a number key, or navigate with the arrows and Enter. Escape closes the book without choosing. Press **.** (period) to return to your last opening page, even after signing back in. You can rebind **Resume story** in Controls, open **Player ID → Story** (default **U**) or type `/story`.
+
+The twin suns in the upper left show which of the three opening pages you reached and what to do next. Use the Story key to make your choice in the book. The guide follows your chosen path to the first job, ritual or Ilum lesson. Look for the blue crystal beside Master Irin’s name and the twin suns beside Mara and Jori.
 
 Existing characters keep their location, items and training. Use `/story` to enter the campaign on Tatooine, or stay in free study and visit Dathomir for Sorcery. Starting the campaign changes which techniques are available. Earlier purchases and Jedi trial progress stay on file. The choice of career and the oath on Moraband are permanent per character. Rank, ritual checkpoints and mission rewards survive death. Normal inventory rules still apply.
 
@@ -39,7 +41,7 @@ Your first new freight or hunting job earns an additional 350 credits. Story cou
 
 Operators with permission level 2 can use `/forceall` or `/forceall on` for all seven Jedi and Sith techniques at rank V. Use **O** to equip them. `/forceall off` restores normal progression and your previous selection if it is available. This override leaves Sorcery locked until the Dathomir ritual. The same rule applies in Creative and with the skill tree disabled.
 
-Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 45. Back up worlds before upgrading.
+Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 47. Back up worlds before upgrading.
 
 ## Reproducing the checks
 

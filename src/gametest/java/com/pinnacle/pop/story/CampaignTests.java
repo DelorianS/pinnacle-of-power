@@ -77,9 +77,23 @@ public class CampaignTests {
                 wire.encode(b);
                 h.assertTrue(wire.equals(StoryWire.Page.decode(b)),"Opening scene round trip");
             } finally { b.release(); }
+            h.assertTrue(StoryGuide.current(p).title().contains("1/3"),"Opening cue");
             answer(p,0);
+            int oldToken=visuals(p).token;
+            clear(p);
+            open(p,0);
+            h.assertTrue(visuals(p).page.branch()==1 && StoryGuide.current(p).title().contains("2/3"),
+                    "Return to the token after closing the conversation");
+            choose(p,oldToken,0);
+            h.assertTrue(bookmark(p)==1,"Bookmarks do not restore old choice tokens");
             answer(p,0);
+            clear(p);
+            open(p,0);
+            h.assertTrue(visuals(p).page.branch()==2 && StoryGuide.current(p).title().contains("3/3"),
+                    "Closing at the final choice does not select a career");
             answer(p,1);
+            h.assertTrue(bookmark(p)==0 && StoryGuide.current(p).title().equals("Berth Seven"),
+                    "Leaving the opening clears its bookmark and changes the cue");
             h.assertTrue(stage(p)==RUNAWAY && !canTrain(p),"Runaway");
             int token=visuals(p).token;
             choose(p,token,0);

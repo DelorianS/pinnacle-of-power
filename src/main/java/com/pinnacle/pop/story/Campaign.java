@@ -49,7 +49,7 @@ import java.util.WeakHashMap;
 
 import static com.pinnacle.pop.story.Campaign.Stage.*;
 
-/** Only named stages and earned milestones persist. Conversations, actors and partial channels are disposable. */
+/** The opening bookmark survives logout. Choice tokens, actors and partial channels are disposable. */
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID)
 public final class Campaign {
     enum Stage {
@@ -65,6 +65,7 @@ public final class Campaign {
     private static final Map<ServerPlayer,Session> sessions=new WeakHashMap<>();
     static final class Session {
         Chapters.Page page;
+        StoryGuide sentGuide;
         int token, hold, openAt, nextRequest;
         int[] actors;
     }
@@ -173,11 +174,18 @@ public final class Campaign {
         }
         return false;
     }
+    static int bookmark(ServerPlayer p) {
+        return Math.max(0, Math.min(2, data(p).getInt("openingPage")));
+    }
+
     static void open(ServerPlayer p,int branch) {
         if (!p.isAlive() || p.isSpectator()) return;
         Session s=session(p);
         s.openAt=0;
+        boolean intro=opening(p) && at(p,TatooineTowns.WORLD) && !data(p).getBoolean("arrival");
+        if (intro && branch==0) branch=bookmark(p);
         Chapters.Page page=Chapters.page(p,branch);
+        if (intro) data(p).putInt("openingPage",page.branch());
         s.page=page;
         s.token=p.getRandom().nextInt();
         if (page.scene().equals("tomb") || page.scene().equals("sith"))
@@ -292,6 +300,7 @@ public final class Campaign {
     private static void gift(ServerPlayer p,ItemStack stack) { ItemHandlerHelper.giveItemToPlayer(p,stack); }
     static void promote(ServerPlayer p,Stage next,int points) {
         clear(p);
+        data(p).remove("openingPage");
         data(p).putString("stage",next.name());
         if (points>0) PowerData.setSkillPoints(p,PowerData.skillPoints(p)+points);
         GalacticFaction faction=switch(next) {
@@ -359,7 +368,10 @@ public final class Campaign {
     @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e) {
         if (e.phase!=TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p instanceof FakePlayer
                 || !p.isAlive() || p.isSpectator() || !PowerData.root(p).contains(KEY)) return;
-        if (p.tickCount%10==0) advance(p);
+        if (p.tickCount%10==0) {
+            advance(p);
+            if (active(p)) StoryGuide.sync(p,session(p));
+        }
         Session s=sessions.get(p);
         if (s!=null && s.openAt>0 && p.tickCount>=s.openAt) open(p,0);
         Visions.tick(p,stage(p),s);

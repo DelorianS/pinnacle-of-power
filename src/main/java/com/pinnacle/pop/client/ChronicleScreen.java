@@ -18,7 +18,6 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Random;
 
 /** A page of the player's story. The server supplies all dialogue, actions and the single-use page token. */
@@ -144,9 +143,14 @@ public final class ChronicleScreen extends Screen {
         int hover = keyboard ? -1 : hit(mx, my);
         g.enableScissor(bodyX - 1, bodyY, bodyX + bodyW + 1, bodyY + bodyH);
         int y = bodyY - scroll;
-        String who = speaker.toUpperCase(Locale.ROOT);
-        g.drawString(font, who, bodyX, y + 1, accent, false);
-        int mark = bodyX + font.width(who) + 9;
+        Component voice = Wayfinder.type(speaker);
+        float fit = Math.min(.86f, (float)bodyW / Math.max(1,font.width(voice)));
+        g.pose().pushPose();
+        g.pose().translate(bodyX,y+1,0);
+        g.pose().scale(fit,fit,1);
+        g.drawString(font, voice, 0, 0, accent, false);
+        g.pose().popPose();
+        int mark = bodyX + Math.round(font.width(voice)*fit) + 9;
         if (mark < bodyX + bodyW) g.fill(mark, y + 5, bodyX + bodyW, y + 6, 0x3AFFFFFF);
         y += 17;
         int show = visible();
@@ -195,7 +199,7 @@ public final class ChronicleScreen extends Screen {
         String hint = visible() < characters ? "Space to reveal"
                 : scroll + bodyH < content ? "Scroll for more"
                 : choices.isEmpty() ? "" : "Select a reply";
-        String close = "Esc   /story to return";
+        String close = "Esc   " + StoryHud.key() + " to return";
         g.drawString(font, hint, bodyX, bottom - 14, DIM, false);
         g.drawString(font, close, right - 13 - font.width(close), bottom - 14, DIM, false);
         super.render(g, mx, my, partial);

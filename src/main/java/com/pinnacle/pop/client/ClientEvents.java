@@ -35,6 +35,7 @@ public class ClientEvents {
     public static final KeyMapping THROW = new KeyMapping("key.pinnacleofpower.throw", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, "key.categories.pinnacleofpower");
     public static final KeyMapping HOOD = new KeyMapping("key.pinnacleofpower.hood", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, "key.categories.pinnacleofpower");
     public static final KeyMapping IGNITION = new KeyMapping("key.pinnacleofpower.ignition", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, "key.categories.pinnacleofpower");
+    public static final KeyMapping STORY = new KeyMapping("key.pinnacleofpower.story", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_PERIOD, "key.categories.pinnacleofpower");
     public static final KeyMapping WORKSHOP = new KeyMapping("key.pinnacleofpower.workshop", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.pinnacleofpower");
     public static final KeyMapping RIFT = new KeyMapping("key.pinnacleofpower.flourish", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.pinnacleofpower");
     public static final KeyMapping CAST = new KeyMapping("key.pinnacleofpower.cast", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.pinnacleofpower");
@@ -55,6 +56,7 @@ public class ClientEvents {
             e.register(CAST);
             e.register(HOOD);
             e.register(THROW);
+            e.register(STORY);
             e.register(WORKSHOP);
             e.register(IGNITION);
             e.register(RIFT);
@@ -188,6 +190,7 @@ public class ClientEvents {
                 }
                 return;
             }
+            if (STORY.consumeClick()) { mc.player.connection.sendCommand("story"); return; }
             while (THROW.consumeClick()) {
                 if (mc.player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem)
                     Network.CH.sendToServer(Maneuver.SABER_THROW);
