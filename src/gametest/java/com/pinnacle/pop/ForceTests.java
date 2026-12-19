@@ -765,7 +765,8 @@ public class ForceTests {
         return new Duel(a, b);
     }
 
-    @GameTest(template = "arena")
+    // Keep the no-damage checks outside the range of attacks in the default batch.
+    @GameTest(template = "arena", batch = "blade_locks")
     public static void solsticeAgainstVesper(GameTestHelper h) {
         var duel = closeDuel(h);
         var a = duel.first();
@@ -783,7 +784,7 @@ public class ForceTests {
         });
     }
 
-    @GameTest(template = "arena")
+    @GameTest(template = "arena", batch = "blade_locks")
     public static void bladeLock(GameTestHelper h) {
         var duel = closeDuel(h);
         var a = duel.first();
