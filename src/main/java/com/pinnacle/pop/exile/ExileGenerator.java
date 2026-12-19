@@ -31,15 +31,17 @@ import static net.minecraft.world.level.block.Blocks.*;
 final class ExileGenerator extends FlatLevelSource {
     static final Codec<ExileGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             FlatLevelGeneratorSettings.CODEC.fieldOf("settings").forGetter(ExileGenerator::settings),
-            Codec.BOOL.fieldOf("forest").forGetter(g -> g.forest)
+            Codec.BOOL.fieldOf("forest").forGetter(g -> g.forest),
+            Codec.BOOL.optionalFieldOf("mandalore", false).forGetter(g -> g.mandalore)
     ).apply(instance, ExileGenerator::new));
-    private final boolean forest;
+    private final boolean forest, mandalore;
     private static final int HEIGHT = 256;
     private static final int FLOOR = 80;
 
-    private ExileGenerator(FlatLevelGeneratorSettings settings, boolean forest) {
+    private ExileGenerator(FlatLevelGeneratorSettings settings, boolean forest, boolean mandalore) {
         super(settings);
         this.forest = forest;
+        this.mandalore = mandalore;
     }
 
     @Override protected Codec<? extends ChunkGenerator> codec() { return CODEC; }
@@ -50,20 +52,21 @@ final class ExileGenerator extends FlatLevelSource {
 
     // Initialized only when the first shrine chunk is requested, after block registration.
     private static final class Plans {
-        static final BlockState[][] TREE = read("veil_tree");
-        static final BlockState[][] GATE = read("ashen_gate");
+        static final BlockState[][] TREE = read("veil_tree", 73);
+        static final BlockState[][] GATE = read("ashen_gate", 89);
+        static final BlockState[][] COURT = read("mandalore_court", 73);
 
-        private static BlockState[][] read(String name) {
+        private static BlockState[][] read(String name, int depth) {
             try (var file = ExileGenerator.class.getResourceAsStream("/data/pinnacleofpower/structures/" + name + ".nbt")) {
                 var tag = NbtIo.readCompressed(Objects.requireNonNull(file, name));
                 var size = tag.getList("size", 3);
-                if (size.getInt(0) != 49 || size.getInt(2) != 73 || size.getInt(1) > HEIGHT - FLOOR)
+                if (size.getInt(0) != 49 || size.getInt(2) != depth || size.getInt(1) > HEIGHT - FLOOR)
                     throw new IllegalStateException("Incorrect shrine bounds for " + name);
                 var entries = tag.getList("palette", 10);
                 var palette = new BlockState[entries.size()];
                 for (int i = 0; i < palette.length; i++)
                     palette[i] = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), entries.getCompound(i));
-                var columns = new BlockState[49 * 73][size.getInt(1)];
+                var columns = new BlockState[49 * depth][size.getInt(1)];
                 for (var col : columns) Arrays.fill(col, AIR.defaultBlockState());
                 for (var entry : tag.getList("blocks", 10)) {
                     var cell = (CompoundTag) entry;
@@ -83,14 +86,14 @@ final class ExileGenerator extends FlatLevelSource {
         return (h ^ h >>> 13) & Integer.MAX_VALUE;
     }
 
-    private static double noise(int x, int z, int scale) {
+    static double noise(int x, int z, int scale) {
         int i = Math.floorDiv(x, scale), j = Math.floorDiv(z, scale);
         double u = Math.floorMod(x, scale) / (double) scale, v = Math.floorMod(z, scale) / (double) scale;
         return Mth.lerp2(u*u*(3-2*u), v*v*(3-2*v), hash(i,j), hash(i+1,j), hash(i,j+1), hash(i+1,j+1))
                 / 1073741824.0 - 1;
     }
 
-    // Ease off the terrain at the processional way, leaving no square cliff at the template boundary.
+    // Dathomir eases down to the perimeter of the Veil Tree.
     private static int edge(int x, int z) {
         return Math.max(Math.abs(x) - 24, Math.abs(z - 12) - 36);
     }
@@ -104,21 +107,21 @@ final class ExileGenerator extends FlatLevelSource {
     }
 
     private void wilds(BlockState[] column, int x, int z, int top, int margin) {
-        int h = hash(x,z);
-        if (forest) {
-            column[top] = (noise(x,z,7) > .35 ? WARPED_NYLIUM : CRIMSON_NYLIUM).defaultBlockState();
-            if (h % 7 == 0) column[top+1] = (column[top].is(WARPED_NYLIUM) ? WARPED_ROOTS : CRIMSON_ROOTS).defaultBlockState();
-        } else {
-            int offset = (int) (3 * noise(x,z,25));
-            for (int y = top - 18; y <= top; y++) {
-                int band = Math.floorMod(y + offset, 13);
-                column[y] = (band == 2 ? BROWN_TERRACOTTA : band < 6 ? RED_TERRACOTTA : RED_SANDSTONE).defaultBlockState();
+        if (mandalore) {
+            int strata = (int) (noise(x,z,29)*4);
+            for (int y = top - 16; y <= top; y++) {
+                int band = Math.floorMod(y + strata, 11);
+                column[y] = (band == 0 ? CALCITE : band < 5 ? TUFF : ANDESITE).defaultBlockState();
             }
+            return;
         }
+        int h = hash(x,z);
+        column[top] = (noise(x,z,7) > .35 ? WARPED_NYLIUM : CRIMSON_NYLIUM).defaultBlockState();
+        if (h % 7 == 0) column[top+1] = (column[top].is(WARPED_NYLIUM) ? WARPED_ROOTS : CRIMSON_ROOTS).defaultBlockState();
         if (margin < 2) return;
-        // One potential giant fungus or weathered basalt shard per cell. Evaluate its base
+        // One potential giant fungus per cell. Evaluate its base
         // once in world coordinates so crowns remain continuous across chunk boundaries.
-        int span = forest ? 18 : 32;
+        int span = 18;
         int i = Math.floorDiv(x,span), j = Math.floorDiv(z,span);
         int seed = hash(i+123,j-32);
         if (seed % 5 == 0) return;
@@ -127,28 +130,27 @@ final class ExileGenerator extends FlatLevelSource {
         int dist = dx*dx + dz*dz;
         if (dist > 25 || edge(cx,cz) <= 6) return;
         int base = surface(cx,cz,edge(cx,cz));
-        if (forest) {
-            int cap = base + 9 + seed % 15;
-            if (dist <= 1 && top < cap) Arrays.fill(column,top,cap,CRIMSON_STEM.defaultBlockState());
-            int y = cap - dist / 10;
-            if (y > top) {
-                column[y] = NETHER_WART_BLOCK.defaultBlockState();
-                column[y-1] = (dist == 4 || h % 11 == 0 ? SHROOMLIGHT : NETHER_WART_BLOCK).defaultBlockState();
-            }
-        } else {
-            int end = base + 19 + seed % 27 - dx * 6 - dz * 5;
-            if (end > top) Arrays.fill(column, top+1, end, (dist < 4 ? BASALT : SMOOTH_BASALT).defaultBlockState());
+        int cap = base + 9 + seed % 15;
+        if (dist <= 1 && top < cap) Arrays.fill(column,top,cap,CRIMSON_STEM.defaultBlockState());
+        int y = cap - dist / 10;
+        if (y > top) {
+            column[y] = NETHER_WART_BLOCK.defaultBlockState();
+            column[y-1] = (dist == 4 || h % 11 == 0 ? SHROOMLIGHT : NETHER_WART_BLOCK).defaultBlockState();
         }
     }
 
     private BlockState[] column(BlockState[] out, int x, int z) {
+        if (!forest && !mandalore) {
+            var gate = Math.abs(x) <= 24 && z >= -40 && z <= 48 ? Plans.GATE[(z + 40) * 49 + x + 24] : null;
+            return MorabandTerrain.column(out, x, z, FLOOR, gate);
+        }
         int margin = edge(x, z);
         int top = margin <= 0 ? FLOOR : surface(x, z, margin);
         out[0] = BEDROCK.defaultBlockState();
-        Arrays.fill(out, 1, top+1, (forest ? BLACKSTONE : TERRACOTTA).defaultBlockState());
+        Arrays.fill(out, 1, top+1, (mandalore ? STONE : BLACKSTONE).defaultBlockState());
         Arrays.fill(out, top+1, HEIGHT, AIR.defaultBlockState());
         if (margin <= 0) {
-            var plan = forest ? Plans.TREE : Plans.GATE;
+            var plan = mandalore ? Plans.COURT : Plans.TREE;
             var shrine = plan[(z + 24) * 49 + x + 24];
             System.arraycopy(shrine, 0, out, FLOOR, shrine.length);
         } else wilds(out, x, z, top, margin);

@@ -28,6 +28,8 @@ public final class Meridian {
 
     private static final String[] LEAD = {"Arm_R","Hand_R","Tool_R"};
     private static final Key READY = new Key(0, .07f,-.27f,-.38f, -.54f,.93f,-.24f);
+    private static final Key CATCH = new Key(0, .07f,-.22f,-.38f, -.64f,.71f,-.24f);
+    private static final Key STAFF_CATCH = new Key(0, .25f,-.13f,-.41f, -.81f,.68f,-.24f);
     private static final Key LOW_LEFT = new Key(0, -.27f,-.42f,-.24f, -1.42f,-.58f,-.70f);
     private static final Key HIGH_RIGHT = new Key(0, .24f,.08f,-.24f, 1.42f,1.12f,.62f);
     private static final Key LEFT = new Key(0, -.29f,-.20f,-.24f, -1.58f,.02f,-.84f);
@@ -47,6 +49,20 @@ public final class Meridian {
                 new Key(.18f, -.22f,-.36f,-.32f, -1.10f,-.46f,-.56f),
                 new Key(.25f, .00f,-.13f,-.47f, .06f,.28f,-.02f),
                 new Key(.33f, .20f,.05f,-.33f, 1.16f,.98f,.50f)),
+        /** Sweep out of guard, skim above the floor with the longer crossguard and rise through center. */
+        REVERSAL(.19f,.30f,.47f, 1, CATCH, HIGH_RIGHT, -.10f,
+                new Key(.08f, -.24f,-.31f,-.28f, -1.25f,-.19f,-.62f),
+                new Key(.14f, -.29f,-.38f,-.24f, -1.56f,-.34f,-.76f),
+                new Key(.19f, -.20f,-.32f,-.36f, -1.03f,-.28f,-.56f),
+                new Key(.25f, .00f,-.16f,-.49f, .04f,.18f,-.02f),
+                new Key(.33f, .22f,.05f,-.33f, 1.16f,.98f,.50f)),
+        /** Lead with one hand outside the shoulder so the rear emitter passes beside the ribs. */
+        STAFF_RETURN(.19f,.30f,.47f, 1, STAFF_CATCH, new Key(0,.55f,.13f,-.23f,.18f,1.15f,.69f), -.10f,
+                new Key(.08f, .13f,-.27f,-.46f, -1.31f,-.12f,-.62f),
+                new Key(.14f, .11f,-.34f,-.48f, -1.47f,-.34f,-.76f),
+                new Key(.19f, .28f,-.29f,-.45f, -1.06f,-.28f,-.56f),
+                new Key(.25f, .45f,-.16f,-.43f, -.22f,.17f,-.02f),
+                new Key(.33f, .65f,.08f,-.30f, .35f,1.05f,.52f)),
         /** Drops into a level sweep. */
         HORIZON(.31f,.43f,.56f, 1.12f, HIGH_RIGHT, LEFT, .05f,
                 new Key(.18f, .27f,-.07f,-.18f, 1.74f,.36f,.86f),
@@ -82,7 +98,8 @@ public final class Meridian {
             if (time >= last.t) {
                 // Nothing followed. Linger for a moment, then drift back to guard.
                 float hold = last.t + (total-last.t)*.18f;
-                return blend(last,READY,smooth(time,hold,total*.97f));
+                Key rest = this == STAFF_RETURN ? STAFF_CATCH : this == REVERSAL ? CATCH : READY;
+                return blend(last,rest,smooth(time,hold,total*.97f));
             }
             int i = 0;
             while (i < path.length-2 && time >= path[i+1].t) i++;
@@ -132,7 +149,9 @@ public final class Meridian {
 
     static void strike(LivingEntityPatch<?> patch, Pose pose, Cut cut, float time, float total) {
         brace(pose,cut,time);
-        hold(patch,pose,cut.sample(time,total));
+        Key key = cut.sample(time,total);
+        if (cut == Cut.STAFF_RETURN) grip(patch.getArmature(), pose, 0, false, false, key);
+        else hold(patch,pose,key);
     }
 
     /** The source clip already turns the hips and chest. Only add weight behind the blade. */
@@ -181,7 +200,10 @@ public final class Meridian {
         var player = patch.getAnimator().getPlayerFor(null);
         if (player == null) return false;
         DynamicAnimation playing = player.getAnimation().get();
-        return playing != null && playing.getRealAnimation().get() instanceof FormStrike strike && strike.meridian();
+        if (playing == null) return false;
+        var clip = playing.getRealAnimation().get();
+        return clip instanceof ReversalCut && !ReversalCut.staff(patch)
+                || clip instanceof FormStrike strike && strike.meridian();
     }
 
     /** Guard pose for the client. Leaving a cut early eases the hilt back over Epic Fight's own blend. */

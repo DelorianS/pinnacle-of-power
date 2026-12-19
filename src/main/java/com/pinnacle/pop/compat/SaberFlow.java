@@ -3,7 +3,9 @@ package com.pinnacle.pop.compat;
 import com.pinnacle.pop.combat.BladeGuard;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.net.FxKind;
+import com.pinnacle.pop.net.FxPacket;
 import com.pinnacle.pop.net.Maneuver;
+import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.registry.Arsenal;
 import com.pinnacle.pop.util.Fx;
 import com.pinnacle.pop.registry.Sabers;
@@ -16,6 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.network.PacketDistributor;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.BasicAttackAnimation;
 import yesman.epicfight.api.animation.types.AirSlashAnimation;
@@ -24,6 +27,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 import java.util.WeakHashMap;
 
+import static com.pinnacle.pop.combat.BladeLock.REVERSAL_TICKS;
 import static com.pinnacle.pop.net.Maneuver.*;
 
 /** Epic Fight keeps the light attack queue. One replaceable intent covers the extra saber inputs. */
@@ -36,7 +40,9 @@ public final class SaberFlow {
         int expiry, moveReady, heavyReady, rollStart = -100, lastPress = -1;
         boolean flipped;
         int pendingTarget;
-        Mark mark;
+        Mark mark, opening, reversal;
+        ItemStack rollBlade;
+        boolean evaded;
         ItemStack martialBlade;
         MartialStrike active;
         int linkUntil=-1, activeUntil=-1, kickReady;
@@ -44,6 +50,53 @@ public final class SaberFlow {
     }
 
     private record Mark(int id, ItemStack blade, int until) {}
+
+    static void openReversal(ServerPlayer p, LivingEntity foe, boolean evade) {
+        var patch = EpicFightCapabilities.getEntityPatch(p, ServerPlayerPatch.class);
+        if (patch == null || !patch.isEpicFightMode() || patch.getEntityState().hurt()
+                || p.isPassenger() || SaberClash.recovering(p) || !ReversalCut.opponent(p, foe)) return;
+        State s = states.computeIfAbsent(p, k -> new State());
+        if (evade && s.evaded) return; // One opening per roll, even across a multi-hit sweep.
+        if (evade) {
+            s.evaded = true;
+            ReversalCut.evade(p, foe);
+        }
+        // A heavy buffered before the defense is not a deliberate answer to it.
+        s.next = null;
+        s.opening = new Mark(foe.getId(), p.getMainHandItem(), p.tickCount + REVERSAL_TICKS);
+        window(p, p.level().getGameTime() + REVERSAL_TICKS);
+    }
+
+    private static void window(ServerPlayer p, long until) {
+        Network.CH.send(PacketDistributor.PLAYER.with(() -> p), new FxPacket(FxKind.REVERSAL_WINDOW, until));
+    }
+
+    private static void closeOpening(ServerPlayer p, State s) {
+        if (s.opening == null) return;
+        if (s.next == HEAVY) s.next = null;
+        s.opening = null;
+        window(p, 0);
+    }
+
+    static void hurt(ServerPlayer p) {
+        State s = states.get(p);
+        if (s == null) return;
+        closeOpening(p, s);
+        s.reversal = null;
+    }
+
+    private static LivingEntity opponent(ServerPlayer p, Mark mark) {
+        if (mark == null || p.tickCount >= mark.until || p.getMainHandItem() != mark.blade
+                || !(p.level().getEntity(mark.id) instanceof LivingEntity foe)
+                || !ReversalCut.opponent(p, foe)) return null;
+        return foe;
+    }
+
+    static LivingEntity reversalTarget(ServerPlayer p) {
+        State s = states.get(p);
+        return s != null && s.reversal != null && valid(p, EpicFightCapabilities.getEntityPatch(p, ServerPlayerPatch.class))
+                ? opponent(p, s.reversal) : null;
+    }
 
     private static boolean vulnerable(Player p, LivingEntity foe) {
         if (foe == p || !foe.isAlive() || foe.isInvulnerable() || foe.isSpectator() || p.isAlliedTo(foe)
@@ -109,6 +162,7 @@ public final class SaberFlow {
             }
             s.pendingTarget = target.getId();
         }
+        if (move != HEAVY) closeOpening(p, s);
         s.blade = p.getMainHandItem();
         s.next = move;
         // The second press can arrive while the first knee is still being raised.
@@ -122,6 +176,14 @@ public final class SaberFlow {
         State s = states.get(p);
         if (s == null) return;
         if (p.onGround() || p.isInWaterOrBubble()) s.flipped = false;
+        if (s.opening != null) {
+            var patch = EpicFightCapabilities.getEntityPatch(p, ServerPlayerPatch.class);
+            // Native Epic Fight parries may still be holding guard here.
+            if (patch == null || !patch.isEpicFightMode() || patch.getEntityState().hurt()
+                    || p.isPassenger() || p.isUsingItem() || SaberClash.recovering(p)
+                    || opponent(p, s.opening) == null) closeOpening(p, s);
+        }
+        if (s.reversal != null && reversalTarget(p) == null) s.reversal = null;
         if (s.active != null && (p.tickCount > s.activeUntil || p.getMainHandItem()!=s.martialBlade
                 || !SaberItem.lit(s.martialBlade) || !valid(p,EpicFightCapabilities.getEntityPatch(p,ServerPlayerPatch.class)))) {
             s.active=null;
@@ -132,7 +194,8 @@ public final class SaberFlow {
             if (s.blade != p.getMainHandItem() || p.tickCount > s.expiry || !valid(p, patch)) s.next = null;
             else execute(p, patch, s);
         }
-        if (s.next == null && !s.flipped && s.active==null && p.tickCount > Math.max(s.kickReady,Math.max(s.heavyReady,s.moveReady))) states.remove(p);
+        if (s.next == null && !s.flipped && s.active==null && s.opening == null && s.reversal == null
+                && p.tickCount > Math.max(s.kickReady,Math.max(s.heavyReady,s.moveReady))) states.remove(p);
     }
 
     /** Only the tail of an ordinary swing may be traded away. Multi-hit cuts must finish every contact. */
@@ -155,6 +218,8 @@ public final class SaberFlow {
     public static void interrupt(ServerPlayer p) {
         State s = states.get(p);
         if (s != null) {
+            closeOpening(p, s);
+            s.reversal = null;
             s.next=null;
             s.active=null;
             s.linkUntil=-1;
@@ -213,6 +278,17 @@ public final class SaberFlow {
         }
         if (move == HEAVY || move == FINISH) {
             if (now < s.heavyReady || now-s.rollStart < 5) return;
+            if (move == HEAVY && s.opening != null) {
+                LivingEntity foe = opponent(p, s.opening);
+                // Allow the normal input buffer to cover turning back toward a slipped sweep.
+                if (foe == null || !ReversalCut.aligned(p, foe) || !pay(p, patch, .16f)) return;
+                closeOpening(p, s);
+                BladeGuard.drop(p);
+                s.heavyReady = now + 15;
+                s.reversal = new Mark(foe.getId(), s.blade, now + 14);
+                ReversalCut.launch(p, patch, foe);
+                return;
+            }
             s.next = null;
             if (move == FINISH) {
                 var target = aimed(p);
@@ -258,7 +334,11 @@ public final class SaberFlow {
         s.moveReady = now+(roll ? 12 : 15);
         s.active=null; s.linkUntil=-1;
         if (!ground) s.flipped = true;
-        if (roll) s.rollStart = now;
+        if (roll) {
+            s.rollStart = now;
+            s.rollBlade = s.blade;
+            s.evaded = false;
+        }
         double lift = roll ? .055 : spin ? .12 : ground ? .65 : .39;
         double speed = roll ? 1.03 : spin ? approach(p,dir) : .64;
         var velocity = dir.scale(speed).add(0,lift,0);
@@ -287,7 +367,7 @@ public final class SaberFlow {
 
     static boolean ducks(ServerPlayer p, AttackAnimation clip) {
         State s = states.get(p);
-        if (s == null || s.blade != p.getMainHandItem() || !SaberItem.lit(s.blade)) return false;
+        if (s == null || s.rollBlade != p.getMainHandItem() || !SaberItem.lit(s.rollBlade)) return false;
         int t = p.tickCount-s.rollStart;
         return t>=1 && t<=5 && (clip==SaberCombat.sweep.get() || clip==SaberCombat.wheel.get()
                 || clip==SaberCombat.scythe.get() || clip==SaberCombat.horizon.get()

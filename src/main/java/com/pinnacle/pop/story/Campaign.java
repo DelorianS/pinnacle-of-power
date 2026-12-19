@@ -1,5 +1,6 @@
 package com.pinnacle.pop.story;
 
+import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.bounty.Bounties;
 import com.pinnacle.pop.exile.ExileWorlds;
@@ -49,15 +50,15 @@ import java.util.WeakHashMap;
 
 import static com.pinnacle.pop.story.Campaign.Stage.*;
 
-/** Only named stages and earned milestones persist. Conversations, actors and partial channels are disposable. */
+/** The opening bookmark survives logout. Choice tokens, actors and partial channels are disposable. */
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID)
 public final class Campaign {
-    enum Stage {
+    public enum Stage {
         LEGACY("",0), CALL("Twin Suns",0), RUNAWAY("Runaway",0),
         INITIATE("Jedi Initiate",1), PADAWAN("Padawan",2), KNIGHT("Jedi Knight",3),
         LIGHT("Jedi Knight",3), MASTER("Jedi Master",4), SITH("Sith Lord",4),
         WITCH("Witch",0), HUNTER("Bounty Hunter",0), SMUGGLER("Smuggler",0);
-        final String title;
+        public final String title;
         final int rank;
         Stage(String title, int rank) { this.title=title; this.rank=rank; }
     }
@@ -65,6 +66,7 @@ public final class Campaign {
     private static final Map<ServerPlayer,Session> sessions=new WeakHashMap<>();
     static final class Session {
         Chapters.Page page;
+        StoryGuide sentGuide;
         int token, hold, openAt, nextRequest;
         int[] actors;
     }
@@ -74,7 +76,7 @@ public final class Campaign {
         if (!r.contains(KEY)) r.put(KEY,new CompoundTag());
         return r.getCompound(KEY);
     }
-    static Stage stage(Player p) {
+    public static Stage stage(Player p) {
         String id=PowerData.root(p).getCompound(KEY).getString("stage");
         if (id.isEmpty()) return LEGACY;
         try { return Stage.valueOf(id); }
@@ -94,6 +96,8 @@ public final class Campaign {
     public static boolean canTrain(Player p) { return !active(p) || forceRank(p)>0 && !sith(p); }
     public static String title(Player p, GalacticFaction faction, String normal) {
         Stage step=stage(p);
+        if (faction==GalacticFaction.JEDI_ORDER && p instanceof ServerPlayer player && general(player))
+            return step==MASTER ? "Master / General" : "Knight / General";
         if (step.rank>0 && faction==(step==SITH ? GalacticFaction.SITH_COVENANT : GalacticFaction.JEDI_ORDER))
             return step.title;
         return normal;
@@ -102,7 +106,29 @@ public final class Campaign {
     public static boolean defended(ServerPlayer p) {
         return JediTrials.progress(p)>=JediTrials.Stage.KNIGHT.ordinal() || data(p).getBoolean("rescue");
     }
-    static int jobs(ServerPlayer p) {
+    /** Army commissions follow the saved Kamino result, including the Peaceful evacuation.
+     * Free study uses the actual council oath. Reputation and /forceall never confer command. */
+    public static boolean jediKnight(ServerPlayer p) {
+        return switch (stage(p)) {
+            case KNIGHT, LIGHT, MASTER -> true;
+            case LEGACY -> JediTrials.progress(p) >= JediTrials.Stage.DEFENCE.ordinal();
+            default -> false;
+        };
+    }
+    public static boolean general(ServerPlayer p) { return jediKnight(p) && defended(p); }
+    public static int venators(ServerPlayer p) {
+        if (!general(p)) return 0;
+        return stage(p)==MASTER ? 3 : 1;
+    }
+    public static int signals(ServerPlayer p) { return data(p).getInt("signals"); }
+    public static int echoes(ServerPlayer p) {
+        // The oath is only offered after all three echoes, including in pre-journal saves.
+        return switch (stage(p)) {
+            case LIGHT, MASTER, SITH -> 3;
+            default -> data(p).getInt("echoes");
+        };
+    }
+    public static int jobs(ServerPlayer p) {
         int current=stage(p)==HUNTER ? Bounties.wins(p) : Smuggling.deliveries(p);
         return Math.max(0,current-data(p).getInt("baseline"));
     }
@@ -173,11 +199,18 @@ public final class Campaign {
         }
         return false;
     }
+    static int bookmark(ServerPlayer p) {
+        return Math.max(0, Math.min(2, data(p).getInt("openingPage")));
+    }
+
     static void open(ServerPlayer p,int branch) {
         if (!p.isAlive() || p.isSpectator()) return;
         Session s=session(p);
         s.openAt=0;
+        boolean intro=opening(p) && at(p,TatooineTowns.WORLD) && !data(p).getBoolean("arrival");
+        if (intro && branch==0) branch=bookmark(p);
         Chapters.Page page=Chapters.page(p,branch);
+        if (intro) data(p).putInt("openingPage",page.branch());
         s.page=page;
         s.token=p.getRandom().nextInt();
         if (page.scene().equals("tomb") || page.scene().equals("sith"))
@@ -292,6 +325,7 @@ public final class Campaign {
     private static void gift(ServerPlayer p,ItemStack stack) { ItemHandlerHelper.giveItemToPlayer(p,stack); }
     static void promote(ServerPlayer p,Stage next,int points) {
         clear(p);
+        data(p).remove("openingPage");
         data(p).putString("stage",next.name());
         if (points>0) PowerData.setSkillPoints(p,PowerData.skillPoints(p)+points);
         GalacticFaction faction=switch(next) {
@@ -307,6 +341,7 @@ public final class Campaign {
             if (GalacticProfile.pledged(p)!=faction) GalacticProfile.pledge(p,faction,true);
         }
         refresh(p);
+        com.pinnacle.pop.quest.Quests.refresh(p);
         if (next==RUNAWAY) return; // The next decision opens immediately.
         String name=switch(next) {
             case LEGACY -> "Sorcery";
@@ -320,7 +355,7 @@ public final class Campaign {
             case KNIGHT -> "The call of Moraband";
             case SITH -> "Moraband  /  Ashfall";
             case LIGHT -> "Kamino  /  The distress call";
-            case MASTER -> "Ilum  /  Daybreak";
+            case MASTER -> "Daybreak  /  Three Venators under your command";
             case LEGACY, WITCH -> sorcery(p) ? "The three threads are bound" : "Dathomir  /  The veil tree";
             case SMUGGLER -> "A ship of your own";
             case HUNTER -> "The Guild ledger";
@@ -330,11 +365,17 @@ public final class Campaign {
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal((next==SITH ? "§c" : next==WITCH ? "§a" : "§6")+name)));
         p.playNotifySound(next==SITH ? SoundEvents.WARDEN_ROAR : SoundEvents.BEACON_POWER_SELECT,SoundSource.PLAYERS,.7f,.84f);
         p.serverLevel().sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY()+1,p.getZ(),32,.55,.8,.55,.04);
-        if (points>0) hint(p,name+"  •  +"+points+" skill point"+(points==1?"":"s")+"  •  /story");
+        if (points>0) p.sendSystemMessage(Reward.link(Reward.RANK.line(name,
+                Component.literal("+"+points+" skill point"+(points==1?"":"s")+"  [Story]")), "/story", "Continue your story"));
     }
 
     static void advance(ServerPlayer p) {
         Stage now=stage(p);
+        if (general(p) && !data(p).getBoolean("commission")) {
+            data(p).putBoolean("commission",true);
+            GalacticProfile.syncIdentity(p);
+            Reward.RANK.send(p,"Republic General","Venator unlocked. Fly solo into orbit and use /venator board.");
+        }
         if (now==INITIATE && JediTrials.progress(p)>=JediTrials.Stage.STRIKE.ordinal()) {
             promote(p,PADAWAN,2);
             hint(p,"Your blade is your bond. Learn Force Pull and face the three lessons in the ring.");
@@ -345,13 +386,12 @@ public final class Campaign {
             int done=jobs(p);
             if (done>=1 && !data(p).getBoolean("first")) {
                 data(p).putBoolean("first",true);
-                Credits.add(p,350);
-                hint(p,"A sealed transfer from home. Your first contract made the news. +350 credits.");
+                Reward.CREDITS.send(p,"First contract", Component.literal("Transfer from home   ").append(Reward.paid(Credits.add(p,350))));
             }
             if (done>=3 && !data(p).getBoolean("veteran")) {
                 data(p).putBoolean("veteran",true);
                 gift(p,new ItemStack(now==HUNTER ? Arsenal.DUAL_WESTAR34.get() : SpaceRegistry.FALCON.get()));
-                hint(p,now==HUNTER ? "The Guild sends a matched pair of Westars." : "The Fixer has signed the Falcon over to you.");
+                Reward.LOOT.send(p,"Veteran",now==HUNTER ? "The Guild sends a matched pair of Westars." : "The Fixer has signed the Falcon over to you.");
             }
         }
     }
@@ -359,7 +399,10 @@ public final class Campaign {
     @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e) {
         if (e.phase!=TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p instanceof FakePlayer
                 || !p.isAlive() || p.isSpectator() || !PowerData.root(p).contains(KEY)) return;
-        if (p.tickCount%10==0) advance(p);
+        if (p.tickCount%10==0) {
+            advance(p);
+            if (active(p)) StoryGuide.sync(p,session(p));
+        }
         Session s=sessions.get(p);
         if (s!=null && s.openAt>0 && p.tickCount>=s.openAt) open(p,0);
         Visions.tick(p,stage(p),s);

@@ -35,6 +35,7 @@ public class ClientEvents {
     public static final KeyMapping THROW = new KeyMapping("key.pinnacleofpower.throw", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, "key.categories.pinnacleofpower");
     public static final KeyMapping HOOD = new KeyMapping("key.pinnacleofpower.hood", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, "key.categories.pinnacleofpower");
     public static final KeyMapping IGNITION = new KeyMapping("key.pinnacleofpower.ignition", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, "key.categories.pinnacleofpower");
+    public static final KeyMapping STORY = new KeyMapping("key.pinnacleofpower.story", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_PERIOD, "key.categories.pinnacleofpower");
     public static final KeyMapping WORKSHOP = new KeyMapping("key.pinnacleofpower.workshop", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.pinnacleofpower");
     public static final KeyMapping RIFT = new KeyMapping("key.pinnacleofpower.flourish", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.pinnacleofpower");
     public static final KeyMapping CAST = new KeyMapping("key.pinnacleofpower.cast", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.pinnacleofpower");
@@ -55,6 +56,7 @@ public class ClientEvents {
             e.register(CAST);
             e.register(HOOD);
             e.register(THROW);
+            e.register(STORY);
             e.register(WORKSHOP);
             e.register(IGNITION);
             e.register(RIFT);
@@ -75,6 +77,8 @@ public class ClientEvents {
             e.registerEntityRenderer(ModEntities.ASH.get(), DuelistRenderer::new);
             e.registerEntityRenderer(ModEntities.TIDE.get(), DuelistRenderer::new);
             e.registerEntityRenderer(ModEntities.B1.get(), DroidRenderer::new);
+            e.registerEntityRenderer(ModEntities.MANDALORE_SPIRIT.get(), MandaloreRenderer::new);
+            e.registerEntityRenderer(ModEntities.ACKLAY.get(), AcklayRenderer::new);
             e.registerEntityRenderer(ModEntities.DROIDEKA.get(), DroidekaRenderer::new);
             e.registerEntityRenderer(ModEntities.CANTINA_MUSICIAN.get(), CantinaMusicianRenderer::new);
         }
@@ -188,6 +192,7 @@ public class ClientEvents {
                 }
                 return;
             }
+            if (STORY.consumeClick()) { mc.player.connection.sendCommand("story"); return; }
             while (THROW.consumeClick()) {
                 if (mc.player.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem)
                     Network.CH.sendToServer(Maneuver.SABER_THROW);
@@ -312,6 +317,11 @@ public class ClientEvents {
         String manaLabel = Math.round(ClientState.energy) + "/" + Math.round(maxMana);
         g.drawString(mc.font, manaLabel, x + bw + 5, y - 1, 0xCC99F0FF);
 
+        if (power == Powers.EMERALD_LIGHTNING && ClientState.emeraldReady) {
+            g.drawCenteredString(mc.font, Component.translatable("force.pinnacleofpower.mend_ready"),
+                    w / 2, y - 11, 0xFF99FFD2);
+            return;
+        }
         boolean locked = !ClientState.isUnlocked(sel);
         boolean ready = !locked && cd <= 0 && ClientState.energy >= power.cost;
         String label = power.discipline().getString() + " / " + power.displayName().getString() + (locked ? "  [Locked]" : cd > 0 ? String.format("  %.1fs", cd / 20f) : "");

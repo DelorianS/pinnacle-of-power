@@ -11,6 +11,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -255,10 +256,16 @@ public final class GalaxyScreen extends Screen {
         int bx = 8;
         if (!carrier) {
             int boardW = Math.min(avail, 84);
-            addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.board"), b -> {
+            var board = addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.board"), b -> {
                 SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.BOARD));
                 onClose();
             }).bounds(bx, btnY, boardW, 19).build());
+            int ships = QuestClient.venators();
+            board.setTooltip(Tooltip.create(Component.literal(switch (ships) {
+                case 1 -> "Republic Army General • One Venator. Complete the vigil on Ilum for fleet command.";
+                case 3 -> "Jedi Master • Three Venators. Use G at the helm to issue orders.";
+                default -> "Earn knighthood on Ilum and save Kamino to become a Republic Army General. See Quests → Jedi.";
+            })));
             bx += boardW + 4;
         }
         if (bx + 52 <= view() - 8) {

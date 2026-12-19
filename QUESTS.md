@@ -6,32 +6,69 @@ Quests need no accepting. Every open quest watches what you already do, and prog
 
 | Control | Action |
 | --- | --- |
-| Q / E | Previous or next tab: in progress, Jedi, world, contracts, completed |
+| Q / E | Move between Active, Jedi, Hunter, Sith, World, Jobs and Done |
 | ↑ / ↓ or click | Choose a quest |
 | F | Navigate, cancel navigation or claim |
-| Quest Overview | Also list locked and completed quests |
+| Route progress bar | Click a segment to inspect that step |
+| Open Story | Resume the conversation or book passage from a route tab |
+| Quest Overview | Include locked and completed quests outside the route tabs |
 
 Navigating pins a quest to the left of the screen with its progress. When its marker is in your world you also get a distance and an arrow. Straight up means dead ahead. In another world it names the planet to travel to.
 
+## Choose a path
+
+The three route tabs show the full journey. Gold marks a reward waiting for you. The route total includes every finished step, even if you have yet to claim it. The diamond follows the selected step. The numbered list shows what you can do now, what comes later and which choices closed another path. Clicking a tab never commits you to a career.
+
+* **Jedi** — Go with Irin, forge a saber and earn your knighthood on Ilum. Visit Moraband and follow the three red echoes. Choose the distress call to keep your oath. Save Kamino to become a Republic Army General and unlock [one Venator](VENATOR.md). Finish the vigil on Ilum to command three as a Jedi Master. Win a three-wave orbital battle to finish the route.
+* **Bounty Hunter** — Slip away, sign the ledger and meet Gingar at the Mos Eisley cantina. The first new job pays an extra 350 credits. Three earn matched Westars. Then bring a live palace target back to Jabba. Jobs still tracks lifetime contracts separately.
+* **Sith** — Follow Irin through knighthood and the three echoes. Choose the spirits' power at the Ashen Gate. Use Choke on a target, cast Crush twice, channel Lightning and defeat a saber duelist. The Sith oath permanently closes Republic command.
+
+The Jedi and Sith routes share their opening steps and rewards. The tracker can guide you from one echo to the next, from the current lesson to the council, or from a bounty target back to its issuer. When you claim a pinned quest, navigation continues to the next open objective.
+
+Jedi, Hunter and Sith tabs each have a distinct sound. Opening, selection, pinning, completion and claiming have separate cues. The final claim in a series plays a longer cadence. The files are synthesized by `tools/gen_quest_sounds.py`.
+
+## The Iron Hive
+
+Open **World → Under the Carapace** to track the [Acklay hunt](GEONOSIS.md#the-acklay) on Geonosis. Your tracker counts scales in your inventory. Hold three in one stack and use them to permanently gain two armor points. Claim three Jedi Holocrons and 400 credits in the journal. All careers can earn this upgrade.
+
+## The Last Taung
+
+All three paths can fly to **Mandalore** in the Outer Rim. Open **World → Oaths in Iron** and select **Navigate**. From the landing strip, walk north toward the mask. Type `/mandalore` for your next step.
+
+1. Hold Sneak for two uninterrupted seconds in the blue flame at each oath seal. Follow the memories west, east and north.
+2. Kneel for three seconds on the central diamond at X 0, Z 0. Reviving Mandalore the Ultimate permanently unlocks the challenge for that character.
+3. Stand on the heart seal. Sneak and right-click the glowing centre block with an empty main hand, click **[Challenge]** in chat or use `/mandalore duel`. The court hosts one solo duel at a time on Easy or harder. Leaving the court, boarding a vehicle, dying or disconnecting ends your attempt. Return to the seal for an immediate rematch.
+
+Sidestep the spear and the two aimed shots. Circle the shield to hit the blue side. A frontal hit draws a riposte, while flanking opens a short window for 60% extra damage. Jump the spreading shockwave. Below half health, expect a cleave after each rush.
+
+The first win unlocks four Jedi Holocrons and 750 credits in the journal. Rematches count toward your wins and pay the usual hostile bounty. They do not reset quest claims.
+
 ## Rewards
+
+Click **[Claim]** in the turquoise quest completion message to open the journal. Select **Claim Rewards** to collect your payout. A blue receipt in chat lists the holocrons, credits and standing you received. A gold medal marks a series bonus. Hover over a bounty payment to check your lifetime contract count.
 
 Every quest pays at least one **Jedi Holocron**. Use one to study it and gain a skill point. Harder quests pay more, or add credits and faction reputation. Claiming every quest in a series pays a bonus. Holocrons that don't fit in your inventory drop at your feet.
 
 | Series | Where | Order | Bonus |
 | --- | --- | --- | ---: |
 | Echoes of the Order | Ilum and Kamino | In order | 3 |
+| The Ashen Gate | Moraband | In order | 2 |
+| Republic Command | Moraband, Ilum and orbit | In order | 3 |
+| A Hunter’s Mark | Tatooine | In order | 3 |
+| The Price of Power | Moraband and beyond | In order | 3 |
 | The Living Force | Any world | Any | 2 |
 | A Name in the Stars | The Core and Mid Rim | Any | 2 |
 | Under Twin Suns | Tatooine | Any | 2 |
 | The Iron Hive | Geonosis | Any | 2 |
+| The Last Taung | Mandalore | In order | 3 |
 | The Guild Ledger | Tatooine | In order | 2 |
 | The Quiet Trade | Naboo and Coruscant | In order | 2 |
 
-Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
+Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 48 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
 
 ## Operators
 
-`/quests complete <player> <quest>` finishes an open quest and leaves the reward to claim. `/quests reset <player>` clears the journal, including claims, so its rewards can be earned again.
+`/quests complete <player> <quest>` finishes an open quest and leaves the reward to claim. `/quests reset <player>` clears the journal, including claims, so its rewards can be earned again. Neither command changes your actual story oath, Army commission or fleet size.
 
 ## Adding a quest
 

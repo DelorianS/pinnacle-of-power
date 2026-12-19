@@ -33,12 +33,14 @@ public class PinnacleOfPower {
         com.pinnacle.pop.life.Species.register(modBus);
         com.pinnacle.pop.planet.PlanetRegistry.register(modBus);
         com.pinnacle.pop.trials.TrialBlocks.register(modBus);
+        com.pinnacle.pop.exile.MorabandBlocks.register(modBus);
         com.pinnacle.pop.quest.JediHolocron.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         modBus.addListener(ModEntities::attributes);
         modBus.addListener(ModEntities::placements);
         InstinctSounds.SOUNDS.register(modBus);
         ForceSounds.SOUNDS.register(modBus);
+        com.pinnacle.pop.registry.QuestSounds.SOUNDS.register(modBus);
         com.pinnacle.pop.registry.ShipSounds.SOUNDS.register(modBus);
         Sabers.register(modBus);
         com.pinnacle.pop.registry.Helmets.register(modBus);
@@ -73,6 +75,8 @@ public class PinnacleOfPower {
         MinecraftForge.EVENT_BUS.register(new PowerCommands());
         MinecraftForge.EVENT_BUS.register(Powers.SILVER_INSTINCT);
         MinecraftForge.EVENT_BUS.register(Powers.FORCE_LIGHTNING);
+        MinecraftForge.EVENT_BUS.register(Powers.EMERALD_LIGHTNING);
+        MinecraftForge.EVENT_BUS.register(Powers.FORCE_RESTRAIN);
         MinecraftForge.EVENT_BUS.register(Powers.FORCE_AEGIS);
         MinecraftForge.EVENT_BUS.register(new Scheduler());
     }

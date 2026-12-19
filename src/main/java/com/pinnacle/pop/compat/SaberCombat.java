@@ -2,6 +2,7 @@ package com.pinnacle.pop.compat;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.combat.Momentum;
+import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberStyle;
@@ -12,6 +13,7 @@ import com.pinnacle.pop.util.Fx;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -21,6 +23,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import yesman.epicfight.api.animation.AnimationManager;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.LivingMotions;
+import yesman.epicfight.api.animation.types.AttackAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.collider.MultiOBBCollider;
 import yesman.epicfight.api.forgeevent.WeaponCapabilityPresetRegistryEvent;
@@ -148,6 +151,7 @@ public final class SaberCombat {
             FinishingCut.staff = builder.nextAccessor("saber/final_orbit",
                     a -> new FinishingCut(a,Animations.SPEAR_TWOHAND_AUTO2,FinishingCut.Style.FINAL_ORBIT));
             needle = builder.nextAccessor("saber/needle", a -> new FormStrike(a, Animations.DAGGER_DUAL_AUTO4, false, true, 1, true));
+            ReversalCut.clip = builder.nextAccessor("saber/reversal", ReversalCut::new);
         });
     }
 
@@ -292,8 +296,24 @@ public final class SaberCombat {
     }
 
     private static void hit(LivingDamageEvent event) {
-        if (!(event.getSource() instanceof EpicFightDamageSource source) || !source.is(DamageTypes.PLAYER_ATTACK)
-                || !(source.getEntity() instanceof ServerPlayer player) || event.getAmount() <= 0
+        if (event.getAmount() <= 0) return;
+        if (event.getEntity() instanceof ServerPlayer victim) SaberFlow.hurt(victim);
+        if (!(event.getSource() instanceof EpicFightDamageSource source)) return;
+        rewardStrike(event, source);
+        // Leave room to answer a heavy opener even without armor. Apply this after form and
+        // Vault bonuses, only to actual melee animations against a player with a live blade.
+        if (event.getAmount() > 4 && event.getEntity() instanceof ServerPlayer defender
+                && SaberItem.lit(defender.getMainHandItem()) && source.getAnimation() != null
+                && source.getAnimation().get() instanceof AttackAnimation clip && !(clip instanceof FinishingCut)
+                && source.getEntity() instanceof LivingEntity attacker && source.getDirectEntity() == attacker
+                && (attacker instanceof ServerPlayer || attacker instanceof SaberDuelist)
+                && SaberItem.lit(attacker.getMainHandItem())) {
+            event.setAmount(Math.min(8, 4 + (event.getAmount() - 4) * .25f));
+        }
+    }
+
+    private static void rewardStrike(LivingDamageEvent event, EpicFightDamageSource source) {
+        if (!source.is(DamageTypes.PLAYER_ATTACK) || !(source.getEntity() instanceof ServerPlayer player)
                 || source.getUsedItem() == null || !SaberItem.lit(source.getUsedItem()) || !(source.getUsedItem().getItem() instanceof SaberItem saber)) return;
 
         var animation = source.getAnimation();
@@ -323,7 +343,8 @@ public final class SaberCombat {
             case CINDERWAKE -> animation == Animations.LONGSWORD_AUTO3;
             case VESPER -> animation == Animations.LONGSWORD_LIECHTENAUER_AUTO3;
         };
-        boolean vault = Momentum.strike(player, end);
+        boolean reversal = animation == ReversalCut.clip;
+        boolean vault = Momentum.strike(player, end || reversal);
         if (vault) {
             event.setAmount(event.getAmount() * 1.65f);
             Compat.restoreStamina(player, .22f);
@@ -332,7 +353,8 @@ public final class SaberCombat {
         }
         if (end && lead == SaberForm.DOMINION)
             Compat.stun(event.getEntity(), Compat.Stun.KNOCKDOWN, .7f);
-        Sabers.impact(player.serverLevel(), saber.design, SaberStyle.read(source.getUsedItem()), player, event.getEntity(), end || counter || vault, finishing);
+        if (reversal) ReversalCut.hit(player, event.getEntity());
+        else Sabers.impact(player.serverLevel(), saber.design, SaberStyle.read(source.getUsedItem()), player, event.getEntity(), end || counter || vault, finishing);
         if (counter) Fx.soundVar(player.serverLevel(), event.getEntity().position(), Sabers.RICOCHET.get(), .76f, 1.25f);
         if (end) {
             Fx.soundVar(player.serverLevel(), event.getEntity().position(), Sabers.SURGE.get(), .85f, saber.design.pitch);

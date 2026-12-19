@@ -8,6 +8,10 @@ import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.power.Powers;
 import com.pinnacle.pop.power.SkillTree;
 import com.pinnacle.pop.registry.SpaceRegistry;
+import com.pinnacle.pop.quest.Quests;
+import com.pinnacle.pop.quest.Quest;
+import com.pinnacle.pop.quest.Deed;
+import com.pinnacle.pop.quest.Quests.Status;
 import com.pinnacle.pop.space.Galaxy;
 import com.pinnacle.pop.trials.TrialGenerator;
 import io.netty.buffer.Unpooled;
@@ -77,9 +81,23 @@ public class CampaignTests {
                 wire.encode(b);
                 h.assertTrue(wire.equals(StoryWire.Page.decode(b)),"Opening scene round trip");
             } finally { b.release(); }
+            h.assertTrue(StoryGuide.current(p).title().contains("1/3"),"Opening cue");
             answer(p,0);
+            int oldToken=visuals(p).token;
+            clear(p);
+            open(p,0);
+            h.assertTrue(visuals(p).page.branch()==1 && StoryGuide.current(p).title().contains("2/3"),
+                    "Return to the token after closing the conversation");
+            choose(p,oldToken,0);
+            h.assertTrue(bookmark(p)==1,"Bookmarks do not restore old choice tokens");
             answer(p,0);
+            clear(p);
+            open(p,0);
+            h.assertTrue(visuals(p).page.branch()==2 && StoryGuide.current(p).title().contains("3/3"),
+                    "Closing at the final choice does not select a career");
             answer(p,1);
+            h.assertTrue(bookmark(p)==0 && StoryGuide.current(p).title().equals("Berth Seven"),
+                    "Leaving the opening clears its bookmark and changes the cue");
             h.assertTrue(stage(p)==RUNAWAY && !canTrain(p),"Runaway");
             int token=visuals(p).token;
             choose(p,token,0);
@@ -134,6 +152,9 @@ public class CampaignTests {
                 advance(p);
                 h.assertTrue(stage(p)==KNIGHT,"Oath makes a Knight");
                 for (int z:new int[]{28,14,0}) kneel(p,altar.south(z),40);
+                Quests.refresh(p);
+                h.assertTrue(Quests.status(p,Quest.RED_ECHOES)==Status.READY &&
+                        Quests.status(p,Quest.ANSWER_KAMINO)==Status.ACTIVE && Quests.status(p,Quest.ASHFALL)==Status.ACTIVE,"The gate opens after three echoes");
                 answer(p,0);
                 p.moveTo(Vec3.atBottomCenterOf(altar.south(12)));
                 answer(p,choice);
@@ -143,6 +164,23 @@ public class CampaignTests {
                 answer(p,0);
                 answer(p,choice);
                 h.assertTrue(stage(p)==(choice==0?SITH:LIGHT),"Separate moral choices");
+                h.assertTrue(Quests.status(p,choice==0?Quest.ASHFALL:Quest.ANSWER_KAMINO)==Status.READY && venators(p)==0,
+                        "Choosing an oath does not award a fleet");
+                if (choice==0) {
+                    h.assertTrue(Quests.status(p,Quest.STORM_OVER_KAMINO)==Status.CLOSED &&
+                            Quests.status(p,Quest.ASHFALL)==Status.READY,"Sith branch replaces Kamino");
+                    Quests.record(p,Deed.CRUSH);
+                    h.assertTrue(Quests.progress(p,Quest.IRON_GRIP)==0,"Cannot skip Choke");
+                    Quests.record(p,Deed.CHOKE);
+                    Quests.record(p,Deed.CRUSH);
+                    Quests.record(p,Deed.CRUSH);
+                    Quests.record(p,Deed.LIGHTNING);
+                    h.assertTrue(Quests.status(p,Quest.NO_MASTERS)==Status.ACTIVE,"Successful arts open the final duel");
+                } else {
+                    Quests.record(p,Deed.CHOKE);
+                    h.assertTrue(Quests.status(p,Quest.SILENCE)==Status.CLOSED &&
+                            Quests.progress(p,Quest.SILENCE)==0,"A Jedi cannot complete Sith deeds");
+                }
                 h.assertTrue(SkillTree.isUnlocked(p,Powers.FORCE_LIGHTNING)==(choice==0),"Lightning follows the oath");
             } finally { discard(p); }
         }
@@ -160,7 +198,19 @@ public class CampaignTests {
             answer(p,1);
             h.assertTrue(stage(p)==HUNTER && jobs(p)==0,"Existing jobs do not pay twice");
             h.assertTrue(!canPledge(p,com.pinnacle.pop.mmo.GalacticFaction.SITH_COVENANT),"No early Sith allegiance");
+            h.assertTrue(Quests.progress(p,Quest.FIRST_FEE)==0 && Quests.status(p,Quest.FIRST_CONTRACT)==Status.READY,
+                    "Lifetime files stay separate from the new career");
+            ledger.putInt("wins",9);
+            Quests.refresh(p);
+            Quests.record(p,Deed.LIVE_PALACE);
+            h.assertTrue(Quests.progress(p,Quest.MATCHED_PAIR)==2 && Quests.progress(p,Quest.LIVING_PROOF)==0,
+                    "Two new jobs and no early palace credit");
             ledger.putInt("wins",10);
+            Quests.refresh(p);
+            Quests.record(p,Deed.PALACE_BOUNTY);
+            h.assertTrue(Quests.progress(p,Quest.LIVING_PROOF)==0,"Eliminations cannot replace live captures");
+            Quests.record(p,Deed.LIVE_PALACE);
+            h.assertTrue(Quests.status(p,Quest.LIVING_PROOF)==Status.READY,"A live palace handoff completes the route");
             advance(p);
             advance(p);
             h.assertTrue(p.getInventory().countItem(com.pinnacle.pop.registry.Arsenal.DUAL_WESTAR34.get())==1,
@@ -179,7 +229,13 @@ public class CampaignTests {
             var trial=new CompoundTag();
             trial.putString("stage","KNIGHT");
             PowerData.root(p).put("jedi_trials",trial);
+            Quests.refresh(p);
+            h.assertTrue(venators(p)==1 && Quests.status(p,Quest.LAST_VIGIL)==Status.ACTIVE,
+                    "The normal Kamino defence grants command before mastery");
+            Quests.track(p,Quest.LAST_VIGIL);
             kneel(p,seal,80);
+            h.assertTrue(venators(p)==3 && Quests.claim(p,Quest.LAST_VIGIL)
+                    && Quests.tracked(p)==Quest.LINE_OF_BATTLE,"The vigil opens the fleet objective");
             h.assertTrue(stage(p)==MASTER && SkillTree.isUnlocked(p,Powers.FORCE_AEGIS),"Final vigil grants mastery");
         } finally { discard(p); }
         h.succeed();

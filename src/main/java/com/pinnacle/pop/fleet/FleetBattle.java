@@ -17,7 +17,9 @@ public final class FleetBattle {
     // Keep the old 0..8 berths and every legacy hostile ID valid.
     private static final int FIRST_CRUISER=9, FIRST_DRONE=14, FIRST_ESCORT=39, ESCORTS=4;
     private static final int LAUNCH=46;
-    private final Craft[] fleet=new Craft[FIRST_ESCORT+ESCORTS];
+    private static final int FIRST_VENATOR=FIRST_ESCORT+ESCORTS;
+    private final Craft[] fleet=new Craft[FIRST_VENATOR+2];
+    private boolean squadron;
     private final ArrayList<Flash> flashes=new ArrayList<>();
     private final int[] repairs=new int[9];
     private int tick, wave, order, phase, wait, helm, target=-1, heat, shield=2000, surge, doors, lastDamage, nextGun;
@@ -52,6 +54,26 @@ public final class FleetBattle {
         boolean capital(){return kind==FLAGSHIP || kind==CRUISER || kind==ESCORT;}
     }
 
+    // Only a new commission or a new engagement replaces a lost carrier. Retaking the helm
+    // or reloading a save must preserve each ship's position, damage and losses.
+    void squadron(boolean enabled) {
+        if(squadron==enabled) return;
+        squadron=enabled;
+        if(enabled) muster();
+        else Arrays.fill(fleet,FIRST_VENATOR,fleet.length,null);
+    }
+    private void muster() {
+        for(int i=FIRST_VENATOR;i<fleet.length;i++) {
+            int side=i==FIRST_VENATOR?-1:1;
+            fleet[i]=new Craft(i,FLAGSHIP,carrier.view().local(side*540,95,55),carrier.yaw);
+        }
+    }
+    int venators() {
+        int n=1;
+        for(int i=FIRST_VENATOR;i<fleet.length;i++) if(fleet[i]!=null) n++;
+        return n;
+    }
+    boolean won() { return phase==WON; }
     boolean visibleFromSurface() { return phase!=LOST && carrier.hp>0; }
     public Vec3 position(){return carrier.pos;}
     public boolean jumpReady() {
@@ -130,6 +152,7 @@ public final class FleetBattle {
                 Arrays.fill(repairs,0);
                 carrier.hp=5000;shield=2000;heat=surge=wave=0;
                 order=SCREEN;
+                if(squadron) muster();
             }
             wave();
         }
@@ -263,20 +286,21 @@ public final class FleetBattle {
     private void separateHulls() {
         for(Craft body:fleet) {
             if(body==null || !body.capital()) continue;
-            boolean flagship=body==carrier;
+            boolean flagship=body.kind==FLAGSHIP;
             for(Craft craft:fleet) {
                 if(craft==null || craft==carrier || body==craft || craft.launch!=0) continue;
                 boolean large=craft.capital();
-                if(large && !flagship && body.id>craft.id) continue;
+                if(large && body.id>craft.id) continue;
                 Vec3 delta=craft.pos.subtract(body.pos);
-                if(delta.lengthSqr()>430*430) continue;
+                if(delta.lengthSqr()>540*540) continue;
                 if(large) {
-                    double limit=flagship?400:295;
+                    double limit=flagship && craft.kind==FLAGSHIP ? 530 :
+                            flagship || craft.kind==FLAGSHIP ? 410 : 295;
                     if(delta.lengthSqr()<limit*limit)
                         craft.pos=body.pos.add(delta.lengthSqr()<.01 ? new Vec3(limit,0,0) : delta.normalize().scale(limit));
                     continue;
                 }
-                if(!wing && craft.kind==INTERCEPTOR && craft.id!=helm && flagship) continue;
+                if(!wing && craft.kind==INTERCEPTOR && craft.id!=helm && body==carrier) continue;
                 Vec3 p=delta.yRot(body.yaw*Mth.DEG_TO_RAD).xRot(body.pitch*Mth.DEG_TO_RAD)
                         .zRot(body.bank*Mth.DEG_TO_RAD);
                 double length=flagship?258:154;
@@ -360,8 +384,29 @@ public final class FleetBattle {
         }
     }
 
+    /** The two sister ships screen the bow, converge on a lock or split for a crossfire. */
+    private void venator(Craft c,Craft victim) {
+        int side=c.id==FIRST_VENATOR?-1:1;
+        var v=carrier.view();
+        Vec3 station=switch(order) {
+            case FOCUS -> victim==null ? v.local(side*450,175,340) :
+                    v.local(side*520,175,330).lerp(victim.pos,.22);
+            case FLANK -> victim==null ? v.local(side*780,80,-135) :
+                    victim.pos.add(v.local(side*780,80,-135).subtract(carrier.pos));
+            default -> v.local(side*560,125,victim==null ? 55 : 255);
+        };
+        formation(c,station,victim,7.5f);
+        if(victim==null || (tick+side*6)%26!=0 || c.pos.distanceToSqr(victim.pos)>2300*2300) return;
+        double port=victim.pos.subtract(c.pos).yRot(c.yaw*Mth.DEG_TO_RAD).x;
+        for(int i=0;i<4;i++) shoot(c,victim,Math.copySign(46,port),25,-46-i*23,19,GUN);
+    }
+
     private void autopilot(Craft c) {
         var victim=priority(c);
+        if(c.kind==FLAGSHIP) {
+            venator(c,victim);
+            return;
+        }
         if(c.kind==ESCORT) {
             escort(c,victim);
             return;
@@ -455,6 +500,7 @@ public final class FleetBattle {
     public CompoundTag save() {
         CompoundTag t=new CompoundTag();
         t.putIntArray("Ops",new int[]{tick,wave,phase,wait,target,heat,shield,surge,doors,lastDamage,nextGun});
+        t.putBoolean("Squadron",squadron);
         t.putFloat("Turn",turn);
         t.putInt("Order",order);
         t.putIntArray("Repairs",repairs.clone());t.putBoolean("Wing",wing);
@@ -474,6 +520,7 @@ public final class FleetBattle {
         var battle=new FleetBattle(Vec3.ZERO,0);
         int[] state=t.getIntArray("Ops");
         if(state.length<11) return battle;
+        battle.squadron=t.getBoolean("Squadron");
         battle.turn=t.getFloat("Turn");
         battle.order=Mth.clamp(t.getInt("Order"),SCREEN,FLANK);
         battle.tick=state[0];battle.wave=state[1];battle.phase=state[2];battle.wait=state[3];

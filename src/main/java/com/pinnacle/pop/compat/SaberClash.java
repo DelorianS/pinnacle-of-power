@@ -99,6 +99,10 @@ public final class SaberClash {
         if (defender instanceof ServerPlayer p && damage.getAnimation() != null
                 && damage.getAnimation().get() instanceof AttackAnimation attack && SaberFlow.ducks(p,attack)) {
             event.setCanceled(true);
+            if (bladeStrike(p, event.getSource())) {
+                windups.remove(attacker);
+                SaberFlow.openReversal(p, attacker, true);
+            }
             return;
         }
         Bind bind = binds.get(defender);
@@ -111,8 +115,13 @@ public final class SaberClash {
     }
 
     private static boolean opponents(LivingEntity a, LivingEntity b) {
-        return blades(a, b) && !a.isSpectator() && !b.isSpectator() && !a.isAlliedTo(b)
-                && (!(a instanceof ServerPlayer p) || !(b instanceof ServerPlayer other) || p.canHarmPlayer(other));
+        return blades(a, b) && hostile(a, b);
+    }
+
+    static boolean hostile(LivingEntity a, LivingEntity b) {
+        return !a.isSpectator() && !b.isSpectator() && !a.isAlliedTo(b)
+                && (!(a instanceof ServerPlayer p) || !(b instanceof ServerPlayer other)
+                || p.server.isPvpAllowed() && p.canHarmPlayer(other));
     }
 
     private static boolean grounded(LivingEntity fighter, boolean windup) {
@@ -239,7 +248,9 @@ public final class SaberClash {
         if (clip instanceof MartialStrike strike && strike.kick()) return false;
         float t = player.getElapsedTime();
         var phase = clip.getPhaseByTime(t);
-        return phase != null && t >= phase.preDelay - .155f && t <= phase.contact + .095f;
+        // A riposte starts under the spent blade. It can clash as the point comes back up.
+        float lead = clip instanceof ReversalCut ? .04f : .155f;
+        return phase != null && t >= phase.preDelay - lead && t <= phase.contact + .095f;
     }
 
     private static boolean blades(LivingEntity a, LivingEntity b) {
@@ -289,7 +300,10 @@ public final class SaberClash {
             if (perfect) duelist.parried();
             else duelist.pressGuard(defender, beat);
         }
-        if (!perfect) giveGround(defender, attacker, beat);
+        if (perfect) {
+            windups.remove(attacker);
+            if (defender instanceof ServerPlayer p) SaberFlow.openReversal(p, attacker, false);
+        } else giveGround(defender, attacker, beat);
         touch(attacker, defender, perfect ? PARRY : GUARD, -1, perfect ? 0 : beat);
         return true;
     }

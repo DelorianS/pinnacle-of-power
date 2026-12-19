@@ -310,8 +310,13 @@ public final class FleetScreen extends Screen {
         var cap=f.find(0);
         var pilot=f.find(f.seat());
         var mark=f.find(f.target());
-        int deployed=0,enemies=0,escorts=0;
-        for(var c:f.ships()) {if(c.kind()==INTERCEPTOR) deployed++;if(hostile(c.kind())) enemies++;if(c.kind()==ESCORT) escorts++;}
+        int deployed=0,enemies=0,escorts=0,venators=0;
+        for(var c:f.ships()) {
+            if(c.kind()==INTERCEPTOR) deployed++;
+            if(hostile(c.kind())) enemies++;
+            if(c.kind()==ESCORT) escorts++;
+            if(c.kind()==FLAGSHIP) venators++;
+        }
         for(var m:contacts()) {
             boolean lock=m.c().id()==f.target();
             if(!m.visible() && !lock) continue;
@@ -353,6 +358,16 @@ public final class FleetScreen extends Screen {
         bar(g,10,27,82,f.shield()/2000f,AQUA);
         if(f.seat()!=0) bar(g,10,32,82,pilot.health()/280f,AMBER);
         right(g,"WING  "+deployed+" / 8   "+(f.launching()?"OUT":deployed>0?"RTB":"HOME"),22,AQUA);
+        if(venators>1) {
+            right(g,venators+" VENATORS",65,AQUA);
+            if(f.seat()==0 && (f.phase()==READY || f.phase()==WON))
+                right(g,"G   /   "+orderName(f.order()),81,AQUA);
+            int at=width-10;
+            for(var c:f.ships()) if(c.kind()==FLAGSHIP && c.id()!=0) {
+                bar(g,at-35,75,35,c.health()/5000f,c.health()<1100?RED_INK:AQUA);
+                at-=39;
+            }
+        }
         if(f.phase()==ACTIVE || f.phase()==REFORM) {
             String command=(f.seat()==0?"G   /   ":"")+orderName(f.order())+"    "+escorts+" ESCORTS";
             right(g,command,height-47,AQUA);

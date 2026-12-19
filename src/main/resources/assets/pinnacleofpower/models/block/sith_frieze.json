@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "pinnacleofpower:block/sith_frieze",
+    "end": "pinnacleofpower:block/sith_inlay"
+  }
+}

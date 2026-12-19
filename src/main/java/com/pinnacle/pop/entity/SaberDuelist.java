@@ -2,6 +2,7 @@ package com.pinnacle.pop.entity;
 
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.compat.DuelistPatch;
+import com.pinnacle.pop.compat.SaberClash;
 import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.registry.ForceSounds;
@@ -38,13 +39,16 @@ public final class SaberDuelist extends Monster {
     private static final DustParticleOptions SPRAY = new DustParticleOptions(new Vector3f(.12f, .8f, 1), .8f);
     private int guardUntil;
     private boolean counter, parried;
+    private int lastCut = -31, braceUntil = -1, nextBrace;
 
-    private int followThrough = -1, pressTarget;
+    private int followThrough = -1, pressTarget, feintUntil = -1;
 
     public void pressGuard(LivingEntity defender, int beat) {
         if (scout() || getTarget() != defender || parried) return;
         pressTarget = defender.getId();
         followThrough = beat < 3 ? tickCount + 36 : -1;
+        // React to contacts already made. Keep the current string intact.
+        if (beat >= 2) feintUntil = tickCount + 120;
     }
 
     public void parried() {
@@ -53,6 +57,17 @@ public final class SaberDuelist extends Monster {
         parried = true;
         counter = false;
         guardUntil = 0;
+        if (getTarget() != null) {
+            pressTarget = getTarget().getId();
+            feintUntil = tickCount + 120;
+        }
+    }
+
+    // A missed commitment or a perfect parry guarantees time for a riposte.
+    private void leaveOpen() {
+        braceUntil = -1;
+        lastCut = -31;
+        nextBrace = Math.max(nextBrace, tickCount + 30);
     }
 
     public SaberDuelist(EntityType<? extends SaberDuelist> type, Level level) {
@@ -86,17 +101,18 @@ public final class SaberDuelist extends Monster {
                 .add(Attributes.MOVEMENT_SPEED, heavy ? .245 : .285);
     }
 
-    // One frontal catch during the blue ring after a Tide Duelist's combo.
+    // One frontal catch during the Tide Duelist's blue ring.
     @Override public boolean hurt(DamageSource source, float amount) {
-        if (level() instanceof ServerLevel level && tickCount < guardUntil && amount > 0 && !isNoAi()
-                && source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() instanceof Player attacker
-                && attacker.position().subtract(position()).dot(getLookAngle()) > 0
-                && (!Compat.epicFight() || !DuelistPatch.busy(this))) {
+        if (!(level() instanceof ServerLevel level) || heavy() || scout() || amount <= 0 || isNoAi()
+                || !source.is(DamageTypes.PLAYER_ATTACK) || !(source.getDirectEntity() instanceof Player attacker)
+                || attacker.position().subtract(position()).dot(getLookAngle()) <= 0)
+            return super.hurt(source, amount);
+        if (tickCount < guardUntil && (!Compat.epicFight() || !DuelistPatch.busy(this))) {
             guardUntil = 0;
             counter = true;
             if (Compat.epicFight()) {
                 DuelistPatch.guard(this);
-                if (com.pinnacle.pop.compat.SaberClash.guarded(this, source, true)) return false;
+                if (SaberClash.guarded(this, source, true)) return false;
             }
             Vec3 facing = getLookAngle();
             Vec3 contact = getEyePosition().add(facing.scale(.75)).add(0, -.36, 0);
@@ -108,7 +124,17 @@ public final class SaberDuelist extends Monster {
                     SaberStyle.read(getMainHandItem()).packed(), getId());
             return false;
         }
-        return super.hurt(source, amount);
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && getTarget() == attacker && !parried && tickCount >= nextBrace
+                && SaberItem.lit(attacker.getMainHandItem()) && (!Compat.epicFight() || SaberClash.bladeStrike(this, source))) {
+            // Both hits must land. A second collider on the same tick is still one cut.
+            if (tickCount > lastCut && tickCount - lastCut <= 30) {
+                braceUntil = tickCount + 30;
+                nextBrace = tickCount + 100;
+            }
+            lastCut = tickCount;
+        }
+        return hurt;
     }
 
     private void signal(double radius) {
@@ -176,15 +202,16 @@ public final class SaberDuelist extends Monster {
     }
 
     private final class Duel extends Goal {
-        private int delay, step, windup, nextRush;
-        private Vec3 rush;
+        private int delay, step, windup, nextRush, opponent;
+        private Vec3 rush, committed;
+        private boolean feint;
 
         // Only commit on a clear strip of level ground. Recheck after the tell, in case
         // the player has put cover in the way. A sidestep can make the duelist miss.
-        private boolean clearRun(Vec3 direction) {
+        private boolean clearRun(Vec3 direction, int steps) {
             if (!onGround() || !level().noCollision(SaberDuelist.this,
-                    getBoundingBox().expandTowards(direction.scale(2.35)))) return false;
-            for (int i=1; i<=4; i++) {
+                    getBoundingBox().expandTowards(direction.scale(.6 * steps)))) return false;
+            for (int i=1; i<=steps; i++) {
                 var feet = BlockPos.containing(position().add(direction.scale(.6*i)));
                 var floor = level().getBlockState(feet.below());
                 if (!level().isEmptyBlock(feet) || !floor.isSolidRender(level(),feet.below())
@@ -193,43 +220,127 @@ public final class SaberDuelist extends Monster {
             return true;
         }
 
+        // Try the side the opponent is moving away from first. A wall or ledge
+        // on both sides forces the same delayed cut from a standing start.
+        private void sidestep(LivingEntity target) {
+            Vec3 side = target.position().subtract(position()).cross(new Vec3(0, 1, 0)).normalize();
+            if (target.getDeltaMovement().dot(side) > 0) side = side.reverse();
+            if (!clearRun(side, 2)) {
+                side = side.reverse();
+                if (!clearRun(side, 2)) return;
+            }
+            setDeltaMovement(side.scale(.46).add(0, getDeltaMovement().y, 0));
+            hurtMarked = true;
+        }
+
+        private void cancelWindup() {
+            windup = 0;
+            rush = committed = null;
+            feint = false;
+        }
+
+        private void telegraph(LivingEntity target) {
+            if (heavy() && windup % 3 == 0) {
+                // Ash lets the first ring close, holds the cut and winds up again.
+                int beat = feint && windup > 9 ? windup - 9 : windup;
+                signal(.12 + beat * .048);
+            }
+            if (!feint) return;
+            if (windup == 9) {
+                Fx.sound((ServerLevel) level(), position(), ForceSounds.HISS.get(), .8f, heavy() ? .73f : 1.37f);
+                if (!heavy()) sidestep(target);
+            }
+            if (windup == 6) {
+                committed = target.position().subtract(position()).multiply(1, 0, 1).normalize();
+                Vec3 start = position().add(0, .16, 0);
+                Fx.line((ServerLevel) level(), heavy() ? EMBERS : SPRAY, start, start.add(committed.scale(2.5)), .25);
+            }
+        }
+
+        private void release(LivingEntity target, boolean visible, double dist) {
+            Vec3 gap = target.position().subtract(position());
+            boolean missed = !visible || dist > 13 || committed != null
+                    && (gap.dot(committed) <= 0 || Math.abs(gap.cross(committed).y) > .95);
+            if (missed) {
+                // Don't let Epic Fight turn a committed miss back onto a moving player.
+                if (feint && Compat.epicFight()) DuelistPatch.stumble(SaberDuelist.this);
+                leaveOpen();
+                delay = feint ? (heavy() ? 20 : 15) : 12;
+                step = 0;
+            } else {
+                if (Compat.epicFight()) {
+                    DuelistPatch.strike(SaberDuelist.this, step, feint);
+                } else {
+                    swing(InteractionHand.MAIN_HAND);
+                    if (dist < 6.25) doHurtTarget(target);
+                }
+                step = (step + 1) % 3;
+                delay = step == 0 ? 27 : heavy() ? 6 : 3;
+                if (!Compat.epicFight()) delay += 10;
+            }
+            cancelWindup();
+        }
+
         Duel() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
         @Override public boolean requiresUpdateEveryTick() { return true; }
         @Override public boolean canUse() { return getTarget() != null && canAttack(getTarget()); }
-        @Override public void start() { setAggressive(true); delay = 8; step = windup = 0; }
+        @Override public void start() {
+            setAggressive(true);
+            opponent = getTarget().getId();
+            delay = 8;
+            step = 0;
+        }
         @Override public void stop() {
             setAggressive(false);
             navigation.stop();
             guardUntil = 0;
             counter = parried = false;
-            followThrough = -1;
-            rush = null;
+            lastCut = -31;
+            followThrough = feintUntil = braceUntil = -1;
+            cancelWindup();
         }
 
         @Override public void tick() {
             var target = getTarget();
             if (target == null) return;
+            if (target.getId() != opponent) {
+                stop();
+                start();
+            }
             if (Compat.epicFight() && DuelistPatch.busy(SaberDuelist.this)) {
                 navigation.stop();
-                rush = null;
-                windup = 0;
+                cancelWindup();
                 return;
             }
-            getLookControl().setLookAt(target, 40, 35);
-            lookAt(target, 35, 35);
-            setYBodyRot(getYRot());
+            if (committed == null) {
+                getLookControl().setLookAt(target, 40, 35);
+                lookAt(target, 35, 35);
+                setYBodyRot(getYRot());
+            }
             double dist = distanceToSqr(target);
             boolean visible = hasLineOfSight(target);
             if (parried) {
                 parried = false;
-                rush = null;
-                step = windup = 0;
+                leaveOpen();
+                cancelWindup();
+                step = 0;
                 delay = heavy() ? 18 : 12;
             }
             if (counter) {
                 step = 2;
                 delay = 0;
                 counter = false;
+            }
+            if (!visible || dist >= 20) braceUntil = -1;
+            if (tickCount <= braceUntil) {
+                // Two fast frontal cuts draw the same guard as a completed chain.
+                // Let every hit reaction finish before the blue ring can appear.
+                cancelWindup();
+                navigation.stop();
+                if (hurtTime > 0) return;
+                braceUntil = followThrough = -1;
+                step = 0;
+                delay = 27;
             }
             boolean press = tickCount <= followThrough && target.getId() == pressTarget
                     && visible && dist < 13 && hurtTime == 0 && SaberItem.lit(target.getMainHandItem());
@@ -242,35 +353,26 @@ public final class SaberDuelist extends Monster {
             if (tickCount < guardUntil && tickCount % 3 == 0) signal(.47);
             if (delay > 0) delay--;
             if (windup > 0) {
-                if (heavy() && windup % 3 == 0) signal(.12 + windup * .048);
+                telegraph(target);
                 if (rush != null) {
                     if (windup > 4 && windup % 2 == 0) signal(.07 * windup);
                     if (windup == 4) {
-                        if (visible && dist > 9 && clearRun(rush)) {
+                        if (visible && dist > 9 && clearRun(rush, 4)) {
+                            committed = rush;
                             setDeltaMovement(rush.scale(.46).add(0,.06,0));
                             hurtMarked = true;
                         }
                         rush = null;
                     }
                 }
-                if (--windup != 0) return;
-                if (!visible || dist > 13) { delay = 12; step = 0; return; }
-                if (Compat.epicFight()) {
-                    DuelistPatch.strike(SaberDuelist.this, step);
-                } else {
-                    swing(InteractionHand.MAIN_HAND);
-                    if (dist < 6.25) doHurtTarget(target);
-                }
-                step = (step + 1) % 3;
-                delay = step == 0 ? 27 : heavy() ? 6 : 3;
-                if (!Compat.epicFight()) delay += 10;
+                if (--windup == 0) release(target, visible, dist);
                 return;
             }
             if (!heavy() && visible && step == 0 && delay == 0 && tickCount >= nextRush
                     && dist > 13 && dist < 27 && Math.abs(target.getY()-getY()) < .6) {
                 Vec3 line = target.position().subtract(position()).multiply(1,0,1).normalize();
                 nextRush = tickCount + 10;
-                if (clearRun(line)) {
+                if (clearRun(line, 4)) {
                     navigation.stop();
                     rush = line;
                     nextRush = tickCount + 72;
@@ -288,11 +390,18 @@ public final class SaberDuelist extends Monster {
             }
             navigation.stop();
             if (delay > 0) {
-                if (!heavy() && delay > 6) getMoveControl().strafe(-.32f, (tickCount / 40) % 2 == 0 ? .62f : -.62f);
+                // Circle during the post-combo guard, but stay exposed after a miss or parry.
+                if (!heavy() && delay > 15) getMoveControl().strafe(-.32f, (tickCount / 40) % 2 == 0 ? .62f : -.62f);
                 return;
             }
             windup = step == 0 ? (heavy() ? 12 : 8) : press ? (heavy() ? 3 : 2) : (heavy() ? 6 : 3);
             followThrough = -1;
+            if (step == 0 && tickCount <= feintUntil && target.getId() == pressTarget
+                    && SaberItem.lit(target.getMainHandItem())) {
+                feintUntil = -1;
+                feint = true;
+                windup = heavy() ? 21 : 14;
+            }
             if (step == 0) Fx.soundVar((ServerLevel) level(), position(), Sabers.SURGE.get(), .62f, heavy() ? .65f : 1.32f);
         }
     }

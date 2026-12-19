@@ -8,7 +8,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -74,6 +76,14 @@ public abstract class Power {
         if (e instanceof OwnableEntity o && p.getUUID().equals(o.getOwnerUUID())) return false;
         if (e instanceof Player other && !p.canHarmPlayer(other)) return false;
         return true;
+    }
+
+    /** Jedi control techniques spare bystanders, pets and players protected by the server. */
+    protected static boolean isForceThreat(ServerPlayer p, Entity target) {
+        if (!isValidTarget(p, target) || target.isInvulnerable() || target instanceof OwnableEntity pet
+                && pet.getOwnerUUID() != null) return false;
+        if (target instanceof Player player) return p.server.isPvpAllowed() && !player.isCreative() && !player.getAbilities().invulnerable;
+        return target instanceof Enemy || target instanceof Mob mob && mob.getTarget() == p;
     }
 
     /** Valid targets whose centre lies within {@code radius} of {@code c} (vertical reach {@code height}). */

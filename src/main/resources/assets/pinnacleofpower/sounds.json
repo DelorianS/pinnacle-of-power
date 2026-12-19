@@ -1,4 +1,94 @@
 {
+  "acklay_cry": {
+    "subtitle": "subtitles.pinnacleofpower.acklay_cry",
+    "sounds": [
+      "pinnacleofpower:acklay/cry"
+    ]
+  },
+  "acklay_rattle": {
+    "subtitle": "subtitles.pinnacleofpower.acklay_rattle",
+    "sounds": [
+      "pinnacleofpower:acklay/rattle"
+    ]
+  },
+  "acklay_step": {
+    "subtitle": "subtitles.pinnacleofpower.acklay_step",
+    "sounds": [
+      "pinnacleofpower:acklay/step"
+    ]
+  },
+  "quest_open": {
+    "subtitle": "subtitles.pinnacleofpower.quest_open",
+    "sounds": [
+      "pinnacleofpower:quest/open"
+    ]
+  },
+  "quest_close": {
+    "subtitle": "subtitles.pinnacleofpower.quest_close",
+    "sounds": [
+      "pinnacleofpower:quest/close"
+    ]
+  },
+  "quest_select": {
+    "subtitle": "subtitles.pinnacleofpower.quest_select",
+    "sounds": [
+      "pinnacleofpower:quest/select"
+    ]
+  },
+  "quest_page": {
+    "subtitle": "subtitles.pinnacleofpower.quest_page",
+    "sounds": [
+      "pinnacleofpower:quest/page"
+    ]
+  },
+  "quest_pin": {
+    "subtitle": "subtitles.pinnacleofpower.quest_pin",
+    "sounds": [
+      "pinnacleofpower:quest/pin"
+    ]
+  },
+  "quest_unpin": {
+    "subtitle": "subtitles.pinnacleofpower.quest_unpin",
+    "sounds": [
+      "pinnacleofpower:quest/unpin"
+    ]
+  },
+  "quest_jedi": {
+    "subtitle": "subtitles.pinnacleofpower.quest_jedi",
+    "sounds": [
+      "pinnacleofpower:quest/jedi"
+    ]
+  },
+  "quest_hunter": {
+    "subtitle": "subtitles.pinnacleofpower.quest_hunter",
+    "sounds": [
+      "pinnacleofpower:quest/hunter"
+    ]
+  },
+  "quest_sith": {
+    "subtitle": "subtitles.pinnacleofpower.quest_sith",
+    "sounds": [
+      "pinnacleofpower:quest/sith"
+    ]
+  },
+  "quest_complete": {
+    "subtitle": "subtitles.pinnacleofpower.quest_complete",
+    "sounds": [
+      "pinnacleofpower:quest/complete"
+    ]
+  },
+  "quest_claim": {
+    "subtitle": "subtitles.pinnacleofpower.quest_claim",
+    "sounds": [
+      "pinnacleofpower:quest/claim"
+    ]
+  },
+  "quest_series": {
+    "subtitle": "subtitles.pinnacleofpower.quest_series",
+    "sounds": [
+      "pinnacleofpower:quest/series"
+    ]
+  },
   "fleet_engine": {
     "subtitle": "subtitles.pinnacleofpower.fleet_engine",
     "sounds": [

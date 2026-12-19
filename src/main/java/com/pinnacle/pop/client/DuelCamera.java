@@ -26,7 +26,7 @@ import static com.pinnacle.pop.combat.BladeLock.*;
 /** Local, render-only camera beats. No perspective switch, mouse movement or simulation slowdown. */
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, value = Dist.CLIENT)
 public final class DuelCamera {
-    private static final int FINISH = 7;
+    private static final int FINISH = 7, REVERSAL = 8;
     private static int cue = CANCEL, result, opponent;
     private static long start;
     private static float direction;
@@ -44,7 +44,7 @@ public final class DuelCamera {
             return;
         }
         if (kind != LOCK && kind != BREAK && (cue == LOCK || cue == BREAK) && age(p, 0) < lifetime()) return;
-        if (kind != LOCK && kind != BREAK && cue != CANCEL && age(p, 0) < 6) return;
+        if (kind != LOCK && kind != BREAK && kind != REVERSAL && cue != CANCEL && age(p, 0) < 6) return;
         cue = kind;
         playerId = p.getId();
         opponent = a == playerId ? b : a;
@@ -58,6 +58,10 @@ public final class DuelCamera {
             if (finishingCut) DuelRumble.pulse(BREAK);
             contact(owner, -1, FINISH, 0, -1);
         }
+    }
+
+    public static void reversal(int owner, int target) {
+        contact(owner, target, REVERSAL, 0, owner);
     }
 
     private static int lifetime() { return cue == LOCK ? DURATION + 5 : cue == BREAK ? 20 : 10; }
@@ -101,6 +105,8 @@ public final class DuelCamera {
             case LOCK -> -.205f * pressure(t);
             case BREAK -> -.16f * (1-ease(t/4)) + .065f * ease(t/4) * (1-ease((t-4)/7));
             case FINISH -> -.092f * ease(t/2) * (1-ease((t-2)/8));
+            case REVERSAL -> -.085f * ease(t/1.5f) * (1-ease((t-1.5f)/3))
+                    + .045f * ease((t-2)/3) * (1-ease((t-5)/5));
             default -> -.057f * ease(t/2) * (1-ease((t-2)/6));
         };
         double factor = mc.options.fovEffectScale().get() * (mc.options.getCameraType().isFirstPerson() ? .46 : 1);
@@ -125,6 +131,7 @@ public final class DuelCamera {
         if (t < 0) return;
         if (opponent>=0 && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
             float blend = cue == LOCK ? pressure(t) : cue==BREAK ? .78f * (1-ease(t/9))
+                    : cue == REVERSAL ? .31f * ease(t/2) * (1-ease((t-2)/8))
                     : .105f * ease(t/2) * (1-ease((t-2)/6));
             shoulder(mc, event, blend * mc.options.fovEffectScale().get().floatValue());
         }
@@ -132,6 +139,7 @@ public final class DuelCamera {
             case GUARD -> -.65f * Mth.sin(Mth.PI * Math.min(1,t/8));
             case LOCK -> pressure(t) * (2.3f - 1.4f*ease((t-BEAT)/4));
             case BREAK -> .7f*(1-ease(t/3)) - 2.6f*Mth.sin(Mth.PI * Math.min(1,t/9));
+            case REVERSAL -> -1.65f * Mth.sin(Mth.PI * Math.min(1,t/8));
             default -> .48f*Mth.sin(Mth.PI * Math.min(1,t/8));
         };
         event.setRoll(event.getRoll() + angle * direction * mc.options.damageTiltStrength().get().floatValue());

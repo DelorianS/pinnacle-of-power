@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " B ",
+    "BSB",
+    " B "
+  ],
+  "key": {
+    "S": {
+      "item": "pinnacleofpower:captive_sunlight"
+    },
+    "B": {
+      "item": "pinnacleofpower:tomb_basalt"
+    }
+  },
+  "result": {
+    "item": "pinnacleofpower:sith_runelight",
+    "count": 4
+  }
+}

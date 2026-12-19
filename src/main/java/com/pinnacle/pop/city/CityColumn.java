@@ -276,27 +276,9 @@ final class CityColumn {
 
     private BlockState serviceDeck(int edge, int line) { return line%5 == 0 || edge == 19 ? DARK : STONE; }
 
-    // The district and height bonus are constant across a 48 x 48 lot.
-    private int lastLotX = Integer.MIN_VALUE, lastLotZ, lastHeight;
-
-    private int towerHeight(int i,int j,int region,int lot) {
-        if (i==lastLotX && j==lastLotZ) return lastHeight;
-        int height = 101 + (lot>>11)%101 + (region == 0 ? 30 : 0);
-        if (lot%9 == 0) height = 241 + (lot>>14)%31;
-        if (lot%7 == 0) height = 93 + (lot>>4)%29;
-        double coreDist = Math.hypot(i * 48 - 96, j * 48);
-        double portalDistLot = Math.hypot(i * 48 - PORTAL_X, j * 48 - PORTAL_Z);
-        if (coreDist >= 240.0 && portalDistLot >= 155.0) {
-            int distBoost = (int) Math.min(92.0, (coreDist - 220.0) * 0.22);
-            height += distBoost;
-            if (lot % 5 == 0) height += 28;
-            if (lot % 11 == 0) height = Math.max(height, 274 + (lot >> 13) % 24);
-        }
-        lastLotX=i;
-        lastLotZ=j;
-        lastHeight=Math.min(height,294);
-        return lastHeight;
-    }
+    // Each chunk / Distant Horizons task has its own builder. Never share plans between workers.
+    private int lastLotX = Integer.MIN_VALUE, lastLotZ;
+    private TowerPlan plan;
 
     private void towers(int i, int j, int u, int v, int lot) {
         int a = Math.abs(u), b = Math.abs(v), r = octagon(a,b);
@@ -340,27 +322,18 @@ final class CityColumn {
             set(podium,r == 20 && line%7 == 0 ? ICE : metal);
         }
 
-        int form = (lot>>5)%8;
-        int height = towerHeight(i,j,region,lot);
-        // Frame the ceremonial vista with paired needle towers beyond the two landmarks.
-        if (i >= -1 && i <= 5 && Math.abs(j) == 2) {
-            height = (i%2 == 0 ? 142 : 238) + (lot>>6)%24;
-            form = (i%2 == 0 ? 2 : 0);
+        if (i != lastLotX || j != lastLotZ) {
+            plan = TowerPlan.at(i,j,lot);
+            lastLotX = i;
+            lastLotZ = j;
         }
-        if ((i == -2 || i == 6) && Math.abs(j) <= 1) {
-            height = j == 0 ? 157 : 259;
-            form = j == 0 ? 1 : 0;
-        }
-
-        int dx = u - ((lot>>7)%5 - 2), dz = v - ((lot>>15)%5 - 2);
-        if ((lot & 8) == 0) { int swap=dx; dx=dz; dz=swap; }
-        // Twin masts, tapered drums, chamfered slabs, fluted and stepped office blocks.
-        if (form == 3) {
-            tower(dx+(dx<0 ? 9 : -9),dz,podium,dx<0 ? height : height-17,7,1,lot,metal,neon);
-            if (Math.abs(dz) <= 2 && Math.abs(dx) <= 8) bridge(height-26,Math.abs(dz),dx);
-        } else {
-            int width = 10 + (lot>>2)%6;
-            tower(dx,dz,podium,height,width,form,lot,metal,neon);
+        if (plan.form() == TowerPlan.Form.RESIDENCE) {
+            residence(v - ((lot>>15)%5 - 2),u - ((lot>>7)%5 - 2),podium,lot,metal);
+        } else if (edge <= 19) {
+            // Turn asymmetric wings as a unit. Keep the two ceremonial rows facing the plazas.
+            boolean turn = (lot&8) == 0 && !(i >= -1 && i <= 5 && Math.abs(j) == 2);
+            int dx = turn ? v : u, dz = turn ? u : v;
+            skyline((lot&16) == 0 ? dx : -dx,dz,podium,lot);
         }
         // Outboard antenna stacks and lift shafts against the podium.
         if (a >= 11 && a <= 14 && b >= 11 && b <= 14) {
@@ -411,98 +384,256 @@ final class CityColumn {
         }
     }
 
-    // Reuse a cross section for adjacent columns in the same tower. Each chunk
-    // or DH task owns its own builder, so the cache never crosses worker threads.
-    private final byte[] widths = new byte[DEPTH];
-    private final boolean[] terraces = new boolean[DEPTH];
-    private int lastRise, lastWidth, lastForm, lastPeriod;
-
-    private void prepareTower(int rise, int width, int form, int period) {
-        if (lastRise==rise && lastWidth==width && lastForm==form && lastPeriod==period) return;
-        lastRise=rise;
-        lastWidth=width;
-        lastForm=form;
-        lastPeriod=period;
+    /** The two residences keep their original shells so pre-apartment saves still match the upgrade survey. */
+    private void residence(int dx, int dz, int base, int lot, BlockState metal) {
+        int a = Math.abs(dx), b = Math.abs(dz), r = Math.max(a,b*3/2);
+        int width = 10 + (lot>>2)%6, period = 4 + lot%3;
+        if (r > width+2) return;
+        int top = 142 + (lot>>6)%24, rise = top-base;
+        int bay = Math.min(a,b);
+        boolean rib = bay == 0 || bay%7 == 4 || a == b;
         for (int t=1; t<=rise; t++) {
-            int w = switch (form) {
-                case 0 -> width - (width-3)*t*t/(rise*rise);
-                case 1 -> width - (t*3/rise) + (rise-t<12 ? 2 : 0);
-                case 2,4 -> width - (t*3/rise)*2;
-                case 5 -> width - (t*4/rise);
-                case 6 -> width - (t*6/rise);
-                default -> width - (t*2/rise)*3;
-            };
             boolean terrace = t%(period*5) < 2 || rise-t < 3;
-            if (terrace) w++;
-            widths[t]=(byte)w;
-            terraces[t]=terrace;
-        }
-    }
-
-    private void tower(int dx, int dz, int base, int top, int width, int form, int lot,
-                       BlockState metal, BlockState neon) {
-        int a = Math.abs(dx), b = Math.abs(dz);
-        int r = switch (form) {
-            case 0,1 -> radius(a,b);
-            case 2 -> Math.max(a,b*3/2);
-            case 4 -> octagon(a*3/2,b);
-            case 5 -> Math.max(a,b);
-            case 6 -> octagon(a,b) + (Math.min(a,b)<3 ? 2 : 0);
-            default -> octagon(a,b);
-        };
-        // Include the extra terrace/rib block and the projecting crown of round towers.
-        if (r > width + (form==1 ? 3 : 2)) return;
-        int span = Math.max(a,b), bay = Math.min(a,b);
-        boolean rib = switch (form) {
-            case 0,1 -> bay <= 1 || Math.abs(a-b)<=1;
-            case 4,6 -> bay%4 == 0;
-            default -> bay == 0 || bay%7 == 4 || a == b;
-        };
-        int period = 4 + lot%3;
-        int rise = top-base;
-        prepareTower(rise,width,form,period);
-        for (int y = base+1; y<=top; y++) {
-            int t = y-base;
-            int w = widths[t];
+            int w = width - (t*3/rise)*2 + (terrace ? 1 : 0);
             int floor = t%period;
-            boolean terrace = terraces[t];
-            if (r > w+1) continue;
-            if (r == w+1) {
-                if (rib && form!=1) set(y, t%23==0 ? GOLD : metal);
-                continue;
-            }
+            if (r == w+1 && rib) set(base+t,t%23 == 0 ? GOLD : metal);
+            if (r > w) continue;
             if (r < w-1) {
-                // Closed shells with structural floor plates.
-                if (floor == 0 || y==top || r < 2) set(y,SLATE);
-                continue;
+                if (floor == 0 || t == rise || r < 2) set(base+t,SLATE);
+            } else {
+                BlockState wall = floor == 0 ? metal : DARK;
+                if (terrace) wall = t%5 == 0 ? GOLD : metal;
+                else if (rib) wall = metal;
+                else if (floor == 1 || floor == 2) wall = windows(lot,t/period,bay);
+                else if (floor == 3 && period>4) wall = SMOKE;
+                set(base+t,wall);
             }
-            BlockState wall = floor == 0 ? metal : DARK;
-            if (terrace) wall = t%5 == 0 ? GOLD : metal;
-            else if (rib) wall = metal;
-            else if (floor == 1 || floor == 2) wall = windows(lot,t/period,bay);
-            else if (floor == 3 && period>4) wall = SMOKE;
-            if (form == 0 && top-y<10) wall = rib ? GOLD : DARK;
-            if (r == w && (form == 5 || form == 4) && bay == 2 && top-y > 8 && t%29 < 20) wall = neon;
-            set(y,wall);
         }
-        // Crown, navigation light and distinct communications arrays.
         if (r <= 3) {
-            int cap = top + (form==0 ? 19 : 5);
-            fill(top+1,cap,r == 3 ? metal : DARK);
-            set(cap-2,AMBER);
-            set(cap,GOLD);
-            if (span <= 1) {
-                int antenna = cap + 3 + ((lot>>4)%17);
-                fill(cap+1,antenna,SMOKE);
-                if (span == 0) {
-                    fill(antenna+1,antenna+4,SILVER);
-                    set(antenna+5,EMBER);
+            fill(top+1,top+5,r == 3 ? metal : DARK);
+            set(top+3,AMBER);
+            set(top+5,GOLD);
+            if (Math.max(a,b) <= 1) {
+                fill(top+6,plan.top()-5,SMOKE);
+                if (a+b == 0) {
+                    fill(plan.top()-4,plan.top()-1,SILVER);
+                    set(plan.top(),EMBER);
                 }
             }
         }
-        if (form != 0 && a == 4 && b == 0) {
+        if (a == 4 && b == 0) {
             fill(top+1,top+7,metal);
             set(top+8,ICE);
+        }
+    }
+
+    private void skyline(int dx, int dz, int podium, int lot) {
+        int a = Math.abs(dx), b = Math.abs(dz), r = radius(a,b);
+        int top = plan.top();
+        BlockState trim = switch ((lot>>6)%5) {
+            case 0 -> WHITE;
+            case 1 -> Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
+            default -> SILVER;
+        };
+        // Wide shoulders at gallery level leave room for the four public passages below.
+        int base = Math.min(93 + (lot>>12)%5,top-9);
+        int width = 14 + (lot>>17)%3;
+        int edge = octagon(a,b);
+        drum(edge,Math.min(a,b),podium,base,width,lot,trim);
+        switch (plan.form()) {
+            case ROTUNDA -> saucer(a,b,base,top,width,lot,trim);
+            case TERRACES -> terraces(dx,dz,base,top,lot,trim);
+            case LANTERN -> {
+                // A flared observation deck over a narrow, banded lift core.
+                drum(r,Math.min(a,b),base,top-25,7,lot,trim);
+                if (r <= width-1) {
+                    fill(top-24+Math.max(0,r-7)*2/3,top-19,SILVER);
+                    set(top-18,r == width-1 ? GOLD : DARK);
+                }
+                saucer(a,b,top-18,top,width,lot,trim);
+            }
+            case VAULT -> {
+                int w = 8 + (lot>>9)%3;
+                vault(dx,dz,base,top,w,lot,trim);
+                vault(dx+12,dz,base,base+(top-base)*2/3,5,lot,trim);
+                vault(dx-12,dz,base,base+(top-base)*2/5,4,lot,trim);
+            }
+            case TWINS -> {
+                int second = top - (top-base)/4;
+                vault(dx+10,dz,base,top,6,lot,trim);
+                int wing = radius(dx-10,dz);
+                drum(wing,Math.min(Math.abs(dx-10),b),base,second-9,6,lot,trim);
+                if (wing <= 6) {
+                    fill(second-8,second-5,wing == 6 ? NIGHT : SMOKE);
+                    set(second-6,wing == 6 ? AMBER : SLATE);
+                    fill(second-4,second-wing/2,wing == 4 ? GOLD : SILVER);
+                }
+                // The enclosed span thickens into the two shafts at either end.
+                int deck = second-16;
+                if (a <= 7 && b <= 3) {
+                    fill(deck-2-a*a/8,deck-1,trim);
+                    set(deck,DARK);
+                    fill(deck+1,deck+4,b < 3 ? AIR : a == 4 ? GOLD : NIGHT);
+                    if (b == 3 && a != 4) set(deck+2,ICE);
+                    set(deck+5,SILVER);
+                }
+            }
+            case FORK -> {
+                int split = top-(top-base)/3;
+                drum(octagon(a,b+3),Math.min(a,b),base,split,12,lot,trim);
+                // Two projecting buttresses follow the outer edges down to the gallery.
+                if (a >= 12 && a <= 15 && b <= 3) {
+                    int shoulder = split - (a-12)*(split-base)/5 - b*2;
+                    fill(base+1,shoulder,b == 2 ? SILVER : b == 3 ? trim : NIGHT);
+                    fill(shoulder-2,shoulder,trim);
+                    set(shoulder-3,GOLD);
+                }
+                blade(dx,b,split,dx < 0 ? top : top-15,trim);
+            }
+            case NEEDLE -> needle(a,b,r,base,top,width,trim);
+            case CITADEL -> {
+                int tier = base+(top-base)/2;
+                drum(edge,Math.min(a,b),base,tier,12,lot,trim);
+                drum(r,Math.min(a,b),tier,top-31,8,lot,trim);
+                vault(dx,dz,top-31,top,5,lot,trim);
+                vault(a-9,b-9,base,tier+(dx < 0 ? 20 : -12),4,lot,trim);
+            }
+        }
+    }
+
+    /** A slotted crown. The inclined inner edges sweep away from each other towards the tips. */
+    private void blade(int dx, int b, int split, int tip, BlockState trim) {
+        int a = Math.abs(dx), side = Math.abs(a-7);
+        int r = octagon(side,b);
+        if (r > 5) return;
+        int end = tip - 3*r - Math.max(0,7-a)*3;
+        if (end <= split) return;
+        boolean rib = side >= 3 && b >= 3;
+        boolean glass = b >= 4 && side <= 2 || side >= 4 && b <= 2;
+        fill(split+1,end,rib ? trim : SILVER);
+        if (glass) {
+            fill(split+1,end-4,NIGHT);
+            for (int y=split+4; y<end-6; y+=6) set(y,y%4 == 0 ? ICE : SMOKE);
+        }
+        if (a == 7 && b == 5) fill(split+1,end-5,GOLD);
+        if (r > 0 && (b == 0 || side == 0)) set(end,trim);
+        if (r == 0) set(end,EMBER);
+    }
+
+    /** A bell-shaped foot contracts into a fluted transmitter. Work out the shoulder once per column. */
+    private void needle(int a, int b, int r, int base, int top, int width, BlockState trim) {
+        if (r > width) return;
+        int neck = base + (top-base)*2/5;
+        int shoulder = neck - (int)((neck-base)*Math.sqrt((double)Math.max(0,r-4)/(width-3)));
+        boolean flute = a == 0 || b == 0 || a == b;
+        fill(base+1,shoulder,flute ? trim : SILVER);
+        for (int y=base+6; y<shoulder; y+=8) set(y,flute ? trim : (y-base)%16 == 6 ? NIGHT : STONE);
+        if (r > 4) {
+            set(shoulder,flute ? GOLD : STONE);
+            return;
+        }
+        int end = top - 8 - r*r*2;
+        fill(neck+1,end,flute ? trim : NIGHT);
+        if (!flute) for (int y=neck+3; y<end-4; y+=7) set(y,(y-neck)%21 == 3 ? ICE : SMOKE);
+        fill(end-3,end,r == 1 ? GOLD : SILVER);
+        if (r == 0) {
+            fill(end+1,top-1,SMOKE);
+            set(top,EMBER);
+        }
+    }
+
+    /** Recessed glazing between projecting pilasters. Group the lighting by suite, not by block. */
+    private void drum(int r, int bay, int base, int top, int w, int lot, BlockState trim) {
+        if (r > w+1 || base >= top) return;
+        int period = 5 + (lot&1);
+        boolean rib = bay%5 == 1;
+        if (r < w-1) {
+            for (int y=base+period; y<top; y+=period) set(y,SLATE);
+        } else if (rib) {
+            fill(base+1,top,trim);
+            if (top > base+2) set(top-2,GOLD);
+        } else if (r <= w) {
+            fill(base+1,top-1,NIGHT);
+            for (int y=base+1; y<top-2; y+=period) {
+                set(y,SMOKE);
+                set(y+1,windows(lot,y,bay));
+            }
+        }
+        if (r == w+1 && top > base+1) set(top-1,DARK);
+        set(top,r >= w ? trim : r == w-1 ? GOLD : STONE);
+    }
+
+    /** From the street the glazing reads as a single arch between two continuous silver ribs. */
+    private void vault(int dx, int dz, int base, int top, int w, int lot, BlockState trim) {
+        int a = Math.abs(dx), b = Math.abs(dz), r = radius(a,b);
+        if (r > w+1) return;
+        int curve = Math.min(2*w,(top-base)/2);
+        int spring = top-curve;
+        boolean rib = Math.abs(a-b) <= 1;
+        if (r > w && !rib) return;
+        int roof = spring + (int)(curve*Math.sqrt(1.0 - (double)r*r/((w+1)*(w+1))));
+        int bay = Math.min(a,b);
+        if (r < w-1) {
+            for (int y=base+5; y<spring; y+=5) set(y,SLATE);
+        } else {
+            fill(base+1,spring,rib ? trim : NIGHT);
+            for (int y=base+1; y<spring-1; y+=5) {
+                int band = (y-base)/5;
+                if (band%6 == 4) {
+                    set(y,rib ? GOLD : SILVER);
+                    set(y+1,rib ? trim : SMOKE);
+                } else if (!rib) {
+                    set(y,DARK);
+                    if (hash(lot+y,bay/3)%3 == 0) set(y+1,(lot&1) == 0 ? AMBER : ICE);
+                }
+            }
+            if (w >= 8 && bay == 0) fill(base+1,spring-4,SMOKE);
+        }
+        fill(spring+1,roof,rib || bay >= w/2 ? trim : NIGHT);
+        set(roof,r == 0 ? GOLD : trim);
+    }
+
+    private void saucer(int a, int b, int base, int top, int w, int lot, BlockState trim) {
+        int r = radius(a,b);
+        if (r > w+2) return;
+        int rim = top-8;
+        int eye = 3 + (lot>>7)%4;
+        drum(r,Math.min(a,b),base,rim,w-2,lot,trim);
+        fill(rim,rim+1,r == w+2 ? DARK : r >= w ? AMBER : SMOKE);
+        // Half courses soften the shallow curve. The recessed oculus casts a dark ring under its lid.
+        int arc = (int)(10*Math.sqrt(1.0-(double)r*r/((w+2)*(w+2))));
+        int roof = rim+2+arc/2;
+        fill(rim+2,roof-1,DARK);
+        set(roof,r == eye+2 || r == w ? STONE : SILVER);
+        if (r <= eye) {
+            fill(roof+1,top-1,NIGHT);
+            set(top,r == eye ? GOLD : r == eye-1 ? trim : (lot&1) == 0 ? GLASS : SILVER);
+        } else if (arc%2 != 0) set(roof+1,Blocks.POLISHED_ANDESITE_SLAB.defaultBlockState());
+    }
+
+    private void terraces(int dx, int dz, int base, int top, int lot, BlockState trim) {
+        int a = Math.abs(dx), b = Math.abs(dz);
+        int step = base+(top-base)/2;
+        BlockState frame = (lot&4) == 0 ? trim : COPPER;
+        drum(octagon(a,b),Math.min(a,b),base,step,14,lot,frame);
+        int p = Math.abs(dx+4);
+        drum(octagon(p,b+3),Math.min(p,b),step,top-2,10,lot,trim);
+        // Alternating roof lights and vents above either a landing pad or a planted terrace.
+        if (p <= 7 && b <= 4) {
+            set(top-1,b == 4 ? NIGHT : DARK);
+            if (p%4 == 3 || b == 4) set(top,frame);
+            else set(top,(lot&8) == 0 ? GLASS : Blocks.POLISHED_ANDESITE_SLAB.defaultBlockState());
+        }
+        int pad = radius(dx-10,dz);
+        if ((lot&2) == 0 && pad <= 5) {
+            set(step+1,pad == 5 ? DARK : STONE);
+            set(step+2,pad == 5 ? (b == 0 || dx == 10 ? LAMP : trim) : pad == 4 ? GOLD : SLATE);
+        } else if ((lot&2) != 0 && dx >= 9 && dx <= 13 && b <= 7 && b >= 2) {
+            boolean rim = dx == 9 || dx == 13 || b == 2 || b == 7;
+            set(step+1,rim ? trim : GREEN);
+            if (!rim) set(step+2,Blocks.FLOWERING_AZALEA_LEAVES.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT,true));
+            if (dx == 11 && b == 2) set(step+1,LAMP);
         }
     }
 
@@ -529,7 +660,22 @@ final class CityColumn {
         }
         // Satellite towers around the corners of each civic precinct.
         int turret = radius(a-55,b-55);
-        if (turret <= 10) {
+        // The pre-apartment survey must still see the original turrets when checking the old Senate roof.
+        if (turret <= 10 && x < 72 && homes) {
+            // Frame the Senate with low east cupolas and taller, stepped western signal stations.
+            int p = Math.abs(a-55), q = Math.abs(b-55);
+            int lot = hash(Integer.signum(x),Integer.signum(z));
+            int top = x > 0 ? (z > 0 ? 106 : 115) : (z > 0 ? 154 : 136);
+            if (x > 0) saucer(p,q,84,top,8,lot,SILVER);
+            else {
+                drum(turret,Math.min(p,q),84,top-28,9,lot,SILVER);
+                vault(p,q,top-28,top-9,6,lot,WHITE);
+                if (turret <= 1) {
+                    fill(top-10,top-3*turret,GOLD);
+                    if (turret == 0) set(top,EMBER);
+                }
+            }
+        } else if (turret <= 10) {
             int h = 128+hash(Math.floorDiv(x+72,144), Integer.signum(z))%42;
             fill(85,h-25,SMOKE);
             for (int y = 90; y < h-26; y+=5) set(y,windows(a/3,y,b));

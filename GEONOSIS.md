@@ -15,6 +15,21 @@ Choose **Geonosis** in the Outer Rim on the ship's galaxy map. A direct jump lan
 - **Stands:** Side passages branch off the tunnel. Stairs at x 9 to 11 climb north to the promenade at y 91. From the promenade you can reach both tiers, the lamp pylons and the arcade under the rock lip.
 - **Massif:** The whole bowl is cut into a mesa with banded cliffs, gullies and spires up to 72 blocks above the floor.
 
+## The Acklay
+
+Enter the sand on foot in Survival or Adventure, on Easy or above. The Acklay appears away from the first challenger. Everyone on the floor shares one fight and can read the attack on the boss bar. The crest shows the Acklay’s remaining health. The pale trail shows recent damage. The center notch marks half health. Watch for red **Frenzy** and blue **Exposed** phases, with the current move and counter below the bar. You can watch safely from the stands. Shots fired from there cannot hurt the boss.
+
+| Tell | Counter |
+| --- | --- |
+| A short rattle and a gold fan | Run behind the raised scythes or back out of the fan before they sweep. |
+| A low rattle and a lane of chevrons | Get between the Acklay and an execution pillar. As soon as the lane appears, move sideways. A crash stuns it for 3¼ seconds and it takes 75% more damage. |
+| Both claws rise and a pale ring contracts | Jump as the **outgoing** red shockwave reaches you. Solid cover also blocks it. |
+| A second roar and a red health bar | At half health the Acklay opens with a sandquake, moves faster, recovers sooner and hits harder. |
+
+One victory drops **3–5 Acklay Scales** with mob loot enabled. Hold at least three together and use them to unlock **Chitin Guard**. It adds two permanent armor points, survives death and completes **Under the Carapace** under **World → The Iron Hive** in your journal. After that, using a single scale grants Resistance I for 15 seconds with a 30-second cooldown.
+
+After a kill the next hunt opens in five minutes of server time, even if the arena unloads. Leaving the floor empty for 15 seconds ends an unfinished fight without loot. The boss and its attacks never alter the arena blocks.
+
 ## The badlands
 
 Away from the arena, new chunks generate:
@@ -31,7 +46,7 @@ B1 battle droids spawn in the dark on Geonosis, as they do on the other droid wo
 
 ## Worlds and saves
 
-Geonosis is a new dimension, `pinnacleofpower:geonosis`, so existing worlds get it with no changes to explored chunks. The arena always generates at the origin from `data/pinnacleofpower/geonosis_arena.plan.gz`.
+Use protocol 48 on both client and server. Geonosis is a new dimension, `pinnacleofpower:geonosis`, so existing worlds get it with no changes to explored chunks. The arena always generates at the origin from `data/pinnacleofpower/geonosis_arena.plan.gz`.
 
 To change the arena, edit `tools/gen_geonosis.py`, then run these from `tools/`:
 

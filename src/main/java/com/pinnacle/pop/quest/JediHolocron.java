@@ -1,5 +1,6 @@
 package com.pinnacle.pop.quest;
 
+import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.power.PowerManager;
@@ -50,8 +51,7 @@ public final class JediHolocron extends Item {
             p.getCooldowns().addCooldown(this, 10);
             p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getEyeY() - .25, p.getZ(), 18, .35, .35, .35, .04);
             level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1, 1.2f);
-            p.displayClientMessage(Component.translatable("item.pinnacleofpower.jedi_holocron.studied", PowerData.skillPoints(p))
-                    .withStyle(ChatFormatting.AQUA), true);
+            Reward.SKILL.flash(p,"Holocron",Component.translatable("item.pinnacleofpower.jedi_holocron.studied", PowerData.skillPoints(p)));
             PowerManager.sync(p);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

@@ -55,7 +55,10 @@ public class SkillTreeScreen extends Screen {
 
     private int nodeY(Power p) {
         int row = !lesson(p) ? p.row
-                : p == Powers.FORCE_AEGIS ? 0 : p == Powers.FORCE_CRUSH || p == Powers.FORCE_LIGHTNING ? 4 : 2;
+                : p == Powers.EMERALD_LIGHTNING ? 0
+                : p == Powers.FORCE_AEGIS || p == Powers.FORCE_RESTRAIN ? 1
+                : p == Powers.FORCE_CRUSH || p == Powers.FORCE_CHOKE ? 3
+                : p == Powers.FORCE_LIGHTNING ? 4 : 2;
         return top + row * rowH;
     }
 
@@ -63,7 +66,7 @@ public class SkillTreeScreen extends Screen {
         if (!lesson(power)) return power.tier.color;
         return switch (ForcePath.requirement(power)) {
             case SITH -> 0xFFFF5275;
-            case MASTER -> 0xFFFFD57C;
+            case MASTER -> power.color;
             default -> 0xFF65E7FF;
         };
     }
@@ -74,7 +77,7 @@ public class SkillTreeScreen extends Screen {
             case INITIATE -> "The first lesson is to let go. Equip Force Push.";
             case PADAWAN -> "Push and Pull now answer your call.";
             case KNIGHT -> "A Knight's path forks on Moraband.";
-            case MASTER -> "Protect those behind you with Aegis.";
+            case MASTER -> "Shield allies, bind foes and heal with lightning.";
             case SITH -> "The spirits have taught you the dark arts.";
             case TEST -> "All techniques at rank V  ·  /forceall off to restore";
             default -> "";
@@ -89,6 +92,8 @@ public class SkillTreeScreen extends Screen {
         branch(g, Powers.FORCE_PUSH, Powers.FORCE_PULL);
         branch(g, Powers.FORCE_PULL, Powers.FORCE_SLING);
         branch(g, Powers.FORCE_SLING, Powers.FORCE_AEGIS);
+        branch(g, Powers.FORCE_AEGIS, Powers.FORCE_RESTRAIN);
+        branch(g, Powers.FORCE_AEGIS, Powers.EMERALD_LIGHTNING);
         branch(g, Powers.FORCE_SLING, Powers.FORCE_CRUSH);
         branch(g, Powers.FORCE_CRUSH, Powers.FORCE_CHOKE);
         branch(g, Powers.FORCE_CRUSH, Powers.FORCE_LIGHTNING);

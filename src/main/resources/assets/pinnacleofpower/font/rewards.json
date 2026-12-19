@@ -1,0 +1,13 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "pinnacleofpower:gui/reward_marks.png",
+      "height": 10,
+      "ascent": 8,
+      "chars": [
+        "QLHRBSVIFC"
+      ]
+    }
+  ]
+}

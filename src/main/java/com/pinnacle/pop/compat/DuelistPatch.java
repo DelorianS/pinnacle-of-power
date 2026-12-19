@@ -63,7 +63,16 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
         if (patch != null) patch.playAnimationSynchronized(Animations.SWORD_DUAL_GUARD_HIT, 0);
     }
 
+    public static void stumble(SaberDuelist mob) {
+        var patch = EpicFightCapabilities.getEntityPatch(mob, DuelistPatch.class);
+        if (patch != null) patch.playAnimationSynchronized(mob.heavy() ? ClashRebound.single : ClashRebound.paired, 0);
+    }
+
     public static void strike(SaberDuelist mob, int step) {
+        strike(mob, step, false);
+    }
+
+    public static void strike(SaberDuelist mob, int step, boolean feint) {
         var patch = EpicFightCapabilities.getEntityPatch(mob, DuelistPatch.class);
         if (patch == null) return;
         var held = mob.getMainHandItem().getItem();
@@ -86,7 +95,8 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
             }
         }
         var clip = switch (step) {
-            case 0 -> mob.heavy() ? SaberCombat.hammer : SaberCombat.flick;
+            case 0 -> feint ? (mob.heavy() ? SaberCombat.tower : SaberCombat.cross)
+                    : (mob.heavy() ? SaberCombat.hammer : SaberCombat.flick);
             case 1 -> mob.heavy() ? SaberCombat.scythe : SaberCombat.wheel;
             default -> mob.heavy() ? SaberCombat.rupture : SaberCombat.needle;
         };

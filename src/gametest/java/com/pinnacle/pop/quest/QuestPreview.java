@@ -3,6 +3,7 @@ package com.pinnacle.pop.quest;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.net.OpenPlayerIdPacket;
+import com.pinnacle.pop.power.PowerData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -30,14 +31,15 @@ import java.util.function.Consumer;
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, value = Dist.CLIENT)
 public final class QuestPreview {
     private static final boolean ON = System.getenv("POP_QUEST_PREVIEW") != null;
-    private static int time = -1;
+    private static int time = -1, waited;
+    private static volatile boolean waitingForServer;
 
     @SubscribeEvent public static void previewTick(TickEvent.ClientTickEvent e) {
         if (!ON || e.phase != TickEvent.Phase.END) return;
         var mc = Minecraft.getInstance();
         mc.options.pauseOnLostFocus = false;
         mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
-        if (time < 0 && mc.screen instanceof TitleScreen) {
+        if (time < 0 && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
             time = 0;
             mc.getWindow().setWindowed(1280, 720);
             mc.createWorldOpenFlows().createFreshLevel("quest-preview-" + System.currentTimeMillis(),
@@ -47,43 +49,88 @@ public final class QuestPreview {
             return;
         }
         if (time < 0 || mc.player == null || mc.level == null) return;
+        if (++waited > 2400) throw new IllegalStateException("Quest preview stalled at tick " + time + " on " + mc.screen);
+        if (waitingForServer) return;
+        // Let the scheduled opening scene run once before replacing the story state.
+        // Otherwise on a slow server it can pop over the journal halfway through a capture.
+        if (time == 0) {
+            if (!(mc.screen instanceof com.pinnacle.pop.client.ChronicleScreen)) return;
+            mc.setScreen(null);
+        }
+        if (time == 97 && !(mc.screen instanceof com.pinnacle.pop.client.PlayerIdScreen)) return;
+        if (time >= 113 && time < 280 && !(mc.screen instanceof com.pinnacle.pop.client.QuestScreen)) return;
         switch (++time) {
             case 40 -> server(p -> {
+                // Set up a Knight after the Peaceful rescue.
+                var story = PowerData.root(p).getCompound("chronicle");
+                story.putString("stage", "LIGHT");
+                story.putInt("echoes", 3);
+                story.putBoolean("rescue", true);
+                var trials = new net.minecraft.nbt.CompoundTag();
+                trials.putString("stage", "DEFENCE");
+                PowerData.root(p).put("jedi_trials", trials);
+                Quests.refresh(p);
+                for (var q : Route.JEDI.beats) if (q != Quest.STORM_OVER_KAMINO) Quests.claim(p, q);
                 Quests.complete(p, Quest.FACE_ON_FILE);
-                Quests.complete(p, Quest.CALL_OF_KYBER);
                 for (int i = 0; i < 4; i++) Quests.record(p, Deed.BATTLE_DROID);
             });
-            case 50 -> Network.CH.sendToServer(new OpenPlayerIdPacket(-1));
-            case 70 -> shot("id");
+            case 78 -> {
+                mc.options.guiScale().set(0);
+                mc.resizeDisplay();
+                Network.CH.sendToServer(new OpenPlayerIdPacket(-1));
+            }
+            case 98 -> shot("id");
             // Through the real button, so its hit box is checked too
-            case 72 -> clickCard(mc, 82, 161);
-            case 90 -> shot("menu");
-            case 91 -> key(GLFW.GLFW_KEY_F);
-            case 92 -> { key(GLFW.GLFW_KEY_DOWN); key(GLFW.GLFW_KEY_DOWN); key(GLFW.GLFW_KEY_DOWN); key(GLFW.GLFW_KEY_DOWN); }
-            case 96 -> shot("ready");
-            case 110 -> { key(GLFW.GLFW_KEY_E); key(GLFW.GLFW_KEY_E); }
-            case 116 -> { key(GLFW.GLFW_KEY_DOWN); key(GLFW.GLFW_KEY_DOWN); key(GLFW.GLFW_KEY_DOWN); key(GLFW.GLFW_KEY_F); }
-            case 126 -> shot("world");
-            case 128 -> mc.screen.mouseClicked(mc.screen.width / 15 + 20, mc.screen.height - 12, 0);
-            case 134 -> shot("overview");
-            case 136 -> { key(GLFW.GLFW_KEY_E); key(GLFW.GLFW_KEY_E); }
-            case 142 -> shot("done");
-            case 144 -> { mc.options.guiScale().set(2); mc.resizeDisplay(); key(GLFW.GLFW_KEY_Q); key(GLFW.GLFW_KEY_Q); key(GLFW.GLFW_KEY_Q); key(GLFW.GLFW_KEY_Q); }
-            case 150 -> shot("scale2");
-            case 152 -> { mc.options.guiScale().set(4); mc.resizeDisplay(); }
-            case 158 -> shot("scale4");
-            case 160 -> { mc.options.guiScale().set(0); mc.resizeDisplay(); mc.setScreen(null); }
-            case 166 -> shot("hud");
+            case 100 -> clickCard(mc, 82, 161);
+            case 114 -> shot("vigil");
+            case 118 -> key(GLFW.GLFW_KEY_UP);
+            case 125 -> shot("jedi");
+            case 129 -> key(GLFW.GLFW_KEY_F);
+            case 146 -> server(p -> {
+                PowerData.root(p).getCompound("chronicle").putString("stage","HUNTER");
+                PowerData.root(p).getCompound("hunter_ledger").putInt("wins",2);
+                Quests.refresh(p);
+                Quests.claim(p,Quest.SIGN_THE_LEDGER);
+                Quests.claim(p,Quest.FIRST_FEE);
+            });
+            case 164 -> key(GLFW.GLFW_KEY_E);
+            case 176 -> shot("hunter");
+            case 181 -> server(p -> {
+                PowerData.root(p).getCompound("chronicle").putString("stage","SITH");
+                Quests.refresh(p);
+                Quests.claim(p,Quest.ASHFALL);
+                Quests.record(p,Deed.CHOKE);
+                Quests.record(p,Deed.CRUSH);
+            });
+            case 199 -> key(GLFW.GLFW_KEY_E);
+            case 211 -> shot("sith");
+            case 215 -> key(GLFW.GLFW_KEY_E);
+            case 221 -> shot("world");
+            case 222 -> mc.screen.mouseClicked(mc.screen.width / 15 + 20, mc.screen.height - 12, 0);
+            case 227 -> shot("overview");
+            case 230 -> { key(GLFW.GLFW_KEY_E); key(GLFW.GLFW_KEY_E); }
+            case 236 -> shot("done");
+            case 240 -> server(p -> {
+                PowerData.root(p).getCompound("chronicle").putString("stage","MASTER");
+                Quests.refresh(p);
+                Quests.claim(p,Quest.LAST_VIGIL);
+            });
+            case 258 -> { mc.options.guiScale().set(2); mc.resizeDisplay(); for (int i=0; i<5; i++) key(GLFW.GLFW_KEY_Q); }
+            case 265 -> shot("scale2");
+            case 268 -> { mc.options.guiScale().set(4); mc.resizeDisplay(); }
+            case 276 -> shot("scale4");
+            case 280 -> { key(GLFW.GLFW_KEY_F); mc.options.guiScale().set(0); mc.resizeDisplay(); mc.setScreen(null); }
+            case 292 -> shot("hud");
             // Facing west and south of the arena, so the arrow should point right and read about 100m
-            case 170 -> server(p -> {
+            case 300 -> server(p -> {
                 p.setGameMode(GameType.CREATIVE);
                 p.getAbilities().flying = true;
                 p.onUpdateAbilities();
                 p.teleportTo(com.pinnacle.pop.space.Galaxy.level(p.server, Quest.PETRANAKI_SANDS.place.world()), .5, 130, 100.5, 90, 10);
                 Quests.track(p, Quest.PETRANAKI_SANDS);
             });
-            case 300 -> shot("arrow");
-            case 304 -> mc.stop();
+            case 420 -> shot("arrow");
+            case 426 -> mc.stop();
             default -> { }
         }
     }
@@ -98,7 +145,11 @@ public final class QuestPreview {
 
     private static void server(Consumer<ServerPlayer> action) {
         var server = Minecraft.getInstance().getSingleplayerServer();
-        server.execute(() -> action.accept(server.getPlayerList().getPlayers().get(0)));
+        waitingForServer = true;
+        server.execute(() -> {
+            action.accept(server.getPlayerList().getPlayers().get(0));
+            waitingForServer = false;
+        });
     }
 
     private static void shot(String name) {

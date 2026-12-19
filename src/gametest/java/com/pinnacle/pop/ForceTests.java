@@ -24,6 +24,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.EntityHitResult;
@@ -37,9 +38,11 @@ import java.util.UUID;
 @GameTestHolder(PinnacleOfPower.MODID)
 @PrefixGameTestTemplate(false)
 public class ForceTests {
-    private static ServerPlayer caster(GameTestHelper h) {
+    private static ServerPlayer caster(GameTestHelper h) { return caster(h, "ForceTest"); }
+
+    private static ServerPlayer caster(GameTestHelper h, String name) {
         var level = h.getLevel();
-        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "ForceTest")) {
+        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), name)) {
             @Override public boolean hasDisconnected() { return false; }
         };
         player.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player) {
@@ -79,12 +82,13 @@ public class ForceTests {
                     case "INITIATE" -> 1;
                     case "PADAWAN" -> 2;
                     case "KNIGHT", "LIGHT" -> 3;
-                    case "MASTER" -> 4;
-                    case "SITH" -> 6;
+                    case "MASTER", "SITH" -> 6;
                     default -> 0;
                 };
                 h.assertTrue(count == expected, stage + " granted " + count + " powers");
                 h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_AEGIS) == stage.equals("MASTER"), "Aegis for Masters");
+                h.assertTrue(SkillTree.isUnlocked(p, Powers.EMERALD_LIGHTNING) == stage.equals("MASTER"), "Emerald for Masters");
+                h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_RESTRAIN) == stage.equals("MASTER"), "Restrain for Masters");
                 h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_LIGHTNING) == stage.equals("SITH"), "Lightning for Sith");
                 h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_PUSH) == (expected > 0), "Initiate lesson");
                 h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_PULL) == (expected > 1), "Padawan lesson");
@@ -205,6 +209,173 @@ public class ForceTests {
             h.assertTrue(bolts.size() == 4 && bolts.stream().allMatch(b -> b.getOwner() == player), "Return ownership");
             h.succeed();
         } finally { remove(player); }
+    }
+
+    private static ServerPlayer master(GameTestHelper h, Power skill) {
+        var p = caster(h,"LightTest");
+        var story = new CompoundTag();
+        story.putString("stage","MASTER");
+        PowerData.root(p).put("chronicle",story);
+        PowerManager.select(p,Powers.indexOf(skill));
+        PowerData.setMana(p,100);
+        for (int x=3; x<=7; x++) for (int z=2; z<=9; z++) h.setBlock(new BlockPos(x,2,z),Blocks.STONE);
+        return p;
+    }
+
+    @GameTest(template="arena", batch="light_side")
+    public static void lightStudy(GameTestHelper h) {
+        var p = caster(h);
+        try {
+            if (SkillTree.enabled()) {
+                PowerData.setSkillPoints(p,42);
+                h.assertTrue(SkillTree.tryUnlock(p,Powers.EMERALD_LIGHTNING)==SkillTree.Result.PREREQUISITES,
+                        "Emerald requires restraint in free study");
+                for (var power : new Power[]{Powers.FORCE_PUSH,Powers.FORCE_PULL,Powers.FORCE_SLING,
+                        Powers.FORCE_RESTRAIN,Powers.EMERALD_LIGHTNING})
+                    h.assertTrue(SkillTree.tryUnlock(p,power)==SkillTree.Result.OK,"Unlock "+power.id);
+                h.assertTrue(PowerData.skillPoints(p)==0 && !SkillTree.isUnlocked(p,Powers.FORCE_CRUSH),
+                        "Independent path from Sling");
+            }
+            h.succeed();
+        } finally { remove(p); }
+    }
+
+    @GameTest(template="arena", batch="light_side")
+    public static void restraintBreaks(GameTestHelper h) {
+        var p = master(h,Powers.FORCE_RESTRAIN);
+        try {
+            var civilian = h.spawnWithNoFreeWill(EntityType.VILLAGER,5,3,4);
+            PowerManager.cast(p);
+            h.assertTrue(PowerData.mana(p)==100 && PowerData.cooldownLeft(p,Powers.FORCE_RESTRAIN)==0,
+                    "No charge for aiming at a civilian");
+            var foe = h.spawnWithNoFreeWill(EntityType.HUSK,5,3,7);
+            double speed = foe.getAttributeValue(Attributes.MOVEMENT_SPEED);
+            PowerManager.cast(p);
+            h.assertTrue(foe.getAttributeValue(Attributes.MOVEMENT_SPEED)==0 && foe.getHealth()==foe.getMaxHealth()
+                    && PowerData.mana(p)==76,"A single non-damaging bind");
+            h.assertFalse(civilian.hurt(h.getLevel().damageSources().mobAttack(foe),4),"Melee sealed");
+            h.assertTrue(foe.hurt(h.getLevel().damageSources().playerAttack(p),3),"Damage lands");
+            h.assertTrue(foe.getAttributeValue(Attributes.MOVEMENT_SPEED)==speed,"Release on damage");
+            h.assertTrue(civilian.hurt(h.getLevel().damageSources().mobAttack(foe),4),"Attacks restored");
+            h.succeed();
+        } finally { remove(p); }
+    }
+
+    @GameTest(template="arena", batch="light_side")
+    public static void restraintPvp(GameTestHelper h) {
+        var p = master(h,Powers.FORCE_RESTRAIN);
+        var rival = caster(h,"RestrainRival");
+        rival.setPos(p.position().add(0,0,4));
+        rival.getAbilities().invulnerable = false;
+        boolean allowed = p.server.isPvpAllowed();
+        try {
+            p.server.setPvpAllowed(false);
+            PowerManager.cast(p);
+            h.assertTrue(PowerData.mana(p)==100 && rival.getAttributeValue(Attributes.MOVEMENT_SPEED)>0,
+                    "No player binding with PvP disabled");
+            p.server.setPvpAllowed(true);
+            PowerManager.cast(p);
+            h.assertTrue(PowerData.mana(p)==76 && rival.getAttributeValue(Attributes.MOVEMENT_SPEED)==0,
+                    "Player binding in PvP");
+            h.succeed();
+        } finally {
+            p.server.setPvpAllowed(allowed);
+            remove(rival);
+            remove(p);
+        }
+    }
+
+    @GameTest(template="arena", batch="light_side")
+    public static void restraintCover(GameTestHelper h) {
+        var p = master(h,Powers.FORCE_RESTRAIN);
+        var foe = h.spawnWithNoFreeWill(ModEntities.TIDE.get(),5,3,7);
+        PowerManager.cast(p);
+        h.assertTrue(foe.getAttributeValue(Attributes.MOVEMENT_SPEED)==0,"Duelist pinned");
+        for (int y=3;y<=6;y++) h.setBlock(new BlockPos(5,y,5),Blocks.STONE);
+        h.runAfterDelay(3,()->{
+            try {
+                h.assertTrue(foe.getAttributeValue(Attributes.MOVEMENT_SPEED)>0,"Cover breaks restraint");
+                h.assertFalse(Powers.FORCE_RESTRAIN.cast(p,h.getLevel()),"Cannot rebind through cover");
+                h.succeed();
+            } finally { remove(p); }
+        });
+    }
+
+    @GameTest(template="arena", batch="light_side", timeoutTicks=130)
+    public static void restraintRank(GameTestHelper h) {
+        var p = master(h,Powers.FORCE_RESTRAIN);
+        PowerManager.testForce(p,true);
+        var foe = h.spawnWithNoFreeWill(EntityType.HUSK,5,3,7);
+        PowerManager.cast(p);
+        h.runAfterDelay(94,()->h.assertTrue(foe.getAttributeValue(Attributes.MOVEMENT_SPEED)==0,"Rank V holds for five seconds"));
+        h.runAfterDelay(103,()->{
+            try {
+                h.assertTrue(foe.getAttributeValue(Attributes.MOVEMENT_SPEED)>0 && foe.getHealth()==foe.getMaxHealth(),
+                        "Restores movement without damage");
+                h.succeed();
+            } finally { remove(p); }
+        });
+    }
+
+    @GameTest(template="arena", batch="light_side")
+    public static void emeraldPulse(GameTestHelper h) {
+        var p = master(h,Powers.EMERALD_LIGHTNING);
+        var ally = caster(h,"EmeraldAlly");
+        ally.setPos(p.position().add(2,0,2));
+        var board = p.getScoreboard();
+        var team = board.addPlayerTeam("emeraldTest");
+        board.addPlayerToTeam(p.getScoreboardName(),team);
+        board.addPlayerToTeam(ally.getScoreboardName(),team);
+        p.setHealth(9);
+        ally.setHealth(9);
+        var civilian = h.spawnWithNoFreeWill(EntityType.VILLAGER,5,3,4);
+        var foe = h.spawnWithNoFreeWill(ModEntities.ASH.get(),5,3,7);
+        double speed = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        PowerManager.channel(p,true);
+        PowerManager.channel(p,true);
+        h.assertTrue(PowerData.mana(p)==90 && p.getAttributeValue(Attributes.MOVEMENT_SPEED)<speed,"One start, slow stride");
+        h.runAfterDelay(24,()->{
+            try {
+                h.assertTrue(foe.getHealth()<foe.getMaxHealth() && civilian.getHealth()==civilian.getMaxHealth(),
+                        "Green arcs select only threats");
+                h.assertTrue(p.getHealth()==9 && ally.getHealth()==9,"Heal only at release");
+                PowerManager.channel(p,false);
+                PowerManager.channel(p,false);
+                h.assertTrue(p.getHealth()==11 && ally.getHealth()==11,"One healing pulse for caster and teammate");
+                h.assertTrue(PowerData.cooldownLeft(p,Powers.EMERALD_LIGHTNING)>0 && PowerData.mana(p)<75
+                        && p.getAttributeValue(Attributes.MOVEMENT_SPEED)==speed,"Drain, cooldown and stride restored");
+                h.succeed();
+            } finally {
+                board.removePlayerTeam(team);
+                remove(ally);
+                remove(p);
+            }
+        });
+    }
+
+    @GameTest(template="arena", batch="light_side")
+    public static void emeraldCancellation(GameTestHelper h) {
+        var p = master(h,Powers.EMERALD_LIGHTNING);
+        p.setHealth(8);
+        for (int y=3;y<=6;y++) h.setBlock(new BlockPos(5,y,5),Blocks.STONE);
+        var foe = h.spawnWithNoFreeWill(EntityType.HUSK,5,3,6);
+        PowerManager.channel(p,true);
+        h.runAfterDelay(23,()->{
+            PowerManager.channel(p,false);
+            h.assertTrue(foe.getHealth()==foe.getMaxHealth() && p.getHealth()==8,"No splash or healing through cover");
+            for (int y=3;y<=6;y++) h.setBlock(new BlockPos(5,y,5),Blocks.AIR);
+            PowerData.clearCooldown(p,Powers.EMERALD_LIGHTNING);
+            PowerManager.channel(p,true);
+        });
+        h.runAfterDelay(48,()->{
+            try {
+                PowerManager.select(p,Powers.indexOf(Powers.FORCE_AEGIS));
+                PowerManager.channel(p,false);
+                h.assertTrue(foe.getHealth()<foe.getMaxHealth() && !Powers.EMERALD_LIGHTNING.isChanneling(p)
+                        && p.getHealth()==8,"Changing powers cancels a charged pulse");
+                h.succeed();
+            } finally { remove(p); }
+        });
     }
 
     private static ServerPlayer slinger(GameTestHelper h) {
@@ -455,7 +626,7 @@ public class ForceTests {
             SkillTree.grant(p, Powers.FORCE_PUSH);
             PowerData.setSkillPoints(p, 0);
             h.assertFalse(SkillTree.upgrade(p, push, 1), "No points");
-            PowerData.setSkillPoints(p, 70);
+            PowerData.setSkillPoints(p, 90);
             h.assertFalse(SkillTree.upgrade(p, 0, 1), "Non-Force skill");
             for (Power power : Powers.all()) {
                 if (!SkillTree.canRank(power)) continue;
@@ -467,7 +638,7 @@ public class ForceTests {
                 }
                 h.assertTrue(SkillTree.rank(p, power) == 5 && !SkillTree.upgrade(p, index, 5), "Rank cap");
             }
-            h.assertTrue(PowerData.skillPoints(p) == 0, "Seven powers cost 70 SP in total");
+            h.assertTrue(PowerData.skillPoints(p) == 0, "Nine powers cost 90 SP in total");
             var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 7);
             Powers.FORCE_AEGIS.cast(p, h.getLevel());
             for (int shot = 1; shot <= 9; shot++) {
@@ -594,7 +765,8 @@ public class ForceTests {
         return new Duel(a, b);
     }
 
-    @GameTest(template = "arena")
+    // Keep the no-damage checks outside the range of attacks in the default batch.
+    @GameTest(template = "arena", batch = "blade_locks")
     public static void solsticeAgainstVesper(GameTestHelper h) {
         var duel = closeDuel(h);
         var a = duel.first();
@@ -612,7 +784,7 @@ public class ForceTests {
         });
     }
 
-    @GameTest(template = "arena")
+    @GameTest(template = "arena", batch = "blade_locks")
     public static void bladeLock(GameTestHelper h) {
         var duel = closeDuel(h);
         var a = duel.first();

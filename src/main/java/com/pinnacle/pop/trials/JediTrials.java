@@ -1,5 +1,6 @@
 package com.pinnacle.pop.trials;
 
+import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.compat.AdAstraCompat;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.power.PowerData;
@@ -310,7 +311,7 @@ public final class JediTrials {
                 com.pinnacle.pop.mmo.GalacticProfile.pledge(p,com.pinnacle.pop.mmo.GalacticFaction.JEDI_ORDER,true);
             }
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(Component.literal("§6Jedi Knight")));
-            p.sendSystemMessage(Component.literal("§eThe council grants you the Dawn cloak. A distress signal rises from Kamino."));
+            Reward.LOOT.send(p,"Dawn cloak","A distress signal rises from Kamino.");
         }
     }
 
@@ -359,7 +360,7 @@ public final class JediTrials {
             advance(p,Stage.KNIGHT);
             com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.JEDI_ORDER,180,"Kamino secured");
             com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.GALACTIC_AUTHORITY,120,"Kamino defense");
-            p.sendSystemMessage(Component.literal("§6Kamino secured. §f+"+Credits.add(p,350)+" credits. Your scout remains at your side."));
+            Reward.VICTORY.send(p,"Kamino secured",Reward.paid(Credits.add(p,350)).append("   Your scout remains at your side."));
         } else tip(p,"Droids disabled   "+kills+"    •    Best   "+d.getInt("best"));
     }
 

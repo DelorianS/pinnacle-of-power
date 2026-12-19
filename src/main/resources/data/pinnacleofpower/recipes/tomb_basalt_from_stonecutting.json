@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "pinnacleofpower:cinderstone"
+  },
+  "result": "pinnacleofpower:tomb_basalt",
+  "count": 1
+}
