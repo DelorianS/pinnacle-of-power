@@ -673,6 +673,15 @@ public class TempoTests {
     }
 
     private static void finish(GameTestHelper h, Sabers.Design design, boolean paired, FinishingCut.Style style) {
+        // The arena can straddle chunks. Wait for entity queries before spawning the
+        // actors, then attempt the finisher exactly once, including its stamina check.
+        h.startSequence().thenWaitUntil(() -> {
+            for (var pos : new BlockPos[]{new BlockPos(5,3,4), new BlockPos(5,3,6), new BlockPos(6,3,6)})
+                h.assertTrue(h.getLevel().isPositionEntityTicking(h.absolutePos(pos)), "Loading finisher arena");
+        }).thenExecute(() -> checkFinish(h, design, paired, style));
+    }
+
+    private static void checkFinish(GameTestHelper h, Sabers.Design design, boolean paired, FinishingCut.Style style) {
         var p = equipped(h,design,paired);
         try {
             var patch = EpicFightCapabilities.getEntityPatch(p,ServerPlayerPatch.class);
@@ -686,7 +695,8 @@ public class TempoTests {
             float before = patch.getStamina();
             SaberFlow.press(p,Maneuver.FINISH);
             float paid = patch.getStamina();
-            h.assertTrue(Math.abs(before-paid-patch.getMaxStamina()*.25f)<.01,"Finisher stamina cost");
+            h.assertTrue(Math.abs(before-paid-patch.getMaxStamina()*.25f)<.01,
+                    style + " stamina " + before + " -> " + paid + " at " + p.position());
             boolean animated = false;
             for (int tick=0;tick<20;tick++) {
                 p.tickCount++;
