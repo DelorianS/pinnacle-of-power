@@ -2,6 +2,28 @@
 
 Right-click a resident with an empty hand to hear them speak and read their dialogue. Ask again for another line. Orri brokers open the exchange. The freight counters, Tatooine guides and Ilum mentors retain their own interactions.
 
+## Skies and sound
+
+Step outside and turn up **Ambient/Environment**. The wind and traffic fade under cover. Subtitles identify distant calls. The **Minimal** particle setting hides the extra ground effects and engine trails. Weather and traffic are local scenery. Passing ships cannot attack, land or be boarded.
+
+| Surface | What to look and listen for |
+| --- | --- |
+| Tatooine | Watch both suns set west of Mos Eisley. Listen for droids around the markets and booming dunes beyond town. |
+| Geonosis | Look above the arena for orbital rings and pairs of drones. Listen for wings in the red dust. |
+| Naboo | Watch the lake for glints and night lights. Marsh singers take over from reed birds after dusk. |
+| Coruscant | Traffic grows louder above the lower levels. Listen for the transit chime between speeders. |
+| Bespin | Follow the air lanes past the crescent moon and listen for the harbor horn. |
+| Kamino | Platform beacons, breakers and patrols cut through the rain. |
+| Ilum | Step outside the ice halls to see the aurora and hear the crystals resonate. |
+| Dathomir | Green lights follow the path to the Veil Tree beneath two moons. |
+| Moraband | Ash travels away from the gate. Listen for stone grinding in the valley. |
+| Mandalore | A forge rings across the highlands as fighters pass over the court. |
+| Endor, Hoth and Mustafar | Look up through the canopy for a gas giant, follow a patrol through the snow, or watch drones over the lava fields. |
+| The Moon, Mercury and Mars | Listen to the suit fan, receiver and metal under thermal stress. Look for passing fragments overhead. |
+| Venus and Glacio | Sulfurous haze and vents give way to snow and glacial resonance on the ice world. |
+
+The separate planet music settings still control your soundtrack. Existing saves need no new terrain. To rebuild the original sky and sound assets, run `python tools/gen_satellites.py` and `python tools/gen_surface_audio.py` with NumPy, Pillow and SoundFile installed.
+
 ## New arrivals
 
 | Resident | Look for | Where to meet one |

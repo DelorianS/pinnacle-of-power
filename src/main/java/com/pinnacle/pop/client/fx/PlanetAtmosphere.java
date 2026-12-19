@@ -1,6 +1,8 @@
 package com.pinnacle.pop.client.fx;
 
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.planet.PlanetProfile;
+import com.pinnacle.pop.planet.TatooineTowns;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -12,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -32,41 +33,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Vector3f;
 
-/** Air, light and sound for the expansion planets. Entirely client side, so it also covers terrain explored long ago. */
+/** Air, light and sound for planetary surfaces. Entirely client side, so it also covers terrain explored long ago. */
 @Mod.EventBusSubscriber(modid=PinnacleOfPower.MODID, value=Dist.CLIENT)
 public final class PlanetAtmosphere {
-    private enum World {
-        TATOOINE("tatooine","dune_wind","dune_song",.93f,.76f,.53f,.42f),
-        HOTH("hot","ice_wind","ice_crack",.84f,.91f,.98f,.45f),
-        ENDOR("endor","forest_air","trunk_knock",.58f,.72f,.64f,.38f),
-        MUSTAFAR("mustafar","ambient.basalt_deltas.loop","ambient.basalt_deltas.mood",.87f,.29f,.13f,.63f),
-        GEONOSIS("pinnacleofpower:geonosis","dune_wind","dune_song",.84f,.52f,.30f,.5f);
-
-        final ResourceLocation id;
-        final SoundEvent bed, call;
-        final float red, green, blue, tint;
-
-        World(String id, String bed, String call, float red, float green, float blue, float tint) {
-            this.id = id.contains(":") ? new ResourceLocation(id) : ResourceLocation.fromNamespaceAndPath("swplanets",id);
-            this.bed = event(bed);
-            this.call = event(call);
-            this.red = red; this.green = green; this.blue = blue; this.tint = tint;
-        }
-
-        // Played only on the client, so no registry entry is needed.
-        private static SoundEvent event(String name) {
-            return SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(name.startsWith("ambient.") ? "minecraft" : PinnacleOfPower.MODID,name));
-        }
-
-        /** Dry worlds blow dust along the ground and have no precipitation or night glow. */
-        boolean dusty() { return this == TATOOINE || this == GEONOSIS; }
-
-        static World of(ClientLevel level) {
-            if (level != null) for (World w : values()) if (level.dimension().location().equals(w.id)) return w;
-            return null;
-        }
-    }
-
+    private static final SoundEvent TRUNK=PlanetProfile.sound("trunk_knock");
+    private static final SoundEvent MARKET=PlanetProfile.sound("market");
+    private static final SoundEvent FROGS=PlanetProfile.sound("lake_night");
+    private static ClientLevel observed;
     private static final DustParticleOptions SAND = new DustParticleOptions(new Vector3f(.87f,.74f,.49f),1.1f);
     private static final DustParticleOptions RUST = new DustParticleOptions(new Vector3f(.78f,.42f,.22f),1.2f);
     /** 0 in a cave, 1 under open sky. Eased so doorways and tree cover do not switch the weather off. */
@@ -74,6 +47,7 @@ public final class PlanetAtmosphere {
     private static Wind wind;
     // One hot surface per nearby chunk. Keys wrap beyond the seven-chunk render grid.
     private static final BlockPos[] vents=new BlockPos[64];
+    private static final SurfaceFlyby flyby = new SurfaceFlyby();
     private static final WeatherField field = new WeatherField();
     private static int nextCall = 500;
 
@@ -84,9 +58,9 @@ public final class PlanetAtmosphere {
     }
 
     // Slower fronts modulate the short gusts. No changes to vanilla weather or other dimensions.
-    private static float front(ClientLevel level, World world) {
+    private static float front(ClientLevel level, PlanetProfile world) {
         double t=level.getGameTime()%240000;
-        double phase=world==World.HOTH ? 1 : world==World.ENDOR ? 3 : 5;
+        double phase=world.polar() ? 1 : world==PlanetProfile.ENDOR ? 3 : 5;
         float f=(float)Mth.clamp(.32+.48*Math.sin(t*.00265+phase)+.28*Math.sin(t*.0065+phase),0,1);
         return Math.max(level.getRainLevel(1),f*f*(3-2*f));
     }
@@ -94,62 +68,90 @@ public final class PlanetAtmosphere {
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e) {
         var mc = Minecraft.getInstance();
         if (e.phase != TickEvent.Phase.END || mc.isPaused()) return;
-        World world = World.of(mc.level);
-        if (world == null || mc.player == null) { exposure = 0; wind = null; return; }
-        var level = mc.level;
-        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
-        if (wind==null || wind.world!=world) {
+        PlanetProfile world = PlanetProfile.of(mc.level);
+        if (observed!=mc.level || mc.player==null) {
+            observed=mc.level;
             exposure=0;
+            wind=null;
+            nextCall=mc.level==null ? 150 : 110+mc.level.random.nextInt(140);
+            field.reset();
+            flyby.reset();
             java.util.Arrays.fill(vents,null);
         }
-        float sky = level.getBrightness(LightLayer.SKY,BlockPos.containing(eye))/15f;
+        if (world == null || mc.player == null) return;
+        var level = mc.level;
+        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+        var here=BlockPos.containing(eye);
+        float sky = level.getBrightness(LightLayer.SKY,here)/15f;
+        if (!level.canSeeSky(here)) sky*=world==PlanetProfile.ENDOR ? .65f : .28f;
         if (mc.gameRenderer.getMainCamera().getFluidInCamera()!=FogType.NONE) sky=0;
         exposure += (Mth.clamp((sky-.15f)/.6f,0,1)-exposure)*.06f;
 
         if (wind == null || wind.world != world || wind.isStopped()
-                || wind.age > 40 && exposure > .1f && !mc.getSoundManager().isActive(wind)) {
+                || exposure > .1f && level.getGameTime()%100==0 && !mc.getSoundManager().isActive(wind)) {
             wind = new Wind(world);
             mc.getSoundManager().play(wind);
         }
         if (--nextCall <= 0) {
-            nextCall = 900+level.random.nextInt(1500);
+            nextCall = 480+level.random.nextInt(800);
             if (exposure > .5f) {
                 double a = level.random.nextDouble()*Math.PI*2;
-                level.playLocalSound(eye.x+Math.cos(a)*13,eye.y+2,eye.z+Math.sin(a)*13,world.call,SoundSource.AMBIENT,
-                        .55f,.88f+level.random.nextFloat()*.24f,false);
+                var call=world.call;
+                if (world==PlanetProfile.TATOOINE && Math.abs(here.getZ()-TatooineTowns.LATITUDE)<80
+                        && Math.min(Math.abs(here.getX()-TatooineTowns.EISLEY),Math.abs(here.getX()-TatooineTowns.ESPA))<80)
+                    call=MARKET;
+                if (world==PlanetProfile.NABOO && level.getSkyDarken(1)<.5f) call=FROGS;
+                if (world==PlanetProfile.ENDOR && level.random.nextBoolean()) call=TRUNK;
+                double distance=world.suit() ? 0 : 6+level.random.nextDouble()*4;
+                level.playLocalSound(eye.x+Math.cos(a)*distance,eye.y+1,eye.z+Math.sin(a)*distance,call,
+                        SoundSource.AMBIENT,world.suit() ? .23f : .65f,.88f+level.random.nextFloat()*.24f,false);
             }
         }
+        flyby.tick(level,world,eye,exposure);
         float amount = switch (mc.options.particles().get()) { case ALL -> 1; case DECREASED -> .45f; case MINIMAL -> 0; };
-        if (world==World.MUSTAFAR && amount>0 && exposure>.05f) findVents(level,eye);
-        if (!world.dusty()) field.tick(level,world,eye,amount*exposure);
+        if (world==PlanetProfile.MUSTAFAR && amount>0 && exposure>.05f) findVents(level,eye);
+        if (world.precipitation()) field.tick(level,world,eye,amount*exposure);
         if (amount > 0 && exposure > .2f) drift(mc,level,world,eye,amount*exposure);
     }
 
-    private static void drift(Minecraft mc, ClientLevel level, World world, Vec3 eye, float amount) {
+    private static void drift(Minecraft mc, ClientLevel level, PlanetProfile world, Vec3 eye, float amount) {
         var r = level.random;
         float gust = gust(level.getGameTime());
         float front=front(level,world);
         float rate = amount*(switch (world) {
             case TATOOINE -> .4f+4.5f*gust;
             case GEONOSIS -> .8f+5.5f*gust;
-            case HOTH -> 3+4*gust+10*front;
+            case HOTH, GLACIO -> 3+4*gust+10*front;
+            case ILUM -> 1.4f+3*front;
             case ENDOR -> 1+9*front;
             case MUSTAFAR -> 3+6*front;
+            case MORABAND, MARS -> .3f+3*gust;
+            case MANDALORE, VENUS -> .5f+2*gust;
+            case NABOO, DATHOMIR -> .55f;
+            default -> 0;
         });
         for (int i=(int)rate+(r.nextFloat() < rate%1 ? 1 : 0); i>0; i--) {
             double x = eye.x+r.nextDouble()*30-15, z = eye.z+r.nextDouble()*30-15;
             if (!level.hasChunkAt(BlockPos.containing(x,eye.y,z))) continue;
             int floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,Mth.floor(x),Mth.floor(z));
-            if (Math.abs(floor-eye.y)>14 && world!=World.MUSTAFAR) continue;
-            if (world==World.MUSTAFAR && floor>eye.y+10) continue;
+            if (Math.abs(floor-eye.y)>14 && world!=PlanetProfile.MUSTAFAR) continue;
+            if (world==PlanetProfile.MUSTAFAR && floor>eye.y+10) continue;
             switch (world) {
                 // Sand snakes along the ground. Only strong gusts lift it to eye level.
                 case TATOOINE -> blow(mc,SAND,x-4,floor+.1+r.nextDouble()*r.nextDouble()*(.8+3*gust),z-2.4,
                         .16+.42*gust,.01,.09+.24*gust,26);
                 // Red dust streams low over the plain and lifts into a haze when the wind rises.
-                case GEONOSIS -> blow(mc,RUST,x-4,floor+.1+r.nextDouble()*(.6+5*gust*r.nextDouble()),z+2.4,
+                case GEONOSIS, MORABAND, MARS -> blow(mc,RUST,x-4,floor+.1+r.nextDouble()*(.6+5*gust*r.nextDouble()),z+2.4,
                         .14+.4*gust,.015,-.08-.2*gust,30);
-                case HOTH -> {
+                case NABOO, DATHOMIR -> {
+                    boolean witch=world==PlanetProfile.DATHOMIR;
+                    if (!level.getBlockState(BlockPos.containing(x,floor-1,z)).isSolid() && !witch) continue;
+                    blow(mc,witch ? ParticleTypes.WARPED_SPORE : ParticleTypes.CHERRY_LEAVES,x,floor+2+r.nextDouble()*5,z,
+                            .06+.1*gust,witch ? .04 : -.08,-.04,64);
+                }
+                case MANDALORE, VENUS -> blow(mc,world==PlanetProfile.VENUS ? SAND : ParticleTypes.WHITE_ASH,
+                        x,floor+.3+r.nextDouble()*4,z,-.12-.2*gust,-.02,.07,39);
+                case HOTH, GLACIO, ILUM -> {
                     float speed=.1f+.29f*gust+.39f*front;
                     boolean low=r.nextFloat()<.36;
                     double y=low ? floor+.2+r.nextDouble()*1.2 : Math.max(eye.y,floor)+r.nextDouble()*9;
@@ -210,56 +212,65 @@ public final class PlanetAtmosphere {
         p.setLifetime(life);
     }
 
-    private static World visible(Camera camera) {
+    private static PlanetProfile visible(Camera camera) {
         if (camera.getFluidInCamera() != FogType.NONE || camera.getEntity() instanceof LivingEntity living
                 && (living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS))) return null;
-        return World.of(Minecraft.getInstance().level);
+        return PlanetProfile.of(Minecraft.getInstance().level);
     }
 
     @SubscribeEvent public static void color(ViewportEvent.ComputeFogColor e) {
-        World w = visible(e.getCamera());
-        if (w == null) return;
+        PlanetProfile w = visible(e.getCamera());
+        if (w == null || w.tint==0) return;
         float light = .08f+.92f*Minecraft.getInstance().level.getSkyDarken((float)e.getPartialTick());
         float mix = w.tint*exposure;
-        if (w==World.MUSTAFAR) light=.56f+.44f*light;
+        if (w==PlanetProfile.MUSTAFAR) light=.56f+.44f*light;
         e.setRed(Mth.lerp(mix,e.getRed(),w.red*light));
         e.setGreen(Mth.lerp(mix,e.getGreen(),w.green*light));
         e.setBlue(Mth.lerp(mix,e.getBlue(),w.blue*light));
     }
 
     @SubscribeEvent public static void fog(ViewportEvent.RenderFog e) {
-        World w = visible(e.getCamera());
-        if (w == null || e.getMode() != FogRenderer.FogMode.FOG_TERRAIN || exposure < .01f) return;
+        PlanetProfile w = visible(e.getCamera());
+        if (w == null || w.tint==0 || e.getMode() != FogRenderer.FogMode.FOG_TERRAIN || exposure < .01f) return;
         float gust = gust(Minecraft.getInstance().level.getGameTime()+e.getPartialTick());
         float storm=front(Minecraft.getInstance().level,w);
         float haze = exposure*(switch (w) {
             case TATOOINE -> .18f+.22f*gust;
             case GEONOSIS -> .3f+.26f*gust;
-            case HOTH -> .21f+.18f*gust+.58f*storm;
+            case HOTH, GLACIO -> .21f+.18f*gust+.58f*storm;
             case ENDOR -> .25f+.35f*storm;
             case MUSTAFAR -> .38f+.15f*gust+.36f*storm;
+            case DATHOMIR, VENUS -> .45f+.24f*storm;
+            case ILUM, MORABAND -> .24f+.26f*gust;
+            default -> .09f+.1f*gust;
         });
         e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(),e.getFarPlaneDistance()*(.9f-.8f*haze)));
-        e.setFarPlaneDistance(e.getFarPlaneDistance()*(1-(w==World.HOTH ? .45f : .28f)*haze));
+        e.setFarPlaneDistance(e.getFarPlaneDistance()*(1-(w.polar() ? .45f : .28f)*haze));
         e.setCanceled(true);
     }
 
     /** Atmospheric geometry uses the same depth-tested pass as translucent entities. */
     @SubscribeEvent public static void glow(RenderLevelStageEvent e) {
         if (e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES || exposure<.05f) return;
-        World world=visible(e.getCamera());
-        if (world==null || world.dusty()) return;
+        PlanetProfile world=visible(e.getCamera());
+        if (world==null) return;
         var mc = Minecraft.getInstance();
+        flyby.render(e,mc.level);
         Vec3 cam = e.getCamera().getPosition();
         double time = mc.level.getGameTime()%24000+e.getPartialTick();
         float day = mc.level.getSkyDarken(e.getPartialTick());
         var batch = new GlowBatch(mc.renderBuffers().bufferSource(),e.getPoseStack().last().pose(),cam);
         float storm=front(mc.level,world);
-        if (world==World.HOTH && day<.48f) {
-            float visibility=exposure*(1-.8f*storm)*Mth.clamp((.48f-day)*3,0,1);
+        if (world.polar() && (day<.48f || world==PlanetProfile.ILUM)) {
+            float visibility=exposure*(world==PlanetProfile.ILUM ? .85f-.32f*storm :
+                    (1-.8f*storm)*Mth.clamp((.48f-day)*3,0,1));
             aurora(batch,time,visibility,Math.min(76,mc.options.getEffectiveRenderDistance()*9));
         }
         if (mc.options.particles().get()==net.minecraft.client.ParticleStatus.MINIMAL) return;
+        if (!world.precipitation()) {
+            SurfaceLights.draw(mc.level,world,batch,cam,time,exposure,day);
+            return;
+        }
         batch.begin(true);
         field.render(batch,world,cam,e.getPartialTick(),day);
         int x0 = Mth.floor(cam.x/16), z0 = Mth.floor(cam.z/16);
@@ -268,17 +279,17 @@ public final class PlanetAtmosphere {
             double x = i*16+id%16, z = j*16+id/16%16;
             if (!mc.level.hasChunk(i,j)) continue;
             int floor = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,Mth.floor(x),Mth.floor(z));
-            if (world!=World.MUSTAFAR && Math.abs(floor-cam.y)>24) continue;
+            if (world!=PlanetProfile.MUSTAFAR && Math.abs(floor-cam.y)>24) continue;
             var bank = new Vec3(x+3*Math.sin(time*.004+id),floor+1.4,z+3*Math.cos(time*.005+id));
             double dist = bank.distanceTo(cam);
             float fade = exposure*(float)Math.min(Mth.clamp((dist-9)/14,0,1),Mth.clamp((52-dist)/16,0,1));
-            if (world==World.HOTH) {
+            if (world.polar()) {
                 double drift=6*Math.sin(.024*time+id);
                 if (fade>0) batch.halo(bank.add(-drift,0,drift*.58),14,1.6f+storm*3,0xBCD9F5,
                         fade*(.09f+.31f*storm)*(.25f+.75f*day));
                 continue;
             }
-            if (world==World.MUSTAFAR) {
+            if (world==PlanetProfile.MUSTAFAR) {
                 if (fade>0) batch.halo(bank,12,3.8f,0x832813,fade*(.18f+.18f*storm));
                 var vent=vents[slot(i,j)];
                 if (vent!=null && vent.closerToCenterThan(cam,50)) {
@@ -343,16 +354,22 @@ public final class PlanetAtmosphere {
         private final double[] x=new double[COUNT], y=new double[COUNT], z=new double[COUNT];
         private final int[] life=new int[COUNT];
         private final float[] speed=new float[COUNT];
-        private World active;
+        private PlanetProfile active;
         private float dx,dy,dz;
         private int count;
 
-        void tick(ClientLevel level,World world,Vec3 eye,float amount) {
+        void reset() {
+            active=null;
+            count=0;
+            java.util.Arrays.fill(life,0);
+        }
+
+        void tick(ClientLevel level,PlanetProfile world,Vec3 eye,float amount) {
             if (active!=world) java.util.Arrays.fill(life,0);
             active=world;
             float rain=front(level,world);
             float strength=gust(level.getGameTime())*.34f+rain*.66f;
-            boolean snow=world==World.HOTH, forest=world==World.ENDOR;
+            boolean snow=world.polar(), forest=world==PlanetProfile.ENDOR;
             dx=snow ? -.18f-.72f*strength : forest ? .09f*strength : .16f+.24f*strength;
             dy=snow ? -.13f : forest ? -.84f : -.085f;
             dz=snow ? -.58f*dx : -.42f*dx;
@@ -384,9 +401,9 @@ public final class PlanetAtmosphere {
             }
         }
 
-        void render(GlowBatch batch,World world,Vec3 eye,float partial,float day) {
+        void render(GlowBatch batch,PlanetProfile world,Vec3 eye,float partial,float day) {
             if (active!=world) return;
-            boolean snow=world==World.HOTH, forest=world==World.ENDOR;
+            boolean snow=world.polar(), forest=world==PlanetProfile.ENDOR;
             for (int i=0;i<count;i++) {
                 if (life[i]<=0) continue;
                 double d=eye.distanceToSqr(x[i],y[i],z[i]);
@@ -403,10 +420,9 @@ public final class PlanetAtmosphere {
     }
 
     private static final class Wind extends AbstractTickableSoundInstance {
-        final World world;
-        int age;
+        final PlanetProfile world;
 
-        Wind(World world) {
+        Wind(PlanetProfile world) {
             super(world.bed,SoundSource.AMBIENT,SoundInstance.createUnseededRandom());
             this.world = world;
             looping = true;
@@ -419,13 +435,18 @@ public final class PlanetAtmosphere {
         @Override public boolean canStartSilent() { return true; }
 
         @Override public void tick() {
-            age++;
             var level = Minecraft.getInstance().level;
-            if (wind != this || World.of(level) != world) { stop(); return; }
+            if (wind != this || Minecraft.getInstance().player==null || PlanetProfile.of(level) != world) { stop(); return; }
             float gust = gust(level.getGameTime());
-            float target = exposure*(world == World.ENDOR ? .3f : .16f+.34f*gust);
+            float target = exposure * switch (world) {
+                case HOTH, MUSTAFAR, TATOOINE -> .16f+.34f*gust;
+                case MOON, MERCURY, MARS -> .16f;
+                case KAMINO, DATHOMIR, MORABAND -> .21f;
+                case CORUSCANT -> Mth.clamp((float)(Minecraft.getInstance().player.getY()/350),.17f,.4f);
+                default -> .24f+.11f*gust;
+            };
             volume = Math.max(.001f,volume+(target-volume)*.05f);
-            pitch = world == World.ENDOR ? 1 : .94f+.12f*gust;
+            pitch = world==PlanetProfile.TATOOINE || world==PlanetProfile.HOTH ? .94f+.12f*gust : 1;
         }
     }
 
