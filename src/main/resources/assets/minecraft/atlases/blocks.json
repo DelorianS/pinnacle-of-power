@@ -1,6 +1,10 @@
 {
   "sources": [
     {
+      "type": "minecraft:single",
+      "resource": "pinnacleofpower:entity/bane_spirit"
+    },
+    {
       "type": "minecraft:filter",
       "pattern": {
         "namespace": "^pinnacleofpower$",

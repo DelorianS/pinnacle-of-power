@@ -1,6 +1,7 @@
 package com.pinnacle.pop.registry;
 
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.exile.BaneSpirit;
 import com.pinnacle.pop.geonosis.Acklay;
 import com.pinnacle.pop.mandalore.MandaloreSpirit;
 import com.pinnacle.pop.racing.Pod;
@@ -28,6 +29,10 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, PinnacleOfPower.MODID);
+
+    public static final RegistryObject<EntityType<BaneSpirit>> BANE_SPIRIT = ENTITIES.register("bane_spirit", () ->
+            EntityType.Builder.of(BaneSpirit::new, MobCategory.MONSTER).sized(1.12f,2.8f)
+                    .noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("bane_spirit"));
 
     public static final RegistryObject<EntityType<MandaloreSpirit>> MANDALORE_SPIRIT = ENTITIES.register("mandalore_spirit", () ->
             EntityType.Builder.of(MandaloreSpirit::new, MobCategory.MONSTER).sized(1.05f,2.55f)
@@ -106,6 +111,7 @@ public class ModEntities {
     }
 
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(BANE_SPIRIT.get(), BaneSpirit.attributes().build());
         event.put(MANDALORE_SPIRIT.get(), MandaloreSpirit.attributes().build());
         event.put(ACKLAY.get(), Acklay.attributes().build());
         event.put(LAKE_TERN.get(),LakeTern.createMobAttributes().build());

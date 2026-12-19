@@ -1,7 +1,6 @@
 package com.pinnacle.pop.client.helmet;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.pinnacle.pop.helmet.CustomHelmetItem;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -22,7 +21,7 @@ public final class HelmetLayer<T extends LivingEntity, M extends HumanoidModel<T
                        float limbSwing, float limbSwingAmount, float partialTicks,
                        float ageInTicks, float netHeadYaw, float headPitch) {
         ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
-        if (!(head.getItem() instanceof CustomHelmetItem)) return;
+        if (!HelmetRenderer.supports(head)) return;
         ps.pushPose();
         getParentModel().getHead().translateAndRotate(ps);
         HelmetRenderer.renderOnHead(ps, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0f), head);
