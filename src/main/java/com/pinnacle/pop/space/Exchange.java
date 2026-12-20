@@ -38,6 +38,12 @@ public final class Exchange {
         return out;
     }
 
+    public static List<Offer> offers(Player player) {
+        var offers=offers();
+        PortMarkets.stock(player.level().dimension().location(),offers);
+        return offers;
+    }
+
     private static void read(List<? extends String> lines, boolean buying, List<Offer> out) {
         for (String line : lines) {
             int split = line.lastIndexOf('=');
@@ -58,15 +64,15 @@ public final class Exchange {
                         local -> local.tradingWith(p)).isEmpty());
     }
 
-    private static Offer find(ResourceLocation id, boolean buying) {
+    private static Offer find(Player p, ResourceLocation id, boolean buying) {
         Item item = ForgeRegistries.ITEMS.getValue(id);
-        for (Offer o : offers()) if (o.buying == buying && o.item == item) return o;
+        for (Offer o : offers(p)) if (o.buying == buying && o.item == item) return o;
         return null;
     }
 
     /** Sells up to {@code amount} plain copies. Renamed or otherwise tagged items are never taken. */
     public static int sell(ServerPlayer p, ResourceLocation id, int amount) {
-        Offer offer = find(id, false);
+        Offer offer = find(p, id, false);
         if (offer == null || amount < 1 || !canUse(p)) return 0;
         int room = (Credits.MAX - Credits.get(p)) / offer.price;
         int wanted = Math.min(Math.min(amount, 64), room);
@@ -81,7 +87,7 @@ public final class Exchange {
 
     public static int buy(ServerPlayer p, ResourceLocation id, int amount) {
         if (!Smuggling.canPurchase(p)) return 0;
-        Offer offer = find(id, true);
+        Offer offer = find(p, id, true);
         if (offer == null || amount < 1 || !canUse(p)) return 0;
         int count = Math.min(Math.min(amount, offer.item.getDefaultInstance().getMaxStackSize()), Credits.get(p) / offer.price);
         if (count < 1 || !Credits.spend(p, count * offer.price)) return 0;

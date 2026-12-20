@@ -21,7 +21,7 @@ public record ConsolePacket(Page page, int balance, List<Galaxy.Entry> worlds, L
     public static void send(ServerPlayer p, Page page, boolean allowed) {
         if (!allowed) return;
         Network.CH.send(PacketDistributor.PLAYER.with(() -> p), new ConsolePacket(page, Credits.get(p),
-                page == Page.MAP ? Galaxy.chartFor(p) : List.of(), page == Page.EXCHANGE ? Exchange.offers() : List.of()));
+                page == Page.MAP ? Galaxy.chartFor(p) : List.of(), page == Page.EXCHANGE ? Exchange.offers(p) : List.of()));
     }
 
     public static void encode(ConsolePacket m, FriendlyByteBuf b) {

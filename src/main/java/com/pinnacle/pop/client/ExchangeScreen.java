@@ -3,6 +3,8 @@ package com.pinnacle.pop.client;
 import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.net.ConsoleAction;
 import com.pinnacle.pop.space.Exchange;
+import com.pinnacle.pop.space.PortMarkets;
+import com.pinnacle.pop.registry.SpaceRegistry;
 import com.pinnacle.pop.space.Galaxy;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -36,6 +38,7 @@ public final class ExchangeScreen extends Screen {
     private List<Exchange.Offer> column(int c) { return c == 0 ? goods : stock; }
 
     @Override protected void init() {
+        boolean market=PortMarkets.port(minecraft.player.level().dimension().location())!=null;
         addRenderableWidget(Button.builder(Component.translatable("key.pinnacleofpower.freight"), b -> SpaceClient.freight())
                 .bounds(width-97,9,87,19).build());
         int w = columnWidth();
@@ -43,7 +46,7 @@ public final class ExchangeScreen extends Screen {
                         b -> SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.WITHDRAW, Galaxy.HOME, 1)))
                 .bounds(columnX(0), height - 28, w, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.apartments"), b -> ApartmentScreen.request())
-                .bounds(columnX(1) + w - 70, 8, 70, 18).build());
+                .bounds(market ? width-172 : columnX(1) + w - 70, 8, 70, 18).build());
         boolean aboard = minecraft.player != null && minecraft.player.getVehicle() instanceof Starship;
         addRenderableWidget(Button.builder(Component.translatable(aboard ? "screen.pinnacleofpower.galaxy" : "gui.done"), b -> {
             if (aboard) SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.MAP)); else onClose();
@@ -71,8 +74,16 @@ public final class ExchangeScreen extends Screen {
         renderBackground(g);
         g.fillGradient(0, 0, width, height, 0xB0081420, 0xD005080F);
         withdraw.active = SpaceClient.balance() >= Exchange.CHIP;
-        g.drawCenteredString(font, title, width / 2, 10, 0xFFE8FFFB);
-        g.drawCenteredString(font, SpaceClient.credits(SpaceClient.balance()), width / 2, 21, 0xFFFFD58A);
+        var port=PortMarkets.port(minecraft.player.level().dimension().location());
+        if (port!=null) {
+            int x=columnX(0), end=columnX(1)+columnWidth();
+            g.fillGradient(x-4,4,end+4,32,0xE0173341,0xB0091621);
+            g.fill(x-4,31,end+4,32,0xFF488881);
+            g.fill(x-4,31,x+28,32,0xFFFFBC66);
+            g.drawString(font,font.plainSubstrByWidth("✦ "+port.name(),Math.max(50,width-180-x)),x,10,0xFFFFD58A);
+        } else g.drawCenteredString(font, title, width / 2, 10, 0xFFE8FFFB);
+        if (port!=null) g.drawString(font,SpaceClient.credits(SpaceClient.balance()),columnX(0),21,0xFF95F3DC);
+        else g.drawCenteredString(font,SpaceClient.credits(SpaceClient.balance()),width/2,21,0xFFFFD58A);
         var hovered = at(mx, my);
         for (int c = 0; c < 2; c++) {
             int x = columnX(c), w = columnWidth();
@@ -82,6 +93,7 @@ public final class ExchangeScreen extends Screen {
                 int y = TOP + r * ROW, held = c == 0 ? held(offer.item()) : 0;
                 boolean can = c == 0 ? held > 0 : SpaceClient.balance() >= offer.price();
                 g.fill(x, y, x + w, y + ROW - 2, offer == hovered ? 0xD01D3344 : 0xC00D1722);
+                if (offer.item()==SpaceRegistry.NUTRITION_BAR.get()) g.fill(x,y,x+2,y+ROW-2,0xFFFFBC66);
                 g.renderItem(offer.item().getDefaultInstance(), x + 2, y + 1);
                 String price = SpaceClient.credits(offer.price()).getString();
                 String label = font.plainSubstrByWidth((held > 0 ? held + "x " : "") + offer.item().getDescription().getString(),
@@ -97,7 +109,9 @@ public final class ExchangeScreen extends Screen {
             }
         }
         super.render(g, mx, my, partial);
-        if (hovered != null) g.renderTooltip(font, List.of(hovered.item().getDescription(),
+        if (hovered!=null && hovered.item()==SpaceRegistry.NUTRITION_BAR.get())
+            g.renderTooltip(font,hovered.item().getDefaultInstance(),mx,my);
+        else if (hovered != null) g.renderTooltip(font, List.of(hovered.item().getDescription(),
                 Component.translatable("screen.pinnacleofpower.trade_hint").withStyle(ChatFormatting.GRAY)), Optional.empty(), mx, my);
     }
 

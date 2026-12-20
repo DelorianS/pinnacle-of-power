@@ -65,6 +65,10 @@ public final class SpaceRegistry {
                 }
             });
 
+    public static final RegistryObject<Item> NUTRITION_BAR = ITEMS.register("nutrition_bar", () ->
+            new Hinted(new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder()
+                    .nutrition(6).saturationMod(.65f).fast().build())));
+
     public static final RegistryObject<Item> CHIP = ITEMS.register("credit_chip", () ->
             new Hinted(new Item.Properties().rarity(Rarity.UNCOMMON)) {
                 @Override public InteractionResultHolder<ItemStack> use(Level level, Player p, InteractionHand hand) {
@@ -106,6 +110,7 @@ public final class SpaceRegistry {
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) e.accept(NUTRITION_BAR);
             if (e.getTabKey() != CreativeModeTabs.TOOLS_AND_UTILITIES) return;
             e.accept(STARSHIP.get());
             e.accept(FALCON.get());

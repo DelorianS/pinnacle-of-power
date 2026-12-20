@@ -1,4 +1,6 @@
 {
+  "item.pinnacleofpower.nutrition_bar": "Nutrition Bar",
+  "item.pinnacleofpower.nutrition_bar.hint": "Fleet ration • Quick meal • Restores 3 hunger icons",
   "entity.pinnacleofpower.bane_spirit": "Darth Bane’s Spirit",
   "key.pinnacleofpower.spoils": "Boss spoils and relic collection",
   "item.pinnacleofpower.last_word": "Last Word",

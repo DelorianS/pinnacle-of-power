@@ -244,7 +244,21 @@ public final class Inhabitant extends PathfinderMob {
     }
     public float greetingEnvelope(float age) { return envelope(age-greetedAt,31); }
 
+    @Override public boolean isPushable() {
+        return !getTags().contains("pop_port_market") && super.isPushable();
+    }
+
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (getTags().contains("pop_port_market") && kind==Species.ORRI_BROKER) {
+            if (player instanceof ServerPlayer visitor && tradingWith(player)) {
+                if (tickCount-lastGreeting>=20) {
+                    speakToVisitor();
+                    lastGreeting=tickCount;
+                }
+                ConsolePacket.send(visitor,ConsolePacket.Page.EXCHANGE,true);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (!kind.citizen() || !player.getItemInHand(hand).isEmpty()) return super.mobInteract(player,hand);
         if (player instanceof ServerPlayer visitor && tickCount-lastGreeting >= 20) {
             if (listener instanceof Inhabitant other && other.listener==this) other.listener=null;
@@ -271,7 +285,11 @@ public final class Inhabitant extends PathfinderMob {
     }
 
     public boolean tradingWith(Player player) {
-        return kind == Species.ORRI_BROKER && listener == player && inRange();
+        if (kind!=Species.ORRI_BROKER) return false;
+        if (getTags().contains("pop_port_market")) return isAlive() && player.level()==level()
+                && distanceToSqr(player)<36 && hasLineOfSight(player)
+                && com.pinnacle.pop.space.PortMarkets.port(level().dimension().location())!=null;
+        return listener == player && inRange();
     }
 
     private boolean inRange() {
