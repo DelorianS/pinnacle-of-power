@@ -4,6 +4,9 @@ import com.pinnacle.pop.bounty.Bounties;
 import com.pinnacle.pop.bounty.Contract;
 import com.pinnacle.pop.geonosis.AcklayScales;
 import com.pinnacle.pop.story.Campaign;
+import com.pinnacle.pop.story.Shatterpoint;
+import com.pinnacle.pop.trials.Gathering;
+import net.minecraft.core.BlockPos;
 import com.pinnacle.pop.smuggling.Smuggling;
 import com.pinnacle.pop.kessel.Kessel;
 import com.pinnacle.pop.kessel.PrisonBreak;
@@ -14,13 +17,20 @@ import net.minecraft.world.Difficulty;
 
 /** The current step can change without changing a quest counter, e.g. binding a live mark. */
 public record QuestGuide(Campaign.Stage stage, int venators, JediTrials.Stage lesson, int signals,
-                         Contract contract, boolean returning, int scales, Smuggling.FreightGuide freight, int escapeStep) {
+                         Contract contract, boolean returning, int scales, Smuggling.FreightGuide freight, int escapeStep,
+                         Gathering.Step ice, Quest mission, BlockPos waypoint, String instruction) {
     static QuestGuide read(ServerPlayer p) {
         int beacons = Campaign.stage(p) == Campaign.Stage.LIGHT && p.level().getDifficulty() == Difficulty.PEACEFUL
                 && !Campaign.defended(p) ? Campaign.signals(p) : -1;
+        Quest current=Shatterpoint.mission(p);
+        if (Campaign.stage(p)==Campaign.Stage.KNIGHT && Campaign.canVisit(p) && Campaign.waitingForEcho(p))
+            current=Quest.RED_ECHOES;
+        boolean echo=current==Quest.RED_ECHOES;
         return new QuestGuide(Campaign.stage(p), Campaign.venators(p), JediTrials.Stage.values()[JediTrials.progress(p)],
                 beacons, Bounties.current(p), Bounties.returning(p),
-                AcklayScales.hardened(p) ? 3 : Math.min(3, p.getInventory().countItem(AcklayScales.ITEM.get())), Smuggling.guide(p), PrisonBreak.step(p));
+                AcklayScales.hardened(p) ? 3 : Math.min(3, p.getInventory().countItem(AcklayScales.ITEM.get())), Smuggling.guide(p), PrisonBreak.step(p), Gathering.step(p), current,
+                current==null ? null : echo ? new BlockPos(0,83,42-14*Campaign.echoes(p)) : Shatterpoint.target(p,current),
+                current==null ? "" : echo ? "Answer the echo in /story" : Shatterpoint.task(p,current));
     }
 
     void write(FriendlyByteBuf b) {
@@ -34,12 +44,25 @@ public record QuestGuide(Campaign.Stage stage, int venators, JediTrials.Stage le
         b.writeBoolean(freight.capital());
         b.writeEnum(freight.step());
         b.writeByte(escapeStep);
+        b.writeEnum(ice);
+        b.writeNullable(mission,FriendlyByteBuf::writeEnum);
+        if (mission!=null) b.writeBlockPos(waypoint).writeUtf(instruction);
     }
 
     static QuestGuide decode(FriendlyByteBuf b) {
-        return new QuestGuide(b.readEnum(Campaign.Stage.class), b.readUnsignedByte(), b.readEnum(JediTrials.Stage.class),
-                b.readByte(), b.readNullable(buf -> buf.readEnum(Contract.class)), b.readBoolean(), b.readUnsignedByte(),
-                new Smuggling.FreightGuide(b.readBoolean(), b.readEnum(Smuggling.FreightStep.class)), b.readUnsignedByte());
+        var stage=b.readEnum(Campaign.Stage.class);
+        int ships=b.readUnsignedByte();
+        var lesson=b.readEnum(JediTrials.Stage.class);
+        int signals=b.readByte();
+        var contract=b.readNullable(buf -> buf.readEnum(Contract.class));
+        boolean returning=b.readBoolean();
+        int scales=b.readUnsignedByte();
+        var freight=new Smuggling.FreightGuide(b.readBoolean(),b.readEnum(Smuggling.FreightStep.class));
+        int escape=b.readUnsignedByte();
+        var ice=b.readEnum(Gathering.Step.class);
+        var mission=b.readNullable(buf -> buf.readEnum(Quest.class));
+        return new QuestGuide(stage,ships,lesson,signals,contract,returning,scales,freight,escape,ice,mission,
+                mission==null ? null : b.readBlockPos(),mission==null ? "" : b.readUtf());
     }
 
     private boolean hunting(Quest q) {
@@ -54,6 +77,9 @@ public record QuestGuide(Campaign.Stage stage, int venators, JediTrials.Stage le
 
     /** Only replace the destination of an active objective, never the historical record. */
     public Place destination(Quest q, int progress) {
+        if (mission==q) return Place.at(q.place.world(),q.place.planet(),q.title,waypoint.getX(),waypoint.getZ());
+        if (q==Quest.CALL_OF_KYBER && ice!=Gathering.Step.NONE)
+            return Place.at(q.place.world(),"Ilum",ice.title,ice.goal().getX(),ice.goal().getZ());
         if (hunting(q)) {
             boolean hard = contract.hard;
             if (returning) return Place.at(q.place.world(), "Tatooine", Contract.issuer(hard),
@@ -102,6 +128,8 @@ public record QuestGuide(Campaign.Stage stage, int venators, JediTrials.Stage le
     }
 
     public String objective(Quest q) {
+        if (mission==q) return instruction;
+        if (q==Quest.CALL_OF_KYBER && ice!=Gathering.Step.NONE) return ice.task;
         if (hunting(q)) {
             if (returning) return "Return to " + Contract.issuer(contract.hard);
             return (contract.kill ? "Eliminate " : "Capture ") + contract.name;

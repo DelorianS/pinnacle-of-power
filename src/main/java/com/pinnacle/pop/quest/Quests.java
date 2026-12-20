@@ -104,9 +104,15 @@ public final class Quests {
                 if (Route.SITH.closed(stage)) return Status.CLOSED;
                 if (stage != Stage.SITH && !(q == Quest.ASHFALL && atGate(p))) return Status.LOCKED;
             }
+            case STAR_CHART -> {
+                if (Route.JEDI.closed(stage) && Route.SITH.closed(stage)) return Status.CLOSED;
+                if (com.pinnacle.pop.story.Shatterpoint.resolved(p) && com.pinnacle.pop.story.Shatterpoint.progress(p)<5)
+                    return Status.CLOSED; // A pre-update valley save has no outstanding investigation.
+                if (stage!=Stage.KNIGHT && com.pinnacle.pop.story.Shatterpoint.progress(p)<5) return Status.LOCKED;
+            }
             case ECHOES, ASHEN_GATE -> {
                 if (Route.JEDI.closed(stage) && Route.SITH.closed(stage)) return Status.CLOSED;
-                if (q.line == Line.ASHEN_GATE && Campaign.forceRank(p) < 3) return Status.LOCKED;
+                if (q.line == Line.ASHEN_GATE && (Campaign.forceRank(p) < 3 || !Campaign.canVisit(p))) return Status.LOCKED;
                 if (q == Quest.STORM_OVER_KAMINO) {
                     if (Campaign.sith(p)) return Status.CLOSED;
                     if (stage == Stage.KNIGHT && !Campaign.defended(p)) return Status.LOCKED;

@@ -52,6 +52,7 @@ public final class JediTrials {
 
     private static final class Session {
         boolean jumped;
+        final Gathering gathering = new Gathering();
         int pull, lastTarget = -1, cooldown, vows;
         TrialWire.View previous;
     }
@@ -141,7 +142,7 @@ public final class JediTrials {
     private static void sync(ServerPlayer p, boolean open) {
         Session s = sessions.computeIfAbsent(p,k -> new Session());
         var d = data(p);
-        var v = new TrialWire.View(stage(p),action(p),d.getInt("crystal"),d.getInt("paint"),d.getBoolean("dock"),
+        var v = new TrialWire.View(stage(p),action(p),Gathering.step(p),d.getInt("crystal"),d.getInt("paint"),d.getBoolean("dock"),
                 StormSiege.score(p),StormSiege.seconds(p),d.getInt("best"),StormSiege.wave(p),open,
                 isSite(p.level()) && (d.contains("home") || (on(p,KAMINO) && d.getBoolean("shuttle"))
                         || (on(p,ILUM) && p.getX()>110 && p.getX()<210 && Math.abs(p.getZ())<65)));
@@ -297,7 +298,17 @@ public final class JediTrials {
         tip(p,(i==0 ? "Resonance" : "Kyber pull")+"   "+"◆".repeat(s.pull/4)+"◇".repeat(8-s.pull/4));
         if (s.pull >= 32) {
             s.pull=0;
-            if (i>0) data(p).putInt("crystal",i==1 ? 1 : i==2 ? 3 : 6);
+            if (i>0) {
+                boolean gathering=Gathering.step(p)==Gathering.Step.BOND;
+                data(p).putInt("crystal",i==1 ? 1 : i==2 ? 3 : 6);
+                if (gathering) {
+                    s.gathering.releaseFirst();
+                    p.playNotifySound(SoundEvents.GLASS_BREAK,SoundSource.PLAYERS,.9f,.55f);
+                    p.sendSystemMessage(Component.literal("§bDaren  •  The ledge! Pull me up!   §7Aim left for Daren or right for the shard. Hold Sneak."));
+                    sync(p,false);
+                    return;
+                }
+            }
             advance(p,i==0 ? Stage.KYBER : Stage.FORGE);
             if (i>0) open(p);
         }
@@ -320,7 +331,7 @@ public final class JediTrials {
                 com.pinnacle.pop.mmo.GalacticProfile.pledge(p,com.pinnacle.pop.mmo.GalacticFaction.JEDI_ORDER,true);
             }
             if (com.pinnacle.pop.story.Campaign.active(p)) {
-                Reward.LOOT.send(p,"Dawn cloak","A second voice cuts across Kamino’s distress call. Check Jori’s token in /story.");
+                Reward.LOOT.send(p,"Dawn cloak","Sera has a lead on a stolen star chart. Open /story for your first assignment.");
             } else {
                 p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(Component.literal("§6Jedi Knight")));
                 Reward.LOOT.send(p,"Dawn cloak","A distress signal rises from Kamino.");
@@ -341,7 +352,7 @@ public final class JediTrials {
         if (s.vows>0) ceremony(p,s);
         Stage step=stage(p);
         if (on(p,ILUM)) {
-            if (step==Stage.FOCUS || step==Stage.KYBER) channel(p,s,step);
+            if (step==Stage.FOCUS || step==Stage.KYBER && !s.gathering.tick(p,Gathering.step(p))) channel(p,s,step);
             if (p.tickCount%20==0) {
                 int round=step.ordinal()-Stage.STRIKE.ordinal();
                 if (trainingActive(p,round)) TrainingRemote.train(p,Sanctuary.RING,round);
@@ -352,13 +363,14 @@ public final class JediTrials {
             // Only the person tracking this objective sees its orbit of golden motes.
             BlockPos goal = on(p,KAMINO) ? FONT : switch (step) {
                 case FOCUS -> Ilum.FOCUS;
-                case KYBER -> Ilum.DAIS;
-                case FORGE, SCOUT -> p.getX()<100 ? FONT : Sanctuary.BENCH;
+                case KYBER -> Gathering.step(p).goal();
+                case FORGE, SCOUT -> p.getX()<100 ? (near(p,Ilum.DAIS,7) ? Ilum.DAIS : FONT) : Sanctuary.BENCH;
                 case STRIKE, GUARD, RETURN -> Sanctuary.RING;
                 default -> p.getX()<100 ? FONT : Sanctuary.SEAL;
             };
             int hideWithin = goal.equals(Sanctuary.RING) ? 10 : 3;
-            if (!StormSiege.fighting(p) && near(p,goal,32) && !near(p,goal,hideWithin)) {
+            if ((step.ordinal()<Stage.DEFENCE.ordinal() || com.pinnacle.pop.story.Campaign.mayDefend(p))
+                    && !StormSiege.fighting(p) && near(p,goal,32) && !near(p,goal,hideWithin)) {
                 double a=p.tickCount*.08;
                 p.serverLevel().sendParticles(p,ParticleTypes.END_ROD,false,goal.getX()+.5+.35*Math.cos(a),
                         goal.getY()+1.75,goal.getZ()+.5+.35*Math.sin(a),2,.07,.06,.07,.012);

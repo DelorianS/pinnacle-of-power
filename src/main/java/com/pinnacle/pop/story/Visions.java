@@ -5,6 +5,7 @@ import com.pinnacle.pop.life.Species;
 import com.pinnacle.pop.planet.TatooineTowns;
 import com.pinnacle.pop.registry.Arsenal;
 import com.pinnacle.pop.trials.JediTrials;
+import com.pinnacle.pop.trials.Gathering;
 import com.pinnacle.pop.trials.TrialGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -19,6 +20,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
+import com.mojang.datafixers.util.Pair;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.items.ItemHandlerHelper;
 import org.joml.Vector3f;
@@ -56,7 +61,7 @@ final class Visions {
     }
     private static Rite rite(ServerPlayer p,Stage step) {
         if ((step==WITCH || step==LEGACY) && p.level().dimension()==DATHOMIR && !sorcery(p)) return Rite.ROOT;
-        if (step==KNIGHT && p.level().dimension()==MORABAND) return Rite.ASH;
+        if (step==KNIGHT && canVisit(p) && p.level().dimension()==MORABAND) return Rite.ASH;
         if (step==LIGHT) {
             if (at(p,TrialGenerator.ILUM) && defended(p)) return Rite.VIGIL;
             if (at(p,TrialGenerator.KAMINO) && p.level().getDifficulty()==Difficulty.PEACEFUL && !defended(p)) return Rite.BEACON;
@@ -64,10 +69,28 @@ final class Visions {
         return null;
     }
     static boolean hearSpirits(ServerPlayer p) {
-        return stage(p)==KNIGHT && p.level().dimension()==MORABAND && data(p).getInt("echoes")>=3
+        return stage(p)==KNIGHT && canVisit(p) && !awaiting(p) && p.level().dimension()==MORABAND && data(p).getInt("echoes")>=3
                 && shrine(MORABAND).closerToCenterThan(p.position(),4) && !p.isPassenger();
     }
+    static boolean awaiting(ServerPlayer p) {
+        return stage(p)==KNIGHT && data(p).getBoolean("unanswered");
+    }
+    static boolean canAnswer(ServerPlayer p) {
+        return awaiting(p) && !p.isPassenger() && p.level().dimension()==MORABAND &&
+                Rite.ASH.point(echoes(p)-1).closerToCenterThan(p.position(),4);
+    }
+    static void answer(ServerPlayer p,boolean doubt) {
+        if (!canAnswer(p)) return;
+        if (doubt) data(p).putInt("doubts",data(p).getInt("doubts")+1);
+        data(p).remove("unanswered");
+        p.playNotifySound(SoundEvents.SOUL_ESCAPE,SoundSource.AMBIENT,.8f,doubt?.65f:1.3f);
+        hint(p,directions(p));
+        com.pinnacle.pop.quest.Quests.refresh(p);
+    }
+
     static String directions(ServerPlayer p) {
+        if (awaiting(p)) return canAnswer(p) ? "Answer the echo in /story" :
+                "Return to X 0 Z "+Rite.ASH.point(echoes(p)-1).getZ()+" and open /story";
         Rite rite=rite(p,stage(p));
         if (rite==null) return "Open /story for passage.";
         int i=rite.index(p);
@@ -108,7 +131,11 @@ final class Visions {
             }
             return;
         }
-        if (needsEscort(step)) {
+        if (step==INITIATE && at(p,TrialGenerator.ILUM)) {
+            if (p.tickCount%5==0) ice(p,visuals(p));
+            return;
+        }
+        if (needsEscort(step) && canVisit(p)) {
             if (p.tickCount%10!=0) return;
             boolean arrival=p.level().dimension()==MORABAND && s!=null && p.tickCount<s.escortUntil
                     && landing(MORABAND).closerToCenterThan(p.position(),12);
@@ -128,6 +155,12 @@ final class Visions {
             return;
         }
         if (s==null) s=visuals(p);
+        if (awaiting(p)) {
+            BlockPos echo=Rite.ASH.point(echoes(p)-1);
+            if (p.tickCount%6==0) p.serverLevel().sendParticles(p,ParticleTypes.SOUL,true,.5,echo.getY()+1,
+                    echo.getZ()+.5,4,.25,.4,.25,.01);
+            return;
+        }
         int i=rite.index(p);
         BlockPos pos=rite.point(i);
         boolean spirits=rite==Rite.ASH && i==2;
@@ -202,6 +235,11 @@ final class Visions {
             case VIGIL -> 120;
         });
         p.serverLevel().sendParticles(p,rite.dust,false,p.getX(),p.getY()+1,p.getZ(),50,.66,.75,.66,.08);
+        if (rite==Rite.ASH && i<2 && Shatterpoint.progress(p)==5) {
+            data(p).putBoolean("unanswered",true);
+            open(p,0);
+            return;
+        }
         if (i+1<rite.names.length) {
             hint(p,switch (rite) {
                 case ASH -> i==0 ? "Veyr whispers, ‘You saw his hand beneath the wreck.’" : "Ossar whispers, ‘You still dream of letting go.’";
@@ -226,6 +264,56 @@ final class Visions {
         }
         open(p,0);
     }
+    private static void ice(ServerPlayer p,Session s) {
+        int scene=0;
+        if (com.pinnacle.pop.trials.Ilum.DAIS.closerToCenterThan(p.position(),15)) {
+            scene=switch(Gathering.step(p)) {
+                case MIRROR -> 2;
+                case FRACTURE -> 3;
+                default -> 0;
+            };
+        } else if (JediTrials.progress(p)==0 && com.pinnacle.pop.trials.Ilum.FOCUS.closerToCenterThan(p.position(),22)) scene=1;
+        if (scene==s.vision) return;
+        dismiss(p,s);
+        s.vision=scene;
+        if (scene==1) s.actors=new int[]{
+                actor(p,Species.SELN_SURVEYOR,new BlockPos(-3,96,18),"§bSera Korr",-18,false),
+                actor(p,Species.KESH_COURIER,new BlockPos(3,96,16),"§6Daren Vos",24,false)};
+        if (scene==2) {
+            var shade=new net.minecraft.world.entity.decoration.ArmorStand(p.level(),
+                    Gathering.MIRROR.getX()+.5,Gathering.MIRROR.getY(),Gathering.MIRROR.getZ()+.5);
+            shade.setNoGravity(true);
+            shade.setShowArms(true);
+            shade.setNoBasePlate(true);
+            shade.setLeftArmPose(new net.minecraft.core.Rotations(-34,0,-12));
+            shade.setRightArmPose(new net.minecraft.core.Rotations(-72,0,12));
+            shade.setCustomName(Component.literal("§cYour reflection"));
+            shade.setCustomNameVisible(true);
+            var head=new ItemStack(Items.PLAYER_HEAD);
+            head.getOrCreateTag().put("SkullOwner",net.minecraft.nbt.NbtUtils.writeGameProfile(new net.minecraft.nbt.CompoundTag(),p.getGameProfile()));
+            p.connection.send(new ClientboundAddEntityPacket(shade,0));
+            p.connection.send(new ClientboundSetEntityDataPacket(shade.getId(),shade.getEntityData().getNonDefaultValues()));
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket(shade.getId(),java.util.List.of(
+                    Pair.of(EquipmentSlot.HEAD,head),
+                    Pair.of(EquipmentSlot.CHEST,new ItemStack(Items.NETHERITE_CHESTPLATE)),
+                    Pair.of(EquipmentSlot.LEGS,new ItemStack(Items.NETHERITE_LEGGINGS)),
+                    Pair.of(EquipmentSlot.FEET,new ItemStack(Items.NETHERITE_BOOTS)),
+                    Pair.of(EquipmentSlot.MAINHAND,LegacyBlade.create(true)))));
+            s.actors=new int[]{shade.getId()};
+            p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT,SoundSource.PLAYERS,.75f,.8f);
+        }
+        if (scene==3) {
+            var pos=Vec3.atCenterOf(Gathering.SHARD).add(0,.4,0);
+            var shard=new ItemEntity(p.level(),pos.x,pos.y,pos.z,new ItemStack(Items.ECHO_SHARD));
+            shard.setNoGravity(true);
+            shard.setDeltaMovement(Vec3.ZERO);
+            shard.setGlowingTag(true);
+            p.connection.send(new ClientboundAddEntityPacket(shard,0));
+            p.connection.send(new ClientboundSetEntityDataPacket(shard.getId(),shard.getEntityData().getNonDefaultValues()));
+            s.actors=new int[]{shard.getId(),actor(p,Species.KESH_COURIER,Gathering.DAREN,"§bDaren  •  Pull",-42,false)};
+        }
+    }
+
     private static int actor(ServerPlayer p,Species species,BlockPos pos,String title,float yaw,boolean spirit) {
         var actor=species.type().create(p.level());
         if (actor==null) throw new IllegalStateException("Missing story projection "+species);
@@ -238,6 +326,7 @@ final class Visions {
         actor.setNoAi(true);
         actor.setGlowingTag(spirit);
         p.connection.send(new ClientboundAddEntityPacket(actor));
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundRotateHeadPacket(actor,(byte)(yaw*256/360)));
         var values=actor.getEntityData().getNonDefaultValues();
         if (values!=null) p.connection.send(new ClientboundSetEntityDataPacket(actor.getId(),values));
         return actor.getId();
@@ -245,6 +334,7 @@ final class Visions {
     static void dismiss(ServerPlayer p,Session s) {
         if (s.actors!=null && p.connection!=null) p.connection.send(new ClientboundRemoveEntitiesPacket(s.actors));
         s.actors=null;
+        s.vision=0;
     }
     private Visions() {}
 }

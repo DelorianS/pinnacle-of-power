@@ -70,6 +70,7 @@ public final class Campaign {
         StoryGuide sentGuide;
         int token, hold, focus, openAt, nextRequest, escortUntil;
         int[] actors;
+        int vision;
     }
 
     static CompoundTag data(Player p) {
@@ -122,6 +123,7 @@ public final class Campaign {
         return stage(p)==MASTER ? 3 : 1;
     }
     public static int signals(ServerPlayer p) { return data(p).getInt("signals"); }
+    public static boolean waitingForEcho(ServerPlayer p) { return Visions.awaiting(p); }
     public static int echoes(ServerPlayer p) {
         // The oath is only offered after all three echoes, including in pre-journal saves.
         return switch (stage(p)) {
@@ -151,6 +153,10 @@ public final class Campaign {
             data(p).putString("stage",fresh ? CALL.name() : LEGACY.name());
             if (fresh) data(p).putBoolean("arrival",true);
         }
+        // Preserve a pre-update Knight already standing in the valley.
+        if (stage(p)==KNIGHT && p.level().dimension()==ExileWorlds.MORABAND && !data(p).contains("investigation"))
+            data(p).putBoolean("oldValley",true);
+        data(p).putBoolean("investigation",true);
         if (data(p).getBoolean("arrival")) {
             // Transfer after the login handshake, outside both dimensions' entity tick loops.
             Scheduler.later(2,() -> {
@@ -203,6 +209,16 @@ public final class Campaign {
             return 1;
         })));
     }
+    public static boolean canVisit(ServerPlayer p) {
+        return switch(stage(p)) {
+            case LEGACY, LIGHT, SITH, MASTER -> true;
+            case KNIGHT -> Shatterpoint.resolved(p);
+            case WITCH -> sorcery(p);
+            case HUNTER, SMUGGLER -> jobs(p)>=3 || data(p).getBoolean("veteran");
+            default -> false;
+        };
+    }
+
     public static boolean tombVisit(ServerPlayer p) {
         return p.level().dimension()==ExileWorlds.MORABAND && (stage(p)==LEGACY || data(p).getBoolean("tombVisit"));
     }
@@ -307,12 +323,18 @@ public final class Campaign {
                 }
             }
             case VISIT_COVEN -> passage(p,ExileWorlds.DATHOMIR.location(),ExileWorlds.landing(ExileWorlds.DATHOMIR));
+            case ARCHIVE -> passage(p,com.pinnacle.pop.city.Coruscant.CITY,ArchiveHeist.LANDING);
+            case FRONT -> passage(p,com.pinnacle.pop.geonosis.Geonosis.WORLD,com.pinnacle.pop.geonosis.Geonosis.PORT);
+            case TESTIMONY, REVIEW, DECODE, BROADCAST, SEAL_LOG -> Shatterpoint.answer(p,action);
+            case TRUST, DOUBT -> Visions.answer(p,action==Chapters.Action.DOUBT);
             case FIND_ESCORT -> {
+                if (!canVisit(p)) return;
                 if (atEscort(p)) open(p,1);
                 // Let the dimension load and Varo appear before opening his dialogue.
                 else if (port(p)) session(p).openAt=p.tickCount+30;
             }
             case VISIT_TOMB, ACCEPT_ESCORT -> {
+                if (!canVisit(p)) return;
                 boolean escorted=action==Chapters.Action.ACCEPT_ESCORT;
                 if (needsEscort(stage(p)) && (!escorted || !atEscort(p))) return;
                 if (!passage(p,ExileWorlds.MORABAND.location(),ExileWorlds.landing(ExileWorlds.MORABAND))) return;
@@ -424,7 +446,7 @@ public final class Campaign {
         String line=switch(next) {
             case INITIATE -> "Ilum  /  Force Push";
             case PADAWAN -> "Your first blade  /  Force Pull";
-            case KNIGHT -> "The call of Moraband";
+            case KNIGHT -> "Coruscant  /  The Archive Heist";
             case SITH -> "Moraband  /  Ashfall";
             case LIGHT -> "Kamino  /  The distress call";
             case MASTER -> "Daybreak  /  Three Venators under your command";
@@ -454,7 +476,7 @@ public final class Campaign {
             hint(p,"Your blade is your bond. Learn Force Pull and face the three lessons in the ring.");
         } else if (now==PADAWAN && JediTrials.progress(p)>=JediTrials.Stage.DEFENCE.ordinal()) {
             promote(p,KNIGHT,3);
-            hint(p,"A voice behind the storm knows your name. Open /story to chart Moraband.");
+            hint(p,"Sera needs your help at the Temple archive. Open /story to fly to Coruscant.");
         } else if (now==HUNTER || now==SMUGGLER) {
             int done=jobs(p);
             if (done>=1 && !data(p).getBoolean("first")) {
@@ -480,6 +502,8 @@ public final class Campaign {
         }
         Session s=sessions.get(p);
         if (s!=null && s.openAt>0 && p.tickCount>=s.openAt) open(p,needsEscort(stage(p)) ? 1 : 0);
+        var mission=Shatterpoint.mission(p);
+        if (mission!=null) Shatterpoint.tick(p,mission);
         Visions.tick(p,stage(p),s);
     }
     static Session visuals(ServerPlayer p) { return session(p); }

@@ -1,4 +1,4 @@
-# Twin Suns · Pinnacle of Power 1.0
+# Twin Suns · Pinnacle of Power 1.1
 
 A freighter engine falls in the yard at Mos Eisley. Everyone walks away. A Jedi wants to know who held it up.
 
@@ -53,9 +53,10 @@ Reading pages, traveling and repeating a claim give no Galactic XP. Enemy spawne
 | Milestone | What to do | Reward |
 | --- | --- | --- |
 | Initiate | Leave with Irin. Choose passage to Ilum. | Trial Holocron, Push, 1 skill point |
-| Padawan | Attune to the suspended lens, draw a crystal and forge a blade. | Pull, 2 points |
+| Padawan | Complete [the Gathering](JEDI_TRIALS.md#listen-to-the-ice), choose what to save and forge a blade. | Pull, 2 points |
 | Knight | Finish the three remote lessons, build a scout and take the council oath. | Dawn cloak, Sling, 3 points |
-| Moraband | Open Story and chart Moraband. Follow three red echoes north to the Ashen Gate. Hold Sneak for two seconds on each, or release as the gold flash and chime arrive for 15 extra XP. | A private audience with two Sith spirits |
+| The Stolen Chart | Help Sera on Coruscant, recover Vex on Geonosis and bring the evidence to Ilum. | Passage to Moraband |
+| Moraband | Chart Moraband in Story. Answer the first two echoes in the book before proceeding north to the Ashen Gate. Hold Sneak for two seconds on each, or release as the gold flash and chime arrive for 15 extra XP. | A private audience with two Sith spirits |
 | Sith Lord | Accept the offer at the gate. | Ashfall, an ash cloak, Choke, Crush, Lightning and 4 points |
 | Republic Army General | Reject the offer and save Kamino. | Command of one [Venator](VENATOR.md) |
 | Jedi Master | Kneel at the Ilum council font at 160, 96, -26. | Daybreak, a cloak, Aegis, Force Restrain, Emerald Lightning, 4 points and a three-Venator formation |
@@ -65,6 +66,16 @@ At the Ashen Gate, your decision changes what happens next. Follow the call to K
 Use `/trials` for the [Ilum lessons and Kamino defence](JEDI_TRIALS.md). On Easy or higher, activate the south font on Kamino. Stay on the platform for up to 90 seconds. After eight team kills, run to the cyan relays to cut up to 30 seconds off the defence and earn 60 extra XP for the crew. In Peaceful, hold Sneak at each of the three evacuation beacons instead. The last vigil on Ilum takes four seconds.
 
 Daybreak and Ashfall are separate workshop-compatible sabers. Your first lightsaber remains yours. The Standing menu measures faction reputation. Pledging to a faction cannot replace a story oath.
+
+## The Stolen Chart
+
+Your first assignment as a Knight begins in **Story**. Use **U → Quests → Jedi** to pin a destination. The next mission opens as soon as you complete the previous one. You can claim journal rewards later.
+
+1. **The Archive Heist** takes you to Coruscant. At X 180 Z 0, look east and up at the Temple crystal and hold Sneak. Continue east around the crystal to X 225 Z 0. Face east and tap Sneak once on each light in the order Sera gives you. Return to X 170 Z 0. Walk west on blue, slow down on amber and stand still on red. The scanner at X 151 saves your progress. At X 132 head back to the skyport at X 96. Face west and track the moving signal while holding Sneak.
+2. **Red Sand** starts at the Geonosis port. Follow the road north. Look up and hold Sneak under the west lamp at X −3 Z 126, then the east lamp at X 3 Z 108. Destroy the two sentries or aim at each up close and hold Sneak to jam it. On Peaceful, aim at the sparks. Reboot Vex at X 0 Z 82, before the arena. Head back south. Duck at Z 99, jump at Z 117 and duck at Z 135. Reach the landing pad at Z 152.
+3. **The Shatterpoint** brings you back to Ilum. In the north rotunda, hear Dova, Seli and Irin in order. Right-click each witness or open Story beside their seat. Open Story at the central seal to reconstruct the rescue order. You can replay the evidence. Decide who gets the recording. This affects the voices in the valley. The Jedi or Sith oath comes later.
+
+Existing characters who have already heard an echo, or who saved as Knights in the valley, can continue from Moraband. Characters who have already sworn their final oath keep it. Knights who have yet to start the valley follow Sera’s transmission.
 
 ## The night crew
 
@@ -85,7 +96,7 @@ Between jobs, open **Story → Field training** as a hunter or smuggler. Each sk
 
 ## Darth Bane’s tomb
 
-Take passage to **Moraband** in `/story` after choosing a career or in free study. **Smugglers and bounty hunters** must choose **Meet Varo in Mos Eisley** in the book and accept the corrupt Jedi’s escort for each crossing. He leaves you at the landing. During the visit, Story shows the tomb objective. Choose **Resume** to return to your current chapter, or take passage home. Free study visitors can return to the Overworld directly. Walk north past the three echoes and through the Ashen Gate. Under the eclipse, stand beside the sarcophagus and **sneak + right-click** the glowing rune at **0, 83, -27** with an empty main hand. The optional solo duel is available on Easy or higher. It leaves the oath at the gate untouched.
+The tomb is available in free study, after the Jedi investigation or after the witch initiation. **Smugglers and bounty hunters** must finish three career jobs, then choose **Meet Varo in Mos Eisley** in the book and accept the corrupt Jedi’s escort for each crossing. He leaves you at the landing. During the visit, Story shows the tomb objective. Choose **Resume** to return to your current chapter, or take passage home. Free study visitors can return to the Overworld directly. Walk north past the three echoes and through the Ashen Gate. Under the eclipse, stand beside the sarcophagus and **sneak + right-click** the glowing rune at **0, 83, -27** with an empty main hand. The optional solo duel is available on Easy or higher. It leaves the oath at the gate untouched.
 
 Bane has 420 health and starts chaining two attacks at 280 health and three at 140. Sidestep the lightning lane, leave the triangular death mark and move behind his raised claw. For the **Rule of Two**, step outside the four-block ring for the Master, then rush inside for the Apprentice. Each hit he lands with the ring restores 8 health. Dodge both to expose him for 1.8 seconds and deal 75% extra damage. If he knocks you into the doorway, get back inside within three seconds.
 
@@ -101,7 +112,7 @@ Touch the rune again for a rematch. Each victory rolls each relic separately. Cl
 
 Operators with permission level 2 can use `/forceall` or `/forceall on` for all nine Jedi and Sith techniques at rank V. Use **O** to equip them. `/forceall off` restores normal progression and your previous selection if it is available. This override leaves Sorcery locked until the Dathomir ritual. The same rule applies in Creative and with the skill tree disabled.
 
-Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 53. Back up worlds before upgrading.
+Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 54. Back up worlds before upgrading.
 
 ## Reproducing the checks
 

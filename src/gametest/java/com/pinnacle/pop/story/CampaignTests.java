@@ -20,6 +20,7 @@ import com.pinnacle.pop.power.SkillTree;
 import com.pinnacle.pop.registry.SpaceRegistry;
 import com.pinnacle.pop.quest.Quests;
 import com.pinnacle.pop.quest.Quest;
+import com.pinnacle.pop.quest.QuestPacket;
 import com.pinnacle.pop.quest.Deed;
 import com.pinnacle.pop.quest.Quests.Status;
 import com.pinnacle.pop.space.Galaxy;
@@ -155,7 +156,7 @@ public class CampaignTests {
                 data(visitor).putString("stage",step.name());
                 var choices=Chapters.page(visitor,0).options();
                 long routes=choices.stream().filter(opt -> opt.action()==Chapters.Action.VISIT_TOMB).count();
-                h.assertTrue(routes==(step==CALL || step==RUNAWAY || step==HUNTER || step==SMUGGLER ? 0 : 1),"Moraband passage for "+step);
+                h.assertTrue(routes==(step==LEGACY || step==LIGHT || step==MASTER || step==SITH ? 1 : 0),"Moraband passage for "+step);
                 h.assertTrue(stage(visitor)==step,"Reading the invitation preserves "+step);
             }
         } finally { discard(visitor); }
@@ -170,6 +171,10 @@ public class CampaignTests {
             var p=actor(h.getLevel(),step);
             try {
                 p.setOnGround(true);
+                open(p,0);
+                h.assertTrue(visuals(p).page.options().stream().noneMatch(o->o.action()==Chapters.Action.FIND_ESCORT),
+                        "Varo requires an established career");
+                data(p).putBoolean("veteran",true);
                 open(p,0);
                 var options=visuals(p).page.options();
                 int meet=options.size()-1;
@@ -221,8 +226,23 @@ public class CampaignTests {
                 trial.putString("stage","DEFENCE");
                 advance(p);
                 h.assertTrue(stage(p)==KNIGHT && !mayDefend(p),"A newly sworn Knight must still face the gate");
+                kneel(p,altar.south(28),40);
+                h.assertTrue(echoes(p)==0 && !canVisit(p) && Shatterpoint.mission(p)==Quest.ARCHIVE_HEIST
+                        && Quests.status(p,Quest.CHART_MORABAND)==Status.LOCKED,"No early echo or chart at knighthood");
+                data(p).putInt("archiveHeist",ArchiveHeist.STEPS);
+                data(p).putInt("redSand",RedSand.STEPS);
+                data(p).putInt("inquiry",5);
                 h.assertTrue(StoryGuide.current(p).task().contains("28"),"First echo on arrival");
-                for (int z:new int[]{28,14,0}) kneel(p,altar.south(z),40);
+                for (int z:new int[]{28,14,0}) {
+                    kneel(p,altar.south(z),40);
+                    if (z!=0) {
+                        int count=echoes(p);
+                        kneel(p,altar.south(z-14),40);
+                        h.assertTrue(echoes(p)==count && waitingForEcho(p),"Must answer before the next echo");
+                        p.moveTo(Vec3.atBottomCenterOf(altar.south(z)));
+                        answer(p,choice);
+                    }
+                }
                 Quests.refresh(p);
                 h.assertTrue(Quests.status(p,Quest.RED_ECHOES)==Status.READY &&
                         Quests.status(p,Quest.ANSWER_KAMINO)==Status.ACTIVE && Quests.status(p,Quest.ASHFALL)==Status.ACTIVE,"The gate opens after three echoes");
@@ -282,7 +302,9 @@ public class CampaignTests {
             Quests.record(p,Deed.LIVE_PALACE);
             h.assertTrue(Quests.progress(p,Quest.MATCHED_PAIR)==2 && Quests.progress(p,Quest.LIVING_PROOF)==0,
                     "Two new jobs and no early palace credit");
+            h.assertTrue(!canVisit(p),"Two new jobs are short of the escort requirement");
             ledger.putInt("wins",10);
+            h.assertTrue(canVisit(p),"The third new job unlocks Varo");
             Quests.refresh(p);
             Quests.record(p,Deed.PALACE_BOUNTY);
             h.assertTrue(Quests.progress(p,Quest.LIVING_PROOF)==0,"Eliminations cannot replace live captures");
@@ -435,8 +457,63 @@ public class CampaignTests {
     }
 
     @GameTest(template="arena",batch="chronicle")
+    public static void inquiry(GameTestHelper h) {
+        var p=actor(Galaxy.level(h.getLevel().getServer(),TrialGenerator.ILUM),KNIGHT);
+        try {
+            Quests.refresh(p);
+            h.assertTrue(Quests.status(p,Quest.ARCHIVE_HEIST)==Status.ACTIVE
+                    && Quests.status(p,Quest.RED_SAND)==Status.LOCKED,"Field missions open in order");
+            var buffer=new FriendlyByteBuf(Unpooled.buffer());
+            try {
+                var journal=Quests.view(p,true);
+                QuestPacket.View.encode(journal,buffer);
+                var decoded=QuestPacket.View.decode(buffer);
+                h.assertTrue(decoded.guide().equals(journal.guide()) && !buffer.isReadable()
+                        && decoded.guide().destination(Quest.ARCHIVE_HEIST,0).x()==180,"Live mission marker across the wire");
+            } finally { buffer.release(); }
+            data(p).putInt("archiveHeist",ArchiveHeist.STEPS);
+            Quests.refresh(p);
+            h.assertTrue(Shatterpoint.mission(p)==Quest.RED_SAND && Quests.status(p,Quest.RED_SAND)==Status.ACTIVE,"Rook follows Sera");
+            data(p).putInt("redSand",RedSand.STEPS);
+            Quests.refresh(p);
+            int before=PowerData.skillPoints(p);
+            PowerData.root(p).getCompound("jedi_trials").putBoolean("daren",true);
+            h.assertTrue(Shatterpoint.mission(p)==Quest.SHATTERPOINT && !canVisit(p),"Records need a hearing");
+            for (int i=0;i<4;i++) {
+                var point=Shatterpoint.target(p,Quest.SHATTERPOINT).south();
+                p.moveTo(Vec3.atBottomCenterOf(point));
+                p.setOnGround(true);
+                open(p,0);
+                if (i==0) {
+                    p.moveTo(160.5,96,14.5);
+                    answer(p,0);
+                    h.assertTrue(Shatterpoint.progress(p)==0,"Remote testimony blocked");
+                    p.moveTo(Vec3.atBottomCenterOf(point));
+                    p.setOnGround(true);
+                    open(p,0);
+                }
+                answer(p,0);
+            }
+            h.assertTrue(Shatterpoint.progress(p)==3 && !canVisit(p),"Wrong deduction can retry at the seal");
+            answer(p,1);
+            h.assertTrue(!canVisit(p),"Must decide who receives the record");
+            int token=visuals(p).token;
+            answer(p,0);
+            choose(p,token,1);
+            h.assertTrue(Shatterpoint.published(p) && canVisit(p) && PowerData.skillPoints(p)==before+1,
+                    "Daren returns the favour once and the first decision stands");
+            h.assertTrue(Quests.status(p,Quest.SHATTERPOINT)==Status.READY &&
+                    Quests.status(p,Quest.CHART_MORABAND)==Status.ACTIVE,"The chart opens without claiming");
+        } finally { discard(p); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="chronicle")
     public static void releaseOnTheChime(GameTestHelper h) {
         var p=actor(Galaxy.level(h.getLevel().getServer(),ExileWorlds.MORABAND.location()),KNIGHT);
+        Campaign.login(new PlayerEvent.PlayerLoggedInEvent(p));
+        h.assertTrue(canVisit(p) && Shatterpoint.mission(p)==null && Quests.status(p,Quest.ARCHIVE_HEIST)==Status.CLOSED,
+                "A Knight already saved in the valley can continue without receiving free investigation rewards");
         try {
             var altar=ExileWorlds.shrine(ExileWorlds.MORABAND);
             kneel(p,altar.south(28),5);
@@ -470,8 +547,9 @@ public class CampaignTests {
                 PowerData.setSkillPoints(p,7);
                 open(p,0);
                 var options=visuals(p).page.options();
-                int index=options.size()-2;
-                h.assertTrue(options.get(index).action()==Chapters.Action.TRAINING,"Training between jobs");
+                var training=options.stream().filter(o->o.action()==Chapters.Action.TRAINING).findFirst();
+                h.assertTrue(training.isPresent(),"Training between jobs before Varo unlocks");
+                int index=options.indexOf(training.orElseThrow());
                 answer(p,index);
                 int token=visuals(p).token;
                 answer(p,0);

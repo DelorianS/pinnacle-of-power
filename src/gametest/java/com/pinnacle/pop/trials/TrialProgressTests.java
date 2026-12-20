@@ -25,13 +25,80 @@ import static com.pinnacle.pop.trials.JediTrials.*;
 @PrefixGameTestTemplate(false)
 public class TrialProgressTests {
     private static ServerPlayer apprentice(GameTestHelper h, String name) {
-        var world=h.getLevel();
+        return apprentice(h.getLevel(),name);
+    }
+
+    private static ServerPlayer apprentice(net.minecraft.server.level.ServerLevel world, String name) {
         var p=new ServerPlayer(world.getServer(),world,new GameProfile(UUID.randomUUID(),name));
         p.connection=new ServerGamePacketListenerImpl(p.server,new Connection(PacketFlow.SERVERBOUND) {
             @Override public void send(Packet<?> packet, PacketSendListener listener) {}
         },p);
-        p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(3,2,3)));
+        p.moveTo(.5,96,22.5);
         return p;
+    }
+
+    private static void focus(ServerPlayer p,net.minecraft.world.phys.Vec3 target,int ticks) {
+        var aim=target.subtract(p.getEyePosition());
+        p.setYRot((float)Math.toDegrees(Math.atan2(-aim.x,aim.z)));
+        p.setXRot((float)-Math.toDegrees(Math.atan2(aim.y,aim.horizontalDistance())));
+        var event=new net.minecraftforge.event.TickEvent.PlayerTickEvent(net.minecraftforge.event.TickEvent.Phase.END,p);
+        var trials=new JediTrials();
+        for (int i=0;i<ticks;i++) {
+            p.tickCount++;
+            p.setShiftKeyDown(i!=0);
+            trials.tick(event);
+        }
+    }
+
+    @GameTest(template="arena",batch="jedi_trials")
+    public static void theGathering(GameTestHelper h) {
+        var ice=com.pinnacle.pop.space.Galaxy.level(h.getLevel().getServer(),TrialGenerator.ILUM);
+        for (int side=0;side<2;side++) {
+            var p=apprentice(ice,"Gather"+side);
+            var story=new net.minecraft.nbt.CompoundTag();
+            story.putString("stage","INITIATE");
+            com.pinnacle.pop.power.PowerData.root(p).put("chronicle",story);
+            ice.addNewPlayer(p);
+            try {
+                p.moveTo(.5,96,22.5);
+                p.setOnGround(true);
+                var lens=net.minecraft.world.phys.Vec3.atCenterOf(Ilum.FOCUS);
+                focus(p,lens,33);
+                h.assertTrue(stage(p)==Stage.KYBER,"Blue lens attunes from the mosaic");
+                var center=net.minecraft.world.phys.Vec3.atBottomCenterOf(Ilum.DAIS);
+                var prism=net.minecraft.world.phys.Vec3.atCenterOf(side==0?Ilum.LEFT:Ilum.RIGHT);
+                p.moveTo(center);
+                p.setOnGround(true);
+                focus(p,prism,40);
+                h.assertTrue(Gathering.step(p)==Gathering.Step.FIRST,"No skipping the sun tiles");
+                for (int i=1;i<=3;i++) {
+                    var tile=Gathering.step(p).goal();
+                    h.assertTrue(ice.getBlockState(tile.below()).isSolid() && ice.isEmptyBlock(tile),"Playable tile "+tile);
+                    p.moveTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(tile));
+                    p.setOnGround(true);
+                    focus(p,prism,1);
+                    h.assertTrue(Gathering.step(p).ordinal()==i+1,"Remember each light");
+                }
+                p.moveTo(center);
+                p.setOnGround(true);
+                var mirror=net.minecraft.world.phys.Vec3.atBottomCenterOf(Gathering.MIRROR).add(0,1.15,0);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,blade(0,1));
+                focus(p,mirror,65);
+                h.assertTrue(Gathering.step(p)==Gathering.Step.MIRROR,"Lower the blade");
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,net.minecraft.world.item.ItemStack.EMPTY);
+                focus(p,mirror,61);
+                h.assertTrue(Gathering.step(p)==Gathering.Step.BOND,"Face the reflection");
+                focus(p,prism,33);
+                h.assertTrue(Gathering.step(p)==Gathering.Step.FRACTURE && data(p).getInt("crystal")==(side==0 ? 1:6),
+                        "Keep the chosen colour while deciding");
+                int start=com.pinnacle.pop.power.PowerData.skillPoints(p);
+                var choice=net.minecraft.world.phys.Vec3.atBottomCenterOf(side==0?Gathering.DAREN:Gathering.SHARD).add(0,1.15,0);
+                focus(p,choice,85);
+                h.assertTrue(stage(p)==Stage.FORGE && Gathering.helped(p)==(side==0) && Gathering.keptShard(p)==(side==1)
+                        && com.pinnacle.pop.power.PowerData.skillPoints(p)==start+side,"One outcome per player");
+            } finally { ice.removePlayerImmediately(p,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED); }
+        }
+        h.succeed();
     }
 
     @GameTest(template="arena", batch="jedi_trials")

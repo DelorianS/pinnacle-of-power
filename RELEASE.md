@@ -7,6 +7,12 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 1.1.0
+
+[The Gathering](JEDI_TRIALS.md#listen-to-the-ice) adds a personal vision and a rescue decision to Ilum. [The Stolen Chart](CHRONICLE.md#the-stolen-chart) follows knighthood with missions on Coruscant, Geonosis and Ilum before the Moraband oath. Existing oath choices and trial checkpoints carry forward. Hunters and smugglers earn Varo’s escort after three jobs. Witches must complete their initiation.
+
+Install the same 1.1.0 JAR on both client and server for protocol 54. Back up existing worlds before upgrading.
+
 ## 0.38.0
 
 Adds a quest journal. Press **U** and choose **Quests** on your Player ID. Seven series cover the Jedi trials, planets, bounties and spice runs. Quests pay Jedi Holocrons, and studying one grants a skill point. See the [quest guide](QUESTS.md). Update both client and server to protocol 43.

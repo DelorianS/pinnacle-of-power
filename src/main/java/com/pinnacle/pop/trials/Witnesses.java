@@ -58,6 +58,12 @@ final class Witnesses {
             int index=local.getPersistentData().getInt(KEY)-1;
             if (index<0 || index>=CAST.length || p.distanceToSqr(local)>36) return;
             Mentor m=CAST[index];
+            if (index>=2 && com.pinnacle.pop.story.Shatterpoint.mission(p)==com.pinnacle.pop.quest.Quest.SHATTERPOINT) {
+                JediTrials.open(p);
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                event.setCanceled(true);
+                return;
+            }
             local.speakToVisitor();
             p.sendSystemMessage(Component.literal("§6"+m.name+"  §r"+m.advice));
             if (index==1 || (index>=2 && JediTrials.stage(p)==JediTrials.Stage.COUNCIL))

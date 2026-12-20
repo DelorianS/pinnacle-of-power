@@ -21,7 +21,7 @@ import static com.pinnacle.pop.story.Chapters.Action.*;
 final class Chapters {
     enum Action {
         CLOSE, BACK, NEXT, START, FOLLOW, FLEE, TAKE_CARGO, TAKE_BOUNTY, SEEK_COVEN,
-        VISIT_COVEN, VISIT_TOMB, FIND_ESCORT, ACCEPT_ESCORT, ILUM, STORM, RETURN_PORT, EARTH, JOURNAL, QUESTS, RESUME, DARK_OATH, KEEP_OATH, TRAINING, COOLING, SPECIALTY
+        VISIT_COVEN, VISIT_TOMB, FIND_ESCORT, ACCEPT_ESCORT, ILUM, STORM, RETURN_PORT, EARTH, JOURNAL, QUESTS, RESUME, DARK_OATH, KEEP_OATH, ARCHIVE, FRONT, TESTIMONY, REVIEW, DECODE, BROADCAST, SEAL_LOG, TRUST, DOUBT, TRAINING, COOLING, SPECIALTY
     }
     record Option(String label,Action action) {}
     record Page(int branch,String scene,String chapter,String speaker,String text,String objective,List<Option> options) {
@@ -29,13 +29,13 @@ final class Chapters {
             return new StoryWire.Page(token,scene,chapter,speaker,text,objective,options.stream().map(Option::label).toList());
         }
     }
-    private static Option choice(String label,Action action) { return new Option(label,action); }
-    private static final Option CLOSE_BOOK=choice("Back to the world",CLOSE);
-    private static final Option PORT=choice("Passage to Mos Eisley",RETURN_PORT);
-    private static final Option TASKS=choice("Open quest journal",QUESTS);
-    private static final Option TRIALS=choice("Open Jedi trials",JOURNAL);
+    static Option choice(String label,Action action) { return new Option(label,action); }
+    static final Option CLOSE_BOOK=choice("Back to the world",CLOSE);
+    static final Option PORT=choice("Passage to Mos Eisley",RETURN_PORT);
+    static final Option TASKS=choice("Open quest journal",QUESTS);
+    static final Option TRIALS=choice("Open Jedi trials",JOURNAL);
 
-    private static Page scene(int branch,String art,String name,String voice,String dialogue,String task,Option... choices) {
+    static Page scene(int branch,String art,String name,String voice,String dialogue,String task,Option... choices) {
         return new Page(branch,art,name,voice,dialogue,task,List.of(choices));
     }
     static Page page(ServerPlayer p,int branch) {
@@ -46,7 +46,7 @@ final class Chapters {
         if (p.level().dimension()==MORABAND) return story;
         Stage step=stage(p);
         if (needsEscort(step) && branch==2) return training(p);
-        if (needsEscort(step) && branch==1 && atEscort(p)) {
+        if (needsEscort(step) && canVisit(p) && branch==1 && atEscort(p)) {
             return scene(1,"jedi","The forbidden crossing","Jedi Varo  /  Corrupt Jedi",
                     step==HUNTER
                     ? "I saw my name on a Guild puck once. If you have it, leave it here. I can get you past the wards on Moraband. Collect on me and you walk home."
@@ -59,7 +59,7 @@ final class Chapters {
             default -> {
                 var choices = new java.util.ArrayList<>(story.options());
                 if (needsEscort(step)) choices.add(choice("Field training  /  "+PowerData.skillPoints(p)+" SP",TRAINING));
-                choices.add(needsEscort(step) ? choice("Moraband  /  Meet Varo in Mos Eisley",FIND_ESCORT)
+                if (canVisit(p)) choices.add(needsEscort(step) ? choice("Moraband  /  Meet Varo in Mos Eisley",FIND_ESCORT)
                         : choice("Moraband  /  Darth Bane’s tomb",VISIT_TOMB));
                 yield new Page(story.branch(),story.scene(),story.chapter(),story.speaker(),story.text(),
                         story.objective(),List.copyOf(choices));
@@ -210,9 +210,12 @@ final class Chapters {
                     : guide.title()+"  •  "+guide.task(),CLOSE_BOOK,home,TASKS);
         }
         if (step==INITIATE || step==PADAWAN) {
+            var gathering=com.pinnacle.pop.trials.Gathering.step(p);
+            if (onIce && gathering!=com.pinnacle.pop.trials.Gathering.Step.NONE)
+                return scene(0,"jedi",gathering.title,"Master Irin",gathering.details,gathering.task,TRIALS,home);
             boolean young=step==INITIATE;
             return scene(0,"jedi",young?"II   The ice remembers":"III   The second chime","Master Irin",
-                    young ? "Do you remember the sound that engine made? Listen for its opposite. In the quiet under Ilum there's a crystal that knows your voice. Find it and build your own blade." :
+                    young ? "Sera can hear the ice from the landing pad. Daren says it’s just the wind. Walk with them to the blue lens. When you hear the sound of the yard again, tell me what comes after it." :
                     "Your blade has a voice now, Padawan. Learn when to answer. Pass the remote's lessons, meet your scout and take your oath at the northern font.",
                     onIce ? switch (JediTrials.Stage.values()[JediTrials.progress(p)]) {
                         case FOCUS -> "Face the blue lens and hold Sneak.";
@@ -227,26 +230,48 @@ final class Chapters {
                     onIce ? TRIALS : choice("Passage to Ilum",ILUM),home);
         }
         if (step==KNIGHT) {
+            var mission=Shatterpoint.mission(p);
+            if (mission!=null) return Shatterpoint.page(p,mission,home);
+            if (Visions.awaiting(p)) {
+                if (!Visions.canAnswer(p)) return scene(0,"tomb","A broken echo","Jori’s token",
+                        "The brass is warm. Something waits for your answer where the echo sounded.",
+                        StoryGuide.current(p).task(),onTomb ? CLOSE_BOOK : choice("Return to Moraband",VISIT_TOMB),home);
+                boolean first=echoes(p)==1;
+                return scene(0,"tomb",first ? "Fear" : "Grief",first ? "Veyr" : "Ossar",
+                        first ? (Shatterpoint.published(p)
+                                ? "Every pilot in the Rim heard Irin’s order. Was it justice you wanted, or did you want her to feel as frightened as you were?"
+                                : "You kept her secret. Was it your family you were protecting, or the last good thing you believed about Irin?")
+                        : com.pinnacle.pop.trials.Gathering.keptShard(p)
+                                ? "You chose a shard while a friend hung above the ice. Irin chose a chart. Tell me how you are different."
+                                : "You know what it costs to reach for one person. Would you have saved Jori if the chart carried the names of a thousand more?",
+                        "Speak into the echo. Your final oath comes at the gate.",
+                        choice(first ? "I wanted Jori to know" : "I would reach for him",TRUST),
+                        choice(first ? "I wanted her to feel it" : "I would save the chart",DOUBT));
+            }
             if (onTomb && Visions.hearSpirits(p)) {
-                if (branch==0) return scene(0,"tomb","V   The third cup","Veyr  /  First of the buried",
+                if (branch==0) return scene(0,"tomb","VIII   The third cup","Veyr  /  First of the buried",
                         data(p).getInt("echoesBonus")==3
                         ? "You let go three times. Would you have let go in the yard at Mos Eisley? Your father was under that engine. Tell me you didn’t know."
                         : "Three tonnes of metal, suspended between your palms. Did Irin ever ask why you caught it? Your father was underneath. You knew exactly whom you could not bear to lose.",
                         "A second voice rises through the stone.",choice("Who else is here?",NEXT));
                 return scene(1,"sith","What the dead remember","Ossar  /  Last of the buried",
-                        "Let the Order teach you to let go. We can teach you to hold on. Take our names and our lightning. Or leave us here, and go to the strangers calling for help across the sea.",
+                        (data(p).getInt("doubts")>=2 ? "You understand the arithmetic now. " : "You still reach for the hand beneath the wreck. ")
+                        +"We can give you the power to lift it alone. Or leave us here, and answer the strangers calling from Kamino.",
                         "Final oath  /  Sith arts or Republic command. Only a Jedi can command Venators.",
                         choice("Take their power  /  Sith",DARK_OATH),choice("Answer the distress call  /  Jedi",KEEP_OATH));
             }
-            return scene(0,"tomb","IV   A voice in the static","A signal beneath the storm",
-                    "Knight. The Council is listening to Kamino, but something older is listening to you. The coordinates on your father's token have changed. Two voices await you in the valley on Moraband.",
+            return scene(0,"tomb","VII   A voice in the static","A signal beneath the storm",
+                    Shatterpoint.progress(p)<5 ? "The coordinates on your father’s token have changed. Two voices await you in the valley on Moraband."
+                    : Shatterpoint.published(p)
+                    ? "Every receiver in the yard is playing Irin’s order. Jori asked me to tell you the number on his token is a heading. Two voices are answering it from Moraband."
+                    : "Jori played your message once, then put the tape in the drawer with your first tools. His token has picked up a second signal. Two voices, down in the valley on Moraband.",
                     StoryGuide.current(p).task(),
                     onTomb ? CLOSE_BOOK : choice("Chart Moraband",VISIT_TOMB),home);
         }
         if (step==LIGHT) {
             boolean safe=defended(p);
             boolean rescue=p.level().getDifficulty()==Difficulty.PEACEFUL;
-            return scene(0,"jedi",safe?"VII   The empty chair":"VI   Hold the storm line","Master Irin",
+            return scene(0,"jedi",safe?"X   The empty chair":"IX   Hold the storm line","Master Irin",
                     safe ? "The people you saved sent us a list of names. There's a space at the bottom for the one who came back for them. Come to the council seal, and bring that old token." :
                     rescue ? "You left the spirits behind. The garrison has gone quiet. Three emergency lights still burn on the landing platform. Kneel at each beacon to bring the evacuation signal back online." :
                             "You answered the living. The sea has taken the lower levels. The last transport needs ninety seconds unless you can get the relays back online. Answer the south font on Kamino and hold the platform.",
@@ -271,7 +296,7 @@ final class Chapters {
                     StoryGuide.current(p).task(),TASKS,home,CLOSE_BOOK);
         }
         boolean victory=StoryGuide.finished(p,Quest.LINE_OF_BATTLE);
-        return scene(0,"master",victory?"The fourth cup":"VIII   A place at the table","Mara  /  A message from home",
+        return scene(0,"master",victory?"The fourth cup":"XI   A place at the table","Mara  /  A message from home",
                 victory ? "Three ships came out of the dark together. The child at my table picked yours out before the beacon lit. She held her cup up to the window. It stayed there when she let go."
                         : "A child came to the shop today. A little one, frightened of the things she can do. I thought you might know what to tell her. I set out a fourth cup.",
                 victory ? "Your fleet is home. Visit Mos Eisley or take command again."
