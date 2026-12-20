@@ -86,7 +86,7 @@ public final class TrialJournal extends Screen {
         if (ocean() && view.stage().ordinal()<Stage.DEFENCE.ordinal()) return "The defence needs a knight. Fly to Ilum and seek the blue light in the ice sanctuary before joining this crew.";
         if (view.action()==Action.HALL) return color(view.crystal())+" kyber is bound to you. Enter the hall to continue your training at the gilded font.";
         if (view.action()==Action.CROSS) return "A distress call cuts through the storm on Kamino. Cross to the landing pad and gather your crew around its font.";
-        if (ocean()) return view.seconds()>0 ? "Hold the landing pad for 90 seconds. Score eight team kills and stay on deck until the signal clears." :
+        if (ocean()) return view.seconds()>0 ? "Stay on deck. After eight team kills, run through the three cyan rings to bring the shuttle up to 30 seconds early." :
                 "Use the south font to join the defence on Easy or higher. Stay on deck. Eight kills earn your team a victory. Personal best • "+view.best();
         return switch (view.stage()) {
             case FOCUS -> "Walk north past the font. Look up at the suspended light and hold Sneak until the lens sings. Tap Jump again in midair to leap.";

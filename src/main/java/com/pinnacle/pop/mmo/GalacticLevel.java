@@ -43,6 +43,25 @@ public record GalacticLevel(int level, int progress, int required) {
 
     public float fraction() { return required == 0 ? 1 : (float)progress / required; }
 
+    /** Keep full missions relevant as the curve steepens. Ordinary kills keep their fixed value. */
+    public enum Mission {
+        BOUNTY(90,8), PALACE(135,12), FREIGHT(95,8), RACE(60,6), FLEET(180,15),
+        ACKLAY(180,15), MANDALORE(250,20), BANE(350,25);
+
+        private final int base, percent;
+        Mission(int base,int percent) { this.base=base; this.percent=percent; }
+
+        public int payout(GalacticLevel at,boolean bonus) {
+            if (at.level()==MAX) return 0;
+            int xp=Math.max(base,(at.required()*percent+99)/100);
+            return bonus ? xp+xp/2 : xp;
+        }
+
+        public void complete(ServerPlayer p,boolean bonus) {
+            award(p,payout(at(total(p)),bonus));
+        }
+    }
+
     /** Called only by server-side successes, never by UI refreshes or client-supplied amounts. */
     public static void award(ServerPlayer p, int amount) {
         if (amount <= 0 || p instanceof FakePlayer || p.isSpectator()) return;

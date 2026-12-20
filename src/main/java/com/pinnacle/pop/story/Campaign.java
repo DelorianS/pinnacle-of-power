@@ -68,7 +68,7 @@ public final class Campaign {
     static final class Session {
         Chapters.Page page;
         StoryGuide sentGuide;
-        int token, hold, openAt, nextRequest, escortUntil;
+        int token, hold, focus, openAt, nextRequest, escortUntil;
         int[] actors;
     }
 
@@ -210,7 +210,7 @@ public final class Campaign {
     public static void defeatedBane(ServerPlayer p) {
         data(p).putBoolean("baneDefeated",true);
         if (stage(p)!=KNIGHT) data(p).putBoolean("tombVisit",true);
-        GalacticLevel.award(p,350);
+        GalacticLevel.Mission.BANE.complete(p,false);
         hint(p,"The rune goes dark. Open /story to pick up your journey or touch it again for a rematch.");
     }
 
@@ -270,6 +270,12 @@ public final class Campaign {
                 open(p,0);
             }
             case BACK -> open(p,0);
+            case TRAINING -> open(p,2);
+            case COOLING, SPECIALTY -> {
+                var skill=action==Chapters.Action.COOLING ? FieldTraining.COOLING : FieldTraining.specialty(p);
+                skill.buy(p);
+                open(p,2);
+            }
             case NEXT -> open(p,page.branch()+1);
             case START -> begin(p);
             case FOLLOW -> {
@@ -453,6 +459,7 @@ public final class Campaign {
             int done=jobs(p);
             if (done>=1 && !data(p).getBoolean("first")) {
                 data(p).putBoolean("first",true);
+                hint(p,"Spend skill points on field training in /story between jobs.");
                 Reward.CREDITS.send(p,"First contract", Component.literal("Transfer from home   ").append(Reward.paid(Credits.add(p,350))));
             }
             if (done>=3 && !data(p).getBoolean("veteran")) {

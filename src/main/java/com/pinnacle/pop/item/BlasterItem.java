@@ -1,5 +1,6 @@
 package com.pinnacle.pop.item;
 
+import com.pinnacle.pop.story.FieldTraining;
 import com.pinnacle.pop.entity.PlasmaBolt;
 import com.pinnacle.pop.registry.Arsenal;
 import com.pinnacle.pop.util.Fx;
@@ -147,7 +148,7 @@ public final class BlasterItem extends Item {
                 handSide, pitchBias);
 
         int heat = Math.min(100, heat(targetStack, level)
-                + (shotProfile.charged ? 29 + Math.round(26 * power) : shotProfile.heatPerShot));
+                + (shotProfile.charged ? 29 + Math.round(26 * power) : shotProfile.heatPerShot) - FieldTraining.COOLING.rank(p));
         targetStack.getOrCreateTag().putLong(COOL, level.getGameTime() + heat);
         boolean vent = heat >= 100;
         int cadence = dualActive ? Math.min(4, profile.cadence) : profile.cooldown;

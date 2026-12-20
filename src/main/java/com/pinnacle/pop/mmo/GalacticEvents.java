@@ -106,12 +106,12 @@ public final class GalacticEvents {
         if (victim instanceof Mob mob && mob.getSpawnType() == MobSpawnType.SPAWNER) return;
 
         if (victim instanceof Enemy && !(victim instanceof com.pinnacle.pop.exile.BaneSpirit)) {
-            int xp = victim instanceof com.pinnacle.pop.mandalore.MandaloreSpirit ? 250
-                    : victim instanceof com.pinnacle.pop.geonosis.Acklay ? 180
-                    : victim instanceof SaberDuelist ? 45
-                    : victim instanceof Droideka ? 25
-                    : victim.getMaxHealth() >= 50 ? 15 : 5;
-            GalacticLevel.award(p, xp);
+            if (victim instanceof com.pinnacle.pop.mandalore.MandaloreSpirit)
+                GalacticLevel.Mission.MANDALORE.complete(p,false);
+            else if (victim instanceof com.pinnacle.pop.geonosis.Acklay)
+                GalacticLevel.Mission.ACKLAY.complete(p,false);
+            else GalacticLevel.award(p, victim instanceof SaberDuelist ? 45 : victim instanceof Droideka ? 25
+                    : victim.getMaxHealth() >= 50 ? 15 : 5);
         }
 
         // Sith Covenant kill mana siphon perk

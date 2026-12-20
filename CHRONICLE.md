@@ -28,7 +28,7 @@ Your first level costs **100 XP**. At level *L* the next step costs `round(100 �
 | 49 | 49,018 | 4,021 |
 | 50 | 53,039 | Maximum |
 
-| Activity | Galactic XP |
+| Activity | Base Galactic XP |
 | --- | ---: |
 | Choose your career | 35 |
 | Ilum lesson | 25, or 80 for forging and knighthood |
@@ -44,6 +44,8 @@ Your first level costs **100 XP**. At level *L* the next step costs `round(100 �
 | Defeat a hostile enemy | 5 to 45 for ordinary enemies and duelists |
 | Defeat the Acklay, Mandalore’s spirit or Bane | 180, 250 or 350 respectively |
 
+Long missions scale with the XP needed for your current level. You get the greater of the base award or a share of the full level cost rounded up. The minimum is 6% for a race, 8% for freight or a local bounty, 12% for a palace job, 15% for the Acklay or a fleet victory, 20% for Mandalore and 25% for Bane. A successful skill bonus adds half the mission award, rounded down, at handover.
+
 Reading pages, traveling and repeating a claim give no Galactic XP. Enemy spawners do not pay Galactic XP. The [progression design notes](PROGRESSION.md) explain the evidence and tuning.
 
 ## The Order
@@ -53,14 +55,14 @@ Reading pages, traveling and repeating a claim give no Galactic XP. Enemy spawne
 | Initiate | Leave with Irin. Choose passage to Ilum. | Trial Holocron, Push, 1 skill point |
 | Padawan | Attune to the suspended lens, draw a crystal and forge a blade. | Pull, 2 points |
 | Knight | Finish the three remote lessons, build a scout and take the council oath. | Dawn cloak, Sling, 3 points |
-| Moraband | Open Story and chart Moraband. Follow three red echoes north to the Ashen Gate. Hold Sneak on each one. | A private audience with two Sith spirits |
+| Moraband | Open Story and chart Moraband. Follow three red echoes north to the Ashen Gate. Hold Sneak for two seconds on each, or release as the gold flash and chime arrive for 15 extra XP. | A private audience with two Sith spirits |
 | Sith Lord | Accept the offer at the gate. | Ashfall, an ash cloak, Choke, Crush, Lightning and 4 points |
 | Republic Army General | Reject the offer and save Kamino. | Command of one [Venator](VENATOR.md) |
 | Jedi Master | Kneel at the Ilum council font at 160, 96, -26. | Daybreak, a cloak, Aegis, Force Restrain, Emerald Lightning, 4 points and a three-Venator formation |
 
 At the Ashen Gate, your decision changes what happens next. Follow the call to Kamino, then return for the vigil and win a fleet battle. Take Ashfall instead and Ossar will lead you through Choke, Crush, Lightning and a final duel in the Overworld. Open Story after either finale for a message from home. You can collect journal rewards later.
 
-Use `/trials` for the [Ilum lessons and Kamino defence](JEDI_TRIALS.md). On Easy or higher, activate the south font on Kamino. Stay on the platform for 90 seconds with eight team kills. In Peaceful, hold Sneak at each of the three evacuation beacons instead. The last vigil on Ilum takes four seconds.
+Use `/trials` for the [Ilum lessons and Kamino defence](JEDI_TRIALS.md). On Easy or higher, activate the south font on Kamino. Stay on the platform for up to 90 seconds. After eight team kills, run to the cyan relays to cut up to 30 seconds off the defence and earn 60 extra XP for the crew. In Peaceful, hold Sneak at each of the three evacuation beacons instead. The last vigil on Ilum takes four seconds.
 
 Daybreak and Ashfall are separate workshop-compatible sabers. Your first lightsaber remains yours. The Standing menu measures faction reputation. Pledging to a faction cannot replace a story oath.
 
@@ -70,9 +72,16 @@ Run away to choose one of three careers.
 
 * **Smuggler** — Deploy the Wayfarer in open space and press **M** while piloting. Travel to Theed on Naboo. Take a contract from the Freight Fixer at -6, 124, 44, pack the cargo and fly to Coruscant. Three new [deliveries](SPICE.md) earn a Falcon.
 * **Bounty hunter** — Collect your Westar and jetpack. Meet Gingar in the Mos Eisley cantina at X -2056, Z 1057. Turn in three new live or elimination contracts for matched Westars.
-* **Witch** — Take the shuttle to Dathomir. Kneel in the green wisps at X 0, Z 28, 14 and 0, in order. Hold Sneak for two seconds at each. The Veil Tree grants Sorcery, an ash cloak and four skill points. After initiation you can use Sorcery off-world.
+* **Witch** — Take the shuttle to Dathomir. Kneel in the green wisps at X 0, Z 28, 14 and 0, in order. Hold Sneak for two seconds at each, or track the moving gold wisp while sneaking for a faster finish and 15 extra XP per thread. The Veil Tree grants Sorcery, an ash cloak and four skill points. After initiation you can use Sorcery off-world.
 
 Your first new freight or hunting job earns an additional 350 credits. Story counts completed contracts from the day you chose that career. The [quest journal](QUESTS.md) tracks the current career under Hunter and lifetime contracts under Jobs. After earning the matched pair, return a live palace target to Jabba to complete the Hunter route.
+
+### Field training
+
+Between jobs, open **Story → Field training** as a hunter or smuggler. Each skill has three permanent ranks costing 1, 2 and 3 skill points. The book only offers ranks you can afford. **Blaster cooling** reduces heat by one per shot per rank on both routes.
+
+* **Hunters** can learn **Quick binders** to shorten a capture by 0.2 seconds per rank. For 50% more mission XP, crouch through a [silent capture](TATOOINE.md#live-capture) or land a killing shot from at least 16 blocks away on an elimination job.
+* **Smugglers** can learn **Signal masking**. A [matched transmission](SPICE.md) during inspection reduces seizure risk by 50% normally, then 60%, 70% and 80% with training. A matched delivery pays 50% more mission XP at any rank.
 
 ## Darth Bane’s tomb
 
@@ -92,7 +101,7 @@ Touch the rune again for a rematch. Each victory rolls each relic separately.
 
 Operators with permission level 2 can use `/forceall` or `/forceall on` for all nine Jedi and Sith techniques at rank V. Use **O** to equip them. `/forceall off` restores normal progression and your previous selection if it is available. This override leaves Sorcery locked until the Dathomir ritual. The same rule applies in Creative and with the skill tree disabled.
 
-Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 50. Back up worlds before upgrading.
+Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 51. Back up worlds before upgrading.
 
 ## Reproducing the checks
 

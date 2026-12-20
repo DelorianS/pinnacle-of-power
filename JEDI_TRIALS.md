@@ -41,8 +41,10 @@ Return to the south font and choose your scout’s enamel. **Dock scout** and **
 
 ## Hold the storm platform
 
-On Easy or higher, use the south font on Kamino. Other knights can join from the same font in the opening 20 seconds, before the crew reaches eight defeats. The timer and score are shared. Stay on foot on the central platform for 90 seconds. Leaving the area, dying, boarding a vehicle or returning home takes you out of the event.
+On Easy or higher, use the south font on Kamino. Other knights can join from the same font in the opening 20 seconds, before the crew reaches eight defeats. The timer and score are shared. Stay on foot on the central platform for up to 90 seconds. Leaving the area, dying, boarding a vehicle or returning home takes you out of the event.
 
 Defeat at least **eight wave droids** together. Each successful crew member earns **350 credits** on their first win. Replays keep ordinary bounties and can improve your record. Each deployed Kestrel restores one heart to its injured pilot at most once every 12 seconds during the defence.
+
+After eight kills, look for a **cyan ring** and a compass direction. Run through the ring to bring launch forward by up to ten seconds. The first two relays are east and west in random order. The third is north. Any teammate can link the current relay. Link all three to earn **60 extra Galactic XP** for each survivor. You can also stay in cover and hold out until the timer ends.
 
 Ilum and Kamino have their own generated dimensions. Existing settlements on other planets are unchanged.

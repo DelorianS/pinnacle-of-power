@@ -1,5 +1,6 @@
 package com.pinnacle.pop.bounty;
 
+import com.pinnacle.pop.story.FieldTraining;
 import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.util.Reward;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -130,7 +131,9 @@ public final class Bounties {
             l.remove(ACTIVE);
             l.putInt("wins",l.getInt("wins")+1);
             Credits.add(p,pay);
-            GalacticLevel.award(p,j.hard ? 135 : 90);
+            boolean bonus=a.getBoolean("bonus");
+            var mission=j.hard ? GalacticLevel.Mission.PALACE : GalacticLevel.Mission.BOUNTY;
+            mission.complete(p,bonus);
             if (j.hard && !j.kill) Quests.record(p,Deed.LIVE_PALACE);
             if (j.hard) Quests.record(p,Deed.PALACE_BOUNTY);
             com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.BOUNTY_GUILD,
@@ -141,6 +144,7 @@ public final class Bounties {
             }
             var payment = Reward.CONTRACT.line(j.kill ? "Elimination" : "Live capture",
                     Component.literal(j.name+"   ").append(Reward.paid(pay)));
+            if (bonus) payment.append(j.kill ? "   §bLong shot  +50% XP" : "   §bSilent capture  +50% XP");
             p.sendSystemMessage(payment.withStyle(s -> s.withHoverEvent(new net.minecraft.network.chat.HoverEvent(
                     net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Contracts cleared  "+l.getInt("wins")
                     +"   •   Reputation bonus grows through ten jobs.")))));
@@ -181,6 +185,10 @@ public final class Bounties {
         return issuer(hard)+"  X "+deskX(hard)+"  Z "+deskZ(hard);
     }
 
+    private static int bindTicks(Player p,Contract j) {
+        return j.bindTicks()-4*FieldTraining.BINDERS.rank(p);
+    }
+
     static int status(ServerPlayer p) {
         var a=active(p);
         var j=job(a);
@@ -196,9 +204,11 @@ public final class Bounties {
         if (a.getBoolean("proof")) tell(p,"Return to "+deskName(j.hard)+" and right-click to collect.",ChatFormatting.GOLD);
         else {
             tell(p,j.planet()+" • "+j.site+"  X "+j.x+"  Z "+j.z,ChatFormatting.GOLD);
+            tell(p,j.kill ? "Bonus • Finish with a projectile from 16+ blocks for 50% more XP."
+                    : "Bonus • Sneak through the bind unseen and without an alert for 50% more XP.",ChatFormatting.AQUA);
             if (!j.kill) {
                 tell(p,"Blind side only. Seen beyond "+j.closeRange()+" blocks or target killed = failure.",ChatFormatting.YELLOW);
-                tell(p,"Right-click empty-handed within 3 blocks and stay close for "+j.bindTicks()/20f+"s.",ChatFormatting.YELLOW);
+                tell(p,"Right-click empty-handed within 3 blocks and stay close for "+bindTicks(p,j)/20f+"s.",ChatFormatting.YELLOW);
                 tell(p,"Check for distant witnesses before binding. Walls block sight.",ChatFormatting.YELLOW);
             }
         }
@@ -229,6 +239,7 @@ public final class Bounties {
         a.putBoolean("proof",true);
         a.remove("actor");
         a.remove("bind");
+        if (a.getBoolean("bonus")) tell(p,(j.kill ? "Long shot" : "Silent capture")+" • +50% XP on handover",ChatFormatting.AQUA);
         notice(p,(j.kill ? "Kill verified" : "Prisoner sealed in transport pod")+" • Return to "+deskName(j.hard),true);
     }
 
@@ -241,7 +252,12 @@ public final class Bounties {
             for (var hunter : level.players()) if (matches(hunter,actor)) {
                 if (!actor.job().kill) fail(hunter,"Target died");
                 else if (e.getSource().getEntity()!=hunter) fail(hunter,"Another killer claimed the mark");
-                else proof(hunter,active(hunter),actor.job());
+                else {
+                    var a=active(hunter);
+                    a.putBoolean("bonus",hunter.distanceToSqr(actor)>=16*16 &&
+                            e.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile);
+                    proof(hunter,a,actor.job());
+                }
                 break;
             }
         }
@@ -327,6 +343,7 @@ public final class Bounties {
         }
         var a=active(p);
         if (a.getInt("bind")>0 || clock(p)<a.getLong("reset")) return;
+        a.putBoolean("silent",!a.getBoolean("hot") && p.isShiftKeyDown() && !seen(actor,p,actor.job()));
         a.putInt("bind",1);
         actor.playSound(SoundEvents.CHAIN_PLACE,.85f,1.2f);
     }
@@ -346,6 +363,7 @@ public final class Bounties {
         boolean hot=a.getBoolean("hot");
         double d=p.distanceToSqr(actor);
         if (binding>0) {
+            if (!p.isShiftKeyDown() || hot) a.remove("silent");
             if ((binding==1 || binding%5==0) && witness(p,j)) {
                 fail(p,"A distant witness saw the restraints");
                 return;
@@ -356,13 +374,14 @@ public final class Bounties {
                 a.putLong("reset",clock(p)+30);
                 alert(p,actor);
                 tell(p,"Binders slipped. Stay close, unhurt and empty-handed.",ChatFormatting.GOLD);
-            } else if (binding>=j.bindTicks()) {
+            } else if (binding>=bindTicks(p,j)) {
+                a.putBoolean("bonus",a.getBoolean("silent"));
                 proof(p,a,j);
                 actor.playSound(SoundEvents.IRON_TRAPDOOR_CLOSE,1,.6f);
                 actor.discard();
             } else {
                 actor.react(p,true,true);
-                if (binding%4==1) track(p,"Restraining "+j.name+"   "+(binding*100/j.bindTicks())+"%",ChatFormatting.AQUA);
+                if (binding%4==1) track(p,(a.getBoolean("silent") ? "Silent capture • " : "Restraining ")+j.name+"   "+(binding*100/bindTicks(p,j))+"%",ChatFormatting.AQUA);
                 a.putInt("bind",binding+1);
             }
             return;
@@ -404,6 +423,7 @@ public final class Bounties {
                 state=witness(p,j) ? "Witness watching! Wait" : "Right-click empty hand";
             }
             else if (!j.kill) state+=" • blind approach to "+j.closeRange()+"m";
+            else if (actor!=null && p.distanceToSqr(actor)>=16*16) state+=" • Long shot +50% XP";
             line=j.name+" • "+bearing(p,at.getX(),at.getZ())+" • "+state;
         }
         track(p,line+" • "+time(a),a.getBoolean("hot") && !done ? ChatFormatting.GOLD : ChatFormatting.AQUA);

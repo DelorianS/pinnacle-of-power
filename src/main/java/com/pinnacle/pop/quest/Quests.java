@@ -140,8 +140,8 @@ public final class Quests {
     /** Counts one deed toward every open quest that wants it. */
     public static void record(ServerPlayer p, Deed deed) {
         if (p instanceof FakePlayer) return;
-        if (deed == Deed.FLEET_VICTORY) GalacticLevel.award(p, 180);
-        if (deed == Deed.POD_RACE) GalacticLevel.award(p, 60);
+        if (deed == Deed.FLEET_VICTORY) GalacticLevel.Mission.FLEET.complete(p,false);
+        if (deed == Deed.POD_RACE) GalacticLevel.Mission.RACE.complete(p,false);
         var done = new ArrayList<Quest>();
         boolean changed = false;
         for (var q : Quest.values()) {

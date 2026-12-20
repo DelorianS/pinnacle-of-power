@@ -37,9 +37,23 @@ public final class SpiceScreen extends Screen {
 
     private static View inspection;
     private static long finishes;
+    private static boolean sent;
+
+    static void clearScan() { inspection=null; sent=false; }
+
+    static boolean pulse() {
+        var mc=Minecraft.getInstance();
+        if (inspection==null || mc.level==null || mc.level.getGameTime()>=finishes) return false;
+        if (!sent && inspection.pulse()>0) {
+            sent=true;
+            Network.CH.sendToServer(new SpicePacket(Action.PULSE,0,inspection.stamp()));
+        }
+        return true;
+    }
 
     public static void scan(View next) {
         var level=Minecraft.getInstance().level;
+        sent=false;
         inspection=level!=null && next.scanTicks()>0 ? next : null;
         if (inspection!=null) finishes=level.getGameTime()+next.scanTicks();
     }
@@ -47,24 +61,43 @@ public final class SpiceScreen extends Screen {
     /** The port issues one manifest when the ship arrives. Animate locally until the verdict. */
     static void drawScan(GuiGraphics g,int width,float partial) {
         var mc=Minecraft.getInstance();
-        if (inspection==null || mc.level==null || mc.screen!=null || mc.options.hideGui) return;
+        if (inspection==null || mc.level==null || mc.player==null || mc.screen!=null || mc.options.hideGui) return;
         float left=finishes-mc.level.getGameTime()-partial;
         if (left< -20 || left>110) { inspection=null; return; }
-        float t=Math.min(1,Math.max(0,1-left/100));
-        int x=width/2-92, y=37, color=inspection.coruscant() ? AQUA : GOLD;
+        float elapsed=Math.min(SpicePacket.SCAN_TICKS,Math.max(0,SpicePacket.SCAN_TICKS-left));
+        int start=inspection.pulse();
+        boolean inside=start>0 && elapsed>=start && elapsed<start+SpicePacket.PULSE_WIDTH;
+        int x=width/2-92, y=mc.player.isPassenger() ? 51 : 63, color=inspection.coruscant() ? AQUA : GOLD;
         int risk=inspection.risks().get(inspection.stash().ordinal());
         var office=Component.translatable(inspection.coruscant() ? "smuggling.pinnacleofpower.coruscant_inspector"
                 : "smuggling.pinnacleofpower.naboo_inspector");
         String riskText=risk+"%";
-        g.fill(x,y,x+184,y+32,0xDA08111A);
+        g.pose().pushPose();
+        g.pose().translate(0,0,350);
+        g.fill(x,y,x+184,y+32,BLACK);
         g.fill(x,y,x+2,y+32,color);
         g.drawString(mc.font,office,x+7,y+4,color,false);
         g.drawString(mc.font,riskText,x+177-mc.font.width(riskText),y+4,risk>40 ? RED : GOLD,false);
-        g.drawString(mc.font,text("scanning"),x+7,y+15,INK,false);
-        for (int i=0;i<34;i++) {
-            int start=x+7+i*5;
-            g.fill(start,y+26,start+4,y+29,i<34*t ? color : RULE);
+        String key=SpaceClient.FREIGHT.getTranslatedKeyMessage().getString();
+        String prompt=switch (start) {
+            case SpicePacket.HIT -> "Matched  •  Risk down, +50% XP";
+            case SpicePacket.MISSED -> "Missed  •  Normal scan";
+            case 0 -> label("scanning");
+            default -> sent ? "Transmitting…" : inside ? "["+key+"]  TRANSMIT NOW" :
+                    elapsed<start ? "["+key+"]  Match the bright band" : "Window closed  •  Normal scan";
+        };
+        g.drawString(mc.font,mc.font.plainSubstrByWidth(prompt,170),x+7,y+15,inside ? GOLD : INK,false);
+        int cursor=x+7+Math.round(168*elapsed/SpicePacket.SCAN_TICKS);
+        g.fill(x+7,y+26,x+177,y+29,RULE);
+        g.fill(x+7,y+26,cursor,y+29,color);
+        if (start>0) {
+            int band=x+7+168*start/SpicePacket.SCAN_TICKS;
+            g.fill(band,y+24,band+168*SpicePacket.PULSE_WIDTH/SpicePacket.SCAN_TICKS,y+30,
+                    inside ? 0xFF70FFA9 : 0xFFCE8C38);
         }
+        g.fill(cursor-1,y+23,cursor+3,y+31,BLACK);
+        g.fill(cursor,y+23,cursor+2,y+31,0xFFFFFFFF);
+        g.pose().popPose();
     }
 
     public static void open(View view) {

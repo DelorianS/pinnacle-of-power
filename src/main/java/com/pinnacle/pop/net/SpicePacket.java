@@ -16,7 +16,9 @@ import java.util.function.Supplier;
 /** The client chooses a button. The server owns prices, time, location, cargo and the inspection roll. */
 public record SpicePacket(Action action, int index, long stamp) {
     public static final int FALCON_COST = 3200, SPOOF_COST = 100;
-    public enum Action { OPEN, REFRESH, ACCEPT, PACK, DELIVER, ABANDON, SPOOF, BRIBE, BUY_FALCON }
+    // Positive values are the target's opening tick. Zero keeps old in-progress inspections passive.
+    public static final int SCAN_TICKS=100, PULSE_WIDTH=22, HIT=-1, MISSED=-2;
+    public enum Action { OPEN, REFRESH, ACCEPT, PACK, DELIVER, ABANDON, SPOOF, BRIBE, BUY_FALCON, PULSE }
     public enum Place { REMOTE, BROKER, CUSTOMS }
     public enum Stash { LOOSE, BOTANICAL, DROID, FALCON }
 
@@ -54,7 +56,7 @@ public record SpicePacket(Action action, int index, long stamp) {
     public record View(long stamp, Place place, boolean coruscant, String location, String broker, String customs,
                        int balance, int charges, int bribe, int spoofSeconds, int completed, int refresh,
                        List<Offer> offers, Offer job, boolean arrived, boolean falcon, List<Integer> risks,
-                       Stash stash, int scanTicks, String notice) {}
+                       Stash stash, int scanTicks, int pulse, String notice) {}
 
     /** Distinguish opening a terminal from an action reply arriving after Escape. */
     public record Reply(boolean open, View view) {
@@ -76,7 +78,7 @@ public record SpicePacket(Action action, int index, long stamp) {
             b.writeBoolean(v.arrived).writeBoolean(v.falcon);
             if (v.job!=null) for (var stash : Stash.values()) b.writeByte(v.risks.get(stash.ordinal()));
             b.writeEnum(v.stash);
-            b.writeVarInt(v.scanTicks);
+            b.writeVarInt(v.scanTicks).writeByte(v.pulse);
             b.writeUtf(v.notice,256);
         }
 
@@ -96,7 +98,7 @@ public record SpicePacket(Action action, int index, long stamp) {
             var risks=new ArrayList<Integer>(4);
             if (job!=null) for (var ignored : Stash.values()) risks.add((int)b.readUnsignedByte());
             return new Reply(open,new View(stamp,place,coruscant,location,broker,customs,balance,charges,bribe,spoof,
-                    completed,refresh,List.copyOf(offers),job,arrived,falcon,List.copyOf(risks),b.readEnum(Stash.class),b.readVarInt(),b.readUtf(256)));
+                    completed,refresh,List.copyOf(offers),job,arrived,falcon,List.copyOf(risks),b.readEnum(Stash.class),b.readVarInt(),b.readByte(),b.readUtf(256)));
         }
 
         static void handle(Reply m,Supplier<NetworkEvent.Context> supplier) {

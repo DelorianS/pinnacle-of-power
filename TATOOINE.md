@@ -43,9 +43,11 @@ Gingar keeps you near Mos Eisley. Palace marks may be in Mos Espa, Theed or Coru
 3. Get within three blocks on foot and right-click the mark with your main hand empty. The contract supplies the binders. Stay close, keep that hand empty and avoid damage for 1.5 seconds locally or 2.5 seconds on palace jobs. Broken restraints can be retried after 1.5 seconds. Killing a live target voids the fee.
 4. Once the transport pod seals, return to the issuing contact and right-click for payment. The prisoner travels in the contract record. You do not need a spare passenger seat.
 
+For a **silent capture**, approach unseen before the mark is alerted and stay crouched throughout the bind. Hand over the prisoner for 50% extra Galactic XP. Hunters can spend points on [Quick binders](CHRONICLE.md#field-training) between jobs.
+
 ### Assassination
 
-The killing blow must be yours. Runners flee. Armed marks use blasters and can retreat when wounded. Attacking a mark on Naboo or Coruscant triggers local law enforcement. Check `/law` for your warrant and disguise status. **Death, surrender or forced detention at any point before collection fails an assassination**, even after the kill. Return to the issuing contact before the deadline.
+The killing blow must be yours. Finish the mark with a projectile from at least 16 blocks away for a **long shot** and 50% extra Galactic XP at handover. Runners flee. Armed marks use blasters and can retreat when wounded. Attacking a mark on Naboo or Coruscant triggers local law enforcement. Check `/law` for your warrant and disguise status. **Death, surrender or forced detention at any point before collection fails an assassination**, even after the kill. Return to the issuing contact before the deadline.
 
 ## Race day
 

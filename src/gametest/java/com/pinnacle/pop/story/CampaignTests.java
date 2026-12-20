@@ -1,6 +1,11 @@
 package com.pinnacle.pop.story;
 
 import com.pinnacle.pop.mmo.GalacticLevel;
+import com.pinnacle.pop.item.BlasterItem;
+import com.pinnacle.pop.registry.Arsenal;
+import com.pinnacle.pop.entity.PlasmaBolt;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.mmo.GalacticEvents;
@@ -385,13 +390,129 @@ public class CampaignTests {
             job.putBoolean("capital",true);
             ledger.put("consignment",job);
             h.assertTrue(StoryGuide.current(p).task().contains("/spice"),"New jobs resume guidance");
+            var journey=new java.util.HashSet<String>();
+            journey.add(Chapters.page(p,0).text());
+            job.putInt("stash",1);
+            journey.add(Chapters.page(p,0).text());
             job.putLong("inspect",1);
+            job.putInt("pulse",45);
+            journey.add(Chapters.page(p,0).text());
+            job.putInt("pulse",com.pinnacle.pop.net.SpicePacket.HIT);
+            journey.add(Chapters.page(p,0).text());
             h.assertTrue(Chapters.page(p,0).objective().contains("scan") && Chapters.page(p,0).options().stream()
                     .noneMatch(o -> o.action()==Chapters.Action.FIND_ESCORT),"Customs precedes passage");
             job.remove("inspect");
             job.putBoolean("cleared",true);
+            journey.add(Chapters.page(p,0).text());
+            h.assertTrue(journey.size()==5 && Chapters.page(p,0).text().contains("unload"),
+                    "Fixer follows packing, flight, scan, verdict and handover");
             h.assertTrue(StoryGuide.current(p).task().contains("Coruscant"),"Correct receiving desk");
         } finally { discard(p); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="chronicle")
+    public static void catchTheWisp(GameTestHelper h) {
+        var p=actor(Galaxy.level(h.getLevel().getServer(),ExileWorlds.DATHOMIR.location()),WITCH);
+        try {
+            var tree=ExileWorlds.shrine(ExileWorlds.DATHOMIR);
+            for (int i=0;i<3;i++) {
+                var at=tree.south(28-i*14);
+                kneel(p,at,0);
+                for (int frame=0;frame<8;frame++) {
+                    p.tickCount++;
+                    var diff=Visions.wisp(at,p.tickCount,i).subtract(p.getEyePosition());
+                    p.setYRot((float)Math.toDegrees(Math.atan2(-diff.x,diff.z)));
+                    p.setXRot((float)-Math.toDegrees(Math.atan2(diff.y,diff.horizontalDistance())));
+                    Visions.tick(p,WITCH,visuals(p));
+                }
+                h.assertTrue(data(p).getInt("threadsBonus")==i+1,"Following wisp "+i);
+            }
+            h.assertTrue(sorcery(p) && GalacticLevel.total(p)==135,"One bonus per thread");
+            h.assertTrue(visuals(p).page.text().contains("Three lights"),"Venn remembers the perfect rite");
+        } finally { discard(p); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="chronicle")
+    public static void releaseOnTheChime(GameTestHelper h) {
+        var p=actor(Galaxy.level(h.getLevel().getServer(),ExileWorlds.MORABAND.location()),KNIGHT);
+        try {
+            var altar=ExileWorlds.shrine(ExileWorlds.MORABAND);
+            kneel(p,altar.south(28),5);
+            p.setShiftKeyDown(false);
+            Visions.tick(p,KNIGHT,visuals(p));
+            kneel(p,altar.south(28),15);
+            p.moveTo(Vec3.atBottomCenterOf(altar));
+            p.setShiftKeyDown(false);
+            Visions.tick(p,KNIGHT,visuals(p));
+            h.assertTrue(echoes(p)==0 && GalacticLevel.total(p)==0,"Early and off-site releases reset");
+            for (int i=0;i<3;i++) {
+                kneel(p,altar.south(28-14*i),14+i*3);
+                p.setShiftKeyDown(false);
+                Visions.tick(p,KNIGHT,visuals(p));
+                h.assertTrue(echoes(p)==i+1 && data(p).getInt("echoesBonus")==i+1,"On-beat echo "+i);
+            }
+            h.assertTrue(GalacticLevel.total(p)==135 && visuals(p).page.text().contains("let go three times"),
+                    "Veyr acknowledges all three releases");
+            answer(p,0);
+            h.assertTrue(visuals(p).page.options().size()==2 && stage(p)==KNIGHT,"Both oaths remain open");
+        } finally { discard(p); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="chronicle")
+    public static void fieldTraining(GameTestHelper h) {
+        for (var role:new Stage[]{HUNTER,SMUGGLER}) {
+            var p=actor(h.getLevel(),role);
+            var copy=actor(h.getLevel(),LEGACY);
+            try {
+                PowerData.setSkillPoints(p,7);
+                open(p,0);
+                var options=visuals(p).page.options();
+                int index=options.size()-2;
+                h.assertTrue(options.get(index).action()==Chapters.Action.TRAINING,"Training between jobs");
+                answer(p,index);
+                int token=visuals(p).token;
+                answer(p,0);
+                choose(p,token,0);
+                h.assertTrue(PowerData.skillPoints(p)==6 && FieldTraining.COOLING.rank(p)==1,"One purchase per token");
+                var specialty=FieldTraining.specialty(p);
+                var other=role==HUNTER ? FieldTraining.SIGNAL : FieldTraining.BINDERS;
+                h.assertFalse(other.buy(p),"Wrong career");
+                for (int i=1;i<=3;i++) {
+                    answer(p,1);
+                    h.assertTrue(specialty.rank(p)==i,"Specialty rank "+i);
+                }
+                h.assertTrue(PowerData.skillPoints(p)==0 && visuals(p).page.options().size()==1,"No purchases without points");
+                h.assertFalse(FieldTraining.COOLING.buy(p),"Cannot overspend");
+                PowerData.setSkillPoints(p,8);
+                h.assertFalse(specialty.buy(p),"Cannot exceed rank three");
+                Campaign.clone(new PlayerEvent.Clone(copy,p,true));
+                h.assertTrue(specialty.rank(copy)==3 && FieldTraining.COOLING.rank(copy)==1,"Training survives death");
+                var gun=new ItemStack(Arsenal.DL44_BLASTER.get());
+                copy.moveTo(h.absoluteVec(new Vec3(3,6,3)));
+                copy.setItemInHand(InteractionHand.MAIN_HAND,gun);
+                gun.use(copy.level(),copy,InteractionHand.MAIN_HAND);
+                h.assertTrue(BlasterItem.heat(gun,copy.level())==27,"Cooling saves one heat after respawn");
+                copy.level().getEntitiesOfClass(PlasmaBolt.class,copy.getBoundingBox().inflate(5),
+                        bolt -> bolt.getOwner()==copy).forEach(Entity::discard);
+                data(p).putString("stage",KNIGHT.name());
+                h.assertTrue(specialty.rank(p)==0 && !FieldTraining.COOLING.buy(p),"Training is career-specific");
+            } finally { discard(p); discard(copy); }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="chronicle")
+    public static void missionPacing(GameTestHelper h) {
+        var job=GalacticLevel.Mission.FREIGHT;
+        var first=GalacticLevel.at(0);
+        var last=GalacticLevel.at(49018);
+        h.assertTrue(job.payout(first,false)==95 && job.payout(first,true)==142,"Starting payouts preserved");
+        h.assertTrue(last.level()==49 && last.required()==4021 && job.payout(last,false)==322
+                && job.payout(last,true)==483,"Level 49 freight takes 13 normal or 9 matched runs");
+        h.assertTrue(job.payout(GalacticLevel.at(Integer.MAX_VALUE),true)==0,"No payout above cap");
         h.succeed();
     }
 }

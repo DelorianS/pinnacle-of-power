@@ -1,5 +1,6 @@
 package com.pinnacle.pop.smuggling;
 
+import com.pinnacle.pop.story.FieldTraining;
 import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.PinnacleOfPower;
@@ -8,7 +9,7 @@ import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.identity.PlayerIdentity;
 import com.pinnacle.pop.naboo.Naboo;
 import com.pinnacle.pop.net.SpicePacket;
-import com.pinnacle.pop.net.SpicePacket.*;
+import static com.pinnacle.pop.net.SpicePacket.*;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.registry.SpaceRegistry;
 import com.pinnacle.pop.space.Credits;
@@ -42,7 +43,6 @@ import java.util.List;
 public final class Smuggling {
     private static final String KEY="spice_runner", JOB="consignment";
     private static final String SESSION="pop_freight_screen";
-    private static final int SCAN=100;
 
     private static CompoundTag data(Player p) {
         var root=PowerData.root(p);
@@ -72,7 +72,7 @@ public final class Smuggling {
     static CompoundTag cargo(ServerPlayer p) { return data(p).getCompound(JOB); }
 
     /** Shared by story cues and pinned freight quests. Reading a manifest never reserves an offer. */
-    public enum FreightStep { BOOK, PACK, FLY, INSPECTION, DELIVER, CUSTOMS }
+    public enum FreightStep { BOOK, PACK, FLY, INSPECTION, DELIVER, CUSTOMS, VERDICT }
     public record FreightGuide(boolean capital, FreightStep step) {
         public ResourceLocation world() { return capital ? Coruscant.CITY : Naboo.WORLD; }
         public String planet() { return city(world()); }
@@ -82,7 +82,8 @@ public final class Smuggling {
                 case BOOK -> "Meet the "+planet()+" fixer at "+coords(marker());
                 case PACK -> "Pack with /spice before flying to "+planet();
                 case FLY -> "Fly to "+planet()+" with your shipment";
-                case INSPECTION -> "Wait for the customs scan";
+                case INSPECTION -> "Match the scan band with the freight key";
+                case VERDICT -> "Await the customs scan result";
                 case DELIVER -> "Deliver to the "+planet()+" fixer at "+coords(marker());
                 case CUSTOMS -> "Clear charges at "+coords(marker())+" or use a spoof";
             };
@@ -95,7 +96,7 @@ public final class Smuggling {
             boolean flagged=charges(p)>0 && !spoofed(p);
             return new FreightGuide(Coruscant.CITY.equals(here(p)),flagged ? FreightStep.CUSTOMS : FreightStep.BOOK);
         }
-        var step=job.contains("inspect") ? FreightStep.INSPECTION
+        var step=job.contains("inspect") ? (job.getInt("pulse")>0 ? FreightStep.INSPECTION : FreightStep.VERDICT)
                 : job.getBoolean("cleared") ? FreightStep.DELIVER
                 : stash(job)==Stash.LOOSE ? FreightStep.PACK : FreightStep.FLY;
         return new FreightGuide(job.getBoolean("capital"),step);
@@ -155,7 +156,10 @@ public final class Smuggling {
             case FALCON -> capital ? 8 : 6;
         };
         int delta = p != null ? com.pinnacle.pop.mmo.GalacticProfile.customsRiskDelta(p) : 0;
-        return Math.max(3, Math.min(95, base+2*(job.getInt("units")-3)+job.getInt("heat")+delta));
+        int chance=Math.max(3, Math.min(95, base+2*(job.getInt("units")-3)+job.getInt("heat")+delta));
+        if (job.getInt("pulse")!=HIT) return chance;
+        int remaining=50-(p==null ? 0 : 10*FieldTraining.SIGNAL.rank(p));
+        return (chance*remaining+99)/100;
     }
 
     public static void open(ServerPlayer p) {
@@ -196,7 +200,7 @@ public final class Smuggling {
                 at==Place.BROKER && !active ? board.offers(player,toCapital) : List.of(),
                 booked,job.getBoolean("cleared") && id.equals(destination(job)),falcon(p),
                 active ? Arrays.stream(Stash.values()).map(s -> risk(p,job,s)).toList() : List.of(),stash(job),
-                (int)Math.max(0,job.getLong("inspect")-clock),notice);
+                (int)Math.max(0,job.getLong("inspect")-clock),job.getInt("pulse"),notice);
     }
 
     public static void request(ServerPlayer p,SpicePacket m) {
@@ -207,7 +211,19 @@ public final class Smuggling {
         advance(p);
         Place at=place(p);
         String notice;
-        if (m.action()==Action.REFRESH) notice="";
+        if (m.action()==Action.PULSE) {
+            // Ships move between port zones during landing. Validate the destination and live scan itself.
+            var job=cargo(p);
+            if (!job.contains("inspect") || !here(p).equals(destination(job)) || job.getInt("pulse")<=0) return;
+            long elapsed=SCAN_TICKS-(job.getLong("inspect")-now(p));
+            int start=job.getInt("pulse");
+            // Small server-side allowance for the round trip. Never accept client timing or reroll the draw.
+            boolean hit=elapsed>=start && elapsed<start+PULSE_WIDTH+4;
+            job.putInt("pulse",hit ? HIT : MISSED);
+            sound(p,hit);
+            notice="";
+        }
+        else if (m.action()==Action.REFRESH) notice="";
         else if (!session.getString("dimension").equals(here(p).toString()) || session.getInt("place")!=at.ordinal()
                 || charges(p)!=session.getInt("charges")) notice="Location or record changed. Check your selection.";
         else notice=act(p,at,m,session);
@@ -268,7 +284,7 @@ public final class Smuggling {
                 removeJob(p,player);
                 player.putInt("completed",player.getInt("completed")+1);
                 Credits.add(p,pay);
-                GalacticLevel.award(p,95);
+                GalacticLevel.Mission.FREIGHT.complete(p,job.getInt("pulse")==HIT);
                 Reward.CONTRACT.send(p,"Freight delivered",Component.literal(job.getString("name")+"   ").append(Reward.paid(pay)));
                 com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.CRIMSON_SYNDICATE,95,"Spice delivered");
                 sound(p,true);
@@ -332,7 +348,8 @@ public final class Smuggling {
             p.sendSystemMessage(Component.translatable("smuggling.pinnacleofpower.hull").withStyle(ChatFormatting.RED));
         }
         job.putInt("draw",p.getRandom().nextInt(100));
-        job.putLong("inspect",clock+SCAN);
+        job.putInt("pulse",38+p.getRandom().nextInt(26));
+        job.putLong("inspect",clock+SCAN_TICKS);
         new Reply(false,view(p,"")).send(p);
         p.sendSystemMessage(Component.translatable("smuggling.pinnacleofpower.scan",authority(job),
                 risk(p,job,stash(job))).withStyle(ChatFormatting.GOLD));
@@ -378,6 +395,8 @@ public final class Smuggling {
                 return;
             }
             job.putBoolean("cleared",here(p).equals(to));
+            if (job.getInt("pulse")==HIT && job.getBoolean("cleared"))
+                Reward.CONTRACT.send(p,"Signal matched","Deliver the shipment for 50% more Galactic XP.");
             result="Inspection passed. Report to the destination fixer.";
             p.sendSystemMessage(Component.translatable("smuggling.pinnacleofpower.passed",authority(job),
                     coords(Ports.broker(to))).withStyle(ChatFormatting.GREEN));
@@ -418,6 +437,8 @@ public final class Smuggling {
         var job=player.getCompound(JOB);
         if (job.contains("inspect")) {
             long ticks=job.getLong("inspect")-now(p);
+            if (job.getInt("pulse")>0 && ticks==SCAN_TICKS-job.getInt("pulse"))
+                p.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(),SoundSource.PLAYERS,.9f,1.65f);
             if (ticks%10!=0) return;
             int bars=(int)Math.min(10,Math.max(0,10-ticks/10));
             p.playNotifySound(SoundEvents.NOTE_BLOCK_PLING.value(),SoundSource.PLAYERS,.32f,.6f+bars*.1f);

@@ -23,6 +23,8 @@ The three route tabs show the full journey. Gold marks a reward waiting for you.
 * **Bounty Hunter** — Slip away, sign the ledger and meet Gingar at the Mos Eisley cantina. The first new job pays an extra 350 credits. Three earn matched Westars. Then bring a live palace target back to Jabba. Jobs still tracks lifetime contracts separately.
 * **Sith** — Follow Irin through knighthood and the three echoes. Choose the spirits' power at the Ashen Gate. Use Choke on a target, cast Crush twice, channel Lightning and defeat a saber duelist. The Sith oath permanently closes Republic command.
 
+Hunters and smugglers can spend their skill points in [Field training](CHRONICLE.md#field-training) between jobs. Silent captures, long shots and matched transmissions add 50% Galactic XP at handover. They are optional for all journal objectives.
+
 The Jedi and Sith routes share their opening steps and rewards. The tracker can guide you from one echo to the next, from the current lesson to the council, or from a bounty target back to its issuer. Freight guidance follows your manifest from packing through inspection to the receiving fixer. When you claim a pinned quest, navigation continues to the next open objective.
 
 Jedi, Hunter and Sith tabs each have a distinct sound. Opening, selection, pinning, completion and claiming have separate cues. The final claim in a series plays a longer cadence. The files are synthesized by `tools/gen_quest_sounds.py`.
@@ -64,7 +66,7 @@ Every quest pays at least one **Jedi Holocron**. Use one to study it and gain a 
 | The Guild Ledger | Tatooine | In order | 2 |
 | The Quiet Trade | Naboo and Coruscant | In order | 2 |
 
-Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 50 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
+Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 51 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
 
 ## Operators
 
