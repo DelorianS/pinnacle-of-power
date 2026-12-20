@@ -270,11 +270,16 @@ At full charge, aim and press **Sneak + H** between attacks. Keep the saber out 
 
 ## Enemy duelists
 
-Look for rare solo spawns in dark areas of the Overworld. All three have spawn eggs and a chance to drop their main weapon.
+Look for rare solo spawns in dark areas of the Overworld. All six have spawn eggs and a chance to drop their main weapon.
 
 - **Ash Knight** wields a red Cinderwake. The contracting red ring warns of a heavy swing. After a parry or repeated blocks, Ash can hold the overhead through the first ring. Listen for a low hiss and watch the ring close a second time.
 - **Tide Duelist** circles with two Solstice blades. A blue ring after a three-hit chain signals a guard that catches one frontal attack and triggers a counter. Landing two frontal saber hits in 1.5 seconds can also provoke that guard once Tide recovers. Flank or wait out the ring. At range, shrinking blue rings signal a rush. Up close, parrying or repeatedly blocking can draw a sidestep into a crossed cut.
 - **Rift Scout** strafes and fires two red bolts. The red ring contracts as the Scout takes aim. Dodge late or use Epic Fight’s Parrying skill to return each shot. A reflected bolt deals 15 damage.
+- **Jedi Knight** carries a blue Solstice. Beyond six blocks, Force Pull draws you into saber range. Closer in, Force Push opens a gap. Keep ledges behind the Knight.
+- **Jedi Master** fights with a green Vesper. Gold rings warn of Force Restrain, which pins your feet for 1.6 seconds. Beyond seven blocks, Emerald Lightning restores three health to the Master on a hit.
+- **Sith Lord** uses a heavy red Cinderwake. A red ring at your feet signals a lifting Force Choke. Beyond six blocks, violet sparks warn of Force Lightning.
+
+When a ring appears at your feet, step clear of it, break line of sight or hit the caster before release. Even an interrupted cast costs the enemy its cooldown. A Knight needs 6.6 seconds between casts, a Master or Lord 5.4 seconds.
 
 Watch the ground during Ash's delayed overhead or Tide's crossed cut. Once the colored line appears, you have six ticks to move a block to either side. A miss leaves Ash open for a full second and Tide for three quarters of a second. A perfect guard also interrupts a duelist's chain.
 
@@ -284,6 +289,9 @@ To practice in a test world, use any of these commands with cheats enabled.
 /summon pinnacleofpower:ash_knight ~ ~ ~5
 /summon pinnacleofpower:tide_duelist ~ ~ ~5
 /summon pinnacleofpower:rift_scout ~ ~ ~14
+/summon pinnacleofpower:jedi_knight ~ ~ ~9
+/summon pinnacleofpower:jedi_master ~ ~ ~6
+/summon pinnacleofpower:sith_lord ~ ~ ~10
 ```
 
 ## Projectile returns

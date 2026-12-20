@@ -1,4 +1,4 @@
-# Twin Suns · Pinnacle of Power 1.1
+# Twin Suns · Pinnacle of Power 1.2
 
 A freighter engine falls in the yard at Mos Eisley. Everyone walks away. A Jedi wants to know who held it up.
 
@@ -61,11 +61,22 @@ Reading pages, traveling and repeating a claim give no Galactic XP. Enemy spawne
 | Republic Army General | Reject the offer and save Kamino. | Command of one [Venator](VENATOR.md) |
 | Jedi Master | Kneel at the Ilum council font at 160, 96, -26. | Daybreak, a cloak, Aegis, Force Restrain, Emerald Lightning, 4 points and a three-Venator formation |
 
-At the Ashen Gate, your decision changes what happens next. Follow the call to Kamino, then return for the vigil and win a fleet battle. Take Ashfall instead and Ossar will lead you through Choke, Crush, Lightning and a final duel in the Overworld. Open Story after either finale for a message from home. You can collect journal rewards later.
+At the Ashen Gate, your decision changes what happens next. Follow the call to Kamino, then return for the vigil. Take Ashfall instead and Ossar will teach you Choke, Crush and Lightning. Fleet victories and the Sith duelist lesson give advantages in the next chapters. You can also go straight to the first mission in Story. Journal rewards can wait.
 
 Use `/trials` for the [Ilum lessons and Kamino defence](JEDI_TRIALS.md). On Easy or higher, activate the south font on Kamino. Stay on the platform for up to 90 seconds. After eight team kills, run to the cyan relays to cut up to 30 seconds off the defence and earn 60 extra XP for the crew. In Peaceful, hold Sneak at each of the three evacuation beacons instead. The last vigil on Ilum takes four seconds.
 
 Daybreak and Ashfall are separate workshop-compatible sabers. Your first lightsaber remains yours. The Standing menu measures faction reputation. Pledging to a faction cannot replace a story oath.
+
+## The Starlight Vault
+
+Open **Story** after the Ilum vigil or the Sith oath. Existing Masters and Sith Lords can continue from their current saves. The book offers passage to each mission. A trip to the tomb pauses the campaign until you choose Resume.
+
+* **The Beacon of Hope** starts with Sera on Coruscant. Protect the Alderaanian delegation, carry the old oath across Tython and hold the Eclipse against a boarding party. Who got the rescue recording affects the bomb timer. Daren remembers which hand you extended on Ilum. Your last order on the gun deck determines who reaches the ring.
+* **The Iron Crown** starts with Ryn at the Ashen Gate. Answer Sera, take the Mustafar foundry and discover what Vaelis ordered his engineers to build. During the boarding action you decide what becomes of your old master before facing your new one.
+
+Hold Sneak at a pulse and let go on gold. At the bulkhead, hold between surges and jump as the red ring closes. If a spark fades, relight it at the gold marker. In Peaceful, match the pulses to resolve duels. Leaving a fight restarts that encounter. Finished steps and decisions survive death and logout.
+
+The three seals in Wild Space lead to a different encounter on each path. Evade the marked ground during the storm. In the paired duel, attack the glowing fighter. Kneel at the core, then open Story there to choose one of two permanent endings for your path. The ending grants a title and three skill points. The book keeps your epilogue and return passage.
 
 ## The Stolen Chart
 
@@ -91,7 +102,7 @@ Your first new freight or hunting job earns an additional 350 credits. Story cou
 
 Between jobs, open **Story → Field training** as a hunter or smuggler. Each skill has three permanent ranks costing 1, 2 and 3 skill points. The book only offers ranks you can afford. **Blaster cooling** reduces heat by one per shot per rank on both routes.
 
-* **Hunters** can learn **Quick binders** to shorten a capture by 0.2 seconds per rank. For 50% more mission XP, crouch through a [silent capture](TATOOINE.md#live-capture) or land a killing shot from at least 16 blocks away on an elimination job.
+* **Hunters** can learn **Quick binders** to shorten a capture by 0.2 seconds per rank. For 15% more credits and 50% more mission XP, crouch through a [silent capture](TATOOINE.md#live-capture) or land a killing shot from at least 16 blocks away on an elimination job.
 * **Smugglers** can learn **Signal masking**. A [matched transmission](SPICE.md) during inspection reduces seizure risk by 50% normally, then 60%, 70% and 80% with training. A matched delivery pays 50% more mission XP at any rank.
 
 ## Darth Bane’s tomb
@@ -112,7 +123,7 @@ Touch the rune again for a rematch. Each victory rolls each relic separately. Cl
 
 Operators with permission level 2 can use `/forceall` or `/forceall on` for all nine Jedi and Sith techniques at rank V. Use **O** to equip them. `/forceall off` restores normal progression and your previous selection if it is available. This override leaves Sorcery locked until the Dathomir ritual. The same rule applies in Creative and with the skill tree disabled.
 
-Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 54. Back up worlds before upgrading.
+Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 55. Back up worlds before upgrading.
 
 ## Reproducing the checks
 

@@ -1,4 +1,8 @@
 {
+  "tusken_rally": {
+    "subtitle": "subtitles.pinnacleofpower.tusken_rally",
+    "sounds": ["pinnacleofpower:tusken_rally"]
+  },
   "acklay_cry": {
     "subtitle": "subtitles.pinnacleofpower.acklay_cry",
     "sounds": [
@@ -1281,6 +1285,141 @@
     "subtitle": "subtitles.pinnacleofpower.miner_call",
     "sounds": [
       "pinnacleofpower:planet/miner_call"
+    ]
+  },
+  "rodian_mechanic_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.rodian_mechanic_speech",
+    "sounds": [
+      "pinnacleofpower:life/rodian_mechanic_speech_0"
+    ]
+  },
+  "rodian_mechanic_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.rodian_mechanic_speech",
+    "sounds": [
+      "pinnacleofpower:life/rodian_mechanic_speech_1"
+    ]
+  },
+  "rodian_mechanic_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.rodian_mechanic_speech",
+    "sounds": [
+      "pinnacleofpower:life/rodian_mechanic_speech_2"
+    ]
+  },
+  "rodian_mechanic_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.rodian_mechanic_speech",
+    "sounds": [
+      "pinnacleofpower:life/rodian_mechanic_speech_3"
+    ]
+  },
+  "rodian_mechanic_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.rodian_mechanic_speech",
+    "sounds": [
+      "pinnacleofpower:life/rodian_mechanic_speech_4"
+    ]
+  },
+  "rodian_mechanic_call": {
+    "subtitle": "subtitles.pinnacleofpower.rodian_mechanic_call",
+    "sounds": [
+      "pinnacleofpower:life/rodian_mechanic_call_0",
+      "pinnacleofpower:life/rodian_mechanic_call_1",
+      "pinnacleofpower:life/rodian_mechanic_call_2"
+    ]
+  },
+  "rodian_mechanic_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.rodian_mechanic_alarm",
+    "sounds": [
+      "pinnacleofpower:life/rodian_mechanic_alarm_0",
+      "pinnacleofpower:life/rodian_mechanic_alarm_1"
+    ]
+  },
+  "duros_pilot_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.duros_pilot_speech",
+    "sounds": [
+      "pinnacleofpower:life/duros_pilot_speech_0"
+    ]
+  },
+  "duros_pilot_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.duros_pilot_speech",
+    "sounds": [
+      "pinnacleofpower:life/duros_pilot_speech_1"
+    ]
+  },
+  "duros_pilot_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.duros_pilot_speech",
+    "sounds": [
+      "pinnacleofpower:life/duros_pilot_speech_2"
+    ]
+  },
+  "duros_pilot_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.duros_pilot_speech",
+    "sounds": [
+      "pinnacleofpower:life/duros_pilot_speech_3"
+    ]
+  },
+  "duros_pilot_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.duros_pilot_speech",
+    "sounds": [
+      "pinnacleofpower:life/duros_pilot_speech_4"
+    ]
+  },
+  "duros_pilot_call": {
+    "subtitle": "subtitles.pinnacleofpower.duros_pilot_call",
+    "sounds": [
+      "pinnacleofpower:life/duros_pilot_call_0",
+      "pinnacleofpower:life/duros_pilot_call_1",
+      "pinnacleofpower:life/duros_pilot_call_2"
+    ]
+  },
+  "duros_pilot_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.duros_pilot_alarm",
+    "sounds": [
+      "pinnacleofpower:life/duros_pilot_alarm_0",
+      "pinnacleofpower:life/duros_pilot_alarm_1"
+    ]
+  },
+  "aqualish_stevedore_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.aqualish_stevedore_speech",
+    "sounds": [
+      "pinnacleofpower:life/aqualish_stevedore_speech_0"
+    ]
+  },
+  "aqualish_stevedore_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.aqualish_stevedore_speech",
+    "sounds": [
+      "pinnacleofpower:life/aqualish_stevedore_speech_1"
+    ]
+  },
+  "aqualish_stevedore_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.aqualish_stevedore_speech",
+    "sounds": [
+      "pinnacleofpower:life/aqualish_stevedore_speech_2"
+    ]
+  },
+  "aqualish_stevedore_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.aqualish_stevedore_speech",
+    "sounds": [
+      "pinnacleofpower:life/aqualish_stevedore_speech_3"
+    ]
+  },
+  "aqualish_stevedore_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.aqualish_stevedore_speech",
+    "sounds": [
+      "pinnacleofpower:life/aqualish_stevedore_speech_4"
+    ]
+  },
+  "aqualish_stevedore_call": {
+    "subtitle": "subtitles.pinnacleofpower.aqualish_stevedore_call",
+    "sounds": [
+      "pinnacleofpower:life/aqualish_stevedore_call_0",
+      "pinnacleofpower:life/aqualish_stevedore_call_1",
+      "pinnacleofpower:life/aqualish_stevedore_call_2"
+    ]
+  },
+  "aqualish_stevedore_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.aqualish_stevedore_alarm",
+    "sounds": [
+      "pinnacleofpower:life/aqualish_stevedore_alarm_0",
+      "pinnacleofpower:life/aqualish_stevedore_alarm_1"
     ]
   }
 }

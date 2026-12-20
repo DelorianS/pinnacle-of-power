@@ -1,0 +1,19 @@
+{
+  "type": "pinnacleofpower:starlight_vault",
+  "generator": {
+    "type": "pinnacleofpower:story_site",
+    "settings": {
+      "biome": "pinnacleofpower:starlight_vault",
+      "features": false,
+      "lakes": false,
+      "structure_overrides": [],
+      "layers": [
+        {
+          "height": 1,
+          "block": "minecraft:bedrock"
+        }
+      ]
+    },
+    "site": "starlight_vault"
+  }
+}

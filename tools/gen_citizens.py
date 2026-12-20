@@ -34,6 +34,12 @@ pigments = {
                       'a688a3 674a72 edcddd','8ba6ad 445574 caece8','e0bf81 9c6c48 ffefc1'],
     'veyr_navigator': ['c97f57 934539 f7d091','8a9eaf 464568 b9dbe5','8eaf92 416968 d7e6a9',
                        '87749b 513359 d8aadd','ca9b6a 84433c ffdd96','bd797a 793a52 ffc6b0'],
+    'rodian_mechanic': ['79a854 375f39 c7df79','519973 205847 95e5b2','aaba56 637435 eaf499',
+                        '6aab92 356860 a5f2ce','759e41 415436 d2dc7e','619cb0 374673 a4e6e7'],
+    'duros_pilot': ['489da7 27517a 94e0d7','5a81bf 2a406d ade3ff','549788 284b57 99dfc5',
+                    '758fc2 404b79 c8cfee','417e9d 243962 86cbe2','78aaa9 345868 c9eed5'],
+    'aqualish_stevedore': ['795447 402c35 eedab3','634952 322438 f9d99d','915b42 512d30 f3e1be',
+                           '55434a 281e31 dec5a5','8c7065 503c3d fff0d7','5d6473 343143 ecd8b4'],
     'human': ['b77955 84503d dca27b','e6ad88 ad715b ffd6af','81503d 562f29 b77a55',
               'c88a62 975840 f5b582','ebb58a ba7055 fbd3b1','9e6248 673d35 d59266']
 }
@@ -47,6 +53,12 @@ for index, (name, tones) in enumerate(pigments.items()):
     for n, skin in enumerate(tones):
         base, shadow, pale = skin.split()
         jacket, trim, hide, lining, sash = outfits[(index*2+n)%6].split()
+        if n == 0 and name == 'rodian_mechanic':
+            jacket, sash = 'cc622b', '215460'
+        if n == 0 and name == 'duros_pilot':
+            jacket, sash = 'd1d4c7', '314464'
+        if n == 0 and name == 'aqualish_stevedore':
+            jacket, sash = '997042', '572d2b'
         colors.setdefault(name, []).append(
             f'{base} {shadow} {jacket} {trim} {hide} 93f4fd {lining} 789197 {sash} 161322 b47b41 {pale}')
 
@@ -64,6 +76,13 @@ def paint(name, v, palette):
     if name == 'human':
         hair = ('30222a','81402c','211d24','48332d','c48a46','b9b1a1')[v]
         ink.extend([(0,0,0),tuple(bytes.fromhex(hair))])
+
+    if name == 'duros_pilot':
+        ink.append((211,48,43))
+    if name == 'rodian_mechanic':
+        ink.append((78,40,75))
+    if name == 'aqualish_stevedore':
+        ink.append((210,124,38))
 
     def shade(col, delta):
         return tuple(max(0,min(255,c+delta)) for c in ink[col])
@@ -157,7 +176,8 @@ def paint(name, v, palette):
             side(2,7,1,1,5)
             side(4,9,2,1,5)
             side(1,12,2,1,6)
-    if name in ('ithorian_botanist','seln_surveyor','veyr_navigator'):
+    if name in ('ithorian_botanist','seln_surveyor','veyr_navigator',
+                'rodian_mechanic','duros_pilot','aqualish_stevedore'):
         # Long organic surfaces use full-width swatches for UVs wider than a standard tile.
         for i, col in enumerate((0,1,11,8)):
             u=i*64
@@ -290,6 +310,25 @@ def paint(name, v, palette):
     mark(2,4,2,1,5)
     suffix = '_'+str(v) if v else ''
     atlas.save(OUT/f'{name}{suffix}.png')
+    if name in ('rodian_mechanic','duros_pilot','aqualish_stevedore'):
+        materials(atlas, ink, name+suffix)
+
+
+def materials(atlas, ink, stem):
+    # Match painted highlights to their closest material, including the tailored UV islands.
+    import numpy as np
+    rgb = np.asarray(atlas, dtype=np.float32)
+    mat = ((rgb[:,:,None,:] - np.array(ink))**2).sum(axis=3).argmin(axis=2)
+    spec = np.full((*mat.shape,4), [48,10,0,255], dtype=np.uint8)
+    spec[mat==5] = [224,12,0,255]
+    spec[mat==7] = [171,230,0,255]
+    spec[mat==10] = [183,234,0,255]
+    spec[mat==12] = [205,10,0,255]
+    Image.fromarray(spec).save(OUT/f'{stem}_s.png')
+    relief = rgb.mean(axis=2)
+    dy, dx = np.gradient(relief)
+    normal = np.stack((128-dx*.38,128+dy*.38,240+relief*.055,255+0*relief),axis=2)
+    Image.fromarray(normal.clip(0,255).astype('uint8')).save(OUT/f'{stem}_n.png')
 
 
 if __name__ == '__main__':

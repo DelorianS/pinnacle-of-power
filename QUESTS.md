@@ -19,9 +19,9 @@ Navigating pins a quest to the left of the screen with its progress. When its ma
 
 The three route tabs show the full journey. Gold marks a reward waiting for you. The route total includes every finished step, even if you have yet to claim it. The diamond follows the selected step. The numbered list shows what you can do now, what comes later and which choices closed another path. Clicking a tab never commits you to a career.
 
-* **Jedi** — Go with Irin, forge a saber and earn your knighthood on Ilum. Investigate [The Stolen Chart](CHRONICLE.md#the-stolen-chart) before following the three red echoes on Moraband. Choose the distress call to keep your oath. Save Kamino to become a Republic Army General and unlock [one Venator](VENATOR.md). Finish the vigil on Ilum to command three as a Jedi Master. Win a three-wave orbital battle to finish the route.
+* **Jedi** — Go with Irin, forge a saber and earn your knighthood on Ilum. Investigate [The Stolen Chart](CHRONICLE.md#the-stolen-chart) before following the three red echoes on Moraband. Choose the distress call to keep your oath. Save Kamino to become a Republic Army General and unlock [one Venator](VENATOR.md). Finish the vigil on Ilum to command three as a Jedi Master. Win a three-wave orbital battle for fleet support. Join Sera in Story to begin [The Beacon of Hope](CHRONICLE.md#the-starlight-vault).
 * **Bounty Hunter** — Slip away, sign the ledger and meet Gingar at the Mos Eisley cantina. The first new job pays an extra 350 credits. Three earn matched Westars. Then bring a live palace target back to Jabba. Jobs still tracks lifetime contracts separately.
-* **Sith** — Follow Irin through knighthood, the stolen chart investigation and the three echoes. Choose the spirits' power at the Ashen Gate. Use Choke on a target, cast Crush twice, channel Lightning and defeat a saber duelist. The Sith oath permanently closes Republic command.
+* **Sith** — Follow Irin through knighthood, the stolen chart investigation and the three echoes. Choose the spirits' power at the Ashen Gate. Use Choke on a target, cast Crush twice, channel Lightning and defeat a saber duelist. The Sith oath permanently closes Republic command. Take on Ryn in Story to begin [The Iron Crown](CHRONICLE.md#the-starlight-vault).
 
 Hunters and smugglers can spend their skill points in [Field training](CHRONICLE.md#field-training) between jobs. Silent captures, long shots and matched transmissions add 50% Galactic XP at handover. They are optional for all journal objectives.
 
@@ -72,7 +72,7 @@ Every quest pays at least one **Jedi Holocron**. Use one to study it and gain a 
 | The Guild Ledger | Tatooine | In order | 2 |
 | The Quiet Trade | Naboo and Coruscant | In order | 2 |
 
-Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 54 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
+Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 55 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
 
 ## Operators
 

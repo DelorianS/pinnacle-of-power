@@ -11,7 +11,7 @@ import com.pinnacle.pop.power.SkillTree;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -24,7 +24,7 @@ import java.util.List;
  * The skill tree: one column per {@link Tier}, lines from each power to its prerequisites. Click a lit node to
  * spend skill points on it. The server re-checks every rule; this screen only mirrors the synced state.
  */
-public class SkillTreeScreen extends Screen {
+public class SkillTreeScreen extends DatapadPage {
     private static final int ROWS = 5, NODE_H = 24;
     private static final String ID = PinnacleOfPower.MODID;
 
@@ -154,7 +154,7 @@ public class SkillTreeScreen extends Screen {
             g.fill(x,20,x+110,22,active ? tint : 0x55475A70);
             var title = Component.translatable("screen."+ID+(i==1?".force":".sorcery"));
             if (i == 1 && ClientState.path != ForcePath.LEGACY) title.append(" · " + ClientState.path.title);
-            g.drawCenteredString(font, title, x+55,9,active || mx>=x && mx<x+110 && my<22 ? tint : 0xFFACB3C3);
+            g.drawCenteredString(font, i == 1 ? title.append("  →") : Component.literal("←  ").append(title), x+55,9,active || mx>=x && mx<x+110 && my<22 ? tint : 0xFFACB3C3);
         }
         g.drawCenteredString(font, Component.translatable("screen." + ID + ".skill_points", ClientState.skillPoints)
                 .append("    •    " + LevelMeter.current().label()), width / 2, 25, 0xFFFFD27A);
@@ -241,7 +241,8 @@ public class SkillTreeScreen extends Screen {
         Component hint = !force && !ClientState.sorcery ? Component.literal("Complete your initiation on Dathomir to awaken Sorcery.")
                 : training ? Component.literal("Click to equip. Right-click to raise a technique's rank.")
                 : Component.translatable("screen." + ID + ".hint");
-        g.drawCenteredString(font, hint, width / 2, height - 18, 0xFFA6B8CF);
+        g.drawCenteredString(font, hint, width / 2, height - (fromDatapad() ? 24 : 18), 0xFFA6B8CF);
+        if (fromDatapad()) g.drawCenteredString(font, backHint(Component.empty()), width / 2, height - 12, 0xFF89DDF2);
 
         if (hovered != null) g.renderComponentTooltip(font, tooltip(hovered), mx, my);
         super.render(g, mx, my, partial);
@@ -327,6 +328,10 @@ public class SkillTreeScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
+            force = key == GLFW.GLFW_KEY_RIGHT;
+            return true;
+        }
         if (ClientEvents.SKILLS.matches(key, scan)) { onClose(); return true; }
         return super.keyPressed(key, scan, mods);
     }

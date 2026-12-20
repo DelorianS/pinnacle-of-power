@@ -19,6 +19,24 @@
       "weight": 3,
       "minCount": 1,
       "maxCount": 1
+    },
+    {
+      "type": "pinnacleofpower:jedi_knight",
+      "weight": 1,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "type": "pinnacleofpower:jedi_master",
+      "weight": 1,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "type": "pinnacleofpower:sith_lord",
+      "weight": 1,
+      "minCount": 1,
+      "maxCount": 1
     }
   ]
 }

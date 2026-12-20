@@ -1,6 +1,11 @@
 package com.pinnacle.pop.bounty;
 
 import com.pinnacle.pop.mmo.GalacticLevel;
+import com.pinnacle.pop.mmo.GalacticFaction;
+import com.pinnacle.pop.mmo.GalacticProfile;
+import com.pinnacle.pop.mmo.GalacticSpecies;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.law.Police;
@@ -231,6 +236,98 @@ public class BountyTests {
         }).thenSucceed();
     }
 
+    @GameTest(template="arena",batch="hunt_boards")
+    public static void rarityRotation(GameTestHelper h) {
+        var p=hunter(h.getLevel(),h.absolutePos(new BlockPos(4,6,4)));
+        try {
+            var file=new net.minecraft.nbt.CompoundTag();
+            file.putInt("pay",420);
+            GalacticProfile.selectSpecies(p,GalacticSpecies.HUMAN,true);
+            h.assertTrue(payment(p,file)==462,"Pre-update fee retains species adjustment");
+            ledger(p).putInt("wins",11);
+            file.putInt("quote",reward(p,VALE));
+            h.assertTrue(payment(p,file)==715,"Ten-win cap and human rate included in quote");
+            GalacticProfile.selectSpecies(p,GalacticSpecies.CHISS,true);
+            file.putBoolean("bonus",true);
+            h.assertTrue(payment(p,file)==822,"Locked fee and 15% skill bonus rounded down");
+            if (Galaxy.level(p.server,TatooineTowns.WORLD)!=null) {
+                var roster=java.util.EnumSet.noneOf(Contract.class);
+                for (boolean hard:new boolean[]{false,true}) {
+                    for (boolean kill:new boolean[]{false,true}) {
+                        for (int serial=0;serial<40;serial++) {
+                            ledger(p).putInt("serial",serial);
+                            roster.add(offer(p,hard,kill));
+                        }
+                        int[] counts=new int[BountyRarity.values().length];
+                        for (int serial=0;serial<(hard ? 8 : 10);serial++) {
+                            ledger(p).putInt("serial",serial);
+                            var j=offer(p,hard,kill);
+                            h.assertTrue(j.hard==hard && j.kill==kill && j==offer(p,hard,kill),"Stable offer");
+                            h.assertTrue(j.rarity!=offer(p,hard,!kill).rarity,"Distinct tiers on each board");
+                            counts[j.rarity.ordinal()]++;
+                        }
+                        int[] expected=hard ? new int[]{0,0,4,3,1} : new int[]{5,3,2,0,0};
+                        h.assertTrue(java.util.Arrays.equals(counts,expected),"Weighted tier rotation");
+                    }
+                }
+                h.assertTrue(roster.size()==Contract.values().length,"Every target rotates into a slot: "+roster);
+            }
+        } finally { p.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="binder_hunts")
+    public static void legendaryHunts(GameTestHelper h) {
+        var names=new java.util.HashSet<String>();
+        for (var job:Contract.values()) {
+            var stack=BountyGear.reward(job);
+            var id=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+            h.assertTrue(id.getNamespace().equals(PinnacleOfPower.MODID),"Galactic reward for "+job);
+            if (job.legendary()) h.assertTrue(stack.hasCustomHoverName() && names.add(stack.getHoverName().getString()),
+                    "Exclusive gear for "+job);
+        }
+        var p=hunter(h.getLevel(),h.absolutePos(new BlockPos(5,8,5)));
+        // Vanilla ignores damage to a newly spawned player for 60 ticks.
+        for (int t=0;t<61;t++) p.tick();
+        var actor=mark(p,KIVA,2);
+        try {
+            actor.setYRot(0);
+            h.assertTrue(actor.getMaxHealth()==80 && com.pinnacle.pop.item.SaberItem.lit(actor.getMainHandItem()),
+                    "Duelist carries a lit saber");
+            var shot=new net.minecraft.world.entity.projectile.Snowball(p.level(),p);
+            var source=p.damageSources().thrown(shot,p);
+            h.assertFalse(actor.hurt(source,8),"First frontal shot parried");
+            h.assertTrue(actor.hurt(source,8) && actor.getHealth()<80,"Follow-up breaks through");
+            actor.react(p,true,false);
+            h.assertTrue(p.getHealth()<p.getMaxHealth() && p.isOnFire(),"Kiva strikes with Ember Oath");
+        } finally { actor.discard(); p.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="binder_hunts")
+    public static void rangedLegends(GameTestHelper h) {
+        var p=hunter(h.getLevel(),h.absolutePos(new BlockPos(5,8,5)));
+        try {
+            for (var job:new Contract[]{ODAN,TEL}) {
+                var actor=mark(p,job,3);
+                try {
+                    int shots=0;
+                    for (int t=0;t<=22;t++) {
+                        actor.tickCount=t;
+                        actor.react(p,true,false);
+                        var bolts=h.getLevel().getEntitiesOfClass(com.pinnacle.pop.entity.PlasmaBolt.class,
+                                actor.getBoundingBox().inflate(2), bolt -> bolt.getOwner()==actor);
+                        shots+=bolts.size();
+                        bolts.forEach(Entity::discard);
+                        if (t<(job.heavy()?10:15)) h.assertTrue(shots==0,"Warn before firing");
+                    }
+                    h.assertTrue(shots==(job.heavy()?3:1),"Distinct firing pattern for "+job);
+                } finally { actor.discard(); }
+            }
+        } finally { p.discard(); }
+        h.succeed();
+    }
+
     @GameTest(template="arena",batch="hunt_boards",timeoutTicks=400)
     public static void offices(GameTestHelper h) {
         var level=Galaxy.level(h.getLevel().getServer(),TatooineTowns.WORLD);
@@ -277,17 +374,35 @@ public class BountyTests {
                             h.assertTrue(guide.contract()==j && !guide.returning() && target.world().equals(j.world)
                                     && target.x()==j.x && target.z()==j.z,"Tracker carries the signed target");
                         } finally { journal.release(); }
-                        var actor=mark(p,j,2);
-                        actor.moveTo(p.position().add(1,0,0));
+                        var actor=ModEntities.BOUNTY_ACTOR.get().create(level);
+                        actor.place(j.ordinal(),p.position().add(1,0,0),p,0);
+                        actor.setYHeadRot(-90);
+                        level.addFreshEntity(actor);
+                        active(p).putUUID("actor",actor.getUUID());
+                        h.assertTrue(active(p).getInt("quote")==j.price,"Board price signed");
                         p.setShiftKeyDown(hard);
                         bind(p,actor);
                         for (int i=0;i<j.bindTicks();i++) watch(p,actor);
                         var broker=Quests.view(p,false).guide().destination(Quest.FIRST_FEE,0);
                         h.assertTrue(broker.x()==deskX(hard) && broker.z()==deskZ(hard),"Proof redirects to the issuer");
-                        h.assertTrue(desk(p,agent)==1 && Credits.get(p)==j.price,"Paid at issuing contact");
+                        int due=j.price+(hard ? j.price*15/100 : 0);
+                        var loot=BountyGear.reward(j);
+                        Credits.set(p,Credits.MAX-due+1);
+                        h.assertTrue(desk(p,agent)==0 && returning(p) && wins(p)==0
+                                && p.getInventory().countItem(loot.getItem())==0,"Credit cap retains proof");
+                        Credits.set(p,0);
+                        for (int slot=0;slot<p.getInventory().items.size();slot++)
+                            p.getInventory().setItem(slot,new ItemStack(Items.STONE,64));
+                        h.assertTrue(desk(p,agent)==0 && returning(p) && wins(p)==0 && Credits.get(p)==0,
+                                "No partial payout when inventory is full");
+                        p.getInventory().setItem(1,ItemStack.EMPTY);
+                        h.assertTrue(desk(p,agent)==1 && Credits.get(p)==due,"Paid at issuing contact");
                         desk(p,agent);
                         h.assertTrue(GalacticLevel.total(p)==(hard ? 202 : 90),"XP once per file");
-                        h.assertTrue(Credits.get(p)==j.price && ledger(p).getInt("wins")==1,"Exactly one payout");
+                        h.assertTrue(Credits.get(p)==due && wins(p)==1
+                                && p.getInventory().countItem(loot.getItem())==loot.getCount()
+                                && GalacticProfile.reputation(p,GalacticFaction.BOUNTY_GUILD)==j.rarity.guildRep,
+                                "Exactly one payout of credits, supplies and standing");
                         h.assertTrue(take(p,agent.getId(),j.ordinal(),0)==0,"Old offer rejected");
                     } finally {
                         level.getEntitiesOfClass(BountyActor.class,new AABB(at).inflate(10)).forEach(Entity::discard);

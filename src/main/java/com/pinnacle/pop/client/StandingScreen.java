@@ -10,7 +10,6 @@ import com.pinnacle.pop.net.StandingPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -20,13 +19,14 @@ import net.minecraft.util.Mth;
  * Digital hologram-blue Star Wars Galactic Standing & Species Registry console.
  * Seamlessly matches the Chain Code ID plaque aesthetic with zero intrusive HUD clutter.
  */
-public final class StandingScreen extends Screen {
+public final class StandingScreen extends DatapadPage {
     private static final int W = 408, H = 252;
     private static final int TAB_FACTIONS = 0, TAB_SPECIES = 1;
 
     private GalacticProfile.Snapshot snapshot;
     private int tab = TAB_FACTIONS;
     private int age;
+    private boolean identityChanged;
 
     public StandingScreen(GalacticProfile.Snapshot snapshot) {
         super(Component.translatable("screen.pinnacleofpower.standing"));
@@ -34,7 +34,15 @@ public final class StandingScreen extends Screen {
     }
 
     public void update(GalacticProfile.Snapshot next) {
+        identityChanged |= !java.util.Objects.equals(snapshot.speciesId(), next.speciesId())
+                || !java.util.Objects.equals(snapshot.pledgedId(), next.pledgedId());
         this.snapshot = next;
+    }
+
+    @Override public void onClose() {
+        if (fromDatapad() && identityChanged && minecraft.player != null && minecraft.player.isAlive())
+            Network.CH.sendToServer(new OpenPlayerIdPacket(-1));
+        else super.onClose();
     }
 
     private float layoutScale() {
@@ -83,7 +91,7 @@ public final class StandingScreen extends Screen {
         var hint = Component.translatable("screen.pinnacleofpower.standing.close",
                 StandingClient.OPEN_STANDING.getTranslatedKeyMessage());
         int hintY = Math.min(height - 12, Math.round(oy + H * scale + 5f));
-        g.drawCenteredString(font, hint, width / 2, hintY, 0xAA56CDE8);
+        g.drawCenteredString(font, backHint(hint), width / 2, hintY, 0xFF89DDF2);
 
         super.render(g, mx, my, delta);
     }
@@ -123,10 +131,10 @@ public final class StandingScreen extends Screen {
                 + (pl != null ? pl.displayName + " (" + pl.rankTitle(snapshot.rep(pl)) + ")" : "Unaffiliated");
         drawScaled(g, sub, 12, 20, 0.72f, 0xFF74DCFA);
 
-        // Tab pills + quick switch to Chain Code ID card
+        // Tab pills and datapad shortcut
         drawPill(g, 224, 9, 62, 16, "FACTIONS", tab == TAB_FACTIONS, inBox(lx, ly, 224, 9, 62, 16));
         drawPill(g, 290, 9, 54, 16, "SPECIES", tab == TAB_SPECIES, inBox(lx, ly, 290, 9, 54, 16));
-        drawPill(g, 348, 9, 50, 16, "ID CARD", false, inBox(lx, ly, 348, 9, 50, 16));
+        drawPill(g, 348, 9, 50, 16, "DATAPAD", false, inBox(lx, ly, 348, 9, 50, 16));
     }
 
     private void drawFactionsTab(GuiGraphics g, double lx, double ly) {

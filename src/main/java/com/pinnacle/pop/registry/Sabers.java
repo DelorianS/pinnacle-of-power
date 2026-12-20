@@ -22,6 +22,12 @@ import net.minecraftforge.registries.RegistryObject;
 public final class Sabers {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, PinnacleOfPower.MODID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, PinnacleOfPower.MODID);
+    private static final RegistryObject<Item> JEDI_KNIGHT_EGG = ITEMS.register("jedi_knight_spawn_egg", () ->
+            new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.JEDI_KNIGHT, 0x72422B, 0x448CFF, new Item.Properties()));
+    private static final RegistryObject<Item> JEDI_MASTER_EGG = ITEMS.register("jedi_master_spawn_egg", () ->
+            new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.JEDI_MASTER, 0xEEE3BD, 0x45FF88, new Item.Properties()));
+    private static final RegistryObject<Item> SITH_LORD_EGG = ITEMS.register("sith_lord_spawn_egg", () ->
+            new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.SITH_LORD, 0x171321, 0xFF283C, new Item.Properties()));
     private static final RegistryObject<Item> ASH_EGG = ITEMS.register("ash_knight_spawn_egg", () ->
             new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASH, 0x28212D, 0xFF542C, new Item.Properties()));
     private static final RegistryObject<Item> TIDE_EGG = ITEMS.register("tide_duelist_spawn_egg", () ->
@@ -88,6 +94,9 @@ public final class Sabers {
 
     private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(JEDI_KNIGHT_EGG.get());
+            event.accept(JEDI_MASTER_EGG.get());
+            event.accept(SITH_LORD_EGG.get());
             event.accept(ASH_EGG.get());
             event.accept(TIDE_EGG.get());
         }

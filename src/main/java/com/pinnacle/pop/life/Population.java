@@ -27,9 +27,13 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID)
 public final class Population {
     private static final Species[] CAPITAL = {Species.VELI_GUIDE, Species.ORRI_BROKER, Species.KESH_COURIER,
-            Species.ITHORIAN_BOTANIST, Species.SELN_SURVEYOR, Species.VEYR_NAVIGATOR};
+            Species.ITHORIAN_BOTANIST, Species.SELN_SURVEYOR, Species.VEYR_NAVIGATOR,
+            Species.RODIAN_MECHANIC, Species.DUROS_PILOT, Species.AQUALISH_STEVEDORE};
+    private static final Species[] DOCKS = {Species.VEYR_NAVIGATOR, Species.AQUALISH_STEVEDORE,
+            Species.DUROS_PILOT, Species.RODIAN_MECHANIC};
     private static final Species[] THEED = {Species.ITHORIAN_BOTANIST, Species.VEYR_NAVIGATOR,
-            Species.VELI_GUIDE, Species.ORRI_BROKER, Species.ITHORIAN_BOTANIST, Species.KESH_COURIER};
+            Species.VELI_GUIDE, Species.ORRI_BROKER, Species.ITHORIAN_BOTANIST, Species.KESH_COURIER,
+            Species.DUROS_PILOT, Species.RODIAN_MECHANIC};
     private static final Species[] EXPEDITION = {Species.ITHORIAN_BOTANIST, Species.SELN_SURVEYOR};
 
     private static Species pick(Species[] roster, RandomSource random) {
@@ -113,13 +117,15 @@ public final class Population {
                 if (ice && (!level.getBlockState(at.below()).is(Blocks.SNOW_BLOCK)
                         || (at.getZ()<48 && Math.abs(at.getX())<52))) continue;
                 Species kind;
-                if (city || town || Bespin.WORLD.equals(id)) kind = pick(CAPITAL,random);
-                else if (ice) kind = Species.RIME_STRIDER;
+                if (city || town || Bespin.WORLD.equals(id)) {
+                    boolean port = (city && deck==85) || Bespin.WORLD.equals(id);
+                    kind = pick(port && random.nextInt(3)==0 ? DOCKS : CAPITAL,random);
+                } else if (ice) kind = Species.RIME_STRIDER;
                 else if (naboo) {
                     String district = Naboo.districtName(at.getX(),at.getY(),at.getZ());
                     kind = switch(district) {
                         case "lakes", "plains" -> Species.CANOPY_VIX;
-                        case "quay" -> random.nextBoolean() ? Species.VEYR_NAVIGATOR : pick(THEED,random);
+                        case "quay" -> pick(random.nextBoolean() ? DOCKS : THEED,random);
                         default -> pick(THEED,random);
                     };
                 } else if (field) kind = companion==null ? pick(EXPEDITION,random) : companion;

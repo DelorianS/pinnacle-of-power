@@ -1,5 +1,6 @@
 package com.pinnacle.pop.client.music;
 
+import com.pinnacle.pop.client.HoloButton;
 import com.pinnacle.pop.space.Galaxy;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -87,21 +88,21 @@ public final class PlanetMusicScreen extends Screen {
 
         int halfW = (detailW - 6) / 2;
         saveBtn = addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.music.save"), b -> saveSelected())
-                .bounds(detailX, 118, halfW, 20).build());
+                .bounds(detailX, 118, halfW, 20).build(HoloButton::new));
         clearBtn = addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.music.clear"), b -> clearSelected())
-                .bounds(detailX + halfW + 6, 118, detailW - halfW - 6, 20).build());
+                .bounds(detailX + halfW + 6, 118, detailW - halfW - 6, 20).build(HoloButton::new));
 
         togglePlayBtn = addRenderableWidget(Button.builder(toggleLabel(), b -> {
             if (PlanetMusicPlayer.isPlaying()) PlanetMusicPlayer.stop();
             else PlanetMusicPlayer.replay();
             b.setMessage(toggleLabel());
-        }).bounds(detailX, 144, halfW, 20).build());
+        }).bounds(detailX, 144, halfW, 20).build(HoloButton::new));
 
         volumeSlider = addRenderableWidget(new VolumeSlider(detailX + halfW + 6, 144, detailW - halfW - 6, 20,
                 PlanetMusicConfig.volume()));
 
         addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.music.done"), b -> onClose())
-                .bounds(detailX + detailW - 76, height - 34, 76, 20).build());
+                .bounds(detailX + detailW - 76, height - 34, 76, 20).build(HoloButton::new));
 
         syncSelection();
     }

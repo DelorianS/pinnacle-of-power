@@ -13,7 +13,6 @@ import com.pinnacle.pop.registry.QuestSounds;
 import com.pinnacle.pop.registry.SpaceRegistry;
 import com.pinnacle.pop.story.Campaign;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -27,9 +26,9 @@ import java.util.Map;
 
 /**
  * The quest journal: series and quests on the left, the chosen quest and its rewards on the right.
- * Opened from the Player ID. It shows what the server last sent and asks it for every change.
+ * Opened from the datapad or Player ID. It shows what the server last sent and asks it for every change.
  */
-public final class QuestScreen extends Screen {
+public final class QuestScreen extends DatapadPage {
     private static final int GOLD = 0xFFE3C58A, CREAM = 0xFFF1EADB, MUTED = 0xFFAFBED2, DARK = 0xFF18263B,
             ROW = 0x9D283952, BLUE = 0xFF90B6ED;
     private static final int FOOT = 30, HEAD_H = 15, SERIES_H = 25, QUEST_H = 23;
@@ -331,7 +330,12 @@ public final class QuestScreen extends Screen {
     private void banner(GuiGraphics g, Quest q, int x, int y, int w, int h) {
         String scene = switch (q) {
             case RED_ECHOES, CHART_MORABAND, ANSWER_KAMINO -> "tomb";
-            case STORM_OVER_KAMINO, LINE_OF_BATTLE -> "fleet";
+            case STORM_OVER_KAMINO, LINE_OF_BATTLE, SIEGE, ECLIPSE -> "fleet";
+            case ALLIANCES -> "master";
+            case OBSIDIAN -> "sith";
+            case MAGMA -> "forge";
+            case MASTER_OF_DAWN, A_NEW_DAWN -> "vault";
+            case LORD_OF_ASH, IRON_CROWN -> "ignition";
             case LAST_VIGIL -> "master";
             default -> switch (q.line) {
                 case LAST_TAUNG -> "mandalore";
@@ -694,9 +698,9 @@ public final class QuestScreen extends Screen {
     @Override public boolean keyPressed(int key, int scan, int mods) {
         var tabs = Tab.values();
         switch (key) {
-            case GLFW.GLFW_KEY_Q -> show(tabs[Math.max(0, tab.ordinal() - 1)]);
-            case GLFW.GLFW_KEY_E -> show(tabs[Math.min(tabs.length - 1, tab.ordinal() + 1)]);
-            case GLFW.GLFW_KEY_F -> act();
+            case GLFW.GLFW_KEY_Q, GLFW.GLFW_KEY_LEFT -> show(tabs[Math.max(0, tab.ordinal() - 1)]);
+            case GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_RIGHT -> show(tabs[Math.min(tabs.length - 1, tab.ordinal() + 1)]);
+            case GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> act();
             case GLFW.GLFW_KEY_UP -> step(-1);
             case GLFW.GLFW_KEY_DOWN -> step(1);
             default -> {

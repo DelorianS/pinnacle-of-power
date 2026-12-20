@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.pinnacle.pop.entity.Starship;
 import org.lwjgl.glfw.GLFW;
 import com.pinnacle.pop.net.BoostPacket;
+import com.pinnacle.pop.net.AerobaticsPacket;
+import com.pinnacle.pop.space.Aerobatics;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.registry.ShipSounds;
 import com.pinnacle.pop.space.IonDrive;
@@ -29,18 +31,36 @@ public final class ShipControls {
                 (ship.isFalcon() ? ShipSounds.FALCON_BOOST : ShipSounds.WAYFARER_BOOST).get(), ship.getSoundSource(),
                 ship.isFalcon() ? 1.6f : 1.2f, .95f + ship.level().random.nextFloat() * .1f, false);
         if (piloting && mc.player != null) fly(ship, mc);
+        else ship.lookingAround = false;
+        ship.aisleO = ship.aisle;
+        if (!ship.lookingAround || !mc.options.getCameraType().isFirstPerson()) ship.aisleTarget = 0;
+        ship.aisle = Mth.approach(ship.aisle, ship.aisleTarget, ship.lookingAround ? .25f : .8f);
 
         float turn = Mth.wrapDegrees(ship.getYRot() - ship.yRotO);
-        ship.roll += (Mth.clamp(turn * 5 - (piloting && mc.player!=null && mc.screen==null ? mc.player.input.leftImpulse * 16 : 0), -42, 42) - ship.roll) * .16f;
+        float bank = ship.maneuver() == null ? Mth.clamp(turn * 4 - (piloting && mc.player != null && mc.screen == null
+                ? mc.player.input.leftImpulse * 14 : 0), -36, 36) : 0;
+        ship.roll += (bank - ship.roll) * .19f;
         double speed = piloting ? ship.getDeltaMovement().length() : ship.position().distanceTo(new Vec3(ship.xo, ship.yo, ship.zo));
         float target = !ship.isVehicle() ? 0 : ship.jumpTicks() > 0 ? 1 : (float) Math.min(1, .2 + speed * .5);
         ship.power += (target - ship.power) * .15f;
         if (ship.power < .25f || !active && ship.tickCount % 2 != 0) return;
         for (int side : new int[]{-1, 1}) {
-            Vec3 at = ship.local(ship.isFalcon() ? new Vec3(side*2.5,2.8,-10.54) : new Vec3(side * .62, .75, -3.35));
-            Vec3 back = Vec3.directionFromRotation(ship.getXRot(), ship.getYRot()).scale(-.12 - ship.power * .2 - ship.burn * .56);
+            Vec3 at = ship.local(ship.isShuttle() ? new Vec3(side*2.52,1.22,-4.95) : ship.isFalcon() ? new Vec3(side*2.5,2.8,-10.54) : new Vec3(side * .62, .75, -3.35));
+            Vec3 back = Vec3.directionFromRotation(ship.getXRot()+ship.loop(1), ship.getYRot()).scale(-.12 - ship.power * .2 - ship.burn * .56);
             ship.level().addParticle(active ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.END_ROD, at.x, at.y, at.z, back.x, back.y, back.z);
         }
+    }
+
+    static void buttons(Minecraft mc) {
+        Aerobatics pressed = null;
+        for (var entry : SpaceClient.MOVES.entrySet()) {
+            while (entry.getValue().consumeClick()) pressed = entry.getKey();
+        }
+        while (SpaceClient.LOOK.consumeClick()) { /* hold binding */ }
+        if (pressed != null && mc.screen == null && mc.isWindowActive() && mc.player != null
+                && mc.player.getVehicle() instanceof Starship ship && ship.getControllingPassenger() == mc.player
+                && ship.maneuver() == null && ship.jumpTicks() == 0)
+            Network.CH.sendToServer(new AerobaticsPacket(ship.getId(), pressed));
     }
 
     // Toggle Sprint is common on foot. A held thruster must still cut out on key-up.
@@ -59,6 +79,14 @@ public final class ShipControls {
         var p = mc.player;
         Vec3 v = ship.getDeltaMovement();
         boolean free = mc.screen==null && mc.isWindowActive() && ship.jumpTicks()==0;
+        boolean look = free && SpaceClient.LOOK.isDown();
+        if (ship.lookingAround && !look) {
+            p.setYRot(ship.getYRot());
+            p.setXRot(ship.getXRot());
+            p.yRotO = p.getYRot();
+            p.xRotO = p.getXRot();
+        }
+        ship.lookingAround = look;
         boolean request = free && p.input.forwardImpulse > 0 && boostHeld(mc);
         if (request != ship.requestingBoost || request && ship.tickCount%6==0) {
             ship.requestingBoost = request;
@@ -73,13 +101,20 @@ public final class ShipControls {
         boolean boost = request && (status & IonDrive.ACTIVE)!=0;
         boolean brake = free && mc.options.keyUp.isDown() && mc.options.keyDown.isDown();
         float rate = (ship.isFalcon() ? 6.5f : 9f) * (boost ? .8f : brake ? 1.4f : 1);
-        float turn = Mth.wrapDegrees(p.getYRot()-ship.getYRot());
-        ship.setYRot(ship.getYRot()+Mth.clamp(turn*.24f,-rate,rate));
-        float pitch = ship.onGround() ? 0 : Mth.clamp(p.getXRot(),-72,72);
-        ship.setXRot(ship.getXRot()+Mth.clamp((pitch-ship.getXRot())*.21f,-rate*.75f,rate*.75f));
-        ship.setDeltaMovement(IonDrive.velocity(v,ship.getYRot(),ship.getXRot(),
+        Aerobatics move = ship.maneuver();
+        boolean loop = move != null && move.vertical;
+        if (!look && !loop && free) {
+            float turn = Mth.wrapDegrees(p.getYRot()-ship.getYRot());
+            ship.setYRot(ship.getYRot()+Mth.clamp(turn*.24f,-rate,rate));
+            float pitch = ship.onGround() ? 0 : Mth.clamp(p.getXRot(),-85,85);
+            ship.setXRot(ship.getXRot()+Mth.clamp((pitch-ship.getXRot())*.21f,-rate*.75f,rate*.75f));
+        }
+        float pitch = ship.getXRot() + ship.loop(1);
+        if (loop) v = move.redirect(v, ship.getYRot(), pitch);
+        ship.setDeltaMovement(IonDrive.velocity(v,ship.getYRot(),pitch,
                 free ? p.input.forwardImpulse : 0, free ? p.input.leftImpulse : 0,free && p.input.jumping,
-                brake || !free,ship.isFalcon(),(status & IonDrive.ORBIT)!=0,boost));
+                brake || !free,ship.isFalcon(),(status & IonDrive.ORBIT)!=0,boost,
+                move != null && !loop ? ship.bank(1) : 0));
     }
 
     /** Keeps one engine loop per ship, of the right model, and a hyperdrive charge while the countdown runs. */

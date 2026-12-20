@@ -57,6 +57,51 @@ def mouth_track(clip):
     return ''.join(format(int(round(v*15)), 'x') for v in strength) + '0'
 
 
+def port_voices(sounds, timing):
+    # Use different takes from the baked voice banks, then shape each species' register.
+    for name, pitch, low, hz, sources in [
+        ('rodian_mechanic', 5, -4, 2100, ['veyr_navigator','seln_surveyor','ithorian_botanist']),
+        ('duros_pilot', -2, 1, 1050, ['seln_surveyor','veyr_navigator','ithorian_botanist']),
+        ('aqualish_stevedore', -5, 4, 310, ['ithorian_botanist','veyr_navigator','seln_surveyor'])
+    ]:
+        def takes(category, count):
+            return [f'{sources[i%3]}_{category}_{i}' for i in range(count)]
+        bake(name, pitch, low, hz, takes('speech',5), takes('call',3), takes('alarm',2), sounds, timing)
+
+
+def bake(name, pitch, low, hz, lines, calls, alarms, sounds, timing, wave=None, sr=None):
+    for category, fragments in zip(('speech','call','alarm'), (lines,calls,alarms)):
+        if not fragments:
+            continue
+        key = name + '_' + category
+        files, tracks = [], []
+        for i, fragment in enumerate(fragments):
+            semitones = pitch + (.35, -.55, .1, .55, -.25)[i] + (2 if category == 'alarm' else 0)
+            if isinstance(fragment, str):
+                sample, rate = sf.read(ROOT / 'sounds/life' / (fragment + '.ogg'))
+            else:
+                start, end = CUTS[fragment]
+                sample, rate = wave[round(start*sr):round(end*sr)], sr
+            clip = voice(sample, rate, semitones, low, hz, name=='veyr_navigator')
+            filename = f'life/{key}_{i}'
+            path = ROOT / 'sounds' / (filename + '.ogg')
+            sf.write(path, clip, RATE, subtype='VORBIS')
+            decoded, rate = sf.read(path)
+            assert decoded.ndim == 1 and rate == RATE and np.max(np.abs(decoded)) < 1
+            files.append('pinnacleofpower:' + filename)
+            if category == 'speech':
+                tracks.append(mouth_track(decoded))
+        subtitle = 'subtitles.pinnacleofpower.' + key
+        if tracks:
+            sounds.pop(key, None)
+            for i, ref in enumerate(files):
+                sounds[f'{key}_{i}'] = {'subtitle': subtitle, 'sounds': [ref]}
+            timing.append('            case ' + name.upper() + ' -> List.of(' +
+                          ',\n                '.join(json.dumps(t) for t in tracks) + ');')
+        else:
+            sounds[key] = {'subtitle': subtitle, 'sounds': files}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mp3', type=Path)
@@ -69,32 +114,8 @@ def main():
         raise ValueError('Expected the full Ithorian recording')
     timing = []
     for name, (pitch, low, hz, lines, calls, alarms) in VOICES.items():
-        for category, fragments in zip(('speech','call','alarm'), (lines,calls,alarms)):
-            if not fragments:
-                continue
-            key = name + '_' + category
-            files, tracks = [], []
-            for i, fragment in enumerate(fragments):
-                start, end = CUTS[fragment]
-                semitones = pitch + (.35, -.55, .1, .55, -.25)[i] + (2 if category == 'alarm' else 0)
-                clip = voice(wave[round(start*sr):round(end*sr)], sr, semitones, low, hz, name=='veyr_navigator')
-                filename = f'life/{key}_{i}'
-                path = ROOT / 'sounds' / (filename + '.ogg')
-                sf.write(path, clip, RATE, subtype='VORBIS')
-                decoded, rate = sf.read(path)
-                assert decoded.ndim == 1 and rate == RATE and np.max(np.abs(decoded)) < 1
-                files.append('pinnacleofpower:' + filename)
-                if category == 'speech':
-                    tracks.append(mouth_track(decoded))
-            subtitle = 'subtitles.pinnacleofpower.' + key
-            if tracks:
-                sounds.pop(key, None)
-                for i, ref in enumerate(files):
-                    sounds[f'{key}_{i}'] = {'subtitle': subtitle, 'sounds': [ref]}
-                timing.append('            case ' + name.upper() + ' -> List.of(' +
-                              ',\n                '.join(json.dumps(t) for t in tracks) + ');')
-            else:
-                sounds[key] = {'subtitle': subtitle, 'sounds': files}
+        bake(name, pitch, low, hz, lines, calls, alarms, sounds, timing, wave, sr)
+    port_voices(sounds, timing)
     source = ROOT.parents[2] / 'java/com/pinnacle/pop/life/SpeechTiming.java'
     source.write_text('''package com.pinnacle.pop.life;
 

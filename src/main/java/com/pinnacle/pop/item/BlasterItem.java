@@ -145,13 +145,15 @@ public final class BlasterItem extends Item {
         }
 
         float boltPower = shotProfile.sniper ? 0.45f : power;
-        var bolt=PlasmaBolt.fire(p, p.getLookAngle(), boltPower, shotProfile.color, shotProfile.damage,
+        boolean redline=shotProfile.sniper && isRedline(targetStack) && p.isShiftKeyDown();
+        var bolt=PlasmaBolt.fire(p, p.getLookAngle(), boltPower, redline ? 0xFF9831 : shotProfile.color,
+                shotProfile.damage+(redline ? 6 : 0),
                 shotProfile.speed, shotProfile.spread, shotProfile.sound.get(), shotProfile.knockback,
                 handSide, pitchBias);
         if (shotProfile==Profile.LAST_WORD && p.isShiftKeyDown()) bolt.armRicochet();
 
         int heat = Math.min(100, heat(targetStack, level)
-                + (shotProfile.charged ? 29 + Math.round(26 * power) : shotProfile.heatPerShot) - FieldTraining.COOLING.rank(p));
+                + (redline ? 12 : 0) + (shotProfile.charged ? 29 + Math.round(26 * power) : shotProfile.heatPerShot) - FieldTraining.COOLING.rank(p));
         targetStack.getOrCreateTag().putLong(COOL, level.getGameTime() + heat);
         boolean vent = heat >= 100;
         int cadence = dualActive ? Math.min(4, profile.cadence) : profile.cooldown;
@@ -182,7 +184,12 @@ public final class BlasterItem extends Item {
         return slotChanged || !after.is(this);
     }
 
+    private static boolean isRedline(ItemStack stack) {
+        return stack.hasTag() && stack.getTag().getBoolean("PopRedline");
+    }
+
     @Override public void appendHoverText(ItemStack stack, Level level, List<Component> text, TooltipFlag flag) {
+        if (isRedline(stack)) text.add(Component.literal("Crouch to overcharge   +6 damage   +12 heat").withStyle(ChatFormatting.GOLD));
         text.add(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.AQUA));
         text.add(Component.translatable("tooltip.pinnacleofpower.aim", Component.keybind("key.pinnacleofpower.guard"))
                 .withStyle(ChatFormatting.GRAY));

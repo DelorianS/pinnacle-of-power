@@ -66,6 +66,10 @@ public final class StreetMarks {
             if ((h & 7) < 6) out.add(mural(h>>3,acrossX,wall+20*side,-side,middle,-56.8,6.2));
             if ((h>>9 & 3) != 0) out.add(tag(h>>11,acrossX,wall+21*side,side,middle+((h>>16)%5-2)*.2,-56,3.4));
         }
+        // Station fronts and the opened gate walls no longer carry the old street murals.
+        if (j==0 && i>=-1 && i<=4)
+            out.removeIf(m -> m.bottom < -51 && (m.acrossX ? m.along>19 && m.wall>=-9 && m.wall<=201
+                    : m.wall>=17 && m.along>=-9 && m.along<=201));
         return out;
     }
 

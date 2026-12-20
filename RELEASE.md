@@ -7,6 +7,10 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 1.2.0
+
+[The Starlight Vault](CHRONICLE.md#the-starlight-vault) adds ten quests across two routes and four endings. Eight [port markets](PLANET_LIFE.md#port-markets) carry quick meals and regional supplies. Keep both sides on protocol 55. The built-in story sites use separate dimensions for Tython, the Mustafar foundry, the Eclipse and the Vault. Back up worlds before upgrading.
+
 ## 1.1.0
 
 [The Gathering](JEDI_TRIALS.md#listen-to-the-ice) adds a personal vision and a rescue decision to Ilum. [The Stolen Chart](CHRONICLE.md#the-stolen-chart) follows knighthood with missions on Coruscant, Geonosis and Ilum before the Moraband oath. Existing oath choices and trial checkpoints carry forward. Hunters and smugglers earn Varo’s escort after three jobs. Witches must complete their initiation.

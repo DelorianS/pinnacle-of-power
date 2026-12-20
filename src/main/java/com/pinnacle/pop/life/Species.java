@@ -35,7 +35,10 @@ public enum Species {
     IRON_TUSK(1.24f, 1.23f, 1.05f, 36, .23, 0x32485a,0xa5d3da),
     CINDER_NEWT(.9f, .72f, .96f, 24, .25, 0x392533,0xff5b19),
     CRATER_MITE(.82f, .64f, .82f, 18, .24, 0x696b91,0x90ecff),
-    RUST_SAIL(1.1f, 1.4f, 1, 24, .27, 0xb35437,0x77dbca);
+    RUST_SAIL(1.1f, 1.4f, 1, 24, .27, 0xb35437,0x77dbca),
+    RODIAN_MECHANIC(.65f, 1.95f, .88f, 22, .29, 0x61964a,0xe47b39),
+    DUROS_PILOT(.63f, 2.04f, .98f, 20, .27, 0x47969e,0xe34639),
+    AQUALISH_STEVEDORE(.81f, 1.93f, .96f, 30, .23, 0x654440,0xffdfae);
 
     public static final Map<String,Species> HABITATS = Map.of(
             "swplanets:tatooine", DUNE_BELLOW, "swplanets:hot", RIME_STRIDER,
@@ -68,7 +71,8 @@ public enum Species {
 
     public boolean citizen() {
         return switch (this) {
-            case VELI_GUIDE, ORRI_BROKER, KESH_COURIER, ITHORIAN_BOTANIST, SELN_SURVEYOR, VEYR_NAVIGATOR -> true;
+            case VELI_GUIDE, ORRI_BROKER, KESH_COURIER, ITHORIAN_BOTANIST, SELN_SURVEYOR, VEYR_NAVIGATOR,
+                    RODIAN_MECHANIC, DUROS_PILOT, AQUALISH_STEVEDORE -> true;
             default -> false;
         };
     }

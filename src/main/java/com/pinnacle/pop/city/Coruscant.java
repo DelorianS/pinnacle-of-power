@@ -39,7 +39,7 @@ public final class Coruscant {
     static final RegistryObject<Block> AMBER = panel("amber_windows", MapColor.COLOR_ORANGE, 9);
     static final RegistryObject<Block> ICE = panel("ice_windows", MapColor.COLOR_LIGHT_BLUE, 8);
     static final RegistryObject<Block> NIGHT = panel("night_windows", MapColor.COLOR_BLUE, 0);
-    static final RegistryObject<Block> CYAN = panel("cyan_sign", MapColor.COLOR_CYAN, 14);
+    public static final RegistryObject<Block> CYAN = panel("cyan_sign", MapColor.COLOR_CYAN, 14);
     static final RegistryObject<Block> ROSE = panel("pink_sign", MapColor.COLOR_MAGENTA, 14);
     static final RegistryObject<Block> EMBER = panel("orange_sign", MapColor.COLOR_ORANGE, 14);
 

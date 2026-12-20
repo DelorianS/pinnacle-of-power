@@ -24,7 +24,8 @@ public final class PlayerIdClient {
     public static void open(PlayerIdentity.Snapshot snapshot) {
         Minecraft mc = Minecraft.getInstance();
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.55f, 0.22f));
-        mc.setScreen(new PlayerIdScreen(snapshot));
+        mc.setScreen(mc.player != null && snapshot.playerId().equals(mc.player.getUUID())
+                ? new DatapadScreen(snapshot) : new PlayerIdScreen(snapshot));
     }
 
     @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)

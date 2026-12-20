@@ -3,6 +3,7 @@ package com.pinnacle.pop.bounty;
 import com.pinnacle.pop.entity.PlasmaBolt;
 import com.pinnacle.pop.life.Species;
 import com.pinnacle.pop.registry.Arsenal;
+import com.pinnacle.pop.registry.Sabers;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -34,7 +35,8 @@ public class BountyActor extends PathfinderMob {
     private static final Contract[] JOBS=Contract.values();
     public static final int GINGAR=-1, JABBA=-2;
     private UUID owner;
-    private int nextFire, nextPath;
+    private int nextFire, nextPath, nextParry, nextRush, burst;
+    private Vec3 sightLine;
     private Vec3 post, lastSeen;
 
     public BountyActor(EntityType<? extends BountyActor> type,Level level) { super(type,level); }
@@ -79,11 +81,14 @@ public class BountyActor extends PathfinderMob {
             return;
         }
         owner=hunter.getUUID();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(job().hard ? 44 : 22);
-        getAttribute(Attributes.ARMOR).setBaseValue(job().hard ? 6 : 1);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(job().legendary() ? 80 : job().hard ? 44 : 22);
+        getAttribute(Attributes.ARMOR).setBaseValue(job().heavy() ? 16 : job().legendary() ? 10 : job().hard ? 6 : 1);
         setHealth(health>0 ? health : getMaxHealth());
         if (job().armed) {
-            setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Arsenal.DL44_BLASTER.get()));
+            var weapon=job().jedi() || job()==Contract.TEL ? BountyGear.reward(job()) :
+                    new ItemStack(job().heavy() ? Arsenal.E11_BLASTER.get() :
+                            job().legendary() ? Arsenal.DLT19X_SNIPER.get() : Arsenal.DL44_BLASTER.get());
+            setItemSlot(EquipmentSlot.MAINHAND,weapon);
             setDropChance(EquipmentSlot.MAINHAND,0);
         }
     }
@@ -103,6 +108,17 @@ public class BountyActor extends PathfinderMob {
 
     @Override public boolean hurt(DamageSource source,float amount) {
         if (broker() || source.getEntity() instanceof Player other && !ownedBy(other)) return false;
+        if (job().jedi() && !restrained() && tickCount>=nextParry
+                && source.getEntity() instanceof ServerPlayer hunter
+                && source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile
+                && hasLineOfSight(hunter) && getLookAngle().dot(hunter.position().subtract(position()))>0) {
+            nextParry=tickCount+38;
+            Bounties.alert(hunter,this);
+            swing(InteractionHand.MAIN_HAND);
+            playSound(Sabers.RICOCHET.get(),1,1);
+            ((ServerLevel)level()).sendParticles(ParticleTypes.ELECTRIC_SPARK,getX(),getEyeY(),getZ(),12,.3,.3,.3,.1);
+            return false;
+        }
         boolean hit=super.hurt(source,amount);
         if (hit && isAlive() && source.getEntity() instanceof ServerPlayer hunter) {
             Bounties.alert(hunter,this);
@@ -131,6 +147,8 @@ public class BountyActor extends PathfinderMob {
     void react(ServerPlayer p,boolean alert,boolean restrained) {
         entityData.set(RESTRAINED,restrained);
         if (restrained) {
+            sightLine=null;
+            burst=0;
             getNavigation().stop();
             setAggressive(false);
             if (tickCount%4==0) ((ServerLevel)level()).sendParticles(ParticleTypes.ELECTRIC_SPARK,
@@ -150,9 +168,15 @@ public class BountyActor extends PathfinderMob {
         boolean visible=hasLineOfSight(p);
         setAggressive(fire && visible);
         if (visible) lastSeen=p.position();
+        if (job().jedi()) {
+            duel(p,distance,visible);
+            return;
+        }
         if (fire) {
             getLookControl().setLookAt(lastSeen.x,lastSeen.y+p.getEyeHeight(),lastSeen.z,50,40);
-            if (tickCount>=nextFire && distance<26*26 && visible) {
+            if (job().legendary()) {
+                legendaryFire(p,visible && distance<36*36);
+            } else if (tickCount>=nextFire && distance<26*26 && visible) {
                 if (nextFire!=0) {
                     var aim=p.getBoundingBox().getCenter().subtract(getEyePosition().add(0,-.14,0)).normalize();
                     swing(InteractionHand.MAIN_HAND);
@@ -169,5 +193,69 @@ public class BountyActor extends PathfinderMob {
             if (escape!=null) getNavigation().moveTo(escape.x,escape.y,escape.z,job().hard ? 1.27 : 1.1);
         } else if (!visible || distance>14*14) getNavigation().moveTo(lastSeen.x,lastSeen.y,lastSeen.z,1);
         else getNavigation().stop();
+    }
+
+    private void duel(ServerPlayer hunter,double distance,boolean visible) {
+        getLookControl().setLookAt(lastSeen.x,lastSeen.y+hunter.getEyeHeight(),lastSeen.z,60,40);
+        if (tickCount>=nextPath) {
+            nextPath=tickCount+7;
+            Vec3 goal=distanceToSqr(post)>32*32 ? post : lastSeen;
+            getNavigation().moveTo(goal.x,goal.y,goal.z,1.38);
+        }
+        if (!visible) return;
+        if (distance>16 && distance<12*12 && onGround() && tickCount>=nextRush) {
+            nextRush=tickCount+65;
+            Vec3 step=hunter.position().subtract(position()).multiply(1,0,1).normalize();
+            push(step.x*.86,.24,step.z*.86);
+            playSound(Sabers.SURGE.get(),.75f,1);
+        }
+        if (distance<=3*3 && tickCount>=nextFire) {
+            nextFire=tickCount+21;
+            swing(InteractionHand.MAIN_HAND);
+            playSound(Sabers.CLASH.get(),.7f,1);
+            if (hunter.hurt(damageSources().mobAttack(this),9)) {
+                if (job()==Contract.KIVA) hunter.setSecondsOnFire(2);
+                else hunter.knockback(.65,getX()-hunter.getX(),getZ()-hunter.getZ());
+            }
+        }
+    }
+
+    // Sharpshooters lock onto a position before firing. Sidestep the tracer or break sight.
+    private void legendaryFire(ServerPlayer hunter,boolean visible) {
+        if (!visible) {
+            sightLine=null;
+            burst=0;
+            return;
+        }
+        Vec3 origin=getEyePosition().add(0,-.14,0);
+        if (job().heavy()) {
+            if (tickCount<nextFire) return;
+            if (burst==0) {
+                burst=3;
+                nextFire=tickCount+10;
+                playSound(Arsenal.CHARGE.get(),.8f,.8f);
+                return;
+            }
+            swing(InteractionHand.MAIN_HAND);
+            PlasmaBolt.fire(this,hunter.getBoundingBox().getCenter().subtract(origin).normalize(),0,
+                    PlasmaBolt.RED,7,1.85f,1.2f,Arsenal.E11_SHOT.get(),.2f);
+            nextFire=tickCount+(--burst==0 ? 23 : 6);
+        } else if (sightLine==null) {
+            if (tickCount<nextFire) return;
+            sightLine=hunter.getBoundingBox().getCenter();
+            nextFire=tickCount+15;
+            playSound(Arsenal.CHARGE.get(),1,1.4f);
+        } else if (tickCount<nextFire) {
+            if (tickCount%3==0) for (int i=1;i<=12;i++) {
+                Vec3 point=origin.lerp(sightLine,i/12.0);
+                ((ServerLevel)level()).sendParticles(ParticleTypes.FLAME,point.x,point.y,point.z,1,0,0,0,0);
+            }
+        } else {
+            swing(InteractionHand.MAIN_HAND);
+            PlasmaBolt.fire(this,sightLine.subtract(origin).normalize(),.45f,0xFF9831,14,3.3f,.02f,
+                    Arsenal.DLT19X_SHOT.get(),.5f);
+            sightLine=null;
+            nextFire=tickCount+20;
+        }
     }
 }

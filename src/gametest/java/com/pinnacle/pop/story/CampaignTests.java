@@ -52,7 +52,7 @@ import static com.pinnacle.pop.story.Campaign.Stage.*;
 @GameTestHolder(PinnacleOfPower.MODID)
 @PrefixGameTestTemplate(false)
 public class CampaignTests {
-    private static ServerPlayer actor(ServerLevel level,Stage initial) {
+    static ServerPlayer actor(ServerLevel level,Stage initial) {
         var p=new ServerPlayer(level.getServer(),level,new GameProfile(UUID.randomUUID(),"Traveller")) {
             @Override public boolean hasDisconnected() { return false; }
         };
@@ -63,7 +63,7 @@ public class CampaignTests {
         level.addNewPlayer(p);
         return p;
     }
-    private static void discard(ServerPlayer p) {
+    static void discard(ServerPlayer p) {
         clear(p);
         p.serverLevel().removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
     }
@@ -271,8 +271,8 @@ public class CampaignTests {
                     h.assertTrue(Quests.status(p,Quest.NO_MASTERS)==Status.ACTIVE,"Successful arts open the final duel");
                     h.assertTrue(StoryGuide.sithLesson(p)==Quest.NO_MASTERS,"Turn-ins do not gate the next story beat");
                     Quests.record(p,Deed.DUELIST);
-                    h.assertTrue(StoryGuide.current(p)==StoryGuide.NONE && Chapters.page(p,0).speaker().contains("home"),
-                            "The Sith ending replaces training prompts");
+                    h.assertTrue(StoryGuide.current(p).title().equals(Quest.OBSIDIAN.title) && Chapters.page(p,0).speaker().contains("home"),
+                            "Ryn follows the training prompts");
                 } else {
                     Quests.record(p,Deed.CHOKE);
                     h.assertTrue(Quests.status(p,Quest.SILENCE)==Status.CLOSED &&
@@ -338,8 +338,8 @@ public class CampaignTests {
             h.assertTrue(stage(p)==MASTER && SkillTree.isUnlocked(p,Powers.FORCE_AEGIS),"Final vigil grants mastery");
             h.assertTrue(StoryGuide.current(p).task().contains("orbit"),"Fleet command follows mastery");
             Quests.record(p,Deed.FLEET_VICTORY);
-            h.assertTrue(StoryGuide.current(p)==StoryGuide.NONE && Chapters.page(p,0).chapter().equals("The fourth cup"),
-                    "The first fleet victory closes the arc");
+            h.assertTrue(StoryGuide.current(p).title().equals(Quest.ALLIANCES.title) && Chapters.page(p,0).chapter().equals("The fourth cup"),
+                    "The first fleet victory opens Sera’s call");
         } finally { discard(p); }
         h.succeed();
     }

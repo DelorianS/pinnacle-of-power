@@ -1,11 +1,18 @@
 package com.pinnacle.pop.bounty;
 
 import com.pinnacle.pop.story.FieldTraining;
+import com.pinnacle.pop.mmo.GalacticFaction;
+import com.pinnacle.pop.mmo.GalacticProfile;
 import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.util.Reward;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.HomePlan;
+import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.bespin.Bespin;
+import com.pinnacle.pop.geonosis.Geonosis;
+import com.pinnacle.pop.kessel.Kessel;
+import com.pinnacle.pop.mandalore.Mandalore;
 import com.pinnacle.pop.law.Constable;
 import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.life.Inhabitant;
@@ -41,7 +48,10 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraftforge.items.wrapper.PlayerMainInvWrapper;
 
+import static com.pinnacle.pop.bounty.BountyRarity.*;
 import static com.pinnacle.pop.bounty.Contract.*;
 
 @Mod.EventBusSubscriber(modid=PinnacleOfPower.MODID)
@@ -106,15 +116,43 @@ public final class Bounties {
                 && p.distanceToSqr(agent)<=36 && p.hasLineOfSight(agent);
     }
 
+    // Advance each tier’s roster independently of the frequency of its slots. Stagger the columns
+    // so the rarest files never compete and reopening a board cannot reroll its offers.
+    private static final BountyRarity[] LOCAL = {
+            COMMON, UNCOMMON, COMMON, RARE, COMMON, UNCOMMON, COMMON, RARE, COMMON, UNCOMMON};
+    private static final BountyRarity[] PALACE = {
+            RARE, EPIC, RARE, LEGENDARY, RARE, EPIC, RARE, EPIC};
+
     static Contract offer(ServerPlayer p,boolean hard,boolean kill) {
-        int serial=ledger(p).getInt("serial");
-        var list=java.util.Arrays.stream(Contract.values()).filter(j -> j.hard==hard && j.kill==kill
-                && Galaxy.level(p.server,j.world)!=null).toList();
-        return list.get(Math.floorMod(p.getUUID().hashCode()+serial+(kill ? 1 : 0),list.size()));
+        var cycle=hard ? PALACE : LOCAL;
+        long start=(long)p.getUUID().hashCode()+ledger(p).getInt("serial")+(kill ? 3 : 0);
+        var jobs=Contract.values();
+        for (int i=0;i<cycle.length;i++) {
+            int slot=Math.floorMod(start+i,cycle.length);
+            var tier=cycle[slot];
+            var pool=java.util.Arrays.stream(jobs).filter(j -> j.hard==hard && j.kill==kill
+                    && j.rarity==tier && Galaxy.level(p.server,j.world)!=null).toList();
+            if (pool.isEmpty()) continue;
+            long turns=Math.floorDiv(start+i,cycle.length);
+            long index=0;
+            for (int n=0;n<cycle.length;n++) if (cycle[n]==tier) index+=turns+(n<slot ? 1 : 0);
+            return pool.get(Math.floorMod(index,pool.size()));
+        }
+        throw new IllegalStateException("No bounty destination available at "+issuer(hard));
+    }
+
+    private static int adjusted(Player p,int fee) {
+        return Math.round(fee*GalacticProfile.creditMultiplier(p,GalacticFaction.BOUNTY_GUILD));
     }
 
     static int reward(Player p,Contract j) {
-        return j.price+Math.min(10,ledger(p).getInt("wins"))*(j.hard ? 35 : 15);
+        return adjusted(p,j.price+Math.min(10,wins(p))*(j.hard ? 35 : 15));
+    }
+
+    static int payment(Player p,CompoundTag file) {
+        // Older saves stored an unadjusted fee in "pay" and applied the multiplier at handover.
+        int fee=file.contains("quote") ? file.getInt("quote") : adjusted(p,file.getInt("pay"));
+        return fee+(file.getBoolean("bonus") ? fee*15/100 : 0);
     }
 
     static int desk(ServerPlayer p,BountyActor agent) {
@@ -125,26 +163,31 @@ public final class Bounties {
         if (j!=null) {
             if (j.hard!=agent.palace()) return tell(p,"This file belongs to "+issuer(j.hard)+".",ChatFormatting.GOLD);
             if (!a.getBoolean("proof")) return status(p);
-            int basePay=a.getInt("pay");
-            int pay=Math.round(basePay*com.pinnacle.pop.mmo.GalacticProfile.creditMultiplier(p,com.pinnacle.pop.mmo.GalacticFaction.BOUNTY_GUILD));
+            int pay=payment(p,a);
             if (pay>Credits.MAX-Credits.get(p)) return tell(p,"Make room in your credit balance before collecting.",ChatFormatting.GOLD);
+            var supplies=BountyGear.reward(j);
+            var inventory=new PlayerMainInvWrapper(p.getInventory());
+            if (!ItemHandlerHelper.insertItemStacked(inventory,supplies,true).isEmpty())
+                return tell(p,"Free a slot for your bounty supplies before collecting.",ChatFormatting.GOLD);
             l.remove(ACTIVE);
             l.putInt("wins",l.getInt("wins")+1);
             Credits.add(p,pay);
+            ItemHandlerHelper.insertItemStacked(inventory,supplies,false);
             boolean bonus=a.getBoolean("bonus");
             var mission=j.hard ? GalacticLevel.Mission.PALACE : GalacticLevel.Mission.BOUNTY;
             mission.complete(p,bonus);
             if (j.hard && !j.kill) Quests.record(p,Deed.LIVE_PALACE);
             if (j.hard) Quests.record(p,Deed.PALACE_BOUNTY);
-            com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.BOUNTY_GUILD,
-                    j.hard ? 140 : 75,"Bounty completed");
+            GalacticProfile.addReputation(p,GalacticFaction.BOUNTY_GUILD,
+                    j.rarity.guildRep,"Bounty completed");
             if (j.hard) {
-                com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.CRIMSON_SYNDICATE,45,"Palace contract");
-                if (j.kill) com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.SITH_COVENANT,30,"Assassination");
+                GalacticProfile.addReputation(p,GalacticFaction.CRIMSON_SYNDICATE,45,"Palace contract");
+                if (j.kill) GalacticProfile.addReputation(p,GalacticFaction.SITH_COVENANT,30,"Assassination");
             }
             var payment = Reward.CONTRACT.line(j.kill ? "Elimination" : "Live capture",
-                    Component.literal(j.name+"   ").append(Reward.paid(pay)));
-            if (bonus) payment.append(j.kill ? "   §bLong shot  +50% XP" : "   §bSilent capture  +50% XP");
+                    Component.empty().append(j.rarity.title()).append(" • "+j.name+"   ").append(Reward.paid(pay))
+                            .append("   +").append(BountyGear.description(j)));
+            if (bonus) payment.append(j.kill ? "   §bLong shot  +15% credits, +50% XP" : "   §bSilent capture  +15% credits, +50% XP");
             p.sendSystemMessage(payment.withStyle(s -> s.withHoverEvent(new net.minecraft.network.chat.HoverEvent(
                     net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Contracts cleared  "+l.getInt("wins")
                     +"   •   Reputation bonus grows through ten jobs.")))));
@@ -167,7 +210,7 @@ public final class Bounties {
         var a=new CompoundTag();
         a.putString("job",j.name());
         a.putInt("left",j.minutes()*1200);
-        a.putInt("pay",reward(p,j));
+        a.putInt("quote",reward(p,j));
         l.putInt("serial",serial+1);
         l.put(ACTIVE,a);
         notice(p,(j.kill ? "Assassination" : "Live capture")+" accepted • "+j.name,true);
@@ -200,12 +243,14 @@ public final class Bounties {
                 tell(p,"This server needs the Ad Astra Star Wars Planets Tatooine dimension.",ChatFormatting.RED);
             return 1;
         }
-        tell(p,j.name+" • "+j.kind()+" • "+(j.armed ? "Armed" : "Runner")+" • "+time(a)+" • "+a.getInt("pay")+" credits",ChatFormatting.AQUA);
+        p.sendSystemMessage(Component.empty().append(j.rarity.title()).append(" • "+j.name+" • "+j.kind()
+                +" • "+j.role()+" • "+time(a)).withStyle(ChatFormatting.AQUA));
+        p.sendSystemMessage(Component.empty().append(Credits.amount(payment(p,a))).append(" + ").append(BountyGear.description(j)));
         if (a.getBoolean("proof")) tell(p,"Return to "+deskName(j.hard)+" and right-click to collect.",ChatFormatting.GOLD);
         else {
             tell(p,j.planet()+" • "+j.site+"  X "+j.x+"  Z "+j.z,ChatFormatting.GOLD);
-            tell(p,j.kill ? "Bonus • Finish with a projectile from 16+ blocks for 50% more XP."
-                    : "Bonus • Sneak through the bind unseen and without an alert for 50% more XP.",ChatFormatting.AQUA);
+            tell(p,j.kill ? "Bonus • Finish with a projectile from 16+ blocks for +15% credits and +50% XP."
+                    : "Bonus • Sneak through the bind unseen and without an alert for +15% credits and +50% XP.",ChatFormatting.AQUA);
             if (!j.kill) {
                 tell(p,"Blind side only. Seen beyond "+j.closeRange()+" blocks or target killed = failure.",ChatFormatting.YELLOW);
                 tell(p,"Right-click empty-handed within 3 blocks and stay close for "+bindTicks(p,j)/20f+"s.",ChatFormatting.YELLOW);
@@ -239,7 +284,7 @@ public final class Bounties {
         a.putBoolean("proof",true);
         a.remove("actor");
         a.remove("bind");
-        if (a.getBoolean("bonus")) tell(p,(j.kill ? "Long shot" : "Silent capture")+" • +50% XP on handover",ChatFormatting.AQUA);
+        if (a.getBoolean("bonus")) tell(p,(j.kill ? "Long shot" : "Silent capture")+" • +15% credits and +50% XP on handover",ChatFormatting.AQUA);
         notice(p,(j.kill ? "Kill verified" : "Prisoner sealed in transport pod")+" • Return to "+deskName(j.hard),true);
     }
 
@@ -423,7 +468,7 @@ public final class Bounties {
                 state=witness(p,j) ? "Witness watching! Wait" : "Right-click empty hand";
             }
             else if (!j.kill) state+=" • blind approach to "+j.closeRange()+"m";
-            else if (actor!=null && p.distanceToSqr(actor)>=16*16) state+=" • Long shot +50% XP";
+            else if (actor!=null && p.distanceToSqr(actor)>=16*16) state+=" • Long shot +15% cr, +50% XP";
             line=j.name+" • "+bearing(p,at.getX(),at.getZ())+" • "+state;
         }
         track(p,line+" • "+time(a),a.getBoolean("hot") && !done ? ChatFormatting.GOLD : ChatFormatting.AQUA);
@@ -480,6 +525,15 @@ public final class Bounties {
         spawn(p,palace ? BountyActor.JABBA : BountyActor.GINGAR,x,z,null);
     }
 
+    private static int walkY(ServerLevel level) {
+        var world=level.dimension().location();
+        if (world.equals(Bespin.WORLD)) return Bespin.STREET;
+        if (world.equals(Kessel.WORLD)) return Kessel.PORT.getY();
+        if (world.equals(Geonosis.WORLD)) return Geonosis.PORT.getY();
+        if (world.equals(Mandalore.WORLD)) return Mandalore.PORT.getY();
+        return world.equals(Naboo.WORLD) ? Naboo.PORT.getY() : Coruscant.PORT.getY();
+    }
+
     /** Prefer public walking planes. In pre-palace saves, station Jabba on open terrain. */
     static BountyActor spawn(ServerPlayer p,int role,int x,int z,CompoundTag a) {
         var level=p.serverLevel();
@@ -500,9 +554,9 @@ public final class Bounties {
                 if (inside) at=at.atY(floor+1);
                 else if (built) at=at.atY(floor+2);
                 else if (desert) at=level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,at);
-                else at=at.atY(Naboo.WORLD.equals(level.dimension().location()) ? 124 : 85);
+                else at=at.atY(walkY(level));
                 if (!level.getWorldBorder().isWithinBounds(at) || level.isOutsideBuildHeight(at)
-                        || !desert && !Naboo.WORLD.equals(level.dimension().location()) &&
+                        || Coruscant.CITY.equals(level.dimension().location()) &&
                            HomePlan.roomAt(at.getX(),at.getY(),at.getZ())!=null) continue;
                 var ground=level.getBlockState(at.below());
                 if (!ground.isFaceSturdy(level,at.below(),Direction.UP) || !ground.getFluidState().isEmpty()

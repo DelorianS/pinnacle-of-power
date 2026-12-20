@@ -35,6 +35,11 @@ public final class QuestClient {
 
     static int venators() { return latest == null ? 0 : latest.guide().venators(); }
 
+    static String summary() {
+        if (claimable()) return "Reward ready to claim";
+        return latest != null && latest.tracked() != null ? latest.tracked().title : "Journal & navigation";
+    }
+
     static boolean claimable() { return latest != null && latest.claimable(); }
 
     public static void receive(QuestPacket.View view) {
@@ -79,7 +84,7 @@ public final class QuestClient {
         GuiGraphics g = e.getGuiGraphics();
         var font = mc.font;
 
-        String goal = ready ? "Claim the reward on your Player ID" : latest.guide().objective(q);
+        String goal = ready ? "Open Quests on your datapad to claim" : latest.guide().objective(q);
         String count = !ready && q.need > 1 ? "  " + latest.progress(q) + "/" + q.need : "";
         Place to = destination(q);
         int d = distance(q);

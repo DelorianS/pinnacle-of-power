@@ -2,6 +2,25 @@
 
 Right-click a resident with an empty hand to hear them speak and read their dialogue. Ask again for another line. Orri brokers open the exchange. The freight counters, Tatooine guides and Ilum mentors retain their own interactions.
 
+## Port markets
+
+Look for the gold star and blue **Trade** sign above an Orri broker beside the landing lane. Right-click the broker or open your trade datapad on that surface. Click once for a single item or Shift-click for as many as you can afford up to one stack. Customs restrictions still apply.
+
+Every port carries **Nutrition Bars** for 6 credits each. A bar restores three hunger icons and takes half the usual time to eat. The common shelf also has torches, redstone and milk buckets.
+
+| Port | Market | Local stock |
+| --- | --- | --- |
+| Mos Eisley, Tatooine | Twin Suns Bazaar | Water buckets and cooked rabbit |
+| Coruscant | Skyport Exchange | Compasses and clocks |
+| Naboo | Theed Greenmarket | Honey bottles and golden carrots |
+| Bespin | Cloud City Outfitters | Spyglasses and scaffolding |
+| Geonosis | Arena Salvage | Shields and iron axes |
+| Kessel | Shift Market | Iron pickaxes and ladders |
+| Mandalore | Clan Quartermaster | Iron chestplates and anvils |
+| Ilum | Glacier Outpost | Leather boots and powder snow buckets |
+
+Kamino remains off the market network. The ordinary exchange still works there. Server-configured stock takes precedence over local prices.
+
 ## Skies and sound
 
 Step outside and turn up **Ambient/Environment**. The wind and traffic fade under cover. Subtitles identify distant calls. The **Minimal** particle setting hides the extra ground effects and engine trails. Weather and traffic are local scenery. Passing ships cannot attack, land or be boarded.

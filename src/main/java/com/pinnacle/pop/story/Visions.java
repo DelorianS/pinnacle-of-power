@@ -314,7 +314,7 @@ final class Visions {
         }
     }
 
-    private static int actor(ServerPlayer p,Species species,BlockPos pos,String title,float yaw,boolean spirit) {
+    static int actor(ServerPlayer p,Species species,BlockPos pos,String title,float yaw,boolean spirit) {
         var actor=species.type().create(p.level());
         if (actor==null) throw new IllegalStateException("Missing story projection "+species);
         actor.moveTo(pos.getX()+.5,pos.getY()+(spirit?.47:0),pos.getZ()+.5,yaw,0);

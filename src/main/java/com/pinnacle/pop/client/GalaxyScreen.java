@@ -259,7 +259,7 @@ public final class GalaxyScreen extends Screen {
             var board = addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.board"), b -> {
                 SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.BOARD));
                 onClose();
-            }).bounds(bx, btnY, boardW, 19).build());
+            }).bounds(bx, btnY, boardW, 19).build(HoloButton::new));
             int ships = QuestClient.venators();
             board.setTooltip(Tooltip.create(Component.literal(switch (ships) {
                 case 1 -> "Republic Army General • One Venator. Complete the vigil on Ilum for fleet command.";
@@ -271,7 +271,7 @@ public final class GalaxyScreen extends Screen {
         if (bx + 52 <= view() - 8) {
             addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.galaxy.overview"), b -> {
                 focusOn(0f, 0f, 0.56f);
-            }).bounds(bx, btnY, 52, 19).build());
+            }).bounds(bx, btnY, 52, 19).build(HoloButton::new));
             bx += 56;
         }
         if (bx + 40 <= view() - 8) {
@@ -282,13 +282,13 @@ public final class GalaxyScreen extends Screen {
                     focusOn(sol.x, sol.y, 1.24f);
                     for (var e : sol.worlds) if (e.world().dimension().equals(Galaxy.HOME)) { selected = e; break; }
                 }
-            }).bounds(bx, btnY, 40, 19).build());
+            }).bounds(bx, btnY, 40, 19).build(HoloButton::new));
             bx += 44;
         }
         if (bx + 52 <= view() - 8) {
             addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.music.button"), b -> {
                 Minecraft.getInstance().setScreen(new PlanetMusicScreen(this, worlds));
-            }).bounds(bx, btnY, 52, 19).build());
+            }).bounds(bx, btnY, 52, 19).build(HoloButton::new));
         }
 
         int x = width - PANEL + 10;
@@ -298,24 +298,24 @@ public final class GalaxyScreen extends Screen {
             if (!TrialGenerator.ORBITS.containsKey(id)) continue;
             int top = 78 + 32 * shortcuts.size();
             Button pin = addRenderableWidget(Button.builder(name("planet", id), b -> select(id))
-                    .bounds(x + 30, top, PANEL - 50, 20).build());
+                    .bounds(x + 30, top, PANEL - 50, 20).build(HoloButton::new));
             shortcuts.put(pin, entry);
         }
         launch = addRenderableWidget(Button.builder(carrier?Component.literal("Jump to orbit"):Component.translatable("screen.pinnacleofpower.launch"), b -> {
             if (selected == null) return;
             SpaceClient.send(new ConsoleAction(carrier?ConsoleAction.Kind.JUMP:ConsoleAction.Kind.LAUNCH, selected.world().dimension(), 0));
             onClose();
-        }).bounds(x, height - 54, PANEL - 20, 20).build());
+        }).bounds(x, height - 54, PANEL - 20, 20).build(HoloButton::new));
         orbitButton = addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.orbit"), b -> {
             if (selected == null) return;
             var target = TrialGenerator.ORBITS.get(selected.world().dimension());
             if (target == null) return;
             SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.LAUNCH, target, 0));
             onClose();
-        }).bounds(x + 75, height - 54, PANEL - 95, 20).build());
+        }).bounds(x + 75, height - 54, PANEL - 95, 20).build(HoloButton::new));
         orbitButton.visible = false;
         if(!carrier) addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.exchange"),
-                b -> SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.EXCHANGE))).bounds(x, height - 30, PANEL - 20, 20).build());
+                b -> SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.EXCHANGE))).bounds(x, height - 30, PANEL - 20, 20).build(HoloButton::new));
     }
 
     private int view() { return width - PANEL; }

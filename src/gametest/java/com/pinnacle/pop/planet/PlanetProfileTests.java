@@ -24,7 +24,7 @@ public final class PlanetProfileTests {
         for (var level:h.getLevel().getServer().getAllLevels()) {
             var id=level.dimension().location();
             if (!id.getNamespace().equals(PinnacleOfPower.MODID)) continue;
-            boolean interior=List.of("falcon_deck","venator").contains(id.getPath());
+            boolean interior=List.of("falcon_deck","venator","eclipse","starlight_vault").contains(id.getPath());
             boolean surface=!interior && !id.getPath().endsWith("_orbit");
             h.assertTrue((PlanetProfile.of(level)!=null)==surface,"Atmosphere for "+id);
         }

@@ -9,7 +9,6 @@ import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -29,7 +28,7 @@ import java.util.Locale;
 import static com.pinnacle.pop.relic.SpoilsWire.Mode.*;
 
 @Mod.EventBusSubscriber(modid=PinnacleOfPower.MODID,value=Dist.CLIENT)
-public final class SpoilsScreen extends Screen {
+public final class SpoilsScreen extends DatapadPage {
     private static final int GOLD=0xFFFFD693, PAPER=0xFFFFF5DD, DIM=0xFFACBDD5, INK=0xFF111526;
     private static final KeyMapping OPEN=new KeyMapping("key.pinnacleofpower.spoils",InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_COMMA,"key.categories.pinnacleofpower");
@@ -88,7 +87,7 @@ public final class SpoilsScreen extends Screen {
             var best=Relic.of(page.items().get(0));
             mc.getSoundManager().play(SimpleSoundInstance.forUI(best.numbered ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE :
                     SoundEvents.AMETHYST_BLOCK_CHIME,1.04f,.65f));
-        } else if (mc.screen instanceof SpoilsScreen || mc.screen==null && (page.mode()==READY || page.mode()==COLLECTION)) {
+        } else if (mc.screen instanceof SpoilsScreen || (mc.screen==null || mc.screen instanceof DatapadScreen) && (page.mode()==READY || page.mode()==COLLECTION)) {
             notice=null;
             mc.setScreen(new SpoilsScreen(page));
             if (page.mode()==OBTAINED)
@@ -320,7 +319,7 @@ public final class SpoilsScreen extends Screen {
         g.fillGradient(-78,103,78,126,lit ? 0xFFFFF6DD : GOLD,lit ? GOLD : 0xFFEAB36D);
         g.renderOutline(-80,101,160,27,0x88FFCF8D);
         text(g,button(),0,111,INK,1);
-        text(g,"ENTER  "+(page.mode()==FULL ? "Inventory" : closeButton() ? "Return" : "Confirm")+"       ESC  "+(claimed || catalog ? "Close" : "Save for later"),0,136,DIM,.88f);
+        text(g,"ENTER  "+(page.mode()==FULL ? "Inventory" : closeButton() ? "Return" : "Confirm")+"       ESC  "+(claimed || catalog ? (fromDatapad() ? "Datapad" : "Close") : "Save for later"),0,136,DIM,.88f);
         g.pose().popPose();
     }
 }
