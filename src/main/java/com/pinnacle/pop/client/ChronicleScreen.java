@@ -48,8 +48,8 @@ public final class ChronicleScreen extends Screen {
         this.objective = objective;
         this.choices = List.copyOf(choices);
         accent = switch (scene) {
-            case "jedi" -> 0xFF8BE4FF;
-            case "tomb", "sith" -> 0xFFFF906D;
+            case "jedi", "vault" -> 0xFF8BE4FF;
+            case "tomb", "sith", "forge", "ignition" -> 0xFFFF906D;
             case "witch" -> 0xFF80FFBC;
             case "smuggler" -> 0xFFF6A6DE;
             case "hunter" -> 0xFF9CF4E2;
@@ -360,6 +360,8 @@ public final class ChronicleScreen extends Screen {
                 case "jedi" -> crystal();
                 case "master" -> temple();
                 case "fleet" -> fleet();
+                case "vault", "ignition" -> vault(scene.equals("ignition"));
+                case "forge" -> foundry();
                 case "smuggler", "hunter" -> port(scene.equals("hunter"));
                 case "mandalore" -> oathCourt();
                 case "witch" -> grove();
@@ -423,6 +425,57 @@ public final class ChronicleScreen extends Screen {
                 int c = mix(data[y*W+x], i%2 == 0 ? high : horizon, .18);
                 oval(c, x, y, 5 + random.nextInt(38), 1 + random.nextInt(2));
             }
+        }
+
+        private void vault(boolean dark) {
+            int light=dark ? 0xff6748 : 0x66e7ff;
+            sky(0x04081c,dark ? 0x65173b : 0x392466,dark ? 0xe66438 : 0x4581a4);
+            glow(light,128,92,76);
+            for (int r : new int[]{78,60,42,24}) {
+                for (int i=0;i<680;i++) {
+                    double a=i*Math.PI/340;
+                    int x=128+(int)(r*Math.cos(a)),y=92+(int)(r*Math.sin(a));
+                    rect(0x111427,x-3,y-3,7,7);
+                    rect(0xcc9360,x-1,y-1,3,3);
+                }
+                for (int i=0;i<12;i++) {
+                    double a=i*Math.PI/6;
+                    int x=128+(int)(r*Math.cos(a)),y=92+(int)(r*Math.sin(a));
+                    rect(0x101327,x-4,y-4,9,9);
+                    rect(light,x-2,y-2,5,5);
+                    glow(light,x,y,10);
+                }
+            }
+            for (int i=-13;i<=13;i++) rect(0xfff7d6,115+Math.abs(i),92+i,27-2*Math.abs(i),1);
+            glow(light,128,92,46);
+            rect(0x0a0e20,0,155,W,85);
+            for (int y=155;y<H;y++) {
+                int w=7+(y-155)*2;
+                rect(0x26213a,128-w,y,2*w,1);
+                rect(light,127-w,y,3,1);
+                rect(light,127+w,y,3,1);
+            }
+            for (int x:new int[]{16,46,202,232}) {
+                int h=Math.abs(x-124)*2/3;
+                rect(0x121321,x,156-h,9,h);
+                rect(light,x+3,159-h,3,h-13);
+            }
+            robe(127,172,27,0x090d1c,light);
+        }
+
+        private void foundry() {
+            sky(0x170e25,0x983337,0xff9741);
+            ridge(0x42172a,126,55,16);
+            rect(0xfd6729,0,126,W,114);
+            for (int x:new int[]{18,68,174,211}) {
+                int h=62+random.nextInt(56);
+                rect(0x23162a,x,148-h,30,h);
+                for (int i=4;i<28;i+=7) rect(0xffb539,x+i,155-h,2,h-15);
+                for (int y=148-h;y<144;y+=14) rect(0x371c28,x-3,y,36,4);
+                glow(0xff5631,x+15,148-h,32);
+            }
+            for (int y=119;y<H;y++) rect(0x221829,103-(y-119),y,50+2*(y-119),1);
+            robe(128,148,30,0x0c0911,0xff6748);
         }
 
         /** A jagged horizon receding into the haze. */

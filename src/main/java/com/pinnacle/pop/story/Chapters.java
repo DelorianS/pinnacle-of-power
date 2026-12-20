@@ -21,7 +21,7 @@ import static com.pinnacle.pop.story.Chapters.Action.*;
 final class Chapters {
     enum Action {
         CLOSE, BACK, NEXT, START, FOLLOW, FLEE, TAKE_CARGO, TAKE_BOUNTY, SEEK_COVEN,
-        VISIT_COVEN, VISIT_TOMB, FIND_ESCORT, ACCEPT_ESCORT, ILUM, STORM, RETURN_PORT, EARTH, JOURNAL, QUESTS, RESUME, DARK_OATH, KEEP_OATH, ARCHIVE, FRONT, TESTIMONY, REVIEW, DECODE, BROADCAST, SEAL_LOG, TRUST, DOUBT, TRAINING, COOLING, SPECIALTY
+        VISIT_COVEN, VISIT_TOMB, FIND_ESCORT, ACCEPT_ESCORT, ILUM, STORM, RETURN_PORT, EARTH, JOURNAL, QUESTS, RESUME, DARK_OATH, KEEP_OATH, ARCHIVE, FRONT, TESTIMONY, REVIEW, DECODE, BROADCAST, SEAL_LOG, TRUST, DOUBT, TRAINING, COOLING, SPECIALTY, STARLIGHT, FIRST, SECOND
     }
     record Option(String label,Action action) {}
     record Page(int branch,String scene,String chapter,String speaker,String text,String objective,List<Option> options) {
@@ -42,6 +42,7 @@ final class Chapters {
         if (tombVisit(p)) return tomb(p);
         Page story = chapter(p,branch);
         if (Bounties.onContract(p) || Smuggling.carrying(p)) return story;
+        if (story.options().stream().anyMatch(o -> o.action()==FIRST || o.action()==SECOND)) return story;
         // Reuse the guarded story passage. Leave the opening choices and the two buried spirits alone.
         if (p.level().dimension()==MORABAND) return story;
         Stage step=stage(p);
@@ -281,11 +282,13 @@ final class Chapters {
                     safe ? (onIce ? CLOSE_BOOK : choice("Return to the council",ILUM)) :
                             (onSea ? (rescue ? CLOSE_BOOK : TRIALS) : choice("Answer Kamino",STORM)),home);
         }
+        if (Starlight.begun(p)) return StarlightPages.page(p,home);
+        Option chart=choice(step==SITH ? "Blood and Obsidian  /  Meet Ryn" : "Fractured Alliances  /  Join Sera",STARLIGHT);
         if (step==SITH) {
             var lesson=StoryGuide.sithLesson(p);
             if (lesson==null) return scene(0,"sith","No masters","A recording from home",
                     "The last blade goes out. Neither voice calls you back. On the recording, Mara fits two halves of a cup together. ‘Still holds water,’ she says.",
-                    "Your Sith training is complete. Ashfall answers to you alone.",TASKS,home);
+                    "Vaelis has sent a second pupil to take Ashfall from you.",chart,TASKS,home);
             String line=switch (lesson) {
                 case SILENCE -> "You chose to hold on. Far away, a cup splits down the middle. Veyr wants to know how little pressure it takes to stop a breath.";
                 case IRON_GRIP -> "You took a breath away. Now remember the weight of the engine. Turn those hands inward. Bend the iron.";
@@ -293,15 +296,15 @@ final class Chapters {
                 default -> "The lightning fades. An Ash Knight and a Tide Duelist hunt the Overworld. Take one blade out of the fight without our help.";
             };
             return scene(0,"sith",lesson==Quest.SILENCE?"A throne of ash":lesson.title,"Ossar",line,
-                    StoryGuide.current(p).task(),TASKS,home,CLOSE_BOOK);
+                    lesson.objective+". Train for an advantage, or follow Vaelis to Moraband now.",chart,TASKS,home);
         }
         boolean victory=StoryGuide.finished(p,Quest.LINE_OF_BATTLE);
         return scene(0,"master",victory?"The fourth cup":"XI   A place at the table","Mara  /  A message from home",
                 victory ? "Three ships came out of the dark together. The child at my table picked yours out before the beacon lit. She held her cup up to the window. It stayed there when she let go."
                         : "A child came to the shop today. A little one, frightened of the things she can do. I thought you might know what to tell her. I set out a fourth cup.",
-                victory ? "Your fleet is home. Visit Mos Eisley or take command again."
-                        : "Daybreak is yours. Fly solo into orbit, use /venator board and command three Venators to victory.",
-                nearPort ? choice("Visit Ilum",ILUM) : PORT,nearPort ? home : CLOSE_BOOK,TASKS);
+                victory ? "Sera needs an escort for the Alderaanian convoy. Your fleet can cover her."
+                        : "Win in orbit with /venator board for fleet support or answer Sera now.",
+                chart,nearPort ? choice("Visit Ilum",ILUM) : PORT,nearPort ? home : CLOSE_BOOK,TASKS);
     }
     private Chapters() {}
 }

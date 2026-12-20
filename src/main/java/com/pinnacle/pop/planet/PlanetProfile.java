@@ -23,6 +23,7 @@ public enum PlanetProfile {
     DATHOMIR("pinnacleofpower:dathomir","veil","whisper",0xA45864,.38f),
     MORABAND("pinnacleofpower:moraband","canyon","tomb",0xE4874F,.43f),
     MANDALORE("pinnacleofpower:mandalore","uplands","anvil",0xB9B2B1,.31f),
+    TYTHON("pinnacleofpower:tython","uplands","receiver",0x8494AD,.35f),
     GLACIO("ad_astra:glacio","glacier","ice_crack",0xAAC3EE,.47f),
     MARS("ad_astra:mars","suit","receiver",0xE19463,.23f),
     VENUS("ad_astra:venus","fumes","furnace",0xE5B552,.42f),
@@ -35,6 +36,7 @@ public enum PlanetProfile {
     private static final Map<ResourceLocation,PlanetProfile> SURFACES=new HashMap<>();
     static {
         for (var profile:values()) SURFACES.put(profile.id,profile);
+        SURFACES.put(ResourceLocation.fromNamespaceAndPath("pinnacleofpower","mustafar"),MUSTAFAR);
         SURFACES.put(ResourceLocation.fromNamespaceAndPath("swplanets","mandalore"),MANDALORE);
         SURFACES.put(ResourceLocation.fromNamespaceAndPath("swplanets","hoth"),HOTH);
     }

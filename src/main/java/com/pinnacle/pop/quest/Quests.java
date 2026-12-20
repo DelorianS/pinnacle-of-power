@@ -118,6 +118,11 @@ public final class Quests {
                     if (stage == Stage.KNIGHT && !Campaign.defended(p)) return Status.LOCKED;
                 }
             }
+            case DAWN, CROWN -> {
+                boolean dark=q.line==Line.CROWN;
+                if ((dark ? Route.SITH : Route.JEDI).closed(stage)) return Status.CLOSED;
+                if (stage!=(dark ? Stage.SITH : Stage.MASTER)) return Status.LOCKED;
+            }
             case REPUBLIC -> {
                 if (Route.JEDI.closed(stage)) return Status.CLOSED;
                 if (q == Quest.ANSWER_KAMINO) {
@@ -162,7 +167,7 @@ public final class Quests {
         announce(p, done);
         if (done.contains(Quest.LINE_OF_BATTLE) || done.contains(Quest.LIVING_PROOF) || done.contains(Quest.NO_MASTERS)) {
             p.sendSystemMessage(Reward.link(Reward.DISCOVERY.line("Incoming transmission",
-                    Component.literal("A message is waiting in /story")), "/story", "Read the final message"));
+                    Component.literal("A message is waiting in /story")), "/story", "Read your transmission"));
         }
         if (changed) sync(p, false);
     }

@@ -17,6 +17,8 @@ import com.pinnacle.pop.power.SkillTree;
 import com.pinnacle.pop.racing.Circuit;
 import com.pinnacle.pop.smuggling.Smuggling;
 import com.pinnacle.pop.story.Campaign;
+import com.pinnacle.pop.story.Starlight;
+import com.pinnacle.pop.story.StorySite;
 import com.pinnacle.pop.story.ArchiveHeist;
 import com.pinnacle.pop.story.RedSand;
 import com.pinnacle.pop.story.Shatterpoint;
@@ -196,7 +198,39 @@ public enum Quest {
     PRISON_BREAK(Line.NIGHT_SHIFT, "Prison Break", "Lead three Wookiees out of the Spice Mines",
             "Follow the lamps down the south ramp. Speak to a miner at the amber seam, cut both collar relays and lead the crew back to the blue gate. Plate armor with Phrik at an anvil.",
             deed(Deed.PRISON_BREAK, 4).at(Place.at(Kessel.WORLD, "Kessel", "Spice Mines",
-                    Kessel.FACE.getX(), Kessel.FACE.getZ())).holocrons(2));
+                    Kessel.FACE.getX(), Kessel.FACE.getZ())).holocrons(2)),
+
+    ALLIANCES(Line.DAWN, "Fractured Alliances", "Protect the Alderaanian convoy",
+            "After the vigil, answer Sera in /story. Disarm the bomb on the Senate approach, stop the assassin and decide where the hospital ships will go.",
+            state(4,p -> Starlight.progress(p,0)).at(Place.on(Coruscant.CITY,"Coruscant")).credits(250)),
+    FALLEN_FRIEND(Line.DAWN, "The Fallen Friend", "Bring Daren back from the storm",
+            "Carry the old oath between the stones on Tython. Confront the deserter at the warblade. The ice on Ilum remembers your choice.",
+            state(4,p -> Starlight.progress(p,1)).at(Place.on(StorySite.TYTHON,"Tython")).holocrons(2)),
+    SIEGE(Line.DAWN, "The Last Bulkhead", "Hold the siege deck",
+            "Board the captured Eclipse. Repel the boarders and jump the shock waves between holds. Rook has one last tractor beam. Choose who gets it.",
+            state(3,p -> Starlight.progress(p,2)).at(Place.on(StorySite.ECLIPSE,"Eclipse")).holocrons(2)),
+    MASTER_OF_DAWN(Line.DAWN, "Master of the Dawn", "Purify the Vault",
+            "Tune the three seals in Wild Space. Break Vaelis’s guard, escape his storm and stop the overload. Return to the heart of the ring.",
+            state(7,p -> Starlight.progress(p,3)).at(Place.on(StorySite.VAULT,"Starlight Vault")).holocrons(4)),
+    A_NEW_DAWN(Line.DAWN, "A New Dawn", "Answer the Council",
+            "Open /story at the heart. Take your seat or leave with Sera. Your title and three skill points are permanent.",
+            state(1,p -> Starlight.progress(p,4)).at(Place.on(StorySite.VAULT,"Starlight Vault")).rep(JEDI_ORDER,150)),
+
+    OBSIDIAN(Line.CROWN, "Blood and Obsidian", "Survive Ryn’s ambush",
+            "After the oath, follow Vaelis in /story. Defeat your rival at the Ashen Gate. Decide who may follow you and what to do with Sera’s signal.",
+            state(3,p -> Starlight.progress(p,0)).at(Place.on(ExileWorlds.MORABAND.location(),"Moraband")).credits(250)),
+    MAGMA(Line.CROWN, "The Throne of Magma", "Seize the foundry",
+            "Reach the cooling locks on Mustafar, vent both furnaces and break Leviathan. Read Vaelis’s sealed production order at the north terminal.",
+            state(5,p -> Starlight.progress(p,1)).at(Place.on(StorySite.MUSTAFAR,"Mustafar")).holocrons(2)),
+    ECLIPSE(Line.CROWN, "The Rule of Power", "Take the bridge of the Eclipse",
+            "Confront your old master in the hangar. Decide her fate, then take your new master’s place on the bridge.",
+            state(3,p -> Starlight.progress(p,2)).at(Place.on(StorySite.ECLIPSE,"Eclipse")).holocrons(2)),
+    LORD_OF_ASH(Line.CROWN, "Lord of the Ash", "Ignite the Vault",
+            "Break the seals. Hold the core against Sera and Daren as they trade places. Ignite the beacon before the Republic can bury it.",
+            state(5,p -> Starlight.progress(p,3)).at(Place.on(StorySite.VAULT,"Starlight Vault")).holocrons(4)),
+    IRON_CROWN(Line.CROWN, "The Iron Crown", "Decide the fleet’s course",
+            "Open /story at the heart. Challenge the Empire or vanish beyond the Rim. Your title and three skill points are permanent.",
+            state(1,p -> Starlight.progress(p,4)).at(Place.on(StorySite.VAULT,"Starlight Vault")).rep(SITH_COVENANT,150));
 
     public int galacticXp() { return 40 * holocrons; }
 

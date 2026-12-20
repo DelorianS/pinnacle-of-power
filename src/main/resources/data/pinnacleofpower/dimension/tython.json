@@ -1,0 +1,19 @@
+{
+  "type": "pinnacleofpower:tython",
+  "generator": {
+    "type": "pinnacleofpower:story_site",
+    "settings": {
+      "biome": "pinnacleofpower:tython",
+      "features": false,
+      "lakes": false,
+      "structure_overrides": [],
+      "layers": [
+        {
+          "height": 1,
+          "block": "minecraft:bedrock"
+        }
+      ]
+    },
+    "site": "tython"
+  }
+}

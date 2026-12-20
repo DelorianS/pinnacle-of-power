@@ -36,6 +36,11 @@ public record StoryGuide(String title, String task) {
             return new StoryGuide("The Rule of Two","North past the gate to 0, 83, -27. Sneak and use the rune empty-handed.");
         }
         var step = stage(p);
+        if (Starlight.eligible(p)) {
+            if (!Starlight.ending(p).isEmpty()) return NONE;
+            if (Starlight.begun(p) || Starlight.practiced(p) || Starlight.quiet(p))
+                return new StoryGuide(Starlight.mission(p).title,Starlight.task(p));
+        }
         if (needsEscort(step)) {
             if (Bounties.current(p)!=null) return hunt(p);
             if (Smuggling.carrying(p)) return new StoryGuide("Sealed manifest",Smuggling.guide(p).task());
@@ -90,7 +95,7 @@ public record StoryGuide(String title, String task) {
                         : next.objective+(next.need>1 ? "   "+Quests.progress(p,next)+"/"+next.need : ""));
             }
             case MASTER -> finished(p,Quest.LINE_OF_BATTLE) ? NONE :
-                    new StoryGuide("Line of battle","Fly solo into orbit. Use /venator board and win a battle.");
+                    new StoryGuide("Line of battle","Win in orbit with /venator board or answer Sera in Story.");
         };
     }
 

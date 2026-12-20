@@ -4,6 +4,7 @@ import com.pinnacle.pop.bounty.Bounties;
 import com.pinnacle.pop.bounty.Contract;
 import com.pinnacle.pop.geonosis.AcklayScales;
 import com.pinnacle.pop.story.Campaign;
+import com.pinnacle.pop.story.Starlight;
 import com.pinnacle.pop.story.Shatterpoint;
 import com.pinnacle.pop.trials.Gathering;
 import net.minecraft.core.BlockPos;
@@ -22,15 +23,17 @@ public record QuestGuide(Campaign.Stage stage, int venators, JediTrials.Stage le
     static QuestGuide read(ServerPlayer p) {
         int beacons = Campaign.stage(p) == Campaign.Stage.LIGHT && p.level().getDifficulty() == Difficulty.PEACEFUL
                 && !Campaign.defended(p) ? Campaign.signals(p) : -1;
-        Quest current=Shatterpoint.mission(p);
+        Quest current=Starlight.mission(p);
+        boolean late=current!=null;
+        if (!late) current=Shatterpoint.mission(p);
         if (Campaign.stage(p)==Campaign.Stage.KNIGHT && Campaign.canVisit(p) && Campaign.waitingForEcho(p))
             current=Quest.RED_ECHOES;
         boolean echo=current==Quest.RED_ECHOES;
         return new QuestGuide(Campaign.stage(p), Campaign.venators(p), JediTrials.Stage.values()[JediTrials.progress(p)],
                 beacons, Bounties.current(p), Bounties.returning(p),
                 AcklayScales.hardened(p) ? 3 : Math.min(3, p.getInventory().countItem(AcklayScales.ITEM.get())), Smuggling.guide(p), PrisonBreak.step(p), Gathering.step(p), current,
-                current==null ? null : echo ? new BlockPos(0,83,42-14*Campaign.echoes(p)) : Shatterpoint.target(p,current),
-                current==null ? "" : echo ? "Answer the echo in /story" : Shatterpoint.task(p,current));
+                current==null ? null : late ? Starlight.target(p) : echo ? new BlockPos(0,83,42-14*Campaign.echoes(p)) : Shatterpoint.target(p,current),
+                current==null ? "" : late ? Starlight.task(p) : echo ? "Answer the echo in /story" : Shatterpoint.task(p,current));
     }
 
     void write(FriendlyByteBuf b) {

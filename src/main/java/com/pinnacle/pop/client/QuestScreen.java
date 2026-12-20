@@ -331,7 +331,12 @@ public final class QuestScreen extends Screen {
     private void banner(GuiGraphics g, Quest q, int x, int y, int w, int h) {
         String scene = switch (q) {
             case RED_ECHOES, CHART_MORABAND, ANSWER_KAMINO -> "tomb";
-            case STORM_OVER_KAMINO, LINE_OF_BATTLE -> "fleet";
+            case STORM_OVER_KAMINO, LINE_OF_BATTLE, SIEGE, ECLIPSE -> "fleet";
+            case ALLIANCES -> "master";
+            case OBSIDIAN -> "sith";
+            case MAGMA -> "forge";
+            case MASTER_OF_DAWN, A_NEW_DAWN -> "vault";
+            case LORD_OF_ASH, IRON_CROWN -> "ignition";
             case LAST_VIGIL -> "master";
             default -> switch (q.line) {
                 case LAST_TAUNG -> "mandalore";

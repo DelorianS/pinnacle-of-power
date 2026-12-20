@@ -1,0 +1,19 @@
+{
+  "type": "pinnacleofpower:mustafar",
+  "generator": {
+    "type": "pinnacleofpower:story_site",
+    "settings": {
+      "biome": "pinnacleofpower:mustafar",
+      "features": false,
+      "lakes": false,
+      "structure_overrides": [],
+      "layers": [
+        {
+          "height": 1,
+          "block": "minecraft:bedrock"
+        }
+      ]
+    },
+    "site": "mustafar"
+  }
+}

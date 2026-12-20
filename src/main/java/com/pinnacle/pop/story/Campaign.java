@@ -98,6 +98,8 @@ public final class Campaign {
     public static boolean canTrain(Player p) { return !active(p) || forceRank(p)>0 && !sith(p); }
     public static String title(Player p, GalacticFaction faction, String normal) {
         Stage step=stage(p);
+        if ((step==MASTER && faction==GalacticFaction.JEDI_ORDER || step==SITH && faction==GalacticFaction.SITH_COVENANT)
+                && !Starlight.ending(p).isEmpty()) return Starlight.ending(p);
         if (faction==GalacticFaction.JEDI_ORDER && p instanceof ServerPlayer player && general(player))
             return step==MASTER ? "Master / General" : "Knight / General";
         if (step.rank>0 && faction==(step==SITH ? GalacticFaction.SITH_COVENANT : GalacticFaction.JEDI_ORDER))
@@ -173,7 +175,7 @@ public final class Campaign {
         if (e.getOriginal() instanceof ServerPlayer sp) clear(sp);
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) sessions.remove(p);
+        if (e.getEntity() instanceof ServerPlayer p) clear(p);
     }
     @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
@@ -188,6 +190,7 @@ public final class Campaign {
         }
     }
     static void clear(ServerPlayer p) {
+        StarlightEncounter.clear(p);
         var old=sessions.remove(p);
         if (old!=null) Visions.dismiss(p,old);
     }
@@ -279,6 +282,8 @@ public final class Campaign {
         var action=page.options().get(index).action();
         switch (action) {
             case CLOSE -> { }
+            case STARLIGHT -> Starlight.travel(p);
+            case FIRST, SECOND -> Starlight.decide(p,action==Chapters.Action.FIRST);
             case JOURNAL -> JediTrials.open(p);
             case QUESTS -> com.pinnacle.pop.quest.Quests.open(p);
             case RESUME -> {
@@ -361,7 +366,7 @@ public final class Campaign {
         }
     }
 
-    private static boolean passage(ServerPlayer p,ResourceLocation id,BlockPos target) {
+    static boolean passage(ServerPlayer p,ResourceLocation id,BlockPos target) {
         if (p.isPassenger() || p.isSpectator() || p.isSleeping() || Police.detained(p)
                 || JediTrials.inBattle(p) || Bounties.onContract(p) || Smuggling.carrying(p)
                 || p.getLastHurtByMob()!=null && p.tickCount-p.getLastHurtByMobTimestamp()<100) {
@@ -504,7 +509,8 @@ public final class Campaign {
         if (s!=null && s.openAt>0 && p.tickCount>=s.openAt) open(p,needsEscort(stage(p)) ? 1 : 0);
         var mission=Shatterpoint.mission(p);
         if (mission!=null) Shatterpoint.tick(p,mission);
-        Visions.tick(p,stage(p),s);
+        if (Starlight.begun(p)) StarlightEncounter.tick(p);
+        else Visions.tick(p,stage(p),s);
     }
     static Session visuals(ServerPlayer p) { return session(p); }
     private Campaign() {}

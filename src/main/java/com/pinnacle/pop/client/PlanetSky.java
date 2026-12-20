@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.mojang.math.Axis;
 import com.pinnacle.pop.planet.PlanetProfile;
+import com.pinnacle.pop.story.StorySite;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -34,7 +35,10 @@ public final class PlanetSky {
         var mc=Minecraft.getInstance();
         var world=PlanetProfile.of(mc.level);
         var camera=event.getCamera();
-        if (world==null || world==PlanetProfile.KAMINO || world==PlanetProfile.VENUS || camera.getFluidInCamera()!=FogType.NONE
+        var id=mc.level.dimension().location();
+        boolean vault=id.equals(StorySite.VAULT), eclipse=id.equals(StorySite.ECLIPSE);
+        boolean furnace=id.equals(StorySite.MUSTAFAR);
+        if (world==null && !vault && !eclipse && !furnace || world==PlanetProfile.KAMINO || world==PlanetProfile.VENUS || camera.getFluidInCamera()!=FogType.NONE
                 || camera.getEntity() instanceof LivingEntity e && (e.hasEffect(MobEffects.BLINDNESS)
                 || e.hasEffect(MobEffects.DARKNESS))) return;
         var level=mc.level;
@@ -49,6 +53,16 @@ public final class PlanetSky {
             RenderSystem.depthMask(false);
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
+            if (vault) {
+                body(sky,GIANT,137,22,23,-28,.91f);
+                body(sky,ICE,210,13,8,17,.88f);
+                rings(sky,.6f);
+                return;
+            }
+            if (eclipse || furnace) {
+                body(sky,eclipse ? EMBER : AMBER,eclipse ? 90 : 154,16,eclipse ? 48 : 24,25,.93f);
+                return;
+            }
             switch (world) {
                 case GEONOSIS -> rings(sky,opacity);
                 case ENDOR -> body(sky,GIANT,201+drift,27,23,-21,opacity);

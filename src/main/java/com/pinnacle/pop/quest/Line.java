@@ -18,7 +18,9 @@ public enum Line {
     GUILD_LEDGER(Kind.CONTRACT, "The Guild Ledger", "Tatooine", true, 2),
     QUIET_TRADE(Kind.CONTRACT, "The Quiet Trade", "Naboo and Coruscant", true, 2),
     LAST_TAUNG(Kind.WORLD, "The Last Taung", "Mandalore", true, 3),
-    NIGHT_SHIFT(Kind.WORLD, "The Night Shift", "Kessel", true, 2);
+    NIGHT_SHIFT(Kind.WORLD, "The Night Shift", "Kessel", true, 2),
+    DAWN(Kind.JEDI, "The Beacon of Hope", "From the Senate to Wild Space", true, 4),
+    CROWN(Kind.SITH, "The Iron Crown", "From Moraband to Wild Space", true, 4);
 
     public enum Kind {
         JEDI("Jedi Quests"), HUNTER("Bounty Hunter"), SITH("Sith"), WORLD("World Quests"), CONTRACT("Contracts");
