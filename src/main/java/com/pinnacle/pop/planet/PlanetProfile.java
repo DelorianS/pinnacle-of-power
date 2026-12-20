@@ -13,6 +13,7 @@ public enum PlanetProfile {
     HOTH("swplanets:hot","ice_wind","ice_crack",0xD6E8FA,.45f),
     ENDOR("swplanets:endor","forest_air","canopy",0x94B8A3,.38f),
     MUSTAFAR("swplanets:mustafar","ambient.basalt_deltas.loop","furnace",0xDE4A21,.63f),
+    KESSEL("pinnacleofpower:kessel","extractor","haul_horn",0xC79554,.81f),
     GEONOSIS("pinnacleofpower:geonosis","hive","wings",0xD6854D,.50f),
     NABOO("pinnacleofpower:naboo","shallows","reedbird",0x93CDC8,.24f),
     CORUSCANT("pinnacleofpower:coruscant","motorway","concourse",0,0),

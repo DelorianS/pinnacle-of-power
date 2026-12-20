@@ -281,8 +281,12 @@ public final class SaberClash {
     public static boolean bladeStrike(LivingEntity defender, DamageSource source) {
         if (!(source.getDirectEntity() instanceof LivingEntity attacker) || attacker != source.getEntity()
                 || !opponents(attacker, defender) || !defender.hasLineOfSight(attacker)) return false;
-        return !(source instanceof EpicFightDamageSource damage && damage.getAnimation() != null
-                && damage.getAnimation().get() instanceof MartialStrike strike && strike.kick());
+        return !kick(source);
+    }
+
+    public static boolean kick(DamageSource source) {
+        return source instanceof EpicFightDamageSource damage && damage.getAnimation() != null
+                && damage.getAnimation().get() instanceof MartialStrike strike && strike.kick();
     }
 
     public static boolean guarded(LivingEntity defender, DamageSource source, boolean perfect) {

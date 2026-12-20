@@ -2,6 +2,8 @@ package com.pinnacle.pop.quest;
 
 import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.util.Reward;
+import com.pinnacle.pop.kessel.Phrik;
+import com.pinnacle.pop.kessel.Kessel;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.BattleDroid;
@@ -200,6 +202,10 @@ public final class Quests {
         GalacticLevel.award(p, q.galacticXp());
         int reputation = q.faction == null ? 0 : GalacticProfile.addReputation(p, q.faction, q.rep, "");
         var receipt = Component.literal("+" + q.holocrons + " Jedi Holocron" + (q.holocrons == 1 ? "" : "s"));
+        if (q == Quest.PRISON_BREAK) {
+            ItemHandlerHelper.giveItemToPlayer(p, new ItemStack(Kessel.PHRIK.get(), Phrik.REWARD));
+            receipt.append("   +" + Phrik.REWARD + " Phrik");
+        }
         if (credits > 0) receipt.append("   ").append(Reward.paid(credits));
         if (reputation > 0) receipt.append(Component.literal("   +" + reputation + " " + q.faction.displayName)
                 .withStyle(s -> s.withColor(q.faction.color & 0xFFFFFF)));

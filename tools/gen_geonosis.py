@@ -11,7 +11,7 @@ every ring below is drawn in. Radial lines of equal `s` stay lined up from the p
 What people should remember: the sand floor in a bowl of stands, three execution pillars facing a stacked royal tower,
 and a lip of rock leaning out over the northern stands with hive spires above it.
 """
-import gzip, math, pathlib, struct, sys
+import math, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from buildkit import Build, Mix, cloud, noise, orbit, render
 
@@ -661,28 +661,9 @@ def preview(quality="draft", only=()):
 
 
 def bake():
-    assemble(); solved = b.solve()
-    columns = {}
-    for (x, y, z), s in solved.items():
-        if s == "air" and y > 0: continue
-        columns.setdefault((x, z), {})[y] = s
-    states = sorted({s for col in columns.values() for s in col.values()})
-    index = {s: i for i, s in enumerate(states)}
-    with PLAN.open("wb") as out, gzip.GzipFile(fileobj=out, mode="wb", mtime=0) as stream:
-        def w(fmt, *v): stream.write(struct.pack(">"+fmt, *v))
-        w("H", len(states))
-        for s in states:
-            name = s if ":" in s else "minecraft:"+s
-            w("H", len(name)); stream.write(name.encode("ascii"))
-        w("i", len(columns))
-        for (x, z), col in sorted(columns.items()):
-            runs = []
-            for y in sorted(col):
-                if runs and runs[-1][0]+runs[-1][1] == y and runs[-1][2] == col[y]: runs[-1][1] += 1
-                else: runs.append([y, 1, col[y]])
-            w("hhH", x, z, len(runs))
-            for y, n, s in runs: w("hHH", y, n, index[s])
-    print(len(solved), "cells,", len(columns), "columns,", len(states), "states ->", PLAN)
+    from buildkit.plan import write_plan
+    assemble()
+    write_plan(b, PLAN)
 
 
 def globe():

@@ -87,6 +87,33 @@ public final class SaberDuelist extends Monster {
 
     public boolean heavy() { return getType() == ModEntities.ASH.get(); }
 
+    // Navigation, rush momentum and Epic Fight's animation steps can all advance
+    // in one tick. Stop each advance before the blade's contact window passes the target.
+    @Override public void move(MoverType type, Vec3 movement) {
+        if (type == MoverType.SELF && !level().isClientSide && !scout() && !isPassenger()
+                && movement.horizontalDistanceSqr() > 0) {
+            movement = limitAdvance(movement);
+        }
+        super.move(type, movement);
+    }
+
+    private Vec3 limitAdvance(Vec3 movement) {
+        LivingEntity target = getTarget();
+        if (target == null || !target.isAlive() || getBoundingBox().maxY <= target.getY()
+                || getY() >= target.getBoundingBox().maxY) return movement;
+
+        Vec3 line = target.position().subtract(position()).multiply(1, 0, 1);
+        double distance = line.length();
+        if (distance < 1.0e-6) return movement;
+        Vec3 toward = line.scale(1 / distance);
+        double advance = movement.dot(toward);
+        // Leave three quarters of a block between bodies for the blade to connect.
+        double spacing = (getBbWidth() + target.getBbWidth()) * .5 + .75;
+        double available = Math.max(0, distance - spacing);
+        // Keep strafing, retreat and vertical movement, even when already crowded.
+        return advance > available ? movement.subtract(toward.scale(advance - available)) : movement;
+    }
+
     private void equip(EquipmentSlot slot, Sabers.Design design, int crystal) {
         var stack = new ItemStack(design.variant(heavy() ? SaberForm.DOMINION : SaberForm.STILLWATER).get());
         new SaberStyle(crystal, heavy() ? 1 : 2, heavy() ? 2 : 1, 0).apply(stack);

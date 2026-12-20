@@ -30,4 +30,4 @@ Each dropped helmet and pistol has its own world serial and the name of the orig
 * **Veil Step** — After studying a Sith Holocron, aim at a visible hostile within twelve blocks and sneak-use Dark Essence. You step behind it in a burst of ash. A blocked path or unsafe landing leaves the essence untouched. Both uses of Dark Essence share a ten-second cooldown.
 * **Chitin Guard** — Use three scales together for two permanent armor points. Then shed one at a time to clear poison and slowness, knock back nearby hostiles and gain Resistance I for fifteen seconds. The molt has a thirty-second cooldown.
 
-Install the same build on client and server. This version uses protocol 52.
+Install the same build on client and server. This version uses protocol 53.

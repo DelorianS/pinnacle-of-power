@@ -1,0 +1,18 @@
+{
+  "type": "pinnacleofpower:kessel",
+  "generator": {
+    "type": "pinnacleofpower:kessel",
+    "settings": {
+      "biome": "pinnacleofpower:kessel",
+      "features": false,
+      "lakes": false,
+      "structure_overrides": [],
+      "layers": [
+        {
+          "height": 1,
+          "block": "minecraft:bedrock"
+        }
+      ]
+    }
+  }
+}

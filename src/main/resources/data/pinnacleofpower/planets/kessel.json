@@ -1,0 +1,10 @@
+{
+  "dimension": "pinnacleofpower:kessel",
+  "gravity": 9.2,
+  "oxygen": true,
+  "solar_power": 9,
+  "solar_system": "swplanets:outer_rims",
+  "temperature": 31,
+  "tier": 3,
+  "orbit": "pinnacleofpower:kessel_orbit"
+}

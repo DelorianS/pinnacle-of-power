@@ -3,6 +3,8 @@ package com.pinnacle.pop.registry;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.exile.BaneSpirit;
 import com.pinnacle.pop.geonosis.Acklay;
+import com.pinnacle.pop.kessel.WookieeMiner;
+import com.pinnacle.pop.kessel.PitWarden;
 import com.pinnacle.pop.mandalore.MandaloreSpirit;
 import com.pinnacle.pop.racing.Pod;
 import com.pinnacle.pop.law.Constable;
@@ -37,6 +39,14 @@ public class ModEntities {
     public static final RegistryObject<EntityType<MandaloreSpirit>> MANDALORE_SPIRIT = ENTITIES.register("mandalore_spirit", () ->
             EntityType.Builder.of(MandaloreSpirit::new, MobCategory.MONSTER).sized(1.05f,2.55f)
                     .noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("mandalore_spirit"));
+
+    public static final RegistryObject<EntityType<PitWarden>> WARDEN = ENTITIES.register("pit_warden", () ->
+            EntityType.Builder.of(PitWarden::new, MobCategory.MONSTER).sized(.76f, 2.04f)
+                    .noSave().noSummon().clientTrackingRange(8).updateInterval(2).build("pit_warden"));
+
+    public static final RegistryObject<EntityType<WookieeMiner>> MINER = ENTITIES.register("wookiee_miner", () ->
+            EntityType.Builder.of(WookieeMiner::new, MobCategory.CREATURE).sized(.95f, 2.42f)
+                    .noSave().noSummon().clientTrackingRange(8).updateInterval(1).build("wookiee_miner"));
 
     public static final RegistryObject<EntityType<Acklay>> ACKLAY = ENTITIES.register("acklay", () ->
             EntityType.Builder.of(Acklay::new, MobCategory.MONSTER).sized(3.25f, 3.65f)
@@ -113,6 +123,8 @@ public class ModEntities {
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(BANE_SPIRIT.get(), BaneSpirit.attributes().build());
         event.put(MANDALORE_SPIRIT.get(), MandaloreSpirit.attributes().build());
+        event.put(WARDEN.get(), PitWarden.attributes().build());
+        event.put(MINER.get(), WookieeMiner.attributes().build());
         event.put(ACKLAY.get(), Acklay.attributes().build());
         event.put(LAKE_TERN.get(),LakeTern.createMobAttributes().build());
         event.put(JABBA.get(),BountyActor.attributes().build());

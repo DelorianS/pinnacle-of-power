@@ -22,6 +22,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.SmallFireball;
 import net.minecraft.world.phys.EntityHitResult;
@@ -330,6 +331,44 @@ public class SaberTests {
             }
         }
         h.succeed();
+    }
+
+    @GameTest(batch = "duelists", template = "arena")
+    public static void duelistGuardSpacing(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "SpacingTest"));
+        player.connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player) {
+            @Override public void send(Packet<?> packet) {}
+        };
+        player.setPos(h.absoluteVec(new Vec3(5.5, 3, 4.5)));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Design.SOLSTICE.item.get()));
+        level.addNewPlayer(player);
+        try {
+            var tide = h.spawn(ModEntities.TIDE.get(), 5, 3, 6);
+            tide.setPos(player.position().add(0, 0, 2));
+            tide.setTarget(player);
+            var source = level.damageSources().mobAttack(tide);
+            var guard = new GuardInput(true, false, 0, 0, 0);
+            player.tickCount = 120;
+            BladeGuard.input(player, guard);
+            for (int beat = 1; beat <= 3; beat++) {
+                player.tickCount += 6;
+                BladeGuard.input(player, guard);
+                // A planted defender gives no ground between the approach and the animation step.
+                tide.move(MoverType.SELF, new Vec3(0, 0, -.46));
+                tide.move(MoverType.SELF, new Vec3(0, 0, -1));
+                h.assertTrue(tide.getZ() - player.getZ() > 1, "Stay in front on beat " + beat);
+                h.assertTrue(blocked(player, source, 6), "Frontal guard on beat " + beat);
+            }
+            BladeGuard.drop(player);
+            tide.move(MoverType.SELF, new Vec3(.3, 0, -2));
+            h.assertTrue(tide.getZ() - player.getZ() > 1 && tide.getX() > player.getX() + .29,
+                    "Unguarded lunge preserves spacing and lateral movement");
+            h.assertFalse(blocked(player, source, 6), "Released guard lets the next strike through");
+            h.succeed();
+        } finally {
+            level.removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        }
     }
 
     @GameTest(batch = "duelists", template = "arena", timeoutTicks = 150)

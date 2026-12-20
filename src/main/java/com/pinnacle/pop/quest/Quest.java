@@ -10,6 +10,7 @@ import com.pinnacle.pop.mmo.GalacticFaction;
 import com.pinnacle.pop.mmo.GalacticProfile;
 import com.pinnacle.pop.naboo.Naboo;
 import com.pinnacle.pop.mandalore.Mandalore;
+import com.pinnacle.pop.kessel.Kessel;
 import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.power.Powers;
 import com.pinnacle.pop.power.SkillTree;
@@ -177,7 +178,12 @@ public enum Quest {
     ULTIMATE_DUEL(Line.LAST_TAUNG, "The Weight of the Mask", "Win the spirit duel",
             "Sneak-use the heart seal empty-handed or type /mandalore duel. Circle his shield and jump the wave. Every win can drop Last Word. See /spoils.",
             state(1, Mandalore::wins).at(Place.at(Mandalore.WORLD, "Mandalore", "Heart seal", 0, 0))
-                    .holocrons(4).credits(750));
+                    .holocrons(4).credits(750)),
+
+    PRISON_BREAK(Line.NIGHT_SHIFT, "Prison Break", "Lead three Wookiees out of the Spice Mines",
+            "Follow the lamps down the south ramp. Speak to a miner at the amber seam, cut both collar relays and lead the crew back to the blue gate. Plate armor with Phrik at an anvil.",
+            deed(Deed.PRISON_BREAK, 4).at(Place.at(Kessel.WORLD, "Kessel", "Spice Mines",
+                    Kessel.FACE.getX(), Kessel.FACE.getZ())).holocrons(2));
 
     public int galacticXp() { return 40 * holocrons; }
 

@@ -1255,5 +1255,32 @@
     "sounds": [
       "pinnacleofpower:planet/flypast"
     ]
+  },
+  "extractor": {
+    "subtitle": "subtitles.pinnacleofpower.extractor",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:planet/extractor",
+        "stream": true
+      }
+    ]
+  },
+  "haul_horn": {
+    "subtitle": "subtitles.pinnacleofpower.haul_horn",
+    "sounds": [
+      "pinnacleofpower:planet/haul_horn"
+    ]
+  },
+  "shift_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.shift_alarm",
+    "sounds": [
+      "pinnacleofpower:planet/shift_alarm"
+    ]
+  },
+  "miner_call": {
+    "subtitle": "subtitles.pinnacleofpower.miner_call",
+    "sounds": [
+      "pinnacleofpower:planet/miner_call"
+    ]
   }
 }

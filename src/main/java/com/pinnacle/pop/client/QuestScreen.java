@@ -4,6 +4,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.pinnacle.pop.quest.JediHolocron;
 import com.pinnacle.pop.quest.Line;
 import com.pinnacle.pop.quest.Quest;
+import com.pinnacle.pop.kessel.Phrik;
+import com.pinnacle.pop.kessel.Kessel;
 import com.pinnacle.pop.quest.QuestPacket;
 import com.pinnacle.pop.quest.Quests.Status;
 import com.pinnacle.pop.quest.Route;
@@ -417,6 +419,10 @@ public final class QuestScreen extends Screen {
 
     private List<Reward> rewards(Quest q) {
         var out = new ArrayList<Reward>();
+        if (q == Quest.PRISON_BREAK) {
+            var ingot = new ItemStack(Kessel.PHRIK.get());
+            out.add(new Reward(ingot, 0xFFBC94D2, Phrik.REWARD, ingot.getHoverName()));
+        }
         var holocron = new ItemStack(JediHolocron.ITEM.get());
         out.add(new Reward(holocron, 0xFFB17A3A, q.holocrons, holocron.getHoverName()));
         if (q.credits > 0) out.add(new Reward(new ItemStack(SpaceRegistry.CHIP.get()), 0xFF47789A, q.credits, Component.literal("Credits")));

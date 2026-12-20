@@ -46,7 +46,7 @@ B1 battle droids spawn in the dark on Geonosis, as they do on the other droid wo
 
 ## Worlds and saves
 
-Use protocol 52 on both client and server. Geonosis is a new dimension, `pinnacleofpower:geonosis`, so existing worlds get it with no changes to explored chunks. The arena always generates at the origin from `data/pinnacleofpower/geonosis_arena.plan.gz`.
+Use protocol 53 on both client and server. Geonosis is a new dimension, `pinnacleofpower:geonosis`, so existing worlds get it with no changes to explored chunks. The arena always generates at the origin from `data/pinnacleofpower/geonosis_arena.plan.gz`.
 
 To change the arena, edit `tools/gen_geonosis.py`, then run these from `tools/`:
 

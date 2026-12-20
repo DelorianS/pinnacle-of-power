@@ -30,6 +30,7 @@ public class PinnacleOfPower {
         com.pinnacle.pop.naboo.Naboo.register(modBus);
         Bespin.register(modBus);
         com.pinnacle.pop.geonosis.Geonosis.register(modBus);
+        com.pinnacle.pop.kessel.Kessel.register(modBus);
         com.pinnacle.pop.life.Species.register(modBus);
         com.pinnacle.pop.planet.PlanetRegistry.register(modBus);
         com.pinnacle.pop.trials.TrialBlocks.register(modBus);
