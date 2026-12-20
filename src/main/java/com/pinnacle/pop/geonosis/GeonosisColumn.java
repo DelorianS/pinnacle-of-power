@@ -1,5 +1,6 @@
 package com.pinnacle.pop.geonosis;
 
+import com.pinnacle.pop.planet.ColumnPlan;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
@@ -16,7 +17,7 @@ import java.util.Arrays;
  * One column of Geonosis at a time, the same every time it is asked for. A rust plain of red dust and rocky pavement,
  * rolling into banded mesas and buttes with terraced cliffs, cut by winding gorges and pocked by meteor craters from the
  * ring. Hive spires of stacked swellings rise over it in loose colonies, fields of thin needles crowd the low ground and
- * the droid foundries' stacks send up smoke. In the middle of a levelled plain stands the Petranaki arena ({@link ArenaPlan}).
+ * the droid foundries' stacks send up smoke. In the middle of a levelled plain stands the Petranaki arena ({@link #ARENA}).
  */
 public final class GeonosisColumn {
     public static final int MIN = -64;
@@ -25,8 +26,10 @@ public final class GeonosisColumn {
     public static final int GROUND_Y = 72;
     /** The landing ground south of the arena's gorge. */
     public static final int PORT_X = 0, PORT_Z = 152;
+    private static final int REACH = 128;
+    private static final ColumnPlan ARENA = new ColumnPlan("geonosis_arena", REACH);
     /** Plain kept level round the arena, as a rounded-square distance from its middle. */
-    private static final int FLAT = ArenaPlan.REACH + 36;
+    private static final int FLAT = REACH + 36;
 
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
     private static final BlockState BEDROCK = Blocks.BEDROCK.defaultBlockState();
@@ -164,8 +167,8 @@ public final class GeonosisColumn {
         for (int y = MIN + 1; y <= top; y++) col[y - MIN] = below(x, y, z, top, slope, skin);
         boolean wild = wild(x, z) > 0;
         if (wild) features(x, z, top);
-        ArenaPlan.apply(col, x, z, GROUND_Y - MIN);
-        if (!ArenaPlan.built(x, z)) {
+        ARENA.apply(col, x, z, GROUND_Y - MIN);
+        if (!ARENA.built(x, z)) {
             port(x, z);
             way(x, z);
             if (col[top + 1 - MIN].isAir()) scatter(x, z, top, skin);
@@ -319,7 +322,7 @@ public final class GeonosisColumn {
 
     /** The paved way from the end of the gorge to the landing ground. */
     private void way(int x, int z) {
-        if (z <= ArenaPlan.REACH || z >= PORT_Z - 11 || Math.abs(x) > 3) return;
+        if (z <= REACH || z >= PORT_Z - 11 || Math.abs(x) > 3) return;
         int y = GROUND_Y - MIN;
         col[y] = Math.abs(x) < 2 ? SMOOTH : Math.abs(x) == 2 ? CUT : MUD_BRICKS;
         for (int k = 1; k < 8; k++) col[y + k] = AIR;

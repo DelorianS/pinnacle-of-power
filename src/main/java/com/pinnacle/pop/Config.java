@@ -35,6 +35,7 @@ public class Config {
         CHART_MULT = b.comment("Credits for a first visit to a world").defineInRange("chartRewardMultiplier", 1.0, 0.0, 100.0);
         EXCHANGE_GOODS = b.comment("Goods players can sell, as item=credits. Items from missing mods are ignored.")
                 .defineListAllowEmpty(java.util.List.of("goods"), () -> java.util.List.of(
+                        "pinnacleofpower:raw_spice=6",
                         "minecraft:copper_ingot=1", "minecraft:iron_ingot=3", "minecraft:gold_ingot=8",
                         "minecraft:emerald=30", "minecraft:diamond=60", "minecraft:netherite_ingot=400",
                         "ad_astra:steel_ingot=6", "ad_astra:desh_ingot=18", "ad_astra:ostrum_ingot=28",

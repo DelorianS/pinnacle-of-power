@@ -111,7 +111,20 @@ public final class PlanetAtmosphere {
         float amount = switch (mc.options.particles().get()) { case ALL -> 1; case DECREASED -> .45f; case MINIMAL -> 0; };
         if (world==PlanetProfile.MUSTAFAR && amount>0 && exposure>.05f) findVents(level,eye);
         if (world.precipitation()) field.tick(level,world,eye,amount*exposure);
-        if (amount > 0 && exposure > .2f) drift(mc,level,world,eye,amount*exposure);
+        if (world==PlanetProfile.KESSEL && amount>0) {
+            // Below the lip the heightmap is the roof. Keep fine spoil in the actual air of the gallery.
+            float gust = gust(level.getGameTime());
+            for (int i=0; i<amount*(1+exposure*(3+5*gust)); i++) {
+                var r = level.random;
+                double x=eye.x+r.nextDouble()*24-12, z=eye.z+r.nextDouble()*24-12;
+                double y=eye.y+r.nextDouble()*7-2;
+                var pos=BlockPos.containing(x,y,z);
+                if (!level.hasChunkAt(pos) || !level.isEmptyBlock(pos)) continue;
+                boolean fine=r.nextInt(3)!=0;
+                double speed=(.04+exposure*(.1+.34*gust))*(fine ? .55 : 1);
+                blow(mc,fine ? ParticleTypes.ASH : SAND,x,y,z,speed,-.017,-speed*.38,fine ? 64 : 34);
+            }
+        } else if (amount > 0 && exposure > .2f) drift(mc,level,world,eye,amount*exposure);
     }
 
     private static void drift(Minecraft mc, ClientLevel level, PlanetProfile world, Vec3 eye, float amount) {
@@ -223,6 +236,10 @@ public final class PlanetAtmosphere {
         if (w == null || w.tint==0) return;
         float light = .08f+.92f*Minecraft.getInstance().level.getSkyDarken((float)e.getPartialTick());
         float mix = w.tint*exposure;
+        if (w==PlanetProfile.KESSEL) {
+            mix=.8f;
+            light=.22f+.51f*exposure;
+        }
         if (w==PlanetProfile.MUSTAFAR) light=.56f+.44f*light;
         e.setRed(Mth.lerp(mix,e.getRed(),w.red*light));
         e.setGreen(Mth.lerp(mix,e.getGreen(),w.green*light));
@@ -231,8 +248,16 @@ public final class PlanetAtmosphere {
 
     @SubscribeEvent public static void fog(ViewportEvent.RenderFog e) {
         PlanetProfile w = visible(e.getCamera());
-        if (w == null || w.tint==0 || e.getMode() != FogRenderer.FogMode.FOG_TERRAIN || exposure < .01f) return;
+        if (w == null || w.tint==0 || e.getMode() != FogRenderer.FogMode.FOG_TERRAIN || exposure < .01f && w!=PlanetProfile.KESSEL) return;
         float gust = gust(Minecraft.getInstance().level.getGameTime()+e.getPartialTick());
+        if (w==PlanetProfile.KESSEL) {
+            float altitude=Mth.clamp(((float)e.getCamera().getPosition().y-91)/44,0,1);
+            float far=Math.min(e.getFarPlaneDistance(), Mth.lerp(exposure, 49, 155-38*gust+62*altitude));
+            e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), far*(.13f-.08f*gust+.13f*altitude)));
+            e.setFarPlaneDistance(far);
+            e.setCanceled(true);
+            return;
+        }
         float storm=front(Minecraft.getInstance().level,w);
         float haze = exposure*(switch (w) {
             case TATOOINE -> .18f+.22f*gust;
@@ -445,6 +470,7 @@ public final class PlanetAtmosphere {
                 case CORUSCANT -> Mth.clamp((float)(Minecraft.getInstance().player.getY()/350),.17f,.4f);
                 default -> .24f+.11f*gust;
             };
+            if (world==PlanetProfile.KESSEL) target=.19f+exposure*(.11f+.18f*gust);
             volume = Math.max(.001f,volume+(target-volume)*.05f);
             pitch = world==PlanetProfile.TATOOINE || world==PlanetProfile.HOTH ? .94f+.12f*gust : 1;
         }

@@ -9,6 +9,7 @@ Step outside and turn up **Ambient/Environment**. The wind and traffic fade unde
 | Surface | What to look and listen for |
 | --- | --- |
 | Tatooine | Watch both suns set west of Mos Eisley. Listen for droids around the markets and booming dunes beyond town. |
+| [Kessel](KESSEL.md) | Watch the wind drag smoke across the pit. Under the rim, listen for ore crushers and the rhythm of three picks. |
 | Geonosis | Look above the arena for orbital rings and pairs of drones. Listen for wings in the red dust. |
 | Naboo | Watch the lake for glints and night lights. Marsh singers take over from reed birds after dusk. |
 | Coruscant | Traffic grows louder above the lower levels. Listen for the transit chime between speeders. |

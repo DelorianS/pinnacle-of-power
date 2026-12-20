@@ -37,7 +37,7 @@ final class SurfaceFlyby {
         }
         int count=switch (world) {
             case NABOO, MANDALORE -> 3;
-            case GEONOSIS, KAMINO, MUSTAFAR, HOTH -> 2;
+            case KESSEL, GEONOSIS, KAMINO, MUSTAFAR, HOTH -> 2;
             case TATOOINE, BESPIN, ENDOR -> 1;
             default -> 0;
         };

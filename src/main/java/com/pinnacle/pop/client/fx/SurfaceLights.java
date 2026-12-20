@@ -10,6 +10,27 @@ import net.minecraft.world.phys.Vec3;
 
 /** A deterministic field of small events. Only sample visible terrain in existing client chunks. */
 final class SurfaceLights {
+    // Chimney mouths in tools/gen_kessel.py. Campfire particles alone disappear at flight distance.
+    private static final BlockPos[] STACKS = {new BlockPos(-31,114,-49), new BlockPos(-21,122,-56),
+            new BlockPos(34,108,45), new BlockPos(-45,107,32), new BlockPos(53,116,-18)};
+
+    private static void exhaust(ClientLevel level, GlowBatch batch, Vec3 eye, double time, float exposure) {
+        for (BlockPos pos : STACKS) {
+            if (!pos.closerToCenterThan(eye, 175) || !level.hasChunkAt(pos)
+                    || !level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.CAMPFIRE)) continue;
+            Vec3 base = Vec3.atCenterOf(pos);
+            double phase = time+pos.getX()*3+240;
+            batch.halo(base, 3, 0xffac4a, .52f*exposure);
+            for (int i=0; i<32; i++) {
+                double age = (phase+i*7)%224/224;
+                double curl = 1.6*Math.sin(phase*.06-age*9);
+                var puff = base.add(age*(24*age+curl), age*35, age*(4*curl-11*age));
+                float opacity = (float)(.32*exposure*(1-age)*Math.min(1,age*20));
+                batch.halo(puff, (float)(2.8+age*13), (float)(3.6+age*9), 0x352821, opacity);
+            }
+        }
+    }
+
     // Cold fires lead visitors toward the Veil Tree. Ash eddies blow back from the Ashen Gate.
     private static void shrine(GlowBatch batch,PlanetProfile world,Vec3 eye,double ticks,float exposure) {
         boolean veil=world==PlanetProfile.DATHOMIR;
@@ -40,6 +61,7 @@ final class SurfaceLights {
         }
         int cx=Mth.floor(eye.x/16),cz=Mth.floor(eye.z/16);
         batch.begin(true);
+        if (world==PlanetProfile.KESSEL) exhaust(level,batch,eye,time,exposure);
         if ((world==PlanetProfile.DATHOMIR || world==PlanetProfile.MORABAND)
                 && eye.distanceToSqr(0,83,20)<65*65) shrine(batch,world,eye,time,exposure);
         for (int i=cx-3;i<=cx+3;i++) for (int j=cz-3;j<=cz+3;j++) {
@@ -74,8 +96,8 @@ final class SurfaceLights {
                         if (k==0) batch.halo(wisp,.13f,0xDBFFCF,fade);
                     }
                 }
-                case MORABAND, GEONOSIS, TATOOINE, MARS -> {
-                    boolean pale=world==PlanetProfile.TATOOINE;
+                case KESSEL, MORABAND, GEONOSIS, TATOOINE, MARS -> {
+                    boolean pale=world==PlanetProfile.TATOOINE || world==PlanetProfile.KESSEL;
                     int color=pale?0xFAD695:0xD27444;
                     float strength=fade*(.24f+day*.76f);
                     batch.halo(base.add(4*Math.sin(t),.4,0),11,1.3f,color,.15f*strength);

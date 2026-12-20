@@ -16,7 +16,8 @@ public enum Line {
     IRON_HIVE(Kind.WORLD, "The Iron Hive", "Geonosis", false, 2),
     GUILD_LEDGER(Kind.CONTRACT, "The Guild Ledger", "Tatooine", true, 2),
     QUIET_TRADE(Kind.CONTRACT, "The Quiet Trade", "Naboo and Coruscant", true, 2),
-    LAST_TAUNG(Kind.WORLD, "The Last Taung", "Mandalore", true, 3);
+    LAST_TAUNG(Kind.WORLD, "The Last Taung", "Mandalore", true, 3),
+    NIGHT_SHIFT(Kind.WORLD, "The Night Shift", "Kessel", true, 2);
 
     public enum Kind {
         JEDI("Jedi Quests"), HUNTER("Bounty Hunter"), SITH("Sith"), WORLD("World Quests"), CONTRACT("Contracts");

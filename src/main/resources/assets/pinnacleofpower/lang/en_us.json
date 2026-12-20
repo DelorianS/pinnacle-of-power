@@ -863,6 +863,17 @@
   "dialogue.pinnacleofpower.bespin.2": "Listen under the Plaza of Light. The lifts there go straight down to the gas intake.",
   "planet.pinnacleofpower.naboo": "Naboo",
   "planet.pinnacleofpower.naboo_orbit": "Naboo Orbit",
+  "planet.pinnacleofpower.kessel": "Kessel",
+  "planet.pinnacleofpower.kessel_orbit": "Kessel Orbit",
+  "biome.pinnacleofpower.kessel": "Kessel Dust Basin",
+  "entity.pinnacleofpower.pit_warden": "Pit Warden",
+  "entity.pinnacleofpower.wookiee_miner": "Wookiee Miner",
+  "block.pinnacleofpower.spice_vein": "Spice Vein",
+  "block.pinnacleofpower.shift_lock": "Collar Relay",
+  "item.pinnacleofpower.raw_spice": "Raw Spice",
+  "item.pinnacleofpower.phrik": "Phrik",
+  "item.pinnacleofpower.phrik.hint": "At an anvil, place armor on the left and Phrik on the right.",
+  "item.pinnacleofpower.phrik.plated": "Phrik plating  •  −%s%% lightsaber and blaster damage",
   "planet.pinnacleofpower.geonosis": "Geonosis",
   "planet.pinnacleofpower.geonosis_orbit": "Geonosis Orbit",
   "biome.pinnacleofpower.geonosis": "Geonosian Badlands",
@@ -1236,5 +1247,9 @@
   "subtitles.pinnacleofpower.receiver": "Receiver chirps",
   "subtitles.pinnacleofpower.harbor": "A skyport horn sounds",
   "subtitles.pinnacleofpower.furnace": "A lava vent erupts",
-  "subtitles.pinnacleofpower.flypast": "Engines sweep overhead"
+  "subtitles.pinnacleofpower.flypast": "Engines sweep overhead",
+  "subtitles.pinnacleofpower.extractor": "Ore crushers rumble in the dust",
+  "subtitles.pinnacleofpower.haul_horn": "A haul horn echoes",
+  "subtitles.pinnacleofpower.shift_alarm": "The mine alarm sounds",
+  "subtitles.pinnacleofpower.miner_call": "A Wookiee answers"
 }

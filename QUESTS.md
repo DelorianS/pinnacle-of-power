@@ -31,6 +31,10 @@ Jedi, Hunter and Sith tabs each have a distinct sound. Opening, selection, pinni
 
 Open **World → Under the Carapace** to track the [Acklay hunt](GEONOSIS.md#the-acklay) on Geonosis. Your tracker counts scales in your inventory. Hold three in one stack and use them to permanently gain two armor points. Claim three Jedi Holocrons and 400 credits in the journal. All careers can earn this upgrade.
 
+## The Night Shift
+
+Fly to [Kessel](KESSEL.md) and track **World → Prison Break**. Follow the lamps down the pit and speak to the Wookiees. Disable both collar relays, then lead the miners up to the blue gate. Claim four Phrik and combine each with armor at an anvil for lightsaber and blaster resistance.
+
 ## The Last Taung
 
 All three paths can fly to **Mandalore** in the Outer Rim. Open **World → Oaths in Iron** and select **Navigate**. From the landing strip, walk north toward the mask. Type `/mandalore` for your next step.
@@ -61,10 +65,11 @@ Every quest pays at least one **Jedi Holocron**. Use one to study it and gain a 
 | Under Twin Suns | Tatooine | Any | 2 |
 | The Iron Hive | Geonosis | Any | 2 |
 | The Last Taung | Mandalore | In order | 3 |
+| The Night Shift | Kessel | In order | 2 |
 | The Guild Ledger | Tatooine | In order | 2 |
 | The Quiet Trade | Naboo and Coruscant | In order | 2 |
 
-Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 48 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
+Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 50 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
 
 ## Operators
 
