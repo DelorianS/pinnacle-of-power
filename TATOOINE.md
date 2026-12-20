@@ -31,10 +31,26 @@ Use `/bounty` anywhere for directions or your current file. Both contacts work o
 
 | Contact | Location | Deadline | Base fee |
 | --- | --- | --- | --- |
-| Gingar | Just inside the east entrance of the Mos Eisley cantina at X -2056, Z 1057 | 12 minutes | 390–545 credits |
-| Jabba the Hutt | Palace dais at X -2040, Z 770. Enter through the south arch | 24 minutes | 1,330–2,210 credits |
+| Gingar | Just inside the east entrance of the Mos Eisley cantina at X -2056, Z 1057 | 12 minutes | 475–850 credits |
+| Jabba the Hutt | Palace dais at X -2040, Z 770. Enter through the south arch | 24 minutes | 1,550–3,200 credits |
 
 Gingar keeps you near Mos Eisley. Palace marks may be in Mos Espa, Theed or Coruscant. The tracker shows the destination, then distance and compass direction. Jobs continue across travel and saves. The clock runs while you are online, including the return journey. Your first ten deliveries each add 15 credits to future local fees and 35 to palace fees.
+
+### Rarity and rewards
+
+The board shows the fee you lock in when you sign, including your past deliveries, species and Guild bonuses. Each tier also guarantees supplies and Guild standing at handover. The standing shown is the base amount before species bonuses and the reputation cap.
+
+| Rarity | Base credits | Guaranteed supplies | Base Guild standing |
+| --- | --- | --- | --- |
+| Common | 475–500 | 2 nutrition bars | 75 |
+| Uncommon | 625–650 | 2 ender pearls | 95 |
+| Rare | 825–850 locally or 1,550–1,650 at the palace | 1 golden apple | 140 |
+| Epic | 2,250–2,350 | 3 diamonds | 180 |
+| Legendary | 3,000–3,200 | 1 netherite ingot | 240 |
+
+Gingar offers five Common, three Uncommon and two Rare files per ten offers in each column. Jabba offers four Rare, three Epic and one Legendary per eight. Your player ID sets your starting point in the rotation. Signing advances both boards. Reopening them keeps the same offers. Destinations unavailable on the server are skipped.
+
+A silent capture or long shot adds **15% of the signed fee**, rounded down, and **50% extra Galactic XP**. Use `/bounty` after securing proof to check the final payment. If your inventory or credit balance is full, make room and try again before the deadline.
 
 ### Live capture
 
@@ -43,7 +59,7 @@ Gingar keeps you near Mos Eisley. Palace marks may be in Mos Espa, Theed or Coru
 3. Get within three blocks on foot and right-click the mark with your main hand empty. The contract supplies the binders. Stay close, keep that hand empty and avoid damage for 1.5 seconds locally or 2.5 seconds on palace jobs. Broken restraints can be retried after 1.5 seconds. Killing a live target voids the fee.
 4. Once the transport pod seals, return to the issuing contact and right-click for payment. The prisoner travels in the contract record. You do not need a spare passenger seat.
 
-For a **silent capture**, approach unseen before the mark is alerted and stay crouched throughout the bind. Hand over the prisoner for 50% extra Galactic XP. Hunters can spend points on [Quick binders](CHRONICLE.md#field-training) between jobs.
+For a **silent capture**, approach unseen before the mark is alerted and stay crouched throughout the bind. Hand over the prisoner for the skill bonus. Hunters can spend points on [Quick binders](CHRONICLE.md#field-training) between jobs.
 
 ### Assassination
 

@@ -102,7 +102,7 @@ Your first new freight or hunting job earns an additional 350 credits. Story cou
 
 Between jobs, open **Story → Field training** as a hunter or smuggler. Each skill has three permanent ranks costing 1, 2 and 3 skill points. The book only offers ranks you can afford. **Blaster cooling** reduces heat by one per shot per rank on both routes.
 
-* **Hunters** can learn **Quick binders** to shorten a capture by 0.2 seconds per rank. For 50% more mission XP, crouch through a [silent capture](TATOOINE.md#live-capture) or land a killing shot from at least 16 blocks away on an elimination job.
+* **Hunters** can learn **Quick binders** to shorten a capture by 0.2 seconds per rank. For 15% more credits and 50% more mission XP, crouch through a [silent capture](TATOOINE.md#live-capture) or land a killing shot from at least 16 blocks away on an elimination job.
 * **Smugglers** can learn **Signal masking**. A [matched transmission](SPICE.md) during inspection reduces seizure risk by 50% normally, then 60%, 70% and 80% with training. A matched delivery pays 50% more mission XP at any rank.
 
 ## Darth Bane’s tomb
