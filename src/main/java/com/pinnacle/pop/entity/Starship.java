@@ -15,6 +15,7 @@ import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.registry.ShipSounds;
 import com.pinnacle.pop.registry.SpaceRegistry;
 import com.pinnacle.pop.space.Credits;
+import com.pinnacle.pop.space.Aerobatics;
 import com.pinnacle.pop.space.Galaxy;
 import com.pinnacle.pop.space.IonDrive;
 import com.pinnacle.pop.fleet.FleetCommand;
@@ -53,9 +54,12 @@ import java.util.UUID;
  * owns boarding, hull damage, the jump countdown and the trip between worlds.
  */
 public final class Starship extends Entity {
-    public static final int SEATS = 3, JUMP_TICKS = 70;
+    public static final int JUMP_TICKS = 70;
     private static final float HULL = 50;
-    private static final EntityDataAccessor<Boolean> FALCON = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.BOOLEAN);
+    public enum Hull { WAYFARER, FALCON, TERN }
+    private static final EntityDataAccessor<Integer> MODEL = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.INT);
+    private static final EntityDimensions SHUTTLE = EntityDimensions.fixed(5.8f, 3.6f);
     private static final EntityDimensions FREIGHTER = EntityDimensions.fixed(13.2f,5.4f);
     private static final EntityDataAccessor<Integer> JUMP = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.FLOAT);
@@ -87,7 +91,8 @@ public final class Starship extends Entity {
     }
 
     @Override protected void defineSynchedData() {
-        entityData.define(FALCON,false);
+        entityData.define(MODEL, Hull.WAYFARER.ordinal());
+        entityData.define(MOVE, 0);
         entityData.define(FIX,BlockPos.ZERO);
         entityData.define(JUMP, 0);
         entityData.define(DRIVE, IonDrive.FULL);
@@ -97,6 +102,7 @@ public final class Starship extends Entity {
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
         drive.save(tag);
         tag.putBoolean("Falcon",isFalcon());
+        tag.putBoolean("Tern",isShuttle());
         tag.putFloat("HullDamage", damage());
         if (owner != null) tag.putUUID("Owner", owner);
         if (vesselId != null) tag.putUUID("VesselId", vesselId);
@@ -105,30 +111,32 @@ public final class Starship extends Entity {
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         drive.load(tag);
         entityData.set(DRIVE,drive.status());
-        entityData.set(FALCON,tag.getBoolean("Falcon"));
+        setHull(tag.getBoolean("Falcon") ? Hull.FALCON : tag.getBoolean("Tern") ? Hull.TERN : Hull.WAYFARER);
         entityData.set(DAMAGE, tag.getFloat("HullDamage"));
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         vesselId = tag.hasUUID("VesselId") ? tag.getUUID("VesselId") : null;
     }
 
-    public void setFalcon() { entityData.set(FALCON,true); }
-    public boolean isFalcon() { return entityData.get(FALCON); }
+    public void setHull(Hull hull) { entityData.set(MODEL, hull.ordinal()); }
+    public void setFalcon() { setHull(Hull.FALCON); }
+    public boolean isFalcon() { return entityData.get(MODEL) == Hull.FALCON.ordinal(); }
+    public boolean isShuttle() { return entityData.get(MODEL) == Hull.TERN.ordinal(); }
 
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (FALCON.equals(key)) refreshDimensions();
+        if (MODEL.equals(key)) refreshDimensions();
     }
 
     @Override public EntityDimensions getDimensions(Pose pose) {
-        return isFalcon() ? FREIGHTER : super.getDimensions(pose);
+        return isFalcon() ? FREIGHTER : isShuttle() ? SHUTTLE : super.getDimensions(pose);
     }
 
     @Override protected Component getTypeName() {
-        return isFalcon() ? SpaceRegistry.FALCON.get().getDescription() : super.getTypeName();
+        return isShuttle() ? SpaceRegistry.TERN.get().getDescription() : isFalcon() ? SpaceRegistry.FALCON.get().getDescription() : super.getTypeName();
     }
 
     private ItemStack hullItem() {
-        var item = new ItemStack(isFalcon() ? SpaceRegistry.FALCON.get() : SpaceRegistry.STARSHIP.get());
+        var item = new ItemStack(isShuttle() ? SpaceRegistry.TERN.get() : isFalcon() ? SpaceRegistry.FALCON.get() : SpaceRegistry.STARSHIP.get());
         if (hasCustomName()) item.setHoverName(getCustomName());
         return item;
     }
@@ -166,7 +174,7 @@ public final class Starship extends Entity {
         return InteractionResult.CONSUME;
     }
 
-    @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size() < SEATS; }
+    @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size() < seats().length; }
     @Override public LivingEntity getControllingPassenger() { return getFirstPassenger() instanceof Player p ? p : null; }
 
     /**
@@ -176,27 +184,89 @@ public final class Starship extends Entity {
      */
     private static final Vec3[] WAYFARER_SEATS = {new Vec3(0, .2, .75), new Vec3(.36, .22, -.7), new Vec3(-.36, .22, -.7)},
             FALCON_SEATS = {new Vec3(-6.8, 2.2, 4.75), new Vec3(-6.3, 2.2, 3.35), new Vec3(-7.3, 2.2, 3.35)};
+    private static final Vec3[] TERN_SEATS = {new Vec3(0,.6,2.52),
+            new Vec3(1.12,.6,.12), new Vec3(-1.12,.6,.12), new Vec3(1.12,.6,-1.55), new Vec3(-1.12,.6,-1.55)};
+    private Vec3[] seats() { return isShuttle() ? TERN_SEATS : isFalcon() ? FALCON_SEATS : WAYFARER_SEATS; }
     private static final double EYE = 1.62;
 
     @Override protected void positionRider(Entity rider, MoveFunction move) {
         int seat = getPassengers().indexOf(rider);
-        if (seat < 0 || seat >= SEATS) return;
+        if (seat < 0 || seat >= seats().length) return;
         // Riders stay upright while the hull pitches. Anchor the eye, not the feet, so the view never swings out of
         // the cockpit and into the seat behind it.
-        Vec3 eye = local((isFalcon() ? FALCON_SEATS : WAYFARER_SEATS)[seat].add(0, EYE, 0));
+        Vec3 eye = local(seats()[seat].add(0, EYE, 0));
         double feet = eye.y - (rider instanceof LivingEntity living ? living.getEyeHeight(Pose.STANDING) : EYE);
         move.accept(rider, eye.x, feet + rider.getMyRidingOffset() + .35, eye.z);
     }
 
-    /** Converts ship space (x left, y up, z forward) into a world position. */
-    public Vec3 local(Vec3 v) {
-        return v.xRot(-getXRot() * Mth.DEG_TO_RAD).yRot(-getYRot() * Mth.DEG_TO_RAD).add(position());
+    public double pivot() { return isFalcon() ? 2.8 : isShuttle() ? 1.85 : 1.5; }
+
+    public Vec3 seatEye(Entity rider, float partial) {
+        int index = getPassengers().indexOf(rider);
+        if (index < 0 || index >= seats().length) return rider.getEyePosition(partial);
+        Vec3 eye = seats()[index].add(0, EYE, 0);
+        if (index == 0 && isShuttle()) eye = eye.subtract(0, 0, Mth.lerp(partial, aisleO, aisle));
+        return transform(eye, partial).add(getPosition(partial));
+    }
+
+    /** Same pivot and rotation order as the hull renderer, even when the cockpit is off-centre. */
+    private Vec3 transform(Vec3 v, float partial) {
+        double axis = pivot();
+        return v.subtract(0, axis, 0).zRot(-bank(partial) * Mth.DEG_TO_RAD)
+                .xRot(-loop(partial) * Mth.DEG_TO_RAD).add(0, axis, 0)
+                .xRot(-Mth.lerp(partial, xRotO, getXRot()) * Mth.DEG_TO_RAD)
+                .yRot(-Mth.rotLerp(partial, yRotO, getYRot()) * Mth.DEG_TO_RAD);
+    }
+
+    public Vec3 local(Vec3 v) { return transform(v, 1).add(position()); }
+
+    // One synced integer contains a move id and elapsed ticks. No transient attitude is saved to disk.
+    private static final Aerobatics[] MOVES = Aerobatics.values();
+    private int previousMove, currentMove;
+    public boolean lookingAround;
+    /** Client-only inspection camera. The pilot remains strapped in and retains control. */
+    public float aisle, aisleO, aisleTarget;
+    public Aerobatics maneuver() {
+        int frame = entityData.get(MOVE);
+        return frame == 0 ? null : MOVES[(frame >> 8) - 1];
+    }
+
+    public void startManeuver(Aerobatics move) {
+        if (level().isClientSide || maneuver() != null || jumpTicks() > 0 || bay != null || onGround()
+                || getControllingPassenger() == null || !level().noCollision(this, getBoundingBox().move(0, -1, 0))) return;
+        entityData.set(MOVE, (move.ordinal() + 1) << 8);
+    }
+
+    private void advanceManeuver() {
+        Aerobatics move = maneuver();
+        if (move == null) return;
+        int frame = entityData.get(MOVE);
+        boolean stop = getControllingPassenger() == null || jumpTicks() > 0 || bay != null
+                || (frame & 255) >= move.duration(isFalcon());
+        entityData.set(MOVE, stop ? 0 : frame + 1);
+    }
+
+    private float angle(int frame, boolean vertical) {
+        if (frame == 0) return 0;
+        Aerobatics move = MOVES[(frame >> 8) - 1];
+        return move.vertical == vertical ? move.angle(frame & 255, isFalcon()) : 0;
+    }
+
+    public float loop(float partial) {
+        return Mth.rotLerp(partial, angle(previousMove, true), angle(currentMove, true));
+    }
+
+    public float bank(float partial) {
+        return Mth.lerp(partial, rollO, roll)
+                + Mth.rotLerp(partial, angle(previousMove, false), angle(currentMove, false));
     }
 
     @Override protected void removePassenger(Entity e) {
         if (e == getControllingPassenger()) {
             boostUntil = 0;
-            requestingBoost = false;
+            requestingBoost = lookingAround = false;
+            aisle = aisleO = aisleTarget = 0;
+            if (!level().isClientSide) entityData.set(MOVE, 0);
         }
         super.removePassenger(e);
         if (jumping || level().isClientSide || onGround() || !(e instanceof ServerPlayer p)) return;
@@ -206,7 +276,7 @@ public final class Starship extends Entity {
     }
 
     @Override public Vec3 getDismountLocationForPassenger(LivingEntity e) {
-        double exit = isFalcon() ? 10.6 : 2.4;
+        double exit = isFalcon() ? 10.6 : isShuttle() ? 4.3 : 2.4;
         for (double side : new double[]{exit, -exit}) {
             Vec3 at = position().add(new Vec3(side, .1, 0).yRot(-getYRot() * Mth.DEG_TO_RAD));
             if (level().noCollision(e, e.getDimensions(Pose.STANDING).makeBoundingBox(at))) return at;
@@ -315,6 +385,9 @@ public final class Starship extends Entity {
 
     @Override public void tick() {
         super.tick();
+        if (!level().isClientSide) advanceManeuver();
+        previousMove = currentMove;
+        currentMove = entityData.get(MOVE);
         lerp();
         if (isControlledByLocalInstance()) {
             if (level().isClientSide) {
@@ -443,7 +516,7 @@ public final class Starship extends Entity {
             return;
         }
         int left = jumpTicks() - 1;
-        Vec3 tail = local(isFalcon() ? new Vec3(0,2.8,-10.9) : new Vec3(0, .8, -3.3));
+        Vec3 tail = local(isShuttle() ? new Vec3(0,1.35,-5.2) : isFalcon() ? new Vec3(0,2.8,-10.9) : new Vec3(0, .8, -3.3));
         level.sendParticles(ParticleTypes.END_ROD, tail.x, tail.y, tail.z, 4, .5, .4, .5, .06);
         entityData.set(JUMP, left);
         if (left > 0) return;
@@ -530,6 +603,7 @@ public final class Starship extends Entity {
             z=pad.getZ()+.5;
         }
         if (isFalcon()) next.setFalcon();
+        if (isShuttle()) next.setHull(Hull.TERN);
         target.getChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4);
         int surface = target.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
         double y = Math.min(Math.max(surface, target.getMinBuildHeight() + 64) + 56, Math.max(surface + 4, target.getMaxBuildHeight() - 8));
@@ -631,7 +705,7 @@ public final class Starship extends Entity {
     @Override public boolean canCollideWith(Entity e) { return !(e instanceof LivingEntity) && super.canCollideWith(e); }
     @Override public ItemStack getPickResult() { return hullItem(); }
     @Override protected MovementEmission getMovementEmission() { return MovementEmission.NONE; }
-    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(isFalcon() ? 8 : 3); }
+    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(isFalcon() ? 12 : isShuttle() ? 6 : 4); }
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 192 * 192; }
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this); }
 }

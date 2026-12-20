@@ -343,21 +343,21 @@ public final class StarshipRenderer extends EntityRenderer<Starship> {
         boolean falcon=ship.isFalcon();
         // From the seat, the canopy glass and its frame would sit across the view.
         boolean inside=aboard(ship);
-        shadowRadius=falcon ? 7.1f : 2f;
+        shadowRadius=falcon ? 7.1f : ship.isShuttle() ? 3.3f : 2f;
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, ship.yRotO, ship.getYRot())));
         pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partial, ship.xRotO, ship.getXRot())));
+        pose.translate(0, ship.pivot(), 0);
+        pose.mulPose(Axis.XP.rotationDegrees(ship.loop(partial)));
+        pose.mulPose(Axis.ZP.rotationDegrees(ship.bank(partial)));
+        pose.translate(0, -ship.pivot(), 0);
         if (falcon) pose.scale(2,2,2);
-        // The Wayfarer banks about its cockpit, so the pilot's horizon tilts without the deck swinging away.
-        double bankAxis=falcon ? 1.4 : 1.5;
-        pose.translate(0, bankAxis, 0);
-        pose.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partial, ship.rollO, ship.roll)));
-        pose.translate(0, -bankAxis, 0);
 
         float power = Mth.lerp(partial, ship.powerO, ship.power);
         float wear = .55f + .45f * ship.hull();
         float pulse = power * (.85f + .15f * Mth.sin((ship.tickCount + partial) * .6f));
-        if (falcon) FalconModel.draw(ship,pose,buffers,light,wear,pulse,inside);
+        if (ship.isShuttle()) TernModel.draw(ship,pose,buffers,light,wear,pulse,inside);
+        else if (falcon) FalconModel.draw(ship,pose,buffers,light,wear,pulse,inside);
         else {
             var solid = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
             draw(BODY, pose, solid, light, wear, wear, wear, 1);

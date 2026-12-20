@@ -1,10 +1,13 @@
 package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.math.Axis;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.fleet.FleetCommand;
 import com.pinnacle.pop.space.IonDrive;
+import com.pinnacle.pop.space.Aerobatics;
+import java.util.Map;
 import com.pinnacle.pop.net.ConsoleAction;
 import com.pinnacle.pop.net.ConsolePacket;
 import com.pinnacle.pop.net.Network;
@@ -40,6 +43,15 @@ public final class SpaceClient {
             GLFW.GLFW_KEY_M, "key.categories.pinnacleofpower");
     public static final KeyMapping FREIGHT = new KeyMapping("key.pinnacleofpower.freight",InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_K,"key.categories.pinnacleofpower");
+    private static KeyMapping flightKey(String name, int key) {
+        return new KeyMapping("key.pinnacleofpower." + name, InputConstants.Type.KEYSYM, key, "key.categories.pinnacleofpower");
+    }
+    static final Map<Aerobatics, KeyMapping> MOVES = Map.of(
+            Aerobatics.LEFT, flightKey("roll_left", GLFW.GLFW_KEY_LEFT),
+            Aerobatics.RIGHT, flightKey("roll_right", GLFW.GLFW_KEY_RIGHT),
+            Aerobatics.LOOP, flightKey("loop", GLFW.GLFW_KEY_UP),
+            Aerobatics.OUTSIDE, flightKey("outside_loop", GLFW.GLFW_KEY_DOWN));
+    static final KeyMapping LOOK = flightKey("ship_look", GLFW.GLFW_KEY_GRAVE_ACCENT);
     private static int balance;
 
     public static void freight() {
@@ -61,7 +73,16 @@ public final class SpaceClient {
 
     @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class SpaceSetup {
-        @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e) { e.register(MAP); e.register(FREIGHT); }
+        @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e) {
+            e.register(MAP);
+            e.register(FREIGHT);
+            e.register(LOOK);
+            MOVES.values().forEach(e::register);
+        }
+        @SubscribeEvent public static void models(net.minecraftforge.client.event.ModelEvent.RegisterAdditional e) {
+            e.register(TernModel.HULL);
+            e.register(TernModel.CABIN);
+        }
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(ModEntities.NABOO_SECURITY.get(),ctx -> new ConstableRenderer(ctx,false));
             e.registerEntityRenderer(ModEntities.CORUSCANT_GUARD.get(),ctx -> new ConstableRenderer(ctx,true));
@@ -81,7 +102,9 @@ public final class SpaceClient {
     public static class SpaceTicks {
         @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e) {
             var mc = Minecraft.getInstance();
-            if (e.phase != TickEvent.Phase.END || mc.player == null || mc.screen != null) return;
+            if (e.phase != TickEvent.Phase.END) return;
+            ShipControls.buttons(mc);
+            if (mc.player == null || mc.screen != null) return;
             if (FREIGHT.consumeClick()) {
                 if (!SpiceScreen.pulse()) freight();
                 return;
@@ -109,22 +132,88 @@ public final class SpaceClient {
             e.setFOV(e.getFOV()*(1+.075*burn*mc.options.fovEffectScale().get()));
         }
 
-        /** Pulls the third-person camera back far enough to frame the ship, stopping at walls. */
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void cabinHands(net.minecraftforge.client.event.RenderHandEvent e) {
+            var player = Minecraft.getInstance().player;
+            if (player != null && player.getVehicle() instanceof Starship ship && ship.isShuttle()) e.setCanceled(true);
+        }
+
+        @SubscribeEvent public static void crew(net.minecraftforge.client.event.RenderPlayerEvent.Pre e) {
+            var rider = e.getEntity();
+            if (!(rider.getVehicle() instanceof Starship ship)) return;
+            if (ship.isShuttle() && !StarshipRenderer.aboard(ship)) {
+                // The outside glass is opaque. Don't let armour or capes protrude through the roof.
+                e.setCanceled(true);
+                return;
+            }
+            float t = e.getPartialTick();
+            float yaw = Mth.rotLerp(t, ship.yRotO, ship.getYRot());
+            float pitch = Mth.lerp(t, ship.xRotO, ship.getXRot()) + ship.loop(t);
+            var pose = e.getPoseStack();
+            pose.translate(0, rider.getEyeHeight(), 0);
+            pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+            pose.mulPose(Axis.XP.rotationDegrees(pitch));
+            pose.mulPose(Axis.ZP.rotationDegrees(ship.bank(t)));
+            pose.mulPose(Axis.YP.rotationDegrees(yaw));
+            pose.translate(0, -rider.getEyeHeight(), 0);
+        }
+
+        @SubscribeEvent public static void tour(net.minecraftforge.client.event.InputEvent.MouseScrollingEvent e) {
+            var mc = Minecraft.getInstance();
+            if (mc.screen != null || mc.player == null || !mc.options.getCameraType().isFirstPerson()
+                    || !(mc.player.getVehicle() instanceof Starship ship) || !ship.isShuttle() || !ship.lookingAround) return;
+            ship.aisleTarget = Mth.clamp(ship.aisleTarget - (float)e.getScrollDelta() * .65f, 0, 5.6f);
+            e.setCanceled(true);
+        }
+
+        /** Mount the camera on the actual seat. In chase view let the hull roll against a steady horizon. */
         @SubscribeEvent public static void camera(ViewportEvent.ComputeCameraAngles e) {
             var camera = e.getCamera();
-            if (!camera.isDetached() || !(camera.getEntity().getVehicle() instanceof Starship ship)) return;
+            if (!(camera.getEntity().getVehicle() instanceof Starship ship)) return;
+            float partial = (float) e.getPartialTick();
+            float loop = ship.loop(partial);
+            boolean mirrored = Minecraft.getInstance().options.getCameraType().isMirrored();
             try {
-                // Freighter crew sit in the side cockpit: orbit the hull's middle, not the crew member.
-                if (ship.isFalcon()) {
-                    float partial = (float) e.getPartialTick();
-                    Vec3 middle = ship.getPosition(partial).add(0, 4.2, 0);
-                    SET_POSITION.invoke(camera, middle);
+                if (!camera.isDetached()) {
+                    SET_POSITION.invoke(camera, ship.seatEye(camera.getEntity(), partial));
+                    cockpitView(e, ship, partial);
+                    return;
                 }
-                MOVE.invoke(camera, -(double) ZOOM.invoke(camera, ship.isFalcon() ? 23d : 6d), 0d, 0d);
+                if (loop != 0) {
+                    e.setPitch(e.getPitch() + (mirrored ? -loop : loop));
+                    ROTATE.invoke(camera, e.getYaw(), e.getPitch());
+                }
+                Vec3 middle = ship.getPosition(partial).add(0, ship.isFalcon() ? 4.2 : ship.isShuttle() ? 2.7 : 1.9, 0);
+                SET_POSITION.invoke(camera, middle);
+                double distance = ship.isFalcon() ? 23 : ship.isShuttle() ? 14 : 10;
+                MOVE.invoke(camera, -(double) ZOOM.invoke(camera, distance), 0d, 0d);
             } catch (ReflectiveOperationException ex) {
                 throw new IllegalStateException("Camera access", ex);
             }
         }
+        // Compose the head turn in cabin space. Adding Euler angles directly would roll a
+        // side-facing passenger around their line of sight instead of around the fuselage.
+        private static void cockpitView(ViewportEvent.ComputeCameraAngles e, Starship ship, float partial) {
+            float bank = ship.bank(partial), loop = ship.loop(partial);
+            if (Math.abs(bank) < .001f && loop == 0) return;
+            float yaw = Mth.rotLerp(partial, ship.yRotO, ship.getYRot());
+            float pitch = Mth.lerp(partial, ship.xRotO, ship.getXRot());
+            float relative = Mth.wrapDegrees(e.getYaw() - yaw);
+            if (Math.abs(relative) < .001f && Math.abs(e.getPitch() - pitch) < .001f) {
+                e.setPitch(e.getPitch() + loop);
+                e.setRoll(e.getRoll() + bank);
+                return;
+            }
+            var angles = new org.joml.Quaternionf().rotationX(e.getPitch() * Mth.DEG_TO_RAD)
+                    .rotateY((180 + relative) * Mth.DEG_TO_RAD).rotateX(pitch * Mth.DEG_TO_RAD)
+                    .rotateZ(-bank * Mth.DEG_TO_RAD).rotateX(-(pitch + loop) * Mth.DEG_TO_RAD)
+                    .rotateY(yaw * Mth.DEG_TO_RAD).getEulerAnglesZXY(new org.joml.Vector3f());
+            e.setPitch(angles.x * Mth.RAD_TO_DEG);
+            e.setYaw(angles.y * Mth.RAD_TO_DEG - 180);
+            e.setRoll(e.getRoll() + angles.z * Mth.RAD_TO_DEG);
+        }
+
+        private static final Method ROTATE = ObfuscationReflectionHelper.findMethod(Camera.class, "m_90572_", float.class, float.class);
         // Camera.move and Camera.getMaxZoom
         private static final Method MOVE = ObfuscationReflectionHelper.findMethod(Camera.class, "m_90568_", double.class, double.class, double.class);
         private static final Method ZOOM = ObfuscationReflectionHelper.findMethod(Camera.class, "m_90566_", double.class);
@@ -146,17 +235,17 @@ public final class SpaceClient {
             g.fill(w / 2 - 60, 46, w / 2 - 60 + (int) (120 * done), 48, 0xFF62E6D3);
             return;
         }
-        int x = w / 2 - 92, y = 6;
-        g.fill(x, y, x + 184, y + 40, 0xA0081019);
-        g.fill(x, y, x + 184, y + 1, 0xFF62E6D3);
+        int x = w / 2 - 101, y = 6;
+        g.fill(x, y, x + 202, y + 40, 0xA0081019);
+        g.fill(x, y, x + 202, y + 1, 0xFF62E6D3);
         double speed = ship.position().distanceTo(new Vec3(ship.xo, ship.yo, ship.zo)) * 20;
         g.drawString(mc.font, Component.translatable("starship.pinnacleofpower.speed", Math.round(speed)), x + 6, y + 5, 0xFFDDF7F3);
         g.drawCenteredString(mc.font, Component.translatable("starship.pinnacleofpower.altitude", Mth.floor(ship.getY())), w / 2, y + 5, 0xFFDDF7F3);
         var hull = Component.translatable("starship.pinnacleofpower.hull", Math.round(ship.hull() * 100));
-        g.drawString(mc.font, hull, x + 178 - mc.font.width(hull), y + 5, ship.hull() < .4 ? 0xFFFF7A62 : 0xFFDDF7F3);
+        g.drawString(mc.font, hull, x + 196 - mc.font.width(hull), y + 5, ship.hull() < .4 ? 0xFFFF7A62 : 0xFFDDF7F3);
         g.drawString(mc.font, credits(balance), x + 6, y + 15, 0xFFFFD58A);
         var hint = Component.translatable("starship.pinnacleofpower.map_hint", MAP.getTranslatedKeyMessage());
-        g.drawString(mc.font, hint, x + 178 - mc.font.width(hint), y + 15, 0xFF8FB7B4);
+        g.drawString(mc.font, hint, x + 196 - mc.font.width(hint), y + 15, 0xFF8FB7B4);
         int status=ship.driveStatus(), energy=status&127;
         boolean locked=(status&IonDrive.LOCKED)!=0, active=(status&IonDrive.ACTIVE)!=0;
         int color=locked?0xffffb059:active?0xffe5fbff:0xff62e6d3;
@@ -165,9 +254,25 @@ public final class SpaceClient {
                 "starship.pinnacleofpower.boost",mc.options.keySprint.getTranslatedKeyMessage());
         g.drawString(mc.font,mode,x+6,y+25,0xff8fb7b4);
         String value=action.getString()+"  "+energy+"%";
-        g.drawString(mc.font,value,x+178-mc.font.width(value),y+25,color);
-        g.fill(x+6,y+35,x+178,y+37,0xff254258);
-        g.fill(x+6,y+35,x+6+172*energy/IonDrive.FULL,y+37,color);
+        g.drawString(mc.font,value,x+196-mc.font.width(value),y+25,color);
+        g.fill(x+6,y+35,x+196,y+37,0xff254258);
+        g.fill(x+6,y+35,x+6+190*energy/IonDrive.FULL,y+37,color);
+        if (ship.getControllingPassenger() == mc.player) {
+            var move = ship.maneuver();
+            var label = move != null ? Component.translatable(MOVES.get(move).getName())
+                    : ship.lookingAround ? Component.translatable(ship.isShuttle() && mc.options.getCameraType().isFirstPerson()
+                            ? "starship.pinnacleofpower.aisle" : LOOK.getName())
+                    : Component.translatable("starship.pinnacleofpower.tricks",
+                            key(Aerobatics.LEFT, "←"), key(Aerobatics.RIGHT, "→"),
+                            key(Aerobatics.LOOP, "↑"), key(Aerobatics.OUTSIDE, "↓"),
+                            LOOK.getTranslatedKeyMessage());
+            g.drawCenteredString(mc.font,label,w/2,y+43,move == null ? 0xffb7e8e8 : 0xffffd58a);
+        }
+    }
+
+    private static Component key(Aerobatics move, String arrow) {
+        var key = MOVES.get(move);
+        return key.isDefault() ? Component.literal(arrow) : key.getTranslatedKeyMessage();
     }
 
     private SpaceClient() {}

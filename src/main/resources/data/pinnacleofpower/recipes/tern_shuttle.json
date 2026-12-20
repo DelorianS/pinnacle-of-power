@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["CGC", "ISI", "BLB"],
+  "key": {
+    "C": {"item": "minecraft:cyan_concrete"},
+    "G": {"item": "minecraft:tinted_glass"},
+    "I": {"item": "minecraft:iron_block"},
+    "S": {"item": "pinnacleofpower:starship"},
+    "B": {"item": "minecraft:blast_furnace"},
+    "L": {"item": "minecraft:sea_lantern"}
+  },
+  "result": {"item": "pinnacleofpower:tern_shuttle"}
+}

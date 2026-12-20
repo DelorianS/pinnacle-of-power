@@ -31,17 +31,19 @@ import java.util.List;
 public final class SpaceRegistry {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, PinnacleOfPower.MODID);
 
-    public static final RegistryObject<Item> STARSHIP = ITEMS.register("starship", () -> shipItem(false));
-    public static final RegistryObject<Item> FALCON = ITEMS.register("fillennium_falcon", () -> shipItem(true));
+    public static final RegistryObject<Item> STARSHIP = ITEMS.register("starship", () -> shipItem(Starship.Hull.WAYFARER));
+    public static final RegistryObject<Item> FALCON = ITEMS.register("fillennium_falcon", () -> shipItem(Starship.Hull.FALCON));
 
-    private static Item shipItem(boolean falcon) {
+    public static final RegistryObject<Item> TERN = ITEMS.register("tern_shuttle", () -> shipItem(Starship.Hull.TERN));
+
+    private static Item shipItem(Starship.Hull hull) {
         return new Hinted(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()) {
             @Override public InteractionResult useOn(UseOnContext c) {
                 var pos = c.getClickedPos().relative(c.getClickedFace());
                 if (c.getLevel().isClientSide) return InteractionResult.SUCCESS;
                 Starship ship = ModEntities.STARSHIP.get().create(c.getLevel());
                 if (ship == null) return InteractionResult.FAIL;
-                if (falcon) ship.setFalcon();
+                ship.setHull(hull);
                 ship.moveTo(pos.getX() + .5, pos.getY() + .02, pos.getZ() + .5, c.getRotation(), 0);
                 if (!c.getLevel().noCollision(ship, ship.getBoundingBox())) {
                     if (c.getPlayer() != null) c.getPlayer().displayClientMessage(
@@ -114,6 +116,7 @@ public final class SpaceRegistry {
             if (e.getTabKey() != CreativeModeTabs.TOOLS_AND_UTILITIES) return;
             e.accept(STARSHIP.get());
             e.accept(FALCON.get());
+            e.accept(TERN.get());
             e.accept(DATAPAD.get());
             e.accept(CHIP.get());
             e.accept(PLAYER_ID.get());

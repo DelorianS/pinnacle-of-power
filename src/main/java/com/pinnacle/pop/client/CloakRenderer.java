@@ -162,7 +162,7 @@ public final class CloakRenderer {
         for(var p:mc.level.players()) {
             var cloth=worn.get(p);
             var style=RobeScreen.style(p);
-            if(p.getVehicle() instanceof com.pinnacle.pop.entity.Starship ship && ship.isFalcon()) continue;
+            if(p.getVehicle() instanceof com.pinnacle.pop.entity.Starship ship && (ship.isFalcon() || ship.isShuttle())) continue;
             if(cloth==null || p.isInvisible() || p.isSpectator() || p.isSleeping()
                     || p==mc.getCameraEntity() && !e.getCamera().isDetached()
                     || style==null || com.pinnacle.pop.client.fx.VoxelSwarms.isPlayerHidden(p.getId())) continue;

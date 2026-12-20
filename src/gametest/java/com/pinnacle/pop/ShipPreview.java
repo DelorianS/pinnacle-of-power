@@ -7,6 +7,9 @@ import com.pinnacle.pop.net.ConsoleAction;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.space.Credits;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -29,12 +32,12 @@ import java.util.function.Consumer;
 
 /**
  * Scripted client flight that writes screenshots to run/screenshots. Set POP_SHIP_PREVIEW to a world id, such as
- * ad_astra:moon, and run {@code gradlew -PinstinctTests -PworldMods=<folder> runClient}.
+ * ad_astra:moon, or "tern" for a shuttle flight, and run {@code gradlew -PinstinctTests -PworldMods=<folder> runClient}.
  */
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, value = Dist.CLIENT)
 public final class ShipPreview {
     private static final String TARGET = System.getenv("POP_SHIP_PREVIEW");
-    private static int time = -1;
+    private static int time = -1, elapsed;
     private static double startY, startX, startZ;
 
     @SubscribeEvent
@@ -42,17 +45,22 @@ public final class ShipPreview {
         if (TARGET == null || e.phase != TickEvent.Phase.END) return;
         var mc = Minecraft.getInstance();
         mc.options.pauseOnLostFocus = false;
-        mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
-        if (time < 0 && mc.screen instanceof TitleScreen) {
+        if (++elapsed > 3000) { note("preview timeout"); mc.stop(); return; }
+        if (time < 0 && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
+            mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             time = 0;
             mc.createWorldOpenFlows().createFreshLevel("ship-preview-" + System.currentTimeMillis(),
                     new LevelSettings("Ship preview", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                     new WorldOptions(47, false, false),
-                    access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions());
+                    access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow("tern".equals(TARGET) ? WorldPresets.FLAT : WorldPresets.NORMAL).value().createWorldDimensions());
             return;
         }
         if (time < 0 || mc.player == null || mc.level == null) return;
         Starship ship = mc.player.getVehicle() instanceof Starship s ? s : null;
+        if ("tern".equals(TARGET)) {
+            tern(mc, ship);
+            return;
+        }
         switch (++time) {
             case 60 -> server(p -> {
                 p.serverLevel().setDayTime(3000);
@@ -114,6 +122,70 @@ public final class ShipPreview {
                 shot("10-landed");
             }
             case 880 -> { note("finished"); mc.stop(); }
+            default -> {}
+        }
+    }
+
+    private static void tern(Minecraft mc, Starship ship) {
+        mc.setWindowActive(true);
+        var player = mc.player;
+        if (mc.screen instanceof com.pinnacle.pop.client.ChronicleScreen) {
+            mc.setScreen(null);
+            return;
+        }
+        if (mc.screen != null || !mc.level.dimension().location().getPath().equals("tatooine") || time == 21 && ship == null) return;
+        if (time < 20 && player.tickCount < 110) return;
+        if (time >= 55 && time < 200) mc.options.keyUp.setDown(true);
+        if (++time % 10 == 0 && ship != null) note("Tern " + time + " " + ship.position()
+                + " bank " + ship.bank(1) + " pitch " + ship.loop(1) + " view " + player.getYRot());
+        switch (time) {
+            case 20 -> {
+                mc.options.hideGui = true;
+                server(p -> {
+                    p.serverLevel().setDayTime(3000);
+                    Starship made = ModEntities.STARSHIP.get().create(p.serverLevel());
+                    made.setHull(Starship.Hull.TERN);
+                    made.moveTo(p.getX(), 150, p.getZ(), 0, 0);
+                    p.serverLevel().addFreshEntity(made);
+                    p.teleportTo(p.serverLevel(), made.getX(), made.getY(), made.getZ(), 0, 0);
+                    p.startRiding(made, true);
+                });
+            }
+            case 55 -> { player.setYRot(0); player.setXRot(0); mc.options.keyUp.setDown(true); }
+            case 85 -> shot("tern-bridge");
+            case 86 -> KeyMapping.set(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_GRAVE_ACCENT), true);
+            case 90 -> { player.setYRot(180); player.setXRot(8); }
+            case 103 -> shot("tern-cabin");
+            case 105 -> KeyMapping.set(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_GRAVE_ACCENT), false);
+            case 112 -> KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_RIGHT));
+            case 125 -> shot("tern-roll");
+            case 151 -> KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_UP));
+            case 176 -> shot("tern-inverted");
+            case 200 -> mc.options.keyUp.setDown(false);
+            case 203 -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            case 210 -> shot("tern-rear");
+            case 211 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            case 213 -> KeyMapping.set(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_GRAVE_ACCENT), true);
+            case 216 -> { player.setYRot(-36); player.setXRot(-22); }
+            case 228 -> shot("tern-front");
+            case 231 -> {
+                KeyMapping.set(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_GRAVE_ACCENT), false);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.options.hideGui = false;
+            }
+            case 242 -> shot("tern-hud");
+            case 245 -> {
+                mc.options.hideGui = true;
+                KeyMapping.set(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_GRAVE_ACCENT), true);
+            }
+            case 248 -> ship.aisleTarget = 5.5f;
+            case 277 -> shot("tern-aisle");
+            case 285 -> {
+                KeyMapping.set(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_GRAVE_ACCENT), false);
+                mc.options.hideGui = false;
+                note("finished");
+                mc.stop();
+            }
             default -> {}
         }
     }

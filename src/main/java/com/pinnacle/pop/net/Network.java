@@ -7,7 +7,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public class Network {
     // Both peers need the same power indices, sounds and effect vocabulary.
-    private static final String V = "55";
+    private static final String V = "56";
     public static final SimpleChannel CH = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(PinnacleOfPower.MODID, "main"), () -> V, V::equals, V::equals);
 
@@ -61,6 +61,8 @@ public class Network {
                 JetpackSyncPacket::handle, java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT));
         CH.registerMessage(id++, BoostPacket.class, BoostPacket::encode, BoostPacket::decode,
                 BoostPacket::handle, java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER));
+        CH.registerMessage(id++, AerobaticsPacket.class, AerobaticsPacket::encode, AerobaticsPacket::decode,
+                AerobaticsPacket::handle, java.util.Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER));
         com.pinnacle.pop.law.WatchUpdate.register(CH, id++);
         com.pinnacle.pop.bounty.Board.register(CH,id++);
         CH.registerMessage(id++, OrbitalTraffic.class, OrbitalTraffic::encode, OrbitalTraffic::decode,
