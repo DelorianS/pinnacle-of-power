@@ -26,7 +26,7 @@ Enter the sand on foot in Survival or Adventure, on Easy or above. The Acklay ap
 | Both claws rise and a pale ring contracts | Jump as the **outgoing** red shockwave reaches you. Solid cover also blocks it. |
 | A second roar and a red health bar | At half health the Acklay opens with a sandquake, moves faster, recovers sooner and hits harder. |
 
-One victory drops **3–5 Acklay Scales** with mob loot enabled. Hold at least three together and use them to unlock **Chitin Guard**. It adds two permanent armor points, survives death and completes **Under the Carapace** under **World → The Iron Hive** in your journal. After that, using a single scale grants Resistance I for 15 seconds with a 30-second cooldown.
+With mob loot enabled the player who lands the killing blow receives **3–5 Acklay Scales**. Open [boss spoils](RELICS.md) with `/spoils` to collect them. Hold at least three together and use them to unlock **Chitin Guard**. It adds two permanent armor points, survives death and completes **Under the Carapace** under **World → The Iron Hive** in your journal. After that, using a single scale purges poison and slowness, repels nearby hostiles and grants Resistance I for 15 seconds with a 30-second cooldown.
 
 After a kill the next hunt opens in five minutes of server time, even if the arena unloads. Leaving the floor empty for 15 seconds ends an unfinished fight without loot. The boss and its attacks never alter the arena blocks.
 
@@ -46,7 +46,7 @@ B1 battle droids spawn in the dark on Geonosis, as they do on the other droid wo
 
 ## Worlds and saves
 
-Use protocol 48 on both client and server. Geonosis is a new dimension, `pinnacleofpower:geonosis`, so existing worlds get it with no changes to explored chunks. The arena always generates at the origin from `data/pinnacleofpower/geonosis_arena.plan.gz`.
+Use protocol 52 on both client and server. Geonosis is a new dimension, `pinnacleofpower:geonosis`, so existing worlds get it with no changes to explored chunks. The arena always generates at the origin from `data/pinnacleofpower/geonosis_arena.plan.gz`.
 
 To change the arena, edit `tools/gen_geonosis.py`, then run these from `tools/`:
 

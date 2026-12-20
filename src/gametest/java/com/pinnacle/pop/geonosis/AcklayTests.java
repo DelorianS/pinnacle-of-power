@@ -2,6 +2,8 @@ package com.pinnacle.pop.geonosis;
 
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.relic.Spoils;
+import com.pinnacle.pop.relic.SpoilsWire;
 import com.pinnacle.pop.quest.Quest;
 import com.pinnacle.pop.quest.Quests;
 import com.pinnacle.pop.registry.ModEntities;
@@ -85,11 +87,12 @@ public class AcklayTests {
             h.assertTrue(beast.distanceToSqr(p)>=64 && beast.action()==ROAR,"The boss announces itself at a safe distance");
             beast.hurt(p.damageSources().playerAttack(p),1000);
             h.assertTrue(!beast.isAlive(),"Lethal damage ends the hunt");
-            int scales = 0;
-            for (var item : world.getEntitiesOfClass(ItemEntity.class,BOWL)) if (item.getItem().is(AcklayScales.ITEM.get())) {
-                scales += item.getItem().getCount();
-                item.discard();
-            }
+            var reward=Spoils.view(p);
+            h.assertTrue(reward.mode()==SpoilsWire.Mode.READY && reward.items().size()==1,"The hunter owns the scales");
+            h.assertTrue(world.getEntitiesOfClass(ItemEntity.class,BOWL,item->item.getItem().is(AcklayScales.ITEM.get())).isEmpty(),
+                    "No copy on the arena floor");
+            h.assertTrue(Spoils.claim(p,reward.ticket()).mode()==SpoilsWire.Mode.OBTAINED,"Collect the actual table roll");
+            int scales=p.getInventory().countItem(AcklayScales.ITEM.get());
             h.assertTrue(scales>=3 && scales<=5,"The actual loot table must always drop enough for Chitin Guard");
             beast.discard();
             var restored = Petranaki.load(data.save(new CompoundTag()));
@@ -198,7 +201,10 @@ public class AcklayTests {
             h.assertTrue(Quests.status(p,Quest.CHITIN_GUARD)==Quests.Status.READY && p.getMainHandItem().getCount()==1
                     && p.getAttributeValue(Attributes.ARMOR)==base+2,"Binding three scales pays for the upgrade and journal step");
             p.getCooldowns().removeCooldown(item);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON,120));
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,120));
             item.use(world,p,InteractionHand.MAIN_HAND);
+            h.assertTrue(!p.hasEffect(MobEffects.POISON) && !p.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),"Molting purges both effects");
             h.assertTrue(p.hasEffect(MobEffects.DAMAGE_RESISTANCE) && p.getAttributeValue(Attributes.ARMOR)==base+2,
                     "Repeat hunts give temporary protection and cannot stack armor");
             AcklayScales.restore(new PlayerEvent.Clone(copy,p,true));

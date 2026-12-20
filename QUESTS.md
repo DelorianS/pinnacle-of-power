@@ -31,7 +31,7 @@ Jedi, Hunter and Sith tabs each have a distinct sound. Opening, selection, pinni
 
 ## The Iron Hive
 
-Open **World → Under the Carapace** to track the [Acklay hunt](GEONOSIS.md#the-acklay) on Geonosis. Your tracker counts scales in your inventory. Hold three in one stack and use them to permanently gain two armor points. Claim three Jedi Holocrons and 400 credits in the journal. All careers can earn this upgrade.
+Open **World → Under the Carapace** to track the [Acklay hunt](GEONOSIS.md#the-acklay) on Geonosis. Claim your [boss spoils](RELICS.md) with `/spoils`. Your tracker counts scales in your inventory. Hold three in one stack and use them to permanently gain two armor points. Claim three Jedi Holocrons and 400 credits in the journal. All careers can earn this upgrade.
 
 ## The Last Taung
 
@@ -43,7 +43,7 @@ All three paths can fly to **Mandalore** in the Outer Rim. Open **World → Oath
 
 Sidestep the spear and the two aimed shots. Circle the shield to hit the blue side. A frontal hit draws a riposte, while flanking opens a short window for 60% extra damage. Jump the spreading shockwave. Below half health, expect a cleave after each rush.
 
-The first win unlocks four Jedi Holocrons and 750 credits in the journal. Rematches count toward your wins and pay the usual hostile bounty. They do not reset quest claims.
+The first win unlocks four Jedi Holocrons and 750 credits in the journal. Rematches count toward your wins and pay the usual hostile bounty. They do not reset quest claims. Every victory also has a 6% chance to drop [Last Word](RELICS.md), a numbered pistol that can bank shots around cover.
 
 ## Rewards
 
@@ -66,7 +66,7 @@ Every quest pays at least one **Jedi Holocron**. Use one to study it and gain a 
 | The Guild Ledger | Tatooine | In order | 2 |
 | The Quiet Trade | Naboo and Coruscant | In order | 2 |
 
-Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 51 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
+Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 52 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
 
 ## Operators
 

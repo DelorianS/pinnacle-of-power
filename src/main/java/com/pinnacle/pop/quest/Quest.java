@@ -144,7 +144,7 @@ public enum Quest {
             deed(Deed.DROIDEKA, 1).holocrons(2)),
 
     CHITIN_GUARD(Line.IRON_HIVE, "Under the Carapace", "Use 3 Acklay Scales together",
-            "Hunt the Acklay on the arena floor. Bait a charge into a pillar, circle its claws and jump the shockwave. Use three scales to gain +2 armor forever.",
+            "Bait the Acklay into a pillar and jump its shockwave. Claim the scales with /spoils. Use 3 together to gain +2 armor forever.",
             state(1, p -> AcklayScales.hardened(p) ? 1 : 0)
                     .at(Place.at(Geonosis.WORLD, "Geonosis", "Petranaki arena", 0, 9)).credits(400).holocrons(3)),
 
@@ -175,7 +175,7 @@ public enum Quest {
             "The clans gave him a name. Give him a voice. Hold Sneak for three seconds at the centre of the court. His spirit will answer whenever you call.",
             state(1, p -> Mandalore.awake(p) ? 1 : 0).at(Place.at(Mandalore.WORLD, "Mandalore", "Heart seal", 0, 0)).holocrons(2)),
     ULTIMATE_DUEL(Line.LAST_TAUNG, "The Weight of the Mask", "Win the spirit duel",
-            "Sneak and use the heart seal empty-handed, or type /mandalore duel. Circle his shield and jump the shockwave. Leave the court to yield. Rematch any time.",
+            "Sneak-use the heart seal empty-handed or type /mandalore duel. Circle his shield and jump the wave. Every win can drop Last Word. See /spoils.",
             state(1, Mandalore::wins).at(Place.at(Mandalore.WORLD, "Mandalore", "Heart seal", 0, 0))
                     .holocrons(4).credits(750));
 

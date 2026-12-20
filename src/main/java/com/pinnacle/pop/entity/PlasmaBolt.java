@@ -116,6 +116,29 @@ public final class PlasmaBolt extends ThrowableProjectile {
                 && !(owner instanceof Player a && target instanceof Player b && !a.canHarmPlayer(b));
     }
 
+    public void armRicochet() { getPersistentData().putBoolean("LastWord",true); }
+
+    // Only from the struck face, never through the wall. The new bolt still has normal entity collisions.
+    boolean bankShot(ServerLevel world,BlockHitResult wall) {
+        if (!getPersistentData().getBoolean("LastWord") || !(getOwner() instanceof ServerPlayer shooter)) return false;
+        getPersistentData().remove("LastWord");
+        Vec3 start=wall.getLocation().add(Vec3.atLowerCornerOf(wall.getDirection().getNormal()).scale(.17));
+        var target=com.pinnacle.pop.relic.RelicArts.nearest(world,shooter,start,9);
+        if (target==null) return false;
+        var next=new PlasmaBolt(ModEntities.BOLT.get(),world);
+        next.setOwner(shooter);
+        next.setPos(start);
+        next.customDamage=customDamage;
+        next.customKnockback=customKnockback;
+        next.entityData.set(COLOR,color());
+        Vec3 aim=target.getBoundingBox().getCenter().subtract(start).normalize();
+        next.shoot(aim.x,aim.y,aim.z,3,0);
+        if (!world.addFreshEntity(next)) return false;
+        world.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,start.x,start.y,start.z,18,.08,.08,.08,.19);
+        Fx.soundVar(world,start,net.minecraft.sounds.SoundEvents.TRIDENT_HIT_GROUND,.9f,1.8f);
+        return true;
+    }
+
     @Override protected void onHit(HitResult result) {
         if (!(level() instanceof ServerLevel level) || isRemoved()) return;
         Vec3 at = result.getLocation();
@@ -136,6 +159,7 @@ public final class PlasmaBolt extends ThrowableProjectile {
                 victim.hurtMarked = true;
             }
         } else if (result instanceof BlockHitResult block) {
+            bankShot(level,block);
             dir = Vec3.atLowerCornerOf(block.getDirection().getNormal()).reverse();
         }
         Fx.send(level, at, 56, FxKind.PLASMA, at.x, at.y, at.z, dir.x, dir.y, dir.z, color(), power(), -1);

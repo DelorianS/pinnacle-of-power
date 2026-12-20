@@ -20,6 +20,10 @@
 | Skill points with no career purchase | Permanent blaster or job training, plus new ways to earn an extra half payout in XP | Do first-time hunters and runners find training after their first job? |
 | Small fixed payouts late in the game | Give full missions a minimum payout based on the current level requirement | Count repeated missions and compare the time spent on different routes. |
 
+## Relic collection
+
+In three experiments reported in [*Achievement unlocked!*](https://www.sciencedirect.com/science/article/pii/S074756321930086X), achievements increased persistence without a corresponding improvement in self-reported interest or enjoyment. That distinction informed the [boss spoils](RELICS.md) design. A serial and a first-find mark document the achievement. The reward also gives the player a new tactical decision, such as crossing Bane’s four-block threshold or bouncing a shot off cover. In playtests, watch what players do with the item after claiming it and how quickly they understand the ability. The drop rates and abilities are tuning choices for this mod.
+
 ## Tuning and playtest targets
 
 The [8% growth rate, XP awards and level 50 cap](CHRONICLE.md#galactic-levels) are initial balance choices. None of the studies tested this curve. Each path has an early milestone that reaches level 2 without requiring combat farming. Without optional bonuses, a new smuggler choosing a career and handing in one shipment has 130 XP, or level 2 with 30 XP remaining toward level 3. A new witch gets 125 XP for choosing the coven and completing the three threads. A first-time Jedi reaches level 2 by forging a blade. Quest claims and enemy defeats can bring these milestones forward.

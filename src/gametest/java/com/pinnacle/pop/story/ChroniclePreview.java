@@ -48,6 +48,10 @@ public final class ChroniclePreview {
         if (++elapsed>2500) { mc.stop(); return; }
         if (mc.player==null || mc.level==null) return;
         if (elapsed%80==0) System.out.println("STORY preview "+page+" "+mc.screen+" "+mc.level.dimension()+" "+mc.player.position());
+        if (ROUTE.equals("relics")) {
+            com.pinnacle.pop.relic.SpoilsPreview.tick(mc);
+            return;
+        }
         boolean runner=ROUTE.equals("smuggler");
         if (mc.screen instanceof ChronicleScreen screen) {
             if (current!=screen) { current=screen; frame=0; }

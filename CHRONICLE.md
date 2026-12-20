@@ -89,19 +89,19 @@ Take passage to **Moraband** in `/story` after choosing a career or in free stud
 
 Bane has 420 health and starts chaining two attacks at 280 health and three at 140. Sidestep the lightning lane, leave the triangular death mark and move behind his raised claw. For the **Rule of Two**, step outside the four-block ring for the Master, then rush inside for the Apprentice. Each hit he lands with the ring restores 8 health. Dodge both to expose him for 1.8 seconds and deal 75% extra damage. If he knocks you into the doorway, get back inside within three seconds.
 
-Touch the rune again for a rematch. Each victory rolls each relic separately.
+Touch the rune again for a rematch. Each victory rolls each relic separately. Claim [boss spoils](RELICS.md) with **Comma** or `/spoils`.
 
 | Relic | Chance | Use |
 | --- | ---: | --- |
-| Sith Holocron | 30% | Study it once for two skill points. |
-| Dark Essence | 80% | Restore half your maximum mana. Cooldown is ten seconds. |
-| Darth Bane’s Helmet | 5% | Wear the fireproof mask with netherite protection. |
+| Sith Holocron | 30% | Learn Veil Step permanently. Each book grants two skill points. |
+| Dark Essence | 80% | Vanish and recover half your maximum mana, or sneak-use for Veil Step. |
+| Darth Bane’s Helmet | 5% | Wear this numbered mask to mark a rival at range and steal life in melee. |
 
 ## Testing
 
 Operators with permission level 2 can use `/forceall` or `/forceall on` for all nine Jedi and Sith techniques at rank V. Use **O** to equip them. `/forceall off` restores normal progression and your previous selection if it is available. This override leaves Sorcery locked until the Dathomir ritual. The same rule applies in Creative and with the skill tree disabled.
 
-Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 51. Back up worlds before upgrading.
+Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 52. Back up worlds before upgrading.
 
 ## Reproducing the checks
 

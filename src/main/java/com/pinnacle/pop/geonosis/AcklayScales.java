@@ -12,8 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
+import com.pinnacle.pop.relic.RelicArts;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -81,8 +80,9 @@ public final class AcklayScales extends Item {
                 apply(p);
                 Reward.LOOT.send(p,"Chitin Guard",Component.translatable("item.pinnacleofpower.acklay_scales.bound"));
                 Quests.refresh(p);
-            } else if (!p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 300, 0))) {
-                return InteractionResultHolder.fail(stack);
+            } else {
+                if (p.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+                RelicArts.molt(p);
             }
             if (!p.getAbilities().instabuild) stack.shrink(first ? 3 : 1);
             p.getCooldowns().addCooldown(this, first ? 30 : 600);

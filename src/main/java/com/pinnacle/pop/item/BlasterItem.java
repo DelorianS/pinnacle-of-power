@@ -25,7 +25,8 @@ public final class BlasterItem extends Item {
         DL44(false, false, false, false, 13, 28, 13, 15f, 2.65f, .04f, .48f, 0xFF2818, () -> Arsenal.DL44_SHOT.get()),
         WESTAR34(false, false, false, false, 6, 12, 6, 8.5f, 2.75f, .06f, .10f, 0x38C8FF, () -> Arsenal.WESTAR34_SHOT.get()),
         DUAL_WESTAR34(false, false, true, false, 4, 9, 4, 8.0f, 2.80f, .07f, .10f, 0x38C8FF, () -> Arsenal.WESTAR34_SHOT.get()),
-        DLT19X(false, true, false, true, 26, 34, 26, 22f, 4.6f, .004f, .55f, 0xFF2E14, () -> Arsenal.DLT19X_SHOT.get());
+        DLT19X(false, true, false, true, 26, 34, 26, 22f, 4.6f, .004f, .55f, 0xFF2E14, () -> Arsenal.DLT19X_SHOT.get()),
+        LAST_WORD(false, false, false, false, 12, 30, 12, 13f, 3f, .025f, .3f, 0xFFB437, () -> Arsenal.DL44_SHOT.get());
 
         public final boolean charged, twoHanded, dual, sniper;
         public final int cadence, heatPerShot, cooldown, color;
@@ -63,7 +64,8 @@ public final class BlasterItem extends Item {
     }
 
     public BlasterItem(Profile profile) {
-        super(new Properties().stacksTo(1).rarity(Rarity.RARE));
+        super(profile==Profile.LAST_WORD ? new Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()
+                : new Properties().stacksTo(1).rarity(Rarity.RARE));
         this.profile = profile;
         this.charged = profile.charged;
         this.twoHanded = profile.twoHanded;
@@ -143,9 +145,10 @@ public final class BlasterItem extends Item {
         }
 
         float boltPower = shotProfile.sniper ? 0.45f : power;
-        PlasmaBolt.fire(p, p.getLookAngle(), boltPower, shotProfile.color, shotProfile.damage,
+        var bolt=PlasmaBolt.fire(p, p.getLookAngle(), boltPower, shotProfile.color, shotProfile.damage,
                 shotProfile.speed, shotProfile.spread, shotProfile.sound.get(), shotProfile.knockback,
                 handSide, pitchBias);
+        if (shotProfile==Profile.LAST_WORD && p.isShiftKeyDown()) bolt.armRicochet();
 
         int heat = Math.min(100, heat(targetStack, level)
                 + (shotProfile.charged ? 29 + Math.round(26 * power) : shotProfile.heatPerShot) - FieldTraining.COOLING.rank(p));
