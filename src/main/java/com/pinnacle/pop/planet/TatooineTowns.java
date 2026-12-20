@@ -26,7 +26,7 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
     public TatooineTowns() { super(NoneFeatureConfiguration.CODEC); }
 
     static boolean reserved(BlockPos pos, int margin) {
-        return near(pos, EDGE + BLEND + margin) || court(pos,margin);
+        return near(pos, EDGE + BLEND + margin) || court(pos,margin) || campAt(pos, margin) != null;
     }
 
     private static boolean court(BlockPos pos,int margin) {
@@ -83,23 +83,32 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
         return "dunes";
     }
 
-    /** The validated template is immutable. Each feature writes only the slice in its own chunk. */
-    static final class Court {
-        private static final TownPlan.Column[][] PLAN=read();
+    private static final int CAMP_RADIUS = 16;
+    private static final BlockPos[] CAMPS = {
+            new BlockPos(-1784, 0, 1032), new BlockPos(-2296, 0, 904), new BlockPos(-1400, 0, 744)
+    };
 
-        static TownPlan.Column column(int x,int z) {
-            return Math.abs(x)>COURT_X_RADIUS || Math.abs(z)>COURT_Z_RADIUS ? null
-                    : PLAN[x+COURT_X_RADIUS][z+COURT_Z_RADIUS];
-        }
+    private static BlockPos campAt(BlockPos pos, int margin) {
+        int reach = CAMP_RADIUS + BLEND + margin;
+        for (var center : CAMPS)
+            if (Math.abs(pos.getX()-center.getX()) <= reach && Math.abs(pos.getZ()-center.getZ()) <= reach)
+                return center;
+        return null;
+    }
 
-        private static TownPlan.Column[][] read() {
-            var plan=new TownPlan.Column[2*COURT_X_RADIUS+1][2*COURT_Z_RADIUS+1];
-            try (var stream=Court.class.getResourceAsStream("/data/pinnacleofpower/structures/desert_court.nbt")) {
-                if (stream==null) throw new IllegalStateException("Missing desert court");
+    /** Immutable templates. Each feature writes only the slice in its own chunk. */
+    private static final class Plans {
+        static final TownPlan.Column[][] COURT = read("desert_court", COURT_X_RADIUS, COURT_Z_RADIUS, CELLAR);
+        static final TownPlan.Column[][] CAMP = read("tusken_camp", CAMP_RADIUS, CAMP_RADIUS, 1);
+
+        static TownPlan.Column[][] read(String name, int rx, int rz, int cellar) {
+            var plan = new TownPlan.Column[2*rx+1][2*rz+1];
+            try (var stream = Plans.class.getResourceAsStream("/data/pinnacleofpower/structures/"+name+".nbt")) {
+                if (stream == null) throw new IllegalStateException("Missing " + name);
                 var root=net.minecraft.nbt.NbtIo.readCompressed(stream);
                 var size=root.getList("size",3);
-                if (size.getInt(0)!=plan.length || size.getInt(1)>42+CELLAR || size.getInt(2)!=plan[0].length)
-                    throw new IllegalStateException("Unexpected palace template bounds: "+size);
+                if (size.getInt(0)!=plan.length || size.getInt(1)>42+cellar || size.getInt(2)!=plan[0].length)
+                    throw new IllegalStateException("Unexpected "+name+" template bounds: "+size);
                 var entries=root.getList("palette",10);
                 var palette=new net.minecraft.world.level.block.state.BlockState[entries.size()];
                 for (int i=0;i<entries.size();i++) {
@@ -112,7 +121,7 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
                     var pos=cell.getList("pos",3);
                     int x=pos.getInt(0), z=pos.getInt(2);
                     if (plan[x][z]==null) plan[x][z]=new TownPlan.Column();
-                    plan[x][z].set(pos.getInt(1)-CELLAR,palette[cell.getInt("state")]);
+                    plan[x][z].set(pos.getInt(1)-cellar,palette[cell.getInt("state")]);
                 }
                 return plan;
             } catch (java.io.IOException ex) {
@@ -124,27 +133,37 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> c) {
         if (!reserved(c.origin(), 15) || !(c.level() instanceof WorldGenRegion region)
                 || !region.getLevel().dimension().location().equals(WORLD)) return false;
+        var camp = campAt(c.origin(), 15);
         boolean palace=court(c.origin(),15);
-        int town = c.origin().getX() < (EISLEY + ESPA) / 2 ? EISLEY : ESPA;
-        var plan = palace ? null : town == EISLEY ? TownPlan.Eisley.PLAN : TownPlan.Espa.PLAN;
+        int town = camp != null ? camp.getX() : c.origin().getX() < (EISLEY + ESPA) / 2 ? EISLEY : ESPA;
+        int centerZ = camp != null ? camp.getZ() : palace ? COURT_Z : LATITUDE;
+        var plan = palace || camp != null ? null : town == EISLEY ? TownPlan.Eisley.PLAN : TownPlan.Espa.PLAN;
         var chunk = region.getCenter();
         // A single noise sample shared by every slice, independent of which chunks already exist.
         var source = region.getLevel().getChunkSource();
-        int street = palace ? courtFloor(region.getLevel()) : c.chunkGenerator().getBaseHeight(town, LATITUDE, Heightmap.Types.WORLD_SURFACE_WG,
+        int street = palace ? courtFloor(region.getLevel()) : c.chunkGenerator().getBaseHeight(town, centerZ, Heightmap.Types.WORLD_SURFACE_WG,
                 region.getLevel(), source.randomState()) - 1;
         street = Mth.clamp(street, region.getMinBuildHeight() + 12, region.getMaxBuildHeight() - 45);
         var pos = new BlockPos.MutableBlockPos();
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
-                int dx = x - town, dz = z - (palace ? COURT_Z : LATITUDE);
-                double distance = palace ? Math.hypot(Math.max(0,Math.abs(dx)-COURT_X_RADIUS),Math.max(0,Math.abs(dz)-COURT_Z_RADIUS))-5
+                int dx = x - town, dz = z - centerZ;
+                double distance = camp != null
+                        ? Math.hypot(Math.max(0, Math.abs(dx)-CAMP_RADIUS), Math.max(0, Math.abs(dz)-CAMP_RADIUS))
+                        : palace ? Math.hypot(Math.max(0,Math.abs(dx)-COURT_X_RADIUS),Math.max(0,Math.abs(dz)-COURT_Z_RADIUS))-5
                         : Math.hypot(Math.max(0, Math.abs(dx) - 48), Math.max(0, Math.abs(dz) - 48)) - (EDGE - 48);
                 if (distance >= BLEND) continue;
                 int top = region.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
                 double t = Math.max(0, distance / BLEND);
                 int ground = (int)Math.round(Mth.lerp(t*t*(3-2*t), street, top));
                 if (distance > 0 && ground == top) continue;
-                var column = distance > 0 ? null : palace ? Court.column(dx,dz) : plan.column(dx, dz);
+                TownPlan.Column column = null;
+                if (distance <= 0) {
+                    if (camp != null) column = Plans.CAMP[dx+CAMP_RADIUS][dz+CAMP_RADIUS];
+                    else if (!palace) column = plan.column(dx, dz);
+                    else if (Math.abs(dx)<=COURT_X_RADIUS && Math.abs(dz)<=COURT_Z_RADIUS)
+                        column = Plans.COURT[dx+COURT_X_RADIUS][dz+COURT_Z_RADIUS];
+                }
                 int floor = column == null ? 0 : column.bottom;
                 int roof = column == null ? 0 : column.top;
                 // Backfill hollows below the pit as well as grading over sand and rock spires.
@@ -159,6 +178,25 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
+        if (camp != null && region.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL
+                && region.getLevel().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING)) {
+            var home = camp.atY(street + 1);
+            for (var offset : SENTRIES) {
+                var at = home.offset(offset);
+                if (!chunk.equals(new net.minecraft.world.level.ChunkPos(at))) continue;
+                var raider = com.pinnacle.pop.registry.ModEntities.TUSKEN.get().create(region.getLevel());
+                if (raider == null) continue;
+                raider.moveTo(at.getX()+.5, at.getY(), at.getZ()+.5, 0, 0);
+                raider.setPersistenceRequired();
+                raider.guard(home);
+                region.addFreshEntity(raider);
+            }
+        }
         return true;
     }
+
+    private static final BlockPos[] SENTRIES = {
+            new BlockPos(-2,0,8), new BlockPos(2,0,8), new BlockPos(-4,0,2),
+            new BlockPos(4,0,2), new BlockPos(0,0,-2)
+    };
 }

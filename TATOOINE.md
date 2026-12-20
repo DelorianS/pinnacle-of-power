@@ -13,6 +13,14 @@ Choose **Tatooine** on the ship's galaxy map. A direct jump from another planet 
 
 Right-click a Veli guide with an empty hand for directions. Orri brokers offer the exchange. Street residents use the local population cap and require mob spawning to be enabled.
 
+## Tusken camps
+
+Travel east from Mos Eisley toward Mos Espa. Halfway there, look for a high smoke column at **X -1784, Z 1032**. Two more camps stand at **-2296, 904** and **-1400, 744**. The lanterns between the livestock pens mark the south entrance.
+
+Each camp gets five guards when its chunks first generate with mob spawning enabled outside Peaceful. They stay near home. A scout raising its staff can alert the others. When a raider winds up for a blow, sidestep or back out of reach before the staff comes down.
+
+For older saves, use unexplored chunks. To try a single raider anywhere, use the Tusken Raider spawn egg or `/summon pinnacleofpower:tusken_raider`. The command `/place template pinnacleofpower:tusken_camp` places the buildings alone, starting at the northwest corner one block below the sand.
+
 ## Inside Jabba’s palace
 
 Follow the bronze floor studs through the gate and cross the grille to the dais. Right-click **Jabba** himself to take a warrant or collect payment. Varko stays near the throne and gives advice. Speak to the other residents with an empty hand.

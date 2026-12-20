@@ -1,4 +1,8 @@
 {
+  "tusken_rally": {
+    "subtitle": "subtitles.pinnacleofpower.tusken_rally",
+    "sounds": ["pinnacleofpower:tusken_rally"]
+  },
   "acklay_cry": {
     "subtitle": "subtitles.pinnacleofpower.acklay_cry",
     "sounds": [

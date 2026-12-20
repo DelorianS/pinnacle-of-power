@@ -77,6 +77,7 @@ public class ClientEvents {
             e.registerEntityRenderer(ModEntities.B1.get(), DroidRenderer::new);
             e.registerEntityRenderer(ModEntities.BANE_SPIRIT.get(), BaneRenderer::new);
             e.registerEntityRenderer(ModEntities.MANDALORE_SPIRIT.get(), MandaloreRenderer::new);
+            e.registerEntityRenderer(ModEntities.TUSKEN.get(), TuskenRenderer::new);
             e.registerEntityRenderer(ModEntities.WARDEN.get(), PitWardenRenderer::new);
             e.registerEntityRenderer(ModEntities.MINER.get(), WookieeMinerRenderer::new);
             e.registerEntityRenderer(ModEntities.ACKLAY.get(), AcklayRenderer::new);

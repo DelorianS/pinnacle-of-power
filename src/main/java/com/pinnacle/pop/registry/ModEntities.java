@@ -16,6 +16,7 @@ import com.pinnacle.pop.fleet.CloneCrew;
 import com.pinnacle.pop.fleet.FieldClone;
 import com.pinnacle.pop.fleet.TroopTransport;
 import com.pinnacle.pop.fleet.DockedFighter;
+import com.pinnacle.pop.entity.TuskenRaider;
 import com.pinnacle.pop.entity.MeteorEntity;
 import com.pinnacle.pop.entity.ReturningSaber;
 import com.pinnacle.pop.entity.SaberDuelist;
@@ -40,6 +41,10 @@ public class ModEntities {
     public static final RegistryObject<EntityType<MandaloreSpirit>> MANDALORE_SPIRIT = ENTITIES.register("mandalore_spirit", () ->
             EntityType.Builder.of(MandaloreSpirit::new, MobCategory.MONSTER).sized(1.05f,2.55f)
                     .noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("mandalore_spirit"));
+
+    public static final RegistryObject<EntityType<TuskenRaider>> TUSKEN = ENTITIES.register("tusken_raider", () ->
+            EntityType.Builder.of(TuskenRaider::new, MobCategory.MONSTER).sized(.74f, 2.05f)
+                    .clientTrackingRange(8).updateInterval(2).build("tusken_raider"));
 
     public static final RegistryObject<EntityType<PitWarden>> WARDEN = ENTITIES.register("pit_warden", () ->
             EntityType.Builder.of(PitWarden::new, MobCategory.MONSTER).sized(.76f, 2.04f)
@@ -135,6 +140,7 @@ public class ModEntities {
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(BANE_SPIRIT.get(), BaneSpirit.attributes().build());
         event.put(MANDALORE_SPIRIT.get(), MandaloreSpirit.attributes().build());
+        event.put(TUSKEN.get(), TuskenRaider.attributes().build());
         event.put(WARDEN.get(), PitWarden.attributes().build());
         event.put(MINER.get(), WookieeMiner.attributes().build());
         event.put(ACKLAY.get(), Acklay.attributes().build());
