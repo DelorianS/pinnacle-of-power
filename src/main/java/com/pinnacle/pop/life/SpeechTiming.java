@@ -36,6 +36,21 @@ final class SpeechTiming {
                 "0be96eda769a656bc8000",
                 "09fffcb710bb8600000",
                 "0bcd3018edc40ada6303edc58ccc64400");
+            case RODIAN_MECHANIC -> List.of("099bbbcc923fccfc776c963aa6530000",
+                "069ebadab67dfefbcc44aefca5002000",
+                "025efbbecbc08effcf5fd409cdddb7000000",
+                "09ef608fcbcc750cc860687540000",
+                "0ce9cb88aba308dff5088652000");
+            case DUROS_PILOT -> List.of("0bdee50208effc307dec75300dfed75ccfe9243000",
+                "03accfffffdeeb88cfb403dffefeb4132ababaa68720000",
+                "00027ffea9cedbdf706dfffcafd5bfe9004bbdcccdca5000000000",
+                "06c8ccccddc434ffccffc893aca774ad775500000",
+                "0008eefedacedd934efffff80179bbaabeb700000");
+            case AQUALISH_STEVEDORE -> List.of("0049bdaefb9015bffdefa51bebcbc98baabbcbb94bedcceffddedffffc800cecc9aabcbab9b6400000",
+                "008bccefefeecdeca69dfd9202cefffffd830327baa999668610000",
+                "004a867bfbcd8009dedadeededdfdefbadfeb7eeddb6003200000",
+                "005effff70210dffc6ddbab99a9700efdbab94008977563340000000",
+                "0000befffed9abddb710edfffffb30269aca9aceda500000");
             default -> List.of();
         };
     }
