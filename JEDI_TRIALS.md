@@ -1,6 +1,6 @@
 # Jedi Trials
 
-In the [Twin Suns campaign](CHRONICLE.md), use **Player ID → Story** or `/story` to follow Irin from Tatooine. Reopen Story after knighthood for Moraband. Answer the distress call at the Ashen Gate before you can join the defence. On Peaceful, follow the three evacuation beacons instead. The Overworld departure below is for free study.
+In the [Twin Suns campaign](CHRONICLE.md), use **Player ID → Story** or `/story` to follow Irin from Tatooine. After knighthood, reopen Story for [The Stolen Chart](CHRONICLE.md#the-stolen-chart). The investigation opens passage to Moraband. Answer the distress call at the Ashen Gate before you can join the defence. On Peaceful, follow the three evacuation beacons instead. The Overworld departure below is for free study.
 
 Use `/trials` to open the illustrated journal. Progress, your bonded crystal, scout paint and best defence score are saved per player. The journal travels with you.
 
@@ -21,9 +21,13 @@ On the galaxy map, click empty space to show the Ilum and Kamino shortcuts. Sele
 ## Listen to the ice
 
 1. Walk past the gilded font. Face the suspended blue lens above the mosaic and hold **Sneak** until all eight diamonds fill.
-2. Follow the lights north across the ledges. Tap **Jump** again in midair for a second leap in the ice caves. If you drop into the basin, follow the two ramps south.
-3. Stand on the circular dais. Aim at the top of the **cyan**, **violet** or **amber** formation and hold **Sneak** to pull the crystal free. Everyone can choose independently.
-4. Select **Enter the training hall**. Use the font beside the entrance to forge one saber. Solstice is quick, Cinderwake is heavy and Vesper has two blades. The forge previews your actual blade colour. Keep one inventory slot free.
+2. Cross the ledges north. In the campaign, step on the three lights in order at **X −5 Z −8**, **X 0 Z −16** and **X 5 Z −24**. Each recalls a moment from the yard. Tap **Jump** again in midair to leap. If you fall, take either ramp south. The journal remembers which lights you reached.
+3. Stand on the dais at **0, 99, −35**. Empty your main hand. Face the red reflection and hold **Sneak** without moving through three heartbeats. Release the key when the vision breaks.
+4. Aim at the tip of the **cyan**, **violet** or **amber** formation and hold **Sneak** to bind your crystal. Release the key. Your colour is saved.
+5. When the ice gives way, face north from the middle of the dais. Aim left at **Daren** to pull him up or right at the **gold shard** to keep it. Hold **Sneak** for two seconds to commit. The shard grants one skill point immediately. Saving Daren earns his help and one skill point later at the council. Your decision affects what the spirits say on Moraband.
+6. Select **Enter the training hall**. Use the font beside the entrance to forge one saber. Solstice is quick, Cinderwake is heavy and Vesper has two blades. The forge previews your actual blade colour. Keep one inventory slot free.
+
+In free study, go straight from the lens to the dais, draw your crystal and enter the hall. Your progress and crystal are personal, so other players can take the trials alongside you.
 
 ## Earn the cloak
 
@@ -37,7 +41,7 @@ Enter the centre ring with a lit saber in your main hand. The practice pulses ar
 
 [The full saber guide](LIGHTSABERS.md) covers advanced movement and combat. You can finish training with another Pinnacle saber if you lose the one you forged.
 
-Return to the south font and choose your scout’s enamel. **Dock scout** and **Call scout** in the journal work outside the trials too. Walk north through the gallery to meet the council. Use the central font and stand beside it throughout the oath with one free slot for the Dawn cloak. Use the same font to answer the distress call.
+Return to the south font and choose your scout’s enamel. **Dock scout** and **Call scout** in the journal work outside the trials too. Walk north through the gallery to meet the council. Use the central font and stand beside it throughout the oath with one free slot for the Dawn cloak. In free study, use the same font to answer the distress call. In the campaign, follow Sera’s message in Story.
 
 ## Hold the storm platform
 

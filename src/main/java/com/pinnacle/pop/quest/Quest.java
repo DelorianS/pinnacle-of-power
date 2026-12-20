@@ -17,6 +17,9 @@ import com.pinnacle.pop.power.SkillTree;
 import com.pinnacle.pop.racing.Circuit;
 import com.pinnacle.pop.smuggling.Smuggling;
 import com.pinnacle.pop.story.Campaign;
+import com.pinnacle.pop.story.ArchiveHeist;
+import com.pinnacle.pop.story.RedSand;
+import com.pinnacle.pop.story.Shatterpoint;
 import com.pinnacle.pop.trials.JediTrials.Stage;
 import com.pinnacle.pop.trials.JediTrials;
 import com.pinnacle.pop.trials.TrialGenerator;
@@ -34,7 +37,7 @@ import static com.pinnacle.pop.planet.TatooineTowns.*;
  */
 public enum Quest {
     CALL_OF_KYBER(Line.ECHOES, "The Call of Kyber", "Draw a kyber crystal on Ilum",
-            "Follow the Jedi in /story to reach Ilum. Listen beneath the ice, then cross the chasm and draw kyber. Free study characters can depart from the Overworld with a Trial Holocron.",
+            "Reach Ilum through /story. Follow the three lights, still your reflection, draw kyber and choose what to save. Free study keeps the direct crystal pull.",
             trial(Stage.FORGE).at(Place.on(TrialGenerator.ILUM, "Ilum"))),
     BLADE_OF_YOUR_OWN(Line.ECHOES, "A Blade of Your Own", "Build a lightsaber at the Ilum forge",
             "Use /trials at the dais or south font to enter the hall. Choose your hilt at the workbench and keep a slot free. Forging earns Padawan and Force Pull.",
@@ -50,12 +53,22 @@ public enum Quest {
             "Hold for up to 90 seconds. After 8 team kills, each relay saves 10 seconds. In Peaceful restore 3 beacons. Earn command of one Venator.",
             state(1, p -> Campaign.defended(p) ? 1 : 0).at(Place.on(TrialGenerator.KAMINO, "Kamino")).holocrons(3).credits(250)),
 
+    ARCHIVE_HEIST(Line.STAR_CHART, "The Archive Heist", "Recover the Temple recording",
+            "After knighthood, join Sera on Coruscant through /story. Read the crystal, replay the thief’s code and trace the missing chart back to the port.",
+            state(ArchiveHeist.STEPS,ArchiveHeist::progress).at(Place.on(Coruscant.CITY,"Coruscant")).credits(150)),
+    RED_SAND(Line.STAR_CHART, "Red Sand", "Bring Vex back to the landing pad",
+            "Join Commander Rook via /story. Triangulate Vex on the road north, neutralise the sentries, then carry his signal south past the scanners.",
+            state(RedSand.STEPS,RedSand::progress).at(Place.on(Geonosis.WORLD,"Geonosis")).holocrons(2).credits(200)),
+    SHATTERPOINT(Line.STAR_CHART, "The Shatterpoint", "Discover who diverted the rescue tug",
+            "Bring the log to Ilum via /story. Hear Dova, Seli and Irin in the north rotunda. Reconstruct the order at the seal and choose who gets a copy.",
+            state(5,Shatterpoint::progress).at(Place.on(TrialGenerator.ILUM,"Ilum")).holocrons(2)),
+
     CHART_MORABAND(Line.ASHEN_GATE, "A Voice in the Static", "Travel to Moraband",
-            "Your father's token has changed. Open /story as a Jedi Knight and chart Moraband. Two spirits are waiting at the end of the valley.",
+            "Resolve the stolen chart at the Ilum council. Then open /story to follow the signal on Jori’s token into the valley.",
             state(1, p -> p.level().dimension() == ExileWorlds.MORABAND || Campaign.echoes(p) > 0 ? 1 : 0)
                     .at(Place.on(ExileWorlds.MORABAND.location(), "Moraband"))),
     RED_ECHOES(Line.ASHEN_GATE, "The Buried Signal", "Listen to three red echoes",
-            "As a Jedi Knight, chart Moraband in /story. Walk north and hold Sneak for two seconds at each red light. Fear, grief, then desire.",
+            "As a Jedi Knight, chart Moraband in /story. Hold Sneak at each red light. Answer the voices in /story before moving on. Your final oath waits at the gate.",
             state(3, Campaign::echoes).at(Place.on(ExileWorlds.MORABAND.location(), "Moraband"))),
     ANSWER_KAMINO(Line.REPUBLIC, "The Distress Call", "Keep your Jedi oath",
             "Open /story beside the spirits and answer Kamino. This choice closes the Sith path. Save the platform to earn your first Venator.",

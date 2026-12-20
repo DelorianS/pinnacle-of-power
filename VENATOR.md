@@ -2,7 +2,7 @@
 
 ## Earn command
 
-Take the council oath on Ilum to become a **Jedi Knight**. Follow the echoes on Moraband, answer the distress call and save Kamino. Hold the platform for 90 seconds with eight team kills or restore all three beacons in Peaceful. The Republic Army commissions you as **General** and assigns one Venator. Existing free-study Knights who completed the defence also qualify. The Jedi tab under **U → Quests** shows your command limit.
+Take the council oath on Ilum to become a **Jedi Knight**. Resolve [The Stolen Chart](CHRONICLE.md#the-stolen-chart), follow the echoes on Moraband, answer the distress call and save Kamino. Hold the platform for 90 seconds with eight team kills or restore all three beacons in Peaceful. The Republic Army commissions you as **General** and assigns one Venator. Existing free-study Knights who completed the defence also qualify. The Jedi tab under **U → Quests** shows your command limit.
 
 Return to Ilum and kneel at the council seal for four seconds to become a **Jedi Master**. Two more Venators join your formation the next time you board or take the helm. Your flagship keeps its bridge, crew and shuttle. The two sister ships have their own hulls, engines and guns. Use **G** at the helm to order all three ships into formation. The two small hull bars below the Venator count show the condition of your sister ships. Lost ships return at the next engagement.
 

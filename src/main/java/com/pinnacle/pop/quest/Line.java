@@ -6,6 +6,7 @@ import java.util.List;
 /** A quest series. Claiming every quest in one pays {@link #bonus} more holocrons. */
 public enum Line {
     ECHOES(Kind.JEDI, "Echoes of the Order", "Ilum and Kamino", true, 3),
+    STAR_CHART(Kind.JEDI, "The Stolen Chart", "Coruscant, Geonosis and Ilum", true, 2),
     ASHEN_GATE(Kind.JEDI, "The Ashen Gate", "Moraband", true, 2),
     REPUBLIC(Kind.JEDI, "Republic Command", "Moraband to orbit", true, 3),
     HUNTER(Kind.HUNTER, "A Hunter’s Mark", "Tatooine", true, 3),

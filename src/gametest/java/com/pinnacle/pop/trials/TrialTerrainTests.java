@@ -195,9 +195,9 @@ public class TrialTerrainTests {
     public static void journalCodec(GameTestHelper h) {
         var bytes = new FriendlyByteBuf(Unpooled.buffer());
         try {
-            var quest = new TrialWire.View(JediTrials.Stage.FORGE, JediTrials.Action.FORGE,
+            var quest = new TrialWire.View(JediTrials.Stage.FORGE, JediTrials.Action.FORGE, Gathering.Step.NONE,
                     6, 0, false, 0, 0, 0, 0, true, true);
-            var siege = new TrialWire.View(JediTrials.Stage.DEFENCE, JediTrials.Action.NONE,
+            var siege = new TrialWire.View(JediTrials.Stage.DEFENCE, JediTrials.Action.NONE, Gathering.Step.NONE,
                     3, 2, true, 17, 62, 151, 5, false, false);
             quest.encode(bytes);
             siege.encode(bytes);

@@ -67,10 +67,14 @@ public record StoryGuide(String title, String task) {
                     task="Pilot your Wayfarer to Naboo and find the Theed fixer";
                 yield new StoryGuide("Deliveries   "+count+"/3",task);
             }
-            case KNIGHT -> new StoryGuide("The Ashen Gate",
+            case KNIGHT -> {
+                var mission=Shatterpoint.mission(p);
+                if (mission!=null) yield new StoryGuide(mission.title,Shatterpoint.task(p,mission));
+                yield new StoryGuide("The Ashen Gate",
                     p.level().dimension()!=ExileWorlds.MORABAND ? "Chart Moraband with Jori’s token"
                     : echoes(p)<3 ? Visions.directions(p)
                     : Visions.hearSpirits(p) ? "Open Story to answer the spirits" : "Return to the spirits at X 0 Z 0");
+            }
             case LIGHT -> {
                 if (defended(p)) yield new StoryGuide("The last vigil",at(p,TrialGenerator.ILUM)
                         ? "Hold Sneak for 4 seconds at X 160 Z -26" : "Return to the council on Ilum");

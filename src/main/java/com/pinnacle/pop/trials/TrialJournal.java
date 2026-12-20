@@ -53,10 +53,15 @@ public final class TrialJournal extends Screen {
         return level!=null && TrialGenerator.KAMINO.equals(level.dimension().location());
     }
 
+    private static String title(View v) {
+        return v.gathering()==Gathering.Step.NONE ? TITLES[v.stage().ordinal()] : v.gathering().title;
+    }
+
     private static String task(View v) {
+        if (!ocean() && v.gathering()!=Gathering.Step.NONE) return v.gathering().task;
         if (v.stage().ordinal()>=Stage.DEFENCE.ordinal() && !ocean()
                 && com.pinnacle.pop.client.ClientState.path!=com.pinnacle.pop.power.ForcePath.LEGACY)
-            return "Open /story for your next vow";
+            return "Open /story for your assignment";
         if (v.seconds()>0) return v.wave()==0 ? "Incoming • Move to the pad" : "Wave "+v.wave()+"   /   "+v.score()+" down   /   "+v.seconds()+"s";
         if (!ocean() && Minecraft.getInstance().player.getX()<90 && v.stage().ordinal()>=Stage.FORGE.ordinal() && v.action()==Action.NONE) return "Return to the entrance font";
         if (v.action()==Action.HALL) return "Open /trials to reach the hall";
@@ -84,6 +89,7 @@ public final class TrialJournal extends Screen {
             return "Carry a Trial Holocron in the Overworld. Place an amethyst shard in the middle, gold nuggets in the four corners and copper ingots along the four edges.";
         }
         if (ocean() && view.stage().ordinal()<Stage.DEFENCE.ordinal()) return "The defence needs a knight. Fly to Ilum and seek the blue light in the ice sanctuary before joining this crew.";
+        if (view.gathering()!=Gathering.Step.NONE) return view.gathering().details;
         if (view.action()==Action.HALL) return color(view.crystal())+" kyber is bound to you. Enter the hall to continue your training at the gilded font.";
         if (view.action()==Action.CROSS) return "A distress call cuts through the storm on Kamino. Cross to the landing pad and gather your crew around its font.";
         if (ocean()) return view.seconds()>0 ? "Stay on deck. After eight team kills, run through the three cyan rings to bring the shuttle up to 30 seconds early." :
@@ -131,7 +137,7 @@ public final class TrialJournal extends Screen {
                 case CROSS -> "Answer the signal";
                 case VOW -> "Take the oath";
                 case FIGHT -> "Defend the platform";
-                default -> "Continue";
+                default -> "Back to the trial";
             };
             button(name,12,159,276,a,0);
         }
@@ -154,7 +160,7 @@ public final class TrialJournal extends Screen {
         String count=(idx+1)+"  /  10";
         g.drawString(font,count,x+288-font.width(count),y+40,GOLD);
         for (int i=0;i<10;i++) g.fill(x+12+28*i,y+61,x+36+28*i,y+63,i<idx ? ICE : i==idx ? GOLD : 0xFF374A60);
-        g.drawString(font,TITLES[idx],x+12,y+74,GOLD);
+        g.drawString(font,title(view),x+12,y+74,GOLD);
         if (view.crystal()!=0) {
             String text=color(view.crystal())+" kyber";
             g.drawString(font,text,x+288-font.width(text),y+74,ICE);
@@ -194,12 +200,14 @@ public final class TrialJournal extends Screen {
         if (v.seconds()<=0 && com.pinnacle.pop.client.StoryHud.showing()) return;
         var g=e.getGuiGraphics();
         String hint=task(v);
-        String name=v.seconds()>0 ? "KAMINO  /  "+Math.min(8,v.score())+" OF 8" : TITLES[v.stage().ordinal()];
+        String name=v.seconds()>0 ? "KAMINO  /  "+Math.min(8,v.score())+" OF 8" : title(v);
         int x=8,y=mc.getWindow().getGuiScaledHeight()/3;
         int w=Math.min(Math.max(mc.font.width(hint),mc.font.width(name))+16,mc.getWindow().getGuiScaledWidth()/2-14);
-        g.fill(x,y,x+w,y+30,0xBF071423);
-        g.fill(x,y,x+2,y+30,GOLD);
+        var lines=mc.font.split(Component.literal(hint),w-12);
+        int bottom=y+19+lines.size()*mc.font.lineHeight;
+        g.fill(x,y,x+w,bottom,0xBF071423);
+        g.fill(x,y,x+2,bottom,GOLD);
         g.drawString(mc.font,name,x+7,y+5,GOLD);
-        g.drawString(mc.font,mc.font.plainSubstrByWidth(hint,w-10),x+7,y+17,BONE);
+        for (int i=0;i<lines.size();i++) g.drawString(mc.font,lines.get(i),x+7,y+17+i*mc.font.lineHeight,BONE);
     }
 }

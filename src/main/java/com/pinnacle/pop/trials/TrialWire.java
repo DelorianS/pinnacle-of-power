@@ -14,16 +14,16 @@ import static com.pinnacle.pop.trials.JediTrials.*;
 
 public final class TrialWire {
     public record Request(Action action, int choice) {}
-    public record View(Stage stage, Action action, int crystal, int paint, boolean docked, int score,
+    public record View(Stage stage, Action action, Gathering.Step gathering, int crystal, int paint, boolean docked, int score,
                        int seconds, int best, int wave, boolean open, boolean canReturn) {
         void encode(FriendlyByteBuf b) {
-            b.writeEnum(stage); b.writeEnum(action);
+            b.writeEnum(stage); b.writeEnum(action); b.writeEnum(gathering);
             b.writeByte(crystal).writeByte(paint).writeBoolean(docked);
             b.writeVarInt(score).writeVarInt(seconds).writeVarInt(best).writeVarInt(wave);
             b.writeBoolean(open).writeBoolean(canReturn);
         }
         static View decode(FriendlyByteBuf b) {
-            return new View(b.readEnum(Stage.class), b.readEnum(Action.class), b.readUnsignedByte(),
+            return new View(b.readEnum(Stage.class), b.readEnum(Action.class), b.readEnum(Gathering.Step.class), b.readUnsignedByte(),
                     b.readUnsignedByte(), b.readBoolean(), b.readVarInt(), b.readVarInt(),
                     b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readBoolean());
         }
