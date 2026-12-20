@@ -6,11 +6,45 @@ A freighter engine falls in the yard at Mos Eisley. Everyone walks away. A Jedi 
 
 A new character starts outside the south gate on Tatooine. The family conversation opens after arrival. Press Space to reveal a line, then click a reply, use a number key, or navigate with the arrows and Enter. Escape closes the book without choosing. Press **.** (period) to return to your last opening page, even after signing back in. You can rebind **Resume story** in Controls, open **Player ID → Story** (default **U**) or type `/story`.
 
-The twin suns in the upper left show which of the three opening pages you reached and what to do next. Use the Story key to make your choice in the book. The guide follows your chosen path to the first job, ritual or Ilum lesson. Look for the blue crystal beside Master Irin’s name and the twin suns beside Mara and Jori.
+The twin suns in the upper left show which of the three opening pages you reached and what to do next. Use the Story key to make your choice in the book. The guide follows your active lesson, ritual, contract or oath. It hands off to the trials on Ilum and during the Kamino battle. Use `/story guide` to hide or restore it. The story book always shows the objective. Look for the blue crystal beside Master Irin’s name and the twin suns beside Mara and Jori.
 
 Existing characters keep their location, items and training. Use `/story` to enter the campaign on Tatooine, or stay in free study and visit Dathomir for Sorcery. Starting the campaign changes which techniques are available. Earlier purchases and Jedi trial progress stay on file. The choice of career and the oath on Moraband are permanent per character. Rank, ritual checkpoints and mission rewards survive death. Normal inventory rules still apply.
 
 The book offers passage for your current objective. Travel on foot on solid ground, outside combat and custody, with no active bounty or spice consignment. You can take the shuttle back to Mos Eisley and reach the Overworld from there. New characters get an initial respawn at the gate. Existing characters keep their own respawn point.
+
+## Galactic levels
+
+Open **Story** or the skill tree to see your Galactic level and XP bar. Use `/level` for lifetime XP. Everyone starts at level 1 when this feature is installed. Existing careers, skill points and Minecraft XP stay intact. Death, enchanting and spending skill points leave Galactic XP untouched.
+
+Your first level costs **100 XP**. At level *L* the next step costs `round(100 × 1.08^(L − 1))` XP. Unused XP carries over, even across several levels at once. Each level gives one skill point by default, subject to the server’s `skillPointsPerLevel` setting. Every fifth level also pays **250 credits**. Story choices still determine which powers you can learn. No chapter requires grinding levels.
+
+| Level reached | Lifetime XP | XP to next level |
+| --- | ---: | ---: |
+| 1 | 0 | 100 |
+| 2 | 100 | 108 |
+| 5 | 451 | 136 |
+| 10 | 1,249 | 200 |
+| 25 | 6,678 | 634 |
+| 49 | 49,018 | 4,021 |
+| 50 | 53,039 | Maximum |
+
+| Activity | Galactic XP |
+| --- | ---: |
+| Choose your career | 35 |
+| Ilum lesson | 25, or 80 for forging and knighthood |
+| Each thread on Dathomir or echo on Moraband | 20, 20, 50 in order |
+| Decide the oath at the Ashen Gate | 100 |
+| First Kamino defence victory or all three rescue beacons | 120 |
+| Last vigil on Ilum | 120 |
+| Claim a quest | 40 per base reward holocron |
+| Complete a bounty | 90, or 135 for a palace job |
+| Deliver a shipment | 95 |
+| Finish a pod race | 60 |
+| Win a fleet battle | 180 |
+| Defeat a hostile enemy | 5 to 45 for ordinary enemies and duelists |
+| Defeat the Acklay, Mandalore’s spirit or Bane | 180, 250 or 350 respectively |
+
+Reading pages, traveling and repeating a claim give no Galactic XP. Enemy spawners do not pay Galactic XP. The [progression design notes](PROGRESSION.md) explain the evidence and tuning.
 
 ## The Order
 
@@ -23,6 +57,8 @@ The book offers passage for your current objective. Travel on foot on solid grou
 | Sith Lord | Accept the offer at the gate. | Ashfall, an ash cloak, Choke, Crush, Lightning and 4 points |
 | Republic Army General | Reject the offer and save Kamino. | Command of one [Venator](VENATOR.md) |
 | Jedi Master | Kneel at the Ilum council font at 160, 96, -26. | Daybreak, a cloak, Aegis, Force Restrain, Emerald Lightning, 4 points and a three-Venator formation |
+
+At the Ashen Gate, your decision changes what happens next. Follow the call to Kamino, then return for the vigil and win a fleet battle. Take Ashfall instead and Ossar will lead you through Choke, Crush, Lightning and a final duel in the Overworld. Open Story after either finale for a message from home. You can collect journal rewards later.
 
 Use `/trials` for the [Ilum lessons and Kamino defence](JEDI_TRIALS.md). On Easy or higher, activate the south font on Kamino. Stay on the platform for 90 seconds with eight team kills. In Peaceful, hold Sneak at each of the three evacuation beacons instead. The last vigil on Ilum takes four seconds.
 
@@ -40,7 +76,7 @@ Your first new freight or hunting job earns an additional 350 credits. Story cou
 
 ## Darth Bane’s tomb
 
-Take passage to **Moraband** in `/story` after choosing a career or in free study. **Smugglers and bounty hunters** must choose **Meet Varo in Mos Eisley** in the book and accept the corrupt Jedi’s escort for each crossing. He leaves you at the landing. Walk north past the three echoes and through the Ashen Gate. Under the eclipse, stand beside the sarcophagus and **sneak + right-click** the glowing rune at **0, 83, -27** with an empty main hand. The optional solo duel is available on Easy or higher. It leaves the oath at the gate untouched.
+Take passage to **Moraband** in `/story` after choosing a career or in free study. **Smugglers and bounty hunters** must choose **Meet Varo in Mos Eisley** in the book and accept the corrupt Jedi’s escort for each crossing. He leaves you at the landing. During the visit, Story shows the tomb objective. Choose **Resume** to return to your current chapter, or take passage home. Free study visitors can return to the Overworld directly. Walk north past the three echoes and through the Ashen Gate. Under the eclipse, stand beside the sarcophagus and **sneak + right-click** the glowing rune at **0, 83, -27** with an empty main hand. The optional solo duel is available on Easy or higher. It leaves the oath at the gate untouched.
 
 Bane has 420 health and starts chaining two attacks at 280 health and three at 140. Sidestep the lightning lane, leave the triangular death mark and move behind his raised claw. For the **Rule of Two**, step outside the four-block ring for the Master, then rush inside for the Apprentice. Each hit he lands with the ring restores 8 health. Dodge both to expose him for 1.8 seconds and deal 75% extra damage. If he knocks you into the doorway, get back inside within three seconds.
 
@@ -56,7 +92,7 @@ Touch the rune again for a rematch. Each victory rolls each relic separately.
 
 Operators with permission level 2 can use `/forceall` or `/forceall on` for all nine Jedi and Sith techniques at rank V. Use **O** to equip them. `/forceall off` restores normal progression and your previous selection if it is available. This override leaves Sorcery locked until the Dathomir ritual. The same rule applies in Creative and with the skill tree disabled.
 
-Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 48. Back up worlds before upgrading.
+Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 50. Back up worlds before upgrading.
 
 ## Reproducing the checks
 

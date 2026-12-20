@@ -1,5 +1,6 @@
 package com.pinnacle.pop.smuggling;
 
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.Coruscant;
@@ -199,8 +200,13 @@ public class SpiceTests {
         press(p,Action.DELIVER,0);
         h.assertTrue(Credits.get(p)==before,"Must reach destination fixer");
         position(p,Ports.CORUSCANT_BROKER);
+        var guide=com.pinnacle.pop.quest.Quests.view(p,false).guide();
+        h.assertTrue(guide.freight().step()==Smuggling.FreightStep.DELIVER
+                && guide.destination(com.pinnacle.pop.quest.Quest.OFF_THE_BOOKS,0).x()==Ports.CORUSCANT_BROKER.getX(),
+                "The first delivery points to the destination after customs");
         var payout=press(p,Action.DELIVER,0);
         Smuggling.request(p,payout);
+        h.assertTrue(GalacticLevel.total(p)==95,"Replaying delivery cannot grant extra Galactic XP");
         h.assertTrue(Credits.get(p)==before+pay && cargo(p).isEmpty() && Smuggling.view(p,"").completed()==1,"One payout");
         arrival.discard();
         p.discard();

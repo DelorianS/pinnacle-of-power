@@ -1,5 +1,6 @@
 package com.pinnacle.pop.bounty;
 
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.util.Reward;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.pinnacle.pop.PinnacleOfPower;
@@ -129,6 +130,7 @@ public final class Bounties {
             l.remove(ACTIVE);
             l.putInt("wins",l.getInt("wins")+1);
             Credits.add(p,pay);
+            GalacticLevel.award(p,j.hard ? 135 : 90);
             if (j.hard && !j.kill) Quests.record(p,Deed.LIVE_PALACE);
             if (j.hard) Quests.record(p,Deed.PALACE_BOUNTY);
             com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.BOUNTY_GUILD,

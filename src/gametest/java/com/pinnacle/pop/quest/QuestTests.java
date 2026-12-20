@@ -1,5 +1,6 @@
 package com.pinnacle.pop.quest;
 
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.mmo.GalacticFaction;
@@ -90,6 +91,7 @@ public class QuestTests {
             h.assertTrue(Quests.claim(p, Quest.FACE_ON_FILE) && holocrons(p) == 1, "Claim pays one holocron");
             h.assertTrue(!Quests.claim(p, Quest.FACE_ON_FILE) && holocrons(p) == 1, "A repeated claim pays nothing");
 
+            h.assertTrue(GalacticLevel.total(p)==40, "Same claim cannot award Galactic XP twice");
             GalacticProfile.pledge(p, GalacticFaction.JEDI_ORDER, false);
             var ship = new ItemStack(SpaceRegistry.STARSHIP.get());
             p.getInventory().add(ship);

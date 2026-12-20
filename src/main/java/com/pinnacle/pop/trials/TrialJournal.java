@@ -190,6 +190,8 @@ public final class TrialJournal extends Screen {
         View v=latest;
         if (v==null || mc.player==null || mc.player.isSpectator() || mc.player.isPassenger()
                 || mc.screen!=null || mc.options.hideGui || !TrialGenerator.isSite(mc.level)) return;
+        // The story guide owns the oath, evacuation beacons and final vigil. Keep timed battles visible.
+        if (v.seconds()<=0 && com.pinnacle.pop.client.StoryHud.showing()) return;
         var g=e.getGuiGraphics();
         String hint=task(v);
         String name=v.seconds()>0 ? "KAMINO  /  "+Math.min(8,v.score())+" OF 8" : TITLES[v.stage().ordinal()];

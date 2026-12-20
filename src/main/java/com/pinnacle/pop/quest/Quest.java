@@ -179,6 +179,8 @@ public enum Quest {
             state(1, Mandalore::wins).at(Place.at(Mandalore.WORLD, "Mandalore", "Heart seal", 0, 0))
                     .holocrons(4).credits(750));
 
+    public int galacticXp() { return 40 * holocrons; }
+
     public final Line line;
     public final String title, objective, brief;
     public final int need, holocrons, credits, rep;

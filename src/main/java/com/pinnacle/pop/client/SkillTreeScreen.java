@@ -156,8 +156,9 @@ public class SkillTreeScreen extends Screen {
             if (i == 1 && ClientState.path != ForcePath.LEGACY) title.append(" · " + ClientState.path.title);
             g.drawCenteredString(font, title, x+55,9,active || mx>=x && mx<x+110 && my<22 ? tint : 0xFFACB3C3);
         }
-        g.drawCenteredString(font, Component.translatable("screen." + ID + ".skill_points", ClientState.skillPoints),
-                width / 2, 25, 0xFFFFD27A);
+        g.drawCenteredString(font, Component.translatable("screen." + ID + ".skill_points", ClientState.skillPoints)
+                .append("    •    " + LevelMeter.current().label()), width / 2, 25, 0xFFFFD27A);
+        LevelMeter.bar(g,width/2-112,34,224,0xFF69DFD8);
 
         boolean training = force && ClientState.path != ForcePath.LEGACY;
         if (training) drawTraining(g, time);

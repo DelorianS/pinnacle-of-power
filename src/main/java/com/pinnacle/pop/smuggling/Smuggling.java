@@ -1,5 +1,6 @@
 package com.pinnacle.pop.smuggling;
 
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.Coruscant;
@@ -69,6 +70,36 @@ public final class Smuggling {
     public static int deliveries(Player p) { return data(p).getInt("completed"); }
     public static boolean carrying(ServerPlayer p) { return !cargo(p).isEmpty(); }
     static CompoundTag cargo(ServerPlayer p) { return data(p).getCompound(JOB); }
+
+    /** Shared by story cues and pinned freight quests. Reading a manifest never reserves an offer. */
+    public enum FreightStep { BOOK, PACK, FLY, INSPECTION, DELIVER, CUSTOMS }
+    public record FreightGuide(boolean capital, FreightStep step) {
+        public ResourceLocation world() { return capital ? Coruscant.CITY : Naboo.WORLD; }
+        public String planet() { return city(world()); }
+        public BlockPos marker() { return step==FreightStep.CUSTOMS ? Ports.customs(world()) : Ports.broker(world()); }
+        public String task() {
+            return switch (step) {
+                case BOOK -> "Meet the "+planet()+" fixer at "+coords(marker());
+                case PACK -> "Pack with /spice before flying to "+planet();
+                case FLY -> "Fly to "+planet()+" with your shipment";
+                case INSPECTION -> "Wait for the customs scan";
+                case DELIVER -> "Deliver to the "+planet()+" fixer at "+coords(marker());
+                case CUSTOMS -> "Clear charges at "+coords(marker())+" or use a spoof";
+            };
+        }
+    }
+
+    public static FreightGuide guide(ServerPlayer p) {
+        var job=PowerData.root(p).getCompound(KEY).getCompound(JOB);
+        if (job.isEmpty()) {
+            boolean flagged=charges(p)>0 && !spoofed(p);
+            return new FreightGuide(Coruscant.CITY.equals(here(p)),flagged ? FreightStep.CUSTOMS : FreightStep.BOOK);
+        }
+        var step=job.contains("inspect") ? FreightStep.INSPECTION
+                : job.getBoolean("cleared") ? FreightStep.DELIVER
+                : stash(job)==Stash.LOOSE ? FreightStep.PACK : FreightStep.FLY;
+        return new FreightGuide(job.getBoolean("capital"),step);
+    }
 
     private static Place place(ServerPlayer p) {
         if (FalconCabin.inside(p.level())) return Place.REMOTE;
@@ -237,6 +268,7 @@ public final class Smuggling {
                 removeJob(p,player);
                 player.putInt("completed",player.getInt("completed")+1);
                 Credits.add(p,pay);
+                GalacticLevel.award(p,95);
                 Reward.CONTRACT.send(p,"Freight delivered",Component.literal(job.getString("name")+"   ").append(Reward.paid(pay)));
                 com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.CRIMSON_SYNDICATE,95,"Spice delivered");
                 sound(p,true);

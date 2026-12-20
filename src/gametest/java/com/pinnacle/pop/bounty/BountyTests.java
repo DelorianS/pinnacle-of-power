@@ -1,5 +1,6 @@
 package com.pinnacle.pop.bounty;
 
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.law.Police;
@@ -283,6 +284,7 @@ public class BountyTests {
                         h.assertTrue(broker.x()==deskX(hard) && broker.z()==deskZ(hard),"Proof redirects to the issuer");
                         h.assertTrue(desk(p,agent)==1 && Credits.get(p)==j.price,"Paid at issuing contact");
                         desk(p,agent);
+                        h.assertTrue(GalacticLevel.total(p)==(hard ? 135 : 90),"XP once per file");
                         h.assertTrue(Credits.get(p)==j.price && ledger(p).getInt("wins")==1,"Exactly one payout");
                         h.assertTrue(take(p,agent.getId(),j.ordinal(),0)==0,"Old offer rejected");
                     } finally {

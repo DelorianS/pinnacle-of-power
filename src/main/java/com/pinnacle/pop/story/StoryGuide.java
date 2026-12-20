@@ -2,7 +2,11 @@ package com.pinnacle.pop.story;
 
 import com.pinnacle.pop.bounty.Bounties;
 import com.pinnacle.pop.exile.ExileWorlds;
-import com.pinnacle.pop.naboo.Naboo;
+import com.pinnacle.pop.bounty.Contract;
+import com.pinnacle.pop.quest.Quest;
+import com.pinnacle.pop.quest.Quests;
+import com.pinnacle.pop.trials.JediTrials;
+import net.minecraft.world.Difficulty;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.planet.TatooineTowns;
 import com.pinnacle.pop.smuggling.Smuggling;
@@ -24,7 +28,18 @@ public record StoryGuide(String title, String task) {
     static final StoryGuide NONE = new StoryGuide("", "");
 
     static StoryGuide current(ServerPlayer p) {
+        if (tombVisit(p)) {
+            if (p.level().getDifficulty()==Difficulty.PEACEFUL)
+                return new StoryGuide("The Rule of Two","The spirit sleeps in Peaceful. Open Story to return.");
+            if (data(p).getBoolean("baneDefeated"))
+                return new StoryGuide("The silent tomb","Resume your journey or touch the rune for a rematch");
+            return new StoryGuide("The Rule of Two","North past the gate to 0, 83, -27. Sneak and use the rune empty-handed.");
+        }
         var step = stage(p);
+        if (needsEscort(step)) {
+            if (Bounties.current(p)!=null) return hunt(p);
+            if (Smuggling.carrying(p)) return new StoryGuide("Sealed manifest",Smuggling.guide(p).task());
+        }
         return switch (step) {
             case CALL -> {
                 if (!at(p,TatooineTowns.WORLD) || data(p).getBoolean("arrival"))
@@ -39,21 +54,68 @@ public record StoryGuide(String title, String task) {
             case RUNAWAY -> new StoryGuide("Berth Seven", "Choose a life with Ves");
             case INITIATE, PADAWAN -> at(p,TrialGenerator.ILUM) ? NONE :
                     new StoryGuide("Jedi trials", "Choose Passage to Ilum");
-            case WITCH -> sorcery(p) ? NONE : new StoryGuide("Veil tree",
-                    p.level().dimension() == ExileWorlds.DATHOMIR
-                            ? "Follow the wisps north and crouch" : "Return to Dathomir");
-            case HUNTER -> jobs(p)>0 || Bounties.onContract(p) ? NONE :
-                    new StoryGuide("First bounty", at(p,TatooineTowns.WORLD)
-                            ? "Find Gingar in the cantina at -2056, 1057" : "Book passage to Mos Eisley");
-            case SMUGGLER -> jobs(p)>0 || Smuggling.carrying(p) ? NONE :
-                    new StoryGuide("First delivery", at(p,Naboo.WORLD)
-                            ? "Find the Fixer in Theed at -6, 124, 44" : "Pilot your Wayfarer to Naboo");
-            default -> NONE;
+            case WITCH, LEGACY -> sorcery(p) ? NONE : p.level().dimension()==ExileWorlds.DATHOMIR
+                    ? new StoryGuide("Veil tree",Visions.directions(p))
+                    : step==Stage.WITCH ? new StoryGuide("Veil tree","Return to Dathomir") : NONE;
+            case HUNTER -> hunt(p);
+            case SMUGGLER -> {
+                int count=jobs(p);
+                if (count>=3) yield NONE;
+                var freight=Smuggling.guide(p);
+                String task=freight.task();
+                if (!at(p,freight.world()))
+                    task="Pilot your Wayfarer to Naboo and find the Theed fixer";
+                yield new StoryGuide("Deliveries   "+count+"/3",task);
+            }
+            case KNIGHT -> new StoryGuide("The Ashen Gate",
+                    p.level().dimension()!=ExileWorlds.MORABAND ? "Chart Moraband with Jori’s token"
+                    : echoes(p)<3 ? Visions.directions(p)
+                    : Visions.hearSpirits(p) ? "Open Story to answer the spirits" : "Return to the spirits at X 0 Z 0");
+            case LIGHT -> {
+                if (defended(p)) yield new StoryGuide("The last vigil",at(p,TrialGenerator.ILUM)
+                        ? "Hold Sneak for 4 seconds at X 160 Z -26" : "Return to the council on Ilum");
+                if (!at(p,TrialGenerator.KAMINO)) yield new StoryGuide("The distress call","Answer Kamino");
+                if (p.level().getDifficulty()==Difficulty.PEACEFUL)
+                    yield new StoryGuide("Evacuation",Visions.directions(p));
+                yield JediTrials.inBattle(p) ? NONE : new StoryGuide("Hold the line","Use the south font at X 0 Z 26");
+            }
+            case SITH -> {
+                Quest next=sithLesson(p);
+                yield next==null ? NONE : new StoryGuide(next.title, next==Quest.NO_MASTERS
+                        ? "Defeat an Ash Knight or Tide Duelist in the Overworld"
+                        : next.objective+(next.need>1 ? "   "+Quests.progress(p,next)+"/"+next.need : ""));
+            }
+            case MASTER -> finished(p,Quest.LINE_OF_BATTLE) ? NONE :
+                    new StoryGuide("Line of battle","Fly solo into orbit. Use /venator board and win a battle.");
         };
     }
 
+    static boolean finished(ServerPlayer p,Quest q) { return Quests.progress(p,q)>=q.need; }
+
+    static Quest sithLesson(ServerPlayer p) {
+        for (var q : java.util.List.of(Quest.SILENCE,Quest.IRON_GRIP,Quest.STORM_CALLER,Quest.NO_MASTERS))
+            if (!finished(p,q)) return q;
+        return null;
+    }
+
+    private static StoryGuide hunt(ServerPlayer p) {
+        var contract=Bounties.current(p);
+        if (contract!=null) {
+            if (Bounties.returning(p)) return new StoryGuide("Proof secured","Return to "+Contract.issuer(contract.hard)
+                    +" on Tatooine at "+Contract.deskX(contract.hard)+", "+Contract.deskZ(contract.hard));
+            return new StoryGuide(contract.kill ? "Eliminate" : "Capture alive",
+                    contract.name+" on "+contract.planet()+" at "+contract.x+", "+contract.z);
+        }
+        if (finished(p,Quest.LIVING_PROOF)) return NONE;
+        int count=jobs(p);
+        boolean palace=count>=3;
+        String task=palace ? "Take a live file at Jabba’s palace" : "Find Gingar in the cantina";
+        return new StoryGuide(palace ? "Living proof" : "Guild files   "+count+"/3",at(p,TatooineTowns.WORLD)
+                ? task+" at "+Contract.deskX(palace)+", "+Contract.deskZ(palace) : "Book passage to Mos Eisley");
+    }
+
     static void sync(ServerPlayer p, Session s) {
-        var guide = current(p);
+        var guide = data(p).getBoolean("hideGuide") ? NONE : current(p);
         if (guide.equals(s.sentGuide)) return;
         Network.CH.send(PacketDistributor.PLAYER.with(() -> p), guide);
         s.sentGuide = guide;

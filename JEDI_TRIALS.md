@@ -1,6 +1,6 @@
 # Jedi Trials
 
-In the [Twin Suns campaign](CHRONICLE.md), use **Player ID → Story** or `/story` to follow Irin from Tatooine. Reopen Story after knighthood for Moraband. The Overworld departure below is for free study.
+In the [Twin Suns campaign](CHRONICLE.md), use **Player ID → Story** or `/story` to follow Irin from Tatooine. Reopen Story after knighthood for Moraband. Answer the distress call at the Ashen Gate before you can join the defence. On Peaceful, follow the three evacuation beacons instead. The Overworld departure below is for free study.
 
 Use `/trials` to open the illustrated journal. Progress, your bonded crystal, scout paint and best defence score are saved per player. The journal travels with you.
 

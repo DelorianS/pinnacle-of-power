@@ -22,7 +22,7 @@ public class Config {
         COOLDOWN_MULT = b.comment("Global cooldown multiplier").defineInRange("cooldownMultiplier", 1.0, 0.0, 100.0);
         SKILL_TREE = b.comment("Charge points for skill-tree unlocks. Campaign and Dathomir requirements still apply.")
                 .define("skillTree", true);
-        SKILL_POINTS_PER_LEVEL = b.comment("Skill points earned each time a player reaches a new highest XP level")
+        SKILL_POINTS_PER_LEVEL = b.comment("Skill points per new Galactic level and per new highest Minecraft XP level")
                 .defineInRange("skillPointsPerLevel", 1, 0, 100);
         CATACLYSM_TERRAIN = b.comment("Cosmic and God tier spells (Starfall Lance, Event Horizon) destroy terrain.",
                         "Blocks with block entities (chests, furnaces...) and unbreakable blocks are always spared.")

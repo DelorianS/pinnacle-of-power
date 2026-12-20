@@ -1,5 +1,6 @@
 package com.pinnacle.pop.story;
 
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.life.Species;
 import com.pinnacle.pop.planet.TatooineTowns;
 import com.pinnacle.pop.registry.Arsenal;
@@ -153,6 +154,11 @@ final class Visions {
         if (s.hold<duration) return;
         s.hold=0;
         data(p).putInt(rite.key,i+1);
+        GalacticLevel.award(p,switch (rite) {
+            case ROOT, ASH -> i==2 ? 50 : 20;
+            case BEACON -> 40;
+            case VIGIL -> 120;
+        });
         p.serverLevel().sendParticles(p,rite.dust,false,p.getX(),p.getY()+1,p.getZ(),50,.66,.75,.66,.08);
         if (i+1<rite.names.length) {
             hint(p,switch (rite) {
