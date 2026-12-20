@@ -77,15 +77,21 @@ public final class SaberDuelist extends Monster {
         if (scout()) {
             setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Arsenal.KESTREL.get()));
             setDropChance(EquipmentSlot.MAINHAND, .09f);
+        } else if (master()) {
+            equip(EquipmentSlot.MAINHAND, Sabers.Design.VESPER, 7);
         } else {
             equip(EquipmentSlot.MAINHAND, heavy() ? Sabers.Design.CINDERWAKE : Sabers.Design.SOLSTICE, heavy() ? 5 : 2);
-            if (!heavy()) equip(EquipmentSlot.OFFHAND, Sabers.Design.SOLSTICE, 1);
+            if (paired()) equip(EquipmentSlot.OFFHAND, Sabers.Design.SOLSTICE, 1);
         }
     }
 
     public boolean scout() { return getType() == ModEntities.SCOUT.get(); }
 
-    public boolean heavy() { return getType() == ModEntities.ASH.get(); }
+    public boolean paired() { return getType() == ModEntities.TIDE.get(); }
+    public boolean knight() { return getType() == ModEntities.JEDI_KNIGHT.get(); }
+    public boolean master() { return getType() == ModEntities.JEDI_MASTER.get(); }
+    public boolean lord() { return getType() == ModEntities.SITH_LORD.get(); }
+    public boolean heavy() { return lord() || getType() == ModEntities.ASH.get(); }
 
     // Navigation, rush momentum and Epic Fight's animation steps can all advance
     // in one tick. Stop each advance before the blade's contact window passes the target.
@@ -115,7 +121,7 @@ public final class SaberDuelist extends Monster {
     }
 
     private void equip(EquipmentSlot slot, Sabers.Design design, int crystal) {
-        var stack = new ItemStack(design.variant(heavy() ? SaberForm.DOMINION : SaberForm.STILLWATER).get());
+        var stack = new ItemStack(design.variant(heavy() ? SaberForm.DOMINION : master() ? SaberForm.MERIDIAN : SaberForm.STILLWATER).get());
         new SaberStyle(crystal, heavy() ? 1 : 2, heavy() ? 2 : 1, 0).apply(stack);
         setItemSlot(slot, stack);
         setDropChance(slot, slot == EquipmentSlot.MAINHAND ? .075f : 0);
@@ -128,7 +134,7 @@ public final class SaberDuelist extends Monster {
                 .add(Attributes.MOVEMENT_SPEED, heavy ? .245 : .285);
     }
 
-    // One frontal catch during the Tide Duelist's blue ring.
+    // One frontal catch during the blue guard ring.
     @Override public boolean hurt(DamageSource source, float amount) {
         if (!(level() instanceof ServerLevel level) || heavy() || scout() || amount <= 0 || isNoAi()
                 || !source.is(DamageTypes.PLAYER_ATTACK) || !(source.getDirectEntity() instanceof Player attacker)
@@ -146,7 +152,7 @@ public final class SaberDuelist extends Monster {
             if (SaberItem.lit(attacker.getMainHandItem()))
                 Fx.soundVar(level, contact, ForceSounds.HISS.get(), .5f, 1.22f);
             Fx.soundVar(level, contact, Sabers.CLASH.get(), .85f, 1.35f);
-            Fx.send(level, contact, 48, FxKind.SABER_GUARD, Sabers.Design.SOLSTICE.ordinal(),
+            Fx.send(level, contact, 48, FxKind.SABER_GUARD, (master() ? Sabers.Design.VESPER : Sabers.Design.SOLSTICE).ordinal(),
                     contact.x, contact.y, contact.z, facing.x, facing.y, facing.z, 1,
                     SaberStyle.read(getMainHandItem()).packed(), getId());
             return false;
@@ -229,6 +235,7 @@ public final class SaberDuelist extends Monster {
     }
 
     private final class Duel extends Goal {
+        private final DuelistForce force = new DuelistForce();
         private int delay, step, windup, nextRush, opponent;
         private Vec3 rush, committed;
         private boolean feint;
@@ -322,6 +329,7 @@ public final class SaberDuelist extends Monster {
             navigation.stop();
             guardUntil = 0;
             counter = parried = false;
+            force.cancel();
             lastCut = -31;
             followThrough = feintUntil = braceUntil = -1;
             cancelWindup();
@@ -336,6 +344,7 @@ public final class SaberDuelist extends Monster {
             }
             if (Compat.epicFight() && DuelistPatch.busy(SaberDuelist.this)) {
                 navigation.stop();
+                force.cancel();
                 cancelWindup();
                 return;
             }
@@ -346,6 +355,14 @@ public final class SaberDuelist extends Monster {
             }
             double dist = distanceToSqr(target);
             boolean visible = hasLineOfSight(target);
+            if (force.casting()) {
+                if (!visible || hurtTime > 0 || parried || counter) force.cancel();
+                else {
+                    force.tick(SaberDuelist.this, target);
+                    if (!force.casting()) delay = 7;
+                    return;
+                }
+            }
             if (parried) {
                 parried = false;
                 leaveOpen();
@@ -393,6 +410,12 @@ public final class SaberDuelist extends Monster {
                     }
                 }
                 if (--windup == 0) release(target, visible, dist);
+                return;
+            }
+            if (visible && delay == 0 && hurtTime == 0 && tickCount >= guardUntil
+                    && (step == 0 || dist > 25) && force.begin(SaberDuelist.this, target, dist)) {
+                step = 0;
+                followThrough = -1;
                 return;
             }
             if (!heavy() && visible && step == 0 && delay == 0 && tickCount >= nextRush

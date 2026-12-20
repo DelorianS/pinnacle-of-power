@@ -20,14 +20,14 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
     public DuelistPatch() { super(Factions.ILLAGER); }
 
     static void register(EntityPatchRegistryEvent event) {
-        for (var type : List.of(ModEntities.ASH.get(), ModEntities.TIDE.get(), ModEntities.SCOUT.get())) {
+        for (var type : ModEntities.duelists()) {
             Armatures.registerEntityTypeArmature(type, Armatures.BIPED);
             event.getTypeEntry().put(type, entity -> DuelistPatch::new);
         }
     }
 
     static void attributes(EntityAttributeModificationEvent event) {
-        for (var type : List.of(ModEntities.ASH.get(), ModEntities.TIDE.get(), ModEntities.SCOUT.get())) {
+        for (var type : ModEntities.duelists()) {
             for (var stat : List.of(WEIGHT, ARMOR_NEGATION, IMPACT, MAX_STRIKES, STUN_ARMOR,
                     OFFHAND_ATTACK_SPEED, OFFHAND_MAX_STRIKES, OFFHAND_ARMOR_NEGATION, OFFHAND_IMPACT)) {
                 if (!event.has(type, stat.get())) event.add(type, stat.get());
@@ -46,8 +46,15 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
             animator.addLivingAnimation(LivingMotions.CHASE, Animations.BIPED_HOLD_CROSSBOW);
             return;
         }
-        animator.addLivingAnimation(LivingMotions.IDLE, original.heavy() ? SaberCombat.dominion : SaberCombat.halo);
-        animator.addLivingAnimation(LivingMotions.CHASE, original.heavy() ? Animations.BIPED_RUN_GREATSWORD : Animations.BIPED_RUN_DUAL);
+        if (original.heavy()) {
+            animator.addLivingAnimation(LivingMotions.IDLE, SaberCombat.dominion);
+            animator.addLivingAnimation(LivingMotions.CHASE, Animations.BIPED_RUN_GREATSWORD);
+        } else if (original.paired()) {
+            animator.addLivingAnimation(LivingMotions.IDLE, SaberCombat.halo);
+            animator.addLivingAnimation(LivingMotions.CHASE, Animations.BIPED_RUN_DUAL);
+        } else {
+            animator.addLivingAnimation(LivingMotions.IDLE, original.master() ? SaberCombat.meridian : SaberCombat.water);
+        }
     }
 
     @Override public void updateMotion(boolean considerInaction) { commonAggressiveMobUpdateMotion(considerInaction); }
@@ -60,12 +67,13 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
 
     public static void guard(SaberDuelist mob) {
         var patch = EpicFightCapabilities.getEntityPatch(mob, DuelistPatch.class);
-        if (patch != null) patch.playAnimationSynchronized(Animations.SWORD_DUAL_GUARD_HIT, 0);
+        if (patch != null) patch.playAnimationSynchronized(
+                mob.paired() ? Animations.SWORD_DUAL_GUARD_HIT : Animations.LONGSWORD_GUARD_ACTIVE_HIT1, 0);
     }
 
     public static void stumble(SaberDuelist mob) {
         var patch = EpicFightCapabilities.getEntityPatch(mob, DuelistPatch.class);
-        if (patch != null) patch.playAnimationSynchronized(mob.heavy() ? ClashRebound.single : ClashRebound.paired, 0);
+        if (patch != null) patch.playAnimationSynchronized(mob.paired() ? ClashRebound.paired : ClashRebound.single, 0);
     }
 
     public static void strike(SaberDuelist mob, int step) {

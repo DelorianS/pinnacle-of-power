@@ -73,9 +73,7 @@ public class ClientEvents {
             e.registerEntityRenderer(ModEntities.RETURNING_SABER.get(), ReturningSaberRenderer::new);
             e.registerEntityRenderer(ModEntities.BOLT.get(), BoltRenderer::new);
             e.registerEntityRenderer(ModEntities.JETPACK_MISSILE.get(), com.pinnacle.pop.client.jetpack.JetpackMissileRenderer::new);
-            e.registerEntityRenderer(ModEntities.SCOUT.get(), DuelistRenderer::new);
-            e.registerEntityRenderer(ModEntities.ASH.get(), DuelistRenderer::new);
-            e.registerEntityRenderer(ModEntities.TIDE.get(), DuelistRenderer::new);
+            for (var type : ModEntities.duelists()) e.registerEntityRenderer(type, DuelistRenderer::new);
             e.registerEntityRenderer(ModEntities.B1.get(), DroidRenderer::new);
             e.registerEntityRenderer(ModEntities.BANE_SPIRIT.get(), BaneRenderer::new);
             e.registerEntityRenderer(ModEntities.MANDALORE_SPIRIT.get(), MandaloreRenderer::new);
@@ -109,7 +107,8 @@ public class ClientEvents {
                     net.minecraft.world.entity.EntityType.ARMOR_STAND,
                     net.minecraft.world.entity.EntityType.ZOMBIE,
                     net.minecraft.world.entity.EntityType.SKELETON,
-                    ModEntities.ASH.get(), ModEntities.TIDE.get(), ModEntities.SCOUT.get())) {
+                    ModEntities.ASH.get(), ModEntities.TIDE.get(), ModEntities.SCOUT.get(),
+                    ModEntities.JEDI_KNIGHT.get(), ModEntities.JEDI_MASTER.get(), ModEntities.SITH_LORD.get())) {
                 var renderer = e.getRenderer((net.minecraft.world.entity.EntityType) type);
                 if (renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> living
                         && living.getModel() instanceof net.minecraft.client.model.HumanoidModel<?>) {

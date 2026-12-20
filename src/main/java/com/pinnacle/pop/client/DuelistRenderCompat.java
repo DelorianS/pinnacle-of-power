@@ -10,7 +10,7 @@ public final class DuelistRenderCompat {
     public static void register(IEventBus bus) { bus.addListener(DuelistRenderCompat::renderers); }
 
     private static void renderers(PatchedRenderersEvent.Add event) {
-        for (var type : java.util.List.of(ModEntities.ASH.get(), ModEntities.TIDE.get(), ModEntities.SCOUT.get()))
+        for (var type : ModEntities.duelists())
             event.addPatchedEntityRenderer(type, t -> new PHumanoidRenderer<>(Meshes.BIPED, event.getContext(), t));
     }
 }

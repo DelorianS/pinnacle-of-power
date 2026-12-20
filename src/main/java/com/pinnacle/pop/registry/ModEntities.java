@@ -100,6 +100,13 @@ public class ModEntities {
     public static final RegistryObject<EntityType<SaberDuelist>> SCOUT = duelist("rift_scout");
     public static final RegistryObject<EntityType<SaberDuelist>> ASH = duelist("ash_knight");
     public static final RegistryObject<EntityType<SaberDuelist>> TIDE = duelist("tide_duelist");
+    public static final RegistryObject<EntityType<SaberDuelist>> JEDI_KNIGHT = duelist("jedi_knight");
+    public static final RegistryObject<EntityType<SaberDuelist>> JEDI_MASTER = duelist("jedi_master");
+    public static final RegistryObject<EntityType<SaberDuelist>> SITH_LORD = duelist("sith_lord");
+
+    public static java.util.List<EntityType<SaberDuelist>> duelists() {
+        return java.util.List.of(ASH.get(), TIDE.get(), SCOUT.get(), JEDI_KNIGHT.get(), JEDI_MASTER.get(), SITH_LORD.get());
+    }
 
     public static final RegistryObject<EntityType<com.pinnacle.pop.entity.BattleDroid>> B1 = ENTITIES.register("b1_battle_droid", () ->
             EntityType.Builder.of(com.pinnacle.pop.entity.BattleDroid::new, MobCategory.MONSTER)
@@ -135,6 +142,9 @@ public class ModEntities {
         event.put(CLONE_CREW.get(), CloneCrew.attributes().build());
         event.put(SCOUT.get(), SaberDuelist.attributes(false).add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 28).build());
         event.put(ASH.get(), SaberDuelist.attributes(true).build());
+        event.put(JEDI_KNIGHT.get(), SaberDuelist.attributes(false).build());
+        event.put(JEDI_MASTER.get(), SaberDuelist.attributes(false).add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 50).build());
+        event.put(SITH_LORD.get(), SaberDuelist.attributes(true).build());
         event.put(TIDE.get(), SaberDuelist.attributes(false).build());
         event.put(B1.get(), com.pinnacle.pop.entity.BattleDroid.attributes().build());
         event.put(DROIDEKA.get(), com.pinnacle.pop.entity.Droideka.attributes().build());
@@ -142,7 +152,7 @@ public class ModEntities {
     }
 
     public static void placements(SpawnPlacementRegisterEvent event) {
-        for (var type : java.util.List.of(ASH.get(), TIDE.get(), SCOUT.get())) {
+        for (var type : duelists()) {
             event.register(type, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     Monster::checkMonsterSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
         }
