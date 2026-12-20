@@ -126,7 +126,7 @@ public enum Quest {
             deed(Deed.DUELIST, 3).holocrons(2)),
 
     FACE_ON_FILE(Line.CHAIN_CODE, "A Face on File", "Register your species",
-            "The bio-registry has a blank line where you should be. Open Standing on your Player ID and fill it in. The first registration is free.",
+            "The bio-registry has a blank line where you should be. Open Standing on your datapad and choose Species. The first registration is free.",
             state(1, p -> GalacticProfile.species(p) != null ? 1 : 0)),
     CHOOSING_SIDES(Line.CHAIN_CODE, "Choosing Sides", "Pledge to a faction",
             "Nobody crosses the galaxy alone. Open Standing and choose who answers when you call, and who comes looking when you don't.",

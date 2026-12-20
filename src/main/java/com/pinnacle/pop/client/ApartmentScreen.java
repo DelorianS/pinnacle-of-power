@@ -63,8 +63,8 @@ public final class ApartmentScreen extends Screen {
             }
             confirming = false;
             Network.CH.sendToServer(new HomePacket.Request(true,selected,view.price(unit().tier())));
-        }).bounds(x,top+h-24,room-44,18).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"),b -> onClose()).bounds(x+room-40,top+h-24,40,18).build());
+        }).bounds(x,top+h-24,room-44,18).build(HoloButton::new));
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"),b -> onClose()).bounds(x+room-40,top+h-24,40,18).build(HoloButton::new));
     }
 
     private Unit unit() { return HomePlan.UNITS.get(selected); }

@@ -16,6 +16,7 @@ public final class StoryHud {
     public static void receive(StoryGuide guide) { cue = guide.title().isEmpty() ? null : guide; }
     @SubscribeEvent public static void clear(ClientPlayerNetworkEvent.LoggingOut e) { cue = null; }
 
+    static String chapter() { return cue == null ? "Campaign & choices" : cue.title(); }
     public static boolean showing() { return cue!=null; }
 
     static String key() {

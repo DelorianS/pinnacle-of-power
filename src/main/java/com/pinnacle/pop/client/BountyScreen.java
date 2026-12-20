@@ -38,7 +38,7 @@ public final class BountyScreen extends Screen {
                 onClose();
                 if (minecraft.getConnection()!=null)
                     minecraft.getConnection().sendCommand("bounty take "+board.contact()+" "+j.ordinal()+" "+board.serial());
-            }).bounds(width/2-142+150*i,height/2+76,134,18).build());
+            }).bounds(width/2-142+150*i,height/2+76,134,18).build(HoloButton::new));
         }
     }
 

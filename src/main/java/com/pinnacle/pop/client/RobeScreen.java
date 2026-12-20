@@ -60,7 +60,7 @@ public final class RobeScreen extends Screen {
     }
 
     private void button(int x,int y,int w,String label,Runnable action) {
-        addRenderableWidget(Button.builder(Component.literal(label),b->action.run()).bounds(x,top+y,w,18).build());
+        addRenderableWidget(Button.builder(Component.literal(label),b->action.run()).bounds(x,top+y,w,18).build(HoloButton::new));
     }
 
     private void apply(int value) {

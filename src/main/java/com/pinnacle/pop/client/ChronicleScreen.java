@@ -6,7 +6,6 @@ import com.pinnacle.pop.story.StoryWire;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
@@ -20,7 +19,7 @@ import java.util.List;
 import java.util.Random;
 
 /** A page of the player's story. The server supplies all dialogue, actions and the single-use page token. */
-public final class ChronicleScreen extends Screen {
+public final class ChronicleScreen extends DatapadPage {
     private static final int INK = 0xFF0E121E, PAPER = 0xFFF7EEDD, DIM = 0xFFB0B7C6;
     private static final int LINE = 12;
     private final int token, accent;
@@ -214,7 +213,7 @@ public final class ChronicleScreen extends Screen {
         String hint = visible() < characters ? "Space to reveal"
                 : scroll + bodyH < content ? "Scroll for more"
                 : choices.isEmpty() ? "" : "Select a reply";
-        String close = "Esc   " + StoryHud.key() + " to return";
+        String close = fromDatapad() ? "Esc  Back to datapad" : "Esc   " + StoryHud.key() + " to return";
         g.drawString(font, hint, bodyX, bottom - 14, DIM, false);
         g.drawString(font, close, right - 13 - font.width(close), bottom - 14, DIM, false);
         super.render(g, mx, my, partial);
@@ -299,7 +298,7 @@ public final class ChronicleScreen extends Screen {
         sent = true;
         QuestClient.play(QuestSounds.PAGE, .42f);
         StoryWire.choose(token, i);
-        onClose();
+        exitToWorld();
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {

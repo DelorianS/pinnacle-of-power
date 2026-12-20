@@ -5,7 +5,6 @@ import com.pinnacle.pop.identity.PlayerIdentity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
@@ -23,7 +22,7 @@ import java.util.Optional;
  * Displays the subject's portrait emitter, 2-digit dial code, chain code ID,
  * and structured cells for Species, Affiliation, Rank, Owned Ships, and Crimes.
  */
-public final class PlayerIdScreen extends Screen {
+public final class PlayerIdScreen extends DatapadPage {
     private static final int W = 340, H = 196;
     private static final int SHIP_CELL_X = 229, SHIP_CELL_Y = 86, SHIP_CELL_W = 97, SHIP_CELL_H = 34;
     private static final int CRIME_CELL_X = 126, CRIME_CELL_Y = 125, CRIME_CELL_W = 200, CRIME_CELL_H = 55;
@@ -41,7 +40,7 @@ public final class PlayerIdScreen extends Screen {
         this.skin = resolveSkin(snapshot);
     }
 
-    private static ResourceLocation resolveSkin(PlayerIdentity.Snapshot snapshot) {
+    static ResourceLocation resolveSkin(PlayerIdentity.Snapshot snapshot) {
         var conn = Minecraft.getInstance().getConnection();
         if (conn != null) {
             PlayerInfo info = conn.getPlayerInfo(snapshot.playerId());
@@ -98,7 +97,7 @@ public final class PlayerIdScreen extends Screen {
         var closeHint = Component.translatable("screen.pinnacleofpower.player_id.close",
                 PlayerIdClient.OPEN_ID.getTranslatedKeyMessage());
         int hintY = Math.min(height - 13, Math.round(oy + H * scale + 6f));
-        g.drawCenteredString(font, closeHint, width / 2, hintY, 0xAA56CDE8);
+        g.drawCenteredString(font, backHint(closeHint), width / 2, hintY, 0xFF89DDF2);
 
         // Tooltip for full ship roster when hovering Owned Ships cell
         double lx = (mx - ox) / scale;
