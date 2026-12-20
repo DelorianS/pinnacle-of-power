@@ -18,6 +18,8 @@ import java.util.Locale;
 
 /** Live freight manifest. All rates, access checks and inventory mutations belong to the server. */
 public final class SpiceScreen extends Screen {
+    private static final net.minecraft.resources.ResourceLocation SPICE_ICON =
+            new net.minecraft.resources.ResourceLocation("pinnacleofpower", "textures/gui/spice.png");
     private static final int PANEL_H=228;
     private static final int INK=0xFFE4F1F6, DIM=0xFF91ABB8, GOLD=0xFFFFC36C, AQUA=0xFF74E4DE;
     private static final int RED=0xFFFF9483, BLACK=0xFF08111A, RULE=0xFF294351, WELL=0xFF0D1F29;
@@ -314,12 +316,7 @@ public final class SpiceScreen extends Screen {
         g.renderOutline(0,0,w,PANEL_H,RULE);
         g.fill(0,0,32,2,a);
         g.fill(w-15,PANEL_H-2,w,PANEL_H,a);
-        // A three-stripe courier insignia.
-        for (int i=0;i<3;i++) for (int j=0;j<6;j++) {
-            int x=11+i*5+j/2, y=12+j;
-            g.fill(x,y,x+3,y+1,a);
-            g.fill(x,34-y,x+3,35-y,a);
-        }
+        g.blit(SPICE_ICON, 7, 4, 24, 24, 0, 0, 32, 32, 32, 32);
         draw(g,label(view.place()==Place.CUSTOMS ? "authority" : "title"),34,7,a,split-24);
         draw(g,label("location",view.location(),view.completed()),34,20,DIM,w-72);
         int right=w-(confirm!=null ? 11 : 33);
