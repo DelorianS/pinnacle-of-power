@@ -1,9 +1,11 @@
 package com.pinnacle.pop.client;
 
 import com.pinnacle.pop.bounty.Board;
+import com.pinnacle.pop.bounty.BountyGear;
 import com.pinnacle.pop.bounty.BountyActor;
 import com.pinnacle.pop.bounty.Contract;
 import com.pinnacle.pop.registry.ModEntities;
+import com.pinnacle.pop.registry.Arsenal;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -34,7 +36,7 @@ public final class BountyScreen extends Screen {
     @Override protected void init() {
         for (int i=0;i<2;i++) {
             var j=i==0 ? board.capture() : board.kill();
-            supplies[i]=j.rarity.supplies();
+            supplies[i]=BountyGear.reward(j);
             models[i]=ModEntities.BOUNTY_ACTOR.get().create(minecraft.level);
             if (models[i]!=null) models[i].portrait(j.ordinal());
             addRenderableWidget(Button.builder(Component.literal(i==0 ? "Accept capture" : "Accept assassination"),b->{
@@ -70,7 +72,7 @@ public final class BountyScreen extends Screen {
             if (models[i]!=null) InventoryScreen.renderEntityInInventoryFollowsMouse(g,left+26,y+93,22,-8,-4,models[i]);
             g.drawString(font,j.name,left+52,y+47,TEXT);
             g.drawString(font,j.kind(),left+52,y+59,MUTED);
-            g.drawString(font,j.armed ? "Armed" : "Runner",left+52,y+71,col);
+            g.drawString(font,j.role(),left+52,y+71,col);
             g.drawString(font,j.planet(),left+52,y+83,TEXT);
             g.drawWordWrap(font,Component.literal(j.brief),left+6,y+100,134,MUTED);
             String rule=i==0 ? "Unseen past "+j.closeRange()+"m. Bind at 3m, empty hand. No witnesses." :
@@ -82,9 +84,21 @@ public final class BountyScreen extends Screen {
             g.drawString(font,pay,left+27,y+167,AMBER);
             String rep="+"+j.rarity.guildRep+" Guild";
             g.drawString(font,rep,left+137-font.width(rep),y+167,MUTED);
-            g.drawString(font,j.rarity.contents(),left+27,y+177,TEXT);
+            var stack=supplies[i];
+            String label=stack.hasCustomHoverName() ? stack.getHoverName().getString()
+                    : stack.is(Arsenal.JT12_JETPACK.get()) ? "JT-12 Jetpack"
+                    : stack.is(Arsenal.DLT19X_SNIPER.get()) ? "DLT-19X Rifle"
+                    : stack.is(Arsenal.WESTAR34_BLASTER.get()) ? "WESTAR-34 Pistol"
+                    : (stack.getCount()>1 ? stack.getCount()+" × " : "")+stack.getHoverName().getString();
+            if (font.width(label)>110) label=font.plainSubstrByWidth(label,100)+"…";
+            g.drawString(font,label,left+27,y+177,TEXT);
         }
         g.drawCenteredString(font,"Silent capture or long shot   +15% cr   +50% XP",width/2,y+214,CYAN);
         super.render(g,mx,my,partial);
+        for (int i=0;i<2;i++) {
+            int left=x+12+i*150;
+            if (mx>=left && mx<left+134 && my>=y+166 && my<y+186)
+                g.renderTooltip(font,supplies[i],mx,my);
+        }
     }
 }

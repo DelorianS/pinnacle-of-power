@@ -251,8 +251,13 @@ public class BountyTests {
             file.putBoolean("bonus",true);
             h.assertTrue(payment(p,file)==822,"Locked fee and 15% skill bonus rounded down");
             if (Galaxy.level(p.server,TatooineTowns.WORLD)!=null) {
+                var roster=java.util.EnumSet.noneOf(Contract.class);
                 for (boolean hard:new boolean[]{false,true}) {
                     for (boolean kill:new boolean[]{false,true}) {
+                        for (int serial=0;serial<40;serial++) {
+                            ledger(p).putInt("serial",serial);
+                            roster.add(offer(p,hard,kill));
+                        }
                         int[] counts=new int[BountyRarity.values().length];
                         for (int serial=0;serial<(hard ? 8 : 10);serial++) {
                             ledger(p).putInt("serial",serial);
@@ -265,6 +270,59 @@ public class BountyTests {
                         h.assertTrue(java.util.Arrays.equals(counts,expected),"Weighted tier rotation");
                     }
                 }
+                h.assertTrue(roster.size()==Contract.values().length,"Every target rotates into a slot: "+roster);
+            }
+        } finally { p.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="binder_hunts")
+    public static void legendaryHunts(GameTestHelper h) {
+        var names=new java.util.HashSet<String>();
+        for (var job:Contract.values()) {
+            var stack=BountyGear.reward(job);
+            var id=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+            h.assertTrue(id.getNamespace().equals(PinnacleOfPower.MODID),"Galactic reward for "+job);
+            if (job.legendary()) h.assertTrue(stack.hasCustomHoverName() && names.add(stack.getHoverName().getString()),
+                    "Exclusive gear for "+job);
+        }
+        var p=hunter(h.getLevel(),h.absolutePos(new BlockPos(5,8,5)));
+        // Vanilla ignores damage to a newly spawned player for 60 ticks.
+        for (int t=0;t<61;t++) p.tick();
+        var actor=mark(p,KIVA,2);
+        try {
+            actor.setYRot(0);
+            h.assertTrue(actor.getMaxHealth()==80 && com.pinnacle.pop.item.SaberItem.lit(actor.getMainHandItem()),
+                    "Duelist carries a lit saber");
+            var shot=new net.minecraft.world.entity.projectile.Snowball(p.level(),p);
+            var source=p.damageSources().thrown(shot,p);
+            h.assertFalse(actor.hurt(source,8),"First frontal shot parried");
+            h.assertTrue(actor.hurt(source,8) && actor.getHealth()<80,"Follow-up breaks through");
+            actor.react(p,true,false);
+            h.assertTrue(p.getHealth()<p.getMaxHealth() && p.isOnFire(),"Kiva strikes with Ember Oath");
+        } finally { actor.discard(); p.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="binder_hunts")
+    public static void rangedLegends(GameTestHelper h) {
+        var p=hunter(h.getLevel(),h.absolutePos(new BlockPos(5,8,5)));
+        try {
+            for (var job:new Contract[]{ODAN,TEL}) {
+                var actor=mark(p,job,3);
+                try {
+                    int shots=0;
+                    for (int t=0;t<=22;t++) {
+                        actor.tickCount=t;
+                        actor.react(p,true,false);
+                        var bolts=h.getLevel().getEntitiesOfClass(com.pinnacle.pop.entity.PlasmaBolt.class,
+                                actor.getBoundingBox().inflate(2), bolt -> bolt.getOwner()==actor);
+                        shots+=bolts.size();
+                        bolts.forEach(Entity::discard);
+                        if (t<(job.heavy()?10:15)) h.assertTrue(shots==0,"Warn before firing");
+                    }
+                    h.assertTrue(shots==(job.heavy()?3:1),"Distinct firing pattern for "+job);
+                } finally { actor.discard(); }
             }
         } finally { p.discard(); }
         h.succeed();
@@ -328,7 +386,7 @@ public class BountyTests {
                         var broker=Quests.view(p,false).guide().destination(Quest.FIRST_FEE,0);
                         h.assertTrue(broker.x()==deskX(hard) && broker.z()==deskZ(hard),"Proof redirects to the issuer");
                         int due=j.price+(hard ? j.price*15/100 : 0);
-                        var loot=j.rarity.supplies();
+                        var loot=BountyGear.reward(j);
                         Credits.set(p,Credits.MAX-due+1);
                         h.assertTrue(desk(p,agent)==0 && returning(p) && wins(p)==0
                                 && p.getInventory().countItem(loot.getItem())==0,"Credit cap retains proof");

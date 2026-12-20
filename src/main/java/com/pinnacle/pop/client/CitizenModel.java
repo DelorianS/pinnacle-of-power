@@ -622,6 +622,14 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
                 p.sleeve.xRot=mark.isAggressive() ? -.35f : -.54f;
                 p.sleeve.yRot=0;
                 p.hand.xRot=.1f;
+                if (mark.job().jedi()) {
+                    float cut=Mth.sin(attackTime*Mth.PI);
+                    p.arm.xRot=-.72f-.86f*cut+.3f*nod;
+                    p.arm.yRot=.28f-.94f*cut;
+                    p.arm.zRot=.36f-.7f*cut;
+                    p.sleeve.xRot=-.7f+.48f*cut;
+                    p.hand.xRot=-.32f+1.13f*cut;
+                }
             }
             if (human && mark!=null) continue;
             if (local!=null) {

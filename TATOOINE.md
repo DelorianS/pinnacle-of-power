@@ -34,7 +34,7 @@ Use `/bounty` anywhere for directions or your current file. Both contacts work o
 | Gingar | Just inside the east entrance of the Mos Eisley cantina at X -2056, Z 1057 | 12 minutes | 475–850 credits |
 | Jabba the Hutt | Palace dais at X -2040, Z 770. Enter through the south arch | 24 minutes | 1,550–3,200 credits |
 
-Gingar keeps you near Mos Eisley. Palace marks may be in Mos Espa, Theed or Coruscant. The tracker shows the destination, then distance and compass direction. Jobs continue across travel and saves. The clock runs while you are online, including the return journey. Your first ten deliveries each add 15 credits to future local fees and 35 to palace fees.
+Gingar keeps you near Mos Eisley. Jabba sends you to Mos Espa, Theed, Coruscant, Bespin, Geonosis, Kessel and Mandalore. The 24 dossiers include Rodian mechanics, Duros pilots and Aqualish dockworkers. The tracker shows the destination, then distance and compass direction. Jobs continue across travel and saves. The clock runs while you are online, including the return journey. Your first ten deliveries each add 15 credits to future local fees and 35 to palace fees.
 
 ### Rarity and rewards
 
@@ -42,21 +42,36 @@ The board shows the fee you lock in when you sign, including your past deliverie
 
 | Rarity | Base credits | Guaranteed supplies | Base Guild standing |
 | --- | --- | --- | --- |
-| Common | 475–500 | 2 nutrition bars | 75 |
-| Uncommon | 625–650 | 2 ender pearls | 95 |
-| Rare | 825–850 locally or 1,550–1,650 at the palace | 1 golden apple | 140 |
-| Epic | 2,250–2,350 | 3 diamonds | 180 |
-| Legendary | 3,000–3,200 | 1 netherite ingot | 240 |
+| Common | 475–500 | 3 fleet nutrition bars | 75 |
+| Uncommon | 625–650 | 2 credit chips worth 100 credits each | 95 |
+| Rare | 825–850 locally or 1,550–1,650 at the palace | WESTAR-34 pistol for capture, DL-44 for elimination | 140 |
+| Epic | 2,250–2,350 | JT-12 jetpack for capture, DLT-19X rifle for elimination | 180 |
+| Legendary | 3,000–3,200 | The mark’s signature weapon or armor | 240 |
 
 Gingar offers five Common, three Uncommon and two Rare files per ten offers in each column. Jabba offers four Rare, three Epic and one Legendary per eight. Your player ID sets your starting point in the rotation. Signing advances both boards. Reopening them keeps the same offers. Destinations unavailable on the server are skipped.
 
 A silent capture or long shot adds **15% of the signed fee**, rounded down, and **50% extra Galactic XP**. Use `/bounty` after securing proof to check the final payment. If your inventory or credit balance is full, make room and try again before the deadline.
 
+### Legendary marks
+
+Hover over the reward strip to inspect the exact gear before you sign. Return to Jabba for payment. Killing a capture target forfeits the item as well as the credits. Update the client and server together for protocol 57.
+
+| Mark | Where | Job | Guaranteed gear |
+| --- | --- | --- | --- |
+| Tala Kes | Coruscant | Capture | **Veil of the Spire**, a cyber visor with Projectile Protection IV and Unbreaking III |
+| Tel Ravik | Coruscant | Eliminate | **Redline**, a DLT-19X that adds 6 damage and 12 heat per shot while crouched |
+| Sai Venn | Mandalore | Capture | **Still Tide**, a sea-green Stillwater saber with Knockback II |
+| Kiva Rell | Geonosis | Eliminate | **Ember Oath**, a fiery Dominion saber with Fire Aspect II |
+| Gor Vesh | Kessel | Capture | **Rim Warden**, a Mandalorian helmet with Protection IV and Unbreaking III |
+| Odan Rusk | Bespin | Eliminate | **Stormwake**, an armored Z-6 jetpack with Blast Protection IV and Unbreaking III |
+
+All six have 80 health. Sai and Kiva rush into saber range and can parry a frontal projectile once every 1.9 seconds. Flank them or follow a blocked shot quickly. Tala and Tel aim down a visible line for 0.75 seconds before firing. Step sideways when you see the trace. Gor and Odan carry heavier armor and fire three-round bursts after a charging sound. Use the pause between bursts to move.
+
 ### Live capture
 
-1. Approach from behind or use solid cover. A local mark scans up to 23 blocks away. Palace marks scan up to 32 blocks with a wider field of view. Sneaking reduces those distances by a fifth. If your mark spots you beyond **8 blocks locally or 5 on a palace job**, the contract fails. A close sighting starts a chase. Stay close or break sight.
+1. Approach from behind or use solid cover. A local mark scans up to 23 blocks away. Palace marks scan up to 32 blocks with a wider field of view. Sneaking reduces those distances by a fifth. If your mark spots you beyond **8 blocks locally, 5 on a standard palace job or 4 on a Legendary job**, the contract fails. A close sighting starts a chase. Stay close or break sight.
 2. Distant citizens and patrols can report the capture while you apply restraints. Watch for the witness warning before starting. A bystander must have a clear view and be farther than the close-sighting distance, up to 16 blocks for Gingar or 22 for the palace.
-3. Get within three blocks on foot and right-click the mark with your main hand empty. The contract supplies the binders. Stay close, keep that hand empty and avoid damage for 1.5 seconds locally or 2.5 seconds on palace jobs. Broken restraints can be retried after 1.5 seconds. Killing a live target voids the fee.
+3. Get within three blocks on foot and right-click the mark with your main hand empty. The contract supplies the binders. Stay close, keep that hand empty and avoid damage for 1.5 seconds locally, 2.5 seconds on standard palace jobs or 3.25 seconds on Legendary jobs. Broken restraints can be retried after 1.5 seconds. Killing a live target voids the fee.
 4. Once the transport pod seals, return to the issuing contact and right-click for payment. The prisoner travels in the contract record. You do not need a spare passenger seat.
 
 For a **silent capture**, approach unseen before the mark is alerted and stay crouched throughout the bind. Hand over the prisoner for the skill bonus. Hunters can spend points on [Quick binders](CHRONICLE.md#field-training) between jobs.

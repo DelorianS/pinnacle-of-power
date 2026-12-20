@@ -8,6 +8,11 @@ import com.pinnacle.pop.util.Reward;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.HomePlan;
+import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.bespin.Bespin;
+import com.pinnacle.pop.geonosis.Geonosis;
+import com.pinnacle.pop.kessel.Kessel;
+import com.pinnacle.pop.mandalore.Mandalore;
 import com.pinnacle.pop.law.Constable;
 import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.life.Inhabitant;
@@ -111,7 +116,7 @@ public final class Bounties {
                 && p.distanceToSqr(agent)<=36 && p.hasLineOfSight(agent);
     }
 
-    // Each issuer has one capture and one elimination per tier. Stagger the two columns
+    // Advance each tier’s roster independently of the frequency of its slots. Stagger the columns
     // so the rarest files never compete and reopening a board cannot reroll its offers.
     private static final BountyRarity[] LOCAL = {
             COMMON, UNCOMMON, COMMON, RARE, COMMON, UNCOMMON, COMMON, RARE, COMMON, UNCOMMON};
@@ -123,11 +128,15 @@ public final class Bounties {
         long start=(long)p.getUUID().hashCode()+ledger(p).getInt("serial")+(kill ? 3 : 0);
         var jobs=Contract.values();
         for (int i=0;i<cycle.length;i++) {
-            var tier=cycle[Math.floorMod(start+i,cycle.length)];
-            for (var j:jobs) {
-                if (j.hard==hard && j.kill==kill && j.rarity==tier && Galaxy.level(p.server,j.world)!=null)
-                    return j;
-            }
+            int slot=Math.floorMod(start+i,cycle.length);
+            var tier=cycle[slot];
+            var pool=java.util.Arrays.stream(jobs).filter(j -> j.hard==hard && j.kill==kill
+                    && j.rarity==tier && Galaxy.level(p.server,j.world)!=null).toList();
+            if (pool.isEmpty()) continue;
+            long turns=Math.floorDiv(start+i,cycle.length);
+            long index=0;
+            for (int n=0;n<cycle.length;n++) if (cycle[n]==tier) index+=turns+(n<slot ? 1 : 0);
+            return pool.get(Math.floorMod(index,pool.size()));
         }
         throw new IllegalStateException("No bounty destination available at "+issuer(hard));
     }
@@ -156,7 +165,7 @@ public final class Bounties {
             if (!a.getBoolean("proof")) return status(p);
             int pay=payment(p,a);
             if (pay>Credits.MAX-Credits.get(p)) return tell(p,"Make room in your credit balance before collecting.",ChatFormatting.GOLD);
-            var supplies=j.rarity.supplies();
+            var supplies=BountyGear.reward(j);
             var inventory=new PlayerMainInvWrapper(p.getInventory());
             if (!ItemHandlerHelper.insertItemStacked(inventory,supplies,true).isEmpty())
                 return tell(p,"Free a slot for your bounty supplies before collecting.",ChatFormatting.GOLD);
@@ -177,7 +186,7 @@ public final class Bounties {
             }
             var payment = Reward.CONTRACT.line(j.kill ? "Elimination" : "Live capture",
                     Component.empty().append(j.rarity.title()).append(" • "+j.name+"   ").append(Reward.paid(pay))
-                            .append("   +").append(j.rarity.contents()));
+                            .append("   +").append(BountyGear.description(j)));
             if (bonus) payment.append(j.kill ? "   §bLong shot  +15% credits, +50% XP" : "   §bSilent capture  +15% credits, +50% XP");
             p.sendSystemMessage(payment.withStyle(s -> s.withHoverEvent(new net.minecraft.network.chat.HoverEvent(
                     net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Contracts cleared  "+l.getInt("wins")
@@ -235,8 +244,8 @@ public final class Bounties {
             return 1;
         }
         p.sendSystemMessage(Component.empty().append(j.rarity.title()).append(" • "+j.name+" • "+j.kind()
-                +" • "+(j.armed ? "Armed" : "Runner")+" • "+time(a)).withStyle(ChatFormatting.AQUA));
-        p.sendSystemMessage(Component.empty().append(Credits.amount(payment(p,a))).append(" + ").append(j.rarity.contents()));
+                +" • "+j.role()+" • "+time(a)).withStyle(ChatFormatting.AQUA));
+        p.sendSystemMessage(Component.empty().append(Credits.amount(payment(p,a))).append(" + ").append(BountyGear.description(j)));
         if (a.getBoolean("proof")) tell(p,"Return to "+deskName(j.hard)+" and right-click to collect.",ChatFormatting.GOLD);
         else {
             tell(p,j.planet()+" • "+j.site+"  X "+j.x+"  Z "+j.z,ChatFormatting.GOLD);
@@ -516,6 +525,15 @@ public final class Bounties {
         spawn(p,palace ? BountyActor.JABBA : BountyActor.GINGAR,x,z,null);
     }
 
+    private static int walkY(ServerLevel level) {
+        var world=level.dimension().location();
+        if (world.equals(Bespin.WORLD)) return Bespin.STREET;
+        if (world.equals(Kessel.WORLD)) return Kessel.PORT.getY();
+        if (world.equals(Geonosis.WORLD)) return Geonosis.PORT.getY();
+        if (world.equals(Mandalore.WORLD)) return Mandalore.PORT.getY();
+        return world.equals(Naboo.WORLD) ? Naboo.PORT.getY() : Coruscant.PORT.getY();
+    }
+
     /** Prefer public walking planes. In pre-palace saves, station Jabba on open terrain. */
     static BountyActor spawn(ServerPlayer p,int role,int x,int z,CompoundTag a) {
         var level=p.serverLevel();
@@ -536,9 +554,9 @@ public final class Bounties {
                 if (inside) at=at.atY(floor+1);
                 else if (built) at=at.atY(floor+2);
                 else if (desert) at=level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,at);
-                else at=at.atY(Naboo.WORLD.equals(level.dimension().location()) ? 124 : 85);
+                else at=at.atY(walkY(level));
                 if (!level.getWorldBorder().isWithinBounds(at) || level.isOutsideBuildHeight(at)
-                        || !desert && !Naboo.WORLD.equals(level.dimension().location()) &&
+                        || Coruscant.CITY.equals(level.dimension().location()) &&
                            HomePlan.roomAt(at.getX(),at.getY(),at.getZ())!=null) continue;
                 var ground=level.getBlockState(at.below());
                 if (!ground.isFaceSturdy(level,at.below(),Direction.UP) || !ground.getFluidState().isEmpty()
