@@ -1,6 +1,7 @@
 package com.pinnacle.pop.client;
 
 import com.pinnacle.pop.entity.Starship;
+import com.pinnacle.pop.city.NightLine;
 import com.pinnacle.pop.net.ConsoleAction;
 import com.pinnacle.pop.space.Exchange;
 import com.pinnacle.pop.space.Credits;
@@ -85,13 +86,16 @@ public final class ExchangeScreen extends Screen {
         g.fillGradient(start-4,4,end+4,32,0xF0173341,0xEA091621);
         g.fill(start-4,31,end+4,32,0xFF488881);
         g.fill(start-4,31,start+28,32,0xFFFFBC66);
-        String name = port == null ? title.getString() : port.name();
+        var shop = NightLine.shop(minecraft.player);
+        String name = shop!=null ? shop.name : port == null ? title.getString() : port.name();
         g.drawString(font, font.plainSubstrByWidth("✦ " + name, end - start - 154), start, 9, 0xFFFFD58A);
         g.drawString(font, SpaceClient.credits(SpaceClient.balance()), start, 20, 0xFF95F3DC);
         var hovered = at(mx, my);
         for (int c = 0; c < 2; c++) {
             int x = columnX(c), w = columnWidth();
-            g.drawString(font, Component.translatable("screen.pinnacleofpower." + (c == 0 ? "sell" : "buy")), x, TOP - 12, 0xFF62E6D3);
+            Component heading = shop==null ? Component.translatable("screen.pinnacleofpower." + (c == 0 ? "sell" : "buy"))
+                    : Component.literal(c==0 ? "Sell supplies" : shop==NightLine.Stop.DINER ? "Order food" : "Buy goods");
+            g.drawString(font,heading,x,TOP - 12,0xFF62E6D3);
             for (int r = 0; r < rows() && r + scroll[c] < column(c).size(); r++) {
                 var offer = column(c).get(r + scroll[c]);
                 int y = TOP + r * ROW, held = c == 0 ? held(offer.item()) : 0;
@@ -100,7 +104,7 @@ public final class ExchangeScreen extends Screen {
                 if (offer.item()==SpaceRegistry.NUTRITION_BAR.get()) g.fill(x,y,x+2,y+ROW-2,0xFFFFBC66);
                 g.renderItem(offer.item().getDefaultInstance(), x + 2, y + 1);
                 String price = SpaceClient.credits(offer.price()).getString();
-                String label = font.plainSubstrByWidth((held > 0 ? held + "x " : "") + offer.item().getDescription().getString(),
+                String label = font.plainSubstrByWidth((held > 0 ? held + "x " : "") + product(offer).getString(),
                         w - 30 - font.width(price));
                 g.drawString(font, label, x + 22, y + 6, can ? 0xFFFFFFFF : 0xFF6E7B88);
                 g.drawString(font, price, x + w - 4 - font.width(price), y + 6, can ? 0xFFFFD58A : 0xFF7A6B4E);
@@ -115,7 +119,9 @@ public final class ExchangeScreen extends Screen {
         super.render(g, mx, my, partial);
         if (hovered != null) {
             var lines = new java.util.ArrayList<Component>();
-            lines.add(hovered.item().getDescription());
+            lines.add(product(hovered));
+            if (!product(hovered).equals(hovered.item().getDescription()))
+                lines.add(hovered.item().getDescription().copy().withStyle(ChatFormatting.GRAY));
             if (hovered.item() == SpaceRegistry.NUTRITION_BAR.get())
                 lines.add(Component.translatable(hovered.item().getDescriptionId() + ".hint").withStyle(ChatFormatting.GRAY));
             int owned = hovered.buying() ? 0 : held(hovered.item()), count = quantity(hovered, owned);
@@ -130,6 +136,13 @@ public final class ExchangeScreen extends Screen {
             }
             g.renderTooltip(font, lines, Optional.empty(), mx, my);
         }
+    }
+
+    private Component product(Exchange.Offer offer) {
+        String dish = PortMarkets.dish(offer.item());
+        if (dish!=null && offer.buying() && NightLine.shop(minecraft.player)==NightLine.Stop.DINER)
+            return Component.literal(dish);
+        return offer.item().getDescription();
     }
 
     private int quantity(Exchange.Offer offer, int owned) {

@@ -1,5 +1,7 @@
 package com.pinnacle.pop.life;
 
+import com.pinnacle.pop.city.NightLife;
+import com.pinnacle.pop.city.NightLine;
 import com.pinnacle.pop.entity.BattleDroid;
 import com.pinnacle.pop.net.ConsolePacket;
 import net.minecraft.core.particles.ParticleTypes;
@@ -91,6 +93,12 @@ public final class Inhabitant extends PathfinderMob {
                 && getSpawnType()==net.minecraft.world.entity.MobSpawnType.NATURAL
                 && !hasCustomName() && !isPersistenceRequired() && !isLeashed() && !isPassenger()
                 && !Population.citizensAllowed(level().dimension().location())) {
+            discard();
+            return;
+        }
+        if (!level().isClientSide && tickCount%60==0 && getTags().contains(NightLife.LOCAL)
+                && (!level().hasNearbyAlivePlayer(getX(),getY(),getZ(),60)
+                    || !BlockPos.of(getPersistentData().getLong("platform")).closerToCenterThan(position(),22))) {
             discard();
             return;
         }
@@ -249,7 +257,7 @@ public final class Inhabitant extends PathfinderMob {
     }
 
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (getTags().contains("pop_port_market") && kind==Species.ORRI_BROKER) {
+        if (getTags().contains(NightLife.COUNTER) || getTags().contains("pop_port_market") && kind==Species.ORRI_BROKER) {
             if (player instanceof ServerPlayer visitor && tradingWith(player)) {
                 if (tickCount-lastGreeting>=20) {
                     speakToVisitor();
@@ -285,6 +293,11 @@ public final class Inhabitant extends PathfinderMob {
     }
 
     public boolean tradingWith(Player player) {
+        if (getTags().contains(NightLife.COUNTER)) {
+            var shop=NightLine.shop(player);
+            return shop!=null && shop.vendor==kind && level()==player.level() && isAlive()
+                    && distanceToSqr(player)<36 && hasLineOfSight(player);
+        }
         if (kind!=Species.ORRI_BROKER) return false;
         if (getTags().contains("pop_port_market")) return isAlive() && player.level()==level()
                 && distanceToSqr(player)<36 && hasLineOfSight(player)
@@ -349,6 +362,7 @@ public final class Inhabitant extends PathfinderMob {
         }
 
         @Override protected Vec3 getPosition() {
+            if (getTags().contains(NightLife.LOCAL)) return NightLife.walk(Inhabitant.this);
             var from = blockPosition();
             if (post!=null) {
                 var home=getRestrictCenter();

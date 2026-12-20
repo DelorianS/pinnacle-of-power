@@ -1,6 +1,7 @@
 package com.pinnacle.pop.registry;
 
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.city.NightTrain;
 import com.pinnacle.pop.exile.BaneSpirit;
 import com.pinnacle.pop.geonosis.Acklay;
 import com.pinnacle.pop.kessel.WookieeMiner;
@@ -117,6 +118,10 @@ public class ModEntities {
     public static final RegistryObject<EntityType<com.pinnacle.pop.entity.CantinaMusician>> CANTINA_MUSICIAN = ENTITIES.register("cantina_musician", () ->
             EntityType.Builder.of(com.pinnacle.pop.entity.CantinaMusician::new, MobCategory.CREATURE)
                     .sized(.64f, 1.95f).clientTrackingRange(10).build("cantina_musician"));
+
+    public static final RegistryObject<EntityType<NightTrain>> NIGHT_TRAIN = ENTITIES.register("night_train", () ->
+            EntityType.Builder.of(NightTrain::new, MobCategory.MISC).sized(2.1f,2.5f)
+                    .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune().build("night_train"));
 
     public static final RegistryObject<EntityType<com.pinnacle.pop.entity.Starship>> STARSHIP = ENTITIES.register("starship", () ->
             EntityType.Builder.<com.pinnacle.pop.entity.Starship>of(com.pinnacle.pop.entity.Starship::new, MobCategory.MISC)

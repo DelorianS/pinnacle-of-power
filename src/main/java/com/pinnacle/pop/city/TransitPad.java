@@ -41,7 +41,11 @@ final class TransitPad extends Block {
         p.connection.teleport(dest.x,dest.y,dest.z,p.getYRot(),p.getXRot());
         p.resetFallDistance();
         flash(server,next);
-        p.displayClientMessage(Component.translatable("city.pinnacleofpower.floor",next.getY()+1),true);
+        if (!bespin && pos.getX()==96 && pos.getZ()==26 && next.getY()<0)
+            p.displayClientMessage(Component.literal(next.getY()==-15
+                    ? "§bNight Line  §7•  §fUse lift again for trains & shops"
+                    : "§bSkyport Central  §7•  §fNight Line  §6◆  §fDexter’s Diner one stop east"),true);
+        else p.displayClientMessage(Component.translatable("city.pinnacleofpower.floor",next.getY()+1),true);
         return InteractionResult.CONSUME;
     }
 

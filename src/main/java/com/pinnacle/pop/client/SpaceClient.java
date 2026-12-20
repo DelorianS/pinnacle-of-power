@@ -80,6 +80,7 @@ public final class SpaceClient {
             MOVES.values().forEach(e::register);
         }
         @SubscribeEvent public static void models(net.minecraftforge.client.event.ModelEvent.RegisterAdditional e) {
+            e.register(NightTrainRenderer.MODEL);
             e.register(TernModel.HULL);
             e.register(TernModel.CABIN);
         }
@@ -91,6 +92,7 @@ public final class SpaceClient {
             e.registerEntityRenderer(ModEntities.CLONE_CREW.get(), CloneCrewRenderer::new);
             e.registerEntityRenderer(ModEntities.FIGHTER.get(), FleetModels.DockRenderer::new);
             e.registerEntityRenderer(ModEntities.POD.get(), PodRenderer::new);
+            e.registerEntityRenderer(ModEntities.NIGHT_TRAIN.get(), NightTrainRenderer::new);
             e.registerEntityRenderer(ModEntities.STARSHIP.get(), StarshipRenderer::new);
         }
         @SubscribeEvent public static void overlays(RegisterGuiOverlaysEvent e) {

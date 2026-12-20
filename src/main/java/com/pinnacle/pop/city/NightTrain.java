@@ -1,0 +1,157 @@
+package com.pinnacle.pop.city;
+
+import com.pinnacle.pop.registry.ModEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
+/** Five scheduled trains. The end platforms use a lateral transfer rather than a tight turn. */
+@Mod.EventBusSubscriber(modid="pinnacleofpower")
+public final class NightTrain extends Entity {
+    public static final int DWELL=90, LEG=190, PERIOD=LEG*8;
+    private static final EntityDataAccessor<Integer> SLOT=SynchedEntityData.defineId(NightTrain.class, EntityDataSerializers.INT);
+    public static final int TRAINS=5, INTERVAL=PERIOD/TRAINS;
+    private static final UUID[] IDS = new UUID[TRAINS];
+    static {
+        for (int i=0;i<IDS.length;i++)
+            IDS[i]=UUID.nameUUIDFromBytes(("night_line_"+i).getBytes(StandardCharsets.UTF_8));
+    }
+
+    public record Run(int from,int to,int tick,Vec3 at) {
+        public boolean boarding() { return tick<DWELL; }
+        public String next() { return NightLine.STOPS[to].name; }
+    }
+
+    public static Run run(long time,int slot) {
+        int phase=Math.floorMod(time+slot*INTERVAL,PERIOD);
+        int leg=phase/LEG, tick=phase%LEG;
+        int from=4-Math.abs(4-leg), to=4-Math.abs(3-leg);
+        double t=Math.max(0,tick-DWELL)/(double)(LEG-DWELL);
+        double x=.5+48*(from+(to-from)*t*t*(3-2*t));
+        double z=leg<4 ? 21.5 : 24.5;
+        if (to==0 || to==4) {
+            double transfer=Math.max(0,(t-.7)/.3);
+            z+=(to==4 ? 3 : -3)*transfer*transfer*(3-2*transfer);
+        }
+        return new Run(from,to,tick,new Vec3(x,-57,z));
+    }
+
+    public NightTrain(EntityType<? extends NightTrain> type, Level level) {
+        super(type,level);
+        noPhysics=true;
+        setInvulnerable(true);
+    }
+
+    @Override protected void defineSynchedData() { entityData.define(SLOT,0); }
+    @Override protected void readAdditionalSaveData(CompoundTag tag) {}
+    @Override protected void addAdditionalSaveData(CompoundTag tag) {}
+    @Override public Packet<ClientGamePacketListener> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+    @Override public boolean isPickable() { return true; }
+    @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size()<3; }
+    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(5,1,0); }
+
+    public Run current() { return run(level().getGameTime(),entityData.get(SLOT)); }
+
+    @Override public InteractionResult interact(Player player, InteractionHand hand) {
+        if (!level().isClientSide && !player.isSpectator() && !player.isPassenger()) {
+            if (!current().boarding()) player.displayClientMessage(Component.literal("Wait for the next stop"),true);
+            else if (!player.startRiding(this)) player.displayClientMessage(Component.literal("Car full • Next train in 15s"),true);
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    @Override protected void positionRider(Entity e,MoveFunction move) {
+        int seat=getPassengers().indexOf(e);
+        if (seat>=0) move.accept(e,getX()+(seat==2 ? -1 : seat),getY()+.42,getZ());
+    }
+
+    @Override public Vec3 getDismountLocationForPassenger(LivingEntity rider) {
+        for (int z:new int[]{getZ()<23 ? 20 : 26,19,25,22}) {
+            var at=new Vec3(getX(),-57,z+.5);
+            if (level().noCollision(rider,rider.getDimensions(Pose.STANDING).makeBoundingBox(at))
+                    && level().getBlockState(BlockPos.containing(at).below()).isSolid()) return at;
+        }
+        return position();
+    }
+
+    @Override public void tick() {
+        super.tick();
+        var run=current();
+        if (level() instanceof ServerLevel server) {
+            if (!inService(server,run.at) || distanceToSqr(run.at)>9) {
+                discard();
+                return;
+            }
+            if (run.tick==DWELL)
+                server.playSound(null,blockPosition(),SoundEvents.PISTON_CONTRACT,SoundSource.BLOCKS,.34f,.65f);
+            if (run.tick==0 || run.tick==DWELL-15)
+                server.playSound(null,blockPosition(),SoundEvents.NOTE_BLOCK_CHIME.value(),SoundSource.BLOCKS,.68f,run.tick==0 ? 1.4f : .91f);
+            if (run.tick%10==0) {
+                String text=run.boarding() ? "§b"+NightLine.STOPS[run.from].name+"  §7•  §fSneak to exit  §6"+((DWELL-run.tick+19)/20)+"s"
+                        : "§bNight Line  §7•  §fNext stop  §6"+run.next();
+                for (var e:getPassengers()) if (e instanceof Player p) p.displayClientMessage(Component.literal(text),true);
+            }
+        } else if (!run.boarding() && tickCount%2==0) {
+            level().addParticle(ParticleTypes.ELECTRIC_SPARK,getX()+(run.from<run.to ? -5 : 5),-56.7,getZ(),0,.01,0);
+        }
+        setPos(run.at);
+    }
+
+    // Smooth client motion comes from the same clock as the platform indicators.
+    @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps,boolean teleport) {
+        if (teleport || tickCount==0) setPos(x,y,z);
+    }
+
+    private static boolean inService(ServerLevel level,Vec3 at) {
+        var pos=BlockPos.containing(at);
+        if (!level.hasNearbyAlivePlayer(at.x,at.y,at.z,68) || !level.isPositionEntityTicking(pos)) return false;
+        var track=level.getBlockState(new BlockPos(pos.getX(),NightLine.FLOOR,21));
+        if (!track.is(Coruscant.TITANIUM.get()) && !track.is(Coruscant.DECK_LIGHT.get())) return false;
+        return level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir()
+                && level.getBlockState(pos.above(2)).isAir() && level.getBlockState(pos.below()).isSolid();
+    }
+
+    @SubscribeEvent public static void service(TickEvent.LevelTickEvent event) {
+        if (event.phase!=TickEvent.Phase.END || !(event.level instanceof ServerLevel level)
+                || !level.dimension().location().equals(Coruscant.CITY) || level.players().isEmpty()) return;
+        for (int slot=0;slot<IDS.length;slot++) {
+            var at=run(level.getGameTime(),slot).at;
+            var existing=level.getEntity(IDS[slot]);
+            if (existing instanceof NightTrain train) {
+                if (!inService(level,at) || train.distanceToSqr(at)>9) train.discard();
+                else continue;
+            }
+            if (!inService(level,at)) continue;
+            var train=ModEntities.NIGHT_TRAIN.get().create(level);
+            if (train==null) continue;
+            train.entityData.set(SLOT,slot);
+            train.setUUID(IDS[slot]);
+            train.moveTo(at.x,at.y,at.z,0,0);
+            level.addFreshEntity(train);
+        }
+    }
+}

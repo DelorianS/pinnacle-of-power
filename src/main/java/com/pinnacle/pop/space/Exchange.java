@@ -1,6 +1,7 @@
 package com.pinnacle.pop.space;
 
 import com.pinnacle.pop.Config;
+import com.pinnacle.pop.city.NightLine;
 import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.smuggling.Smuggling;
 import com.pinnacle.pop.registry.SpaceRegistry;
@@ -41,6 +42,7 @@ public final class Exchange {
     public static List<Offer> offers(Player player) {
         var offers=offers();
         PortMarkets.stock(player.level().dimension().location(),offers);
+        PortMarkets.shop(NightLine.shop(player),offers);
         return offers;
     }
 
@@ -91,7 +93,11 @@ public final class Exchange {
         if (offer == null || amount < 1 || !canUse(p)) return 0;
         int count = Math.min(Math.min(amount, offer.item.getDefaultInstance().getMaxStackSize()), Credits.get(p) / offer.price);
         if (count < 1 || !Credits.spend(p, count * offer.price)) return 0;
-        p.getInventory().placeItemBackInInventory(new ItemStack(offer.item, count));
+        var bought = new ItemStack(offer.item, count);
+        String dish = PortMarkets.dish(offer.item);
+        if (dish!=null && NightLine.shop(p)==NightLine.Stop.DINER)
+            bought.setHoverName(net.minecraft.network.chat.Component.literal(dish));
+        p.getInventory().placeItemBackInInventory(bought);
         done(p);
         return count;
     }

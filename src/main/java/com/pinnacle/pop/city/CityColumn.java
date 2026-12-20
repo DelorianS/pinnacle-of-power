@@ -120,6 +120,7 @@ final class CityColumn {
             bazaar(Math.abs(x-96), Math.abs(z));
         int tower = homes ? HomePlan.lot(x,z) : 0;
         if (tower != 0) apartments(tower);
+        if (homes && lived) NightLine.build(blocks,x,z);
         return blocks;
     }
 

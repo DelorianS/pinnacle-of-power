@@ -3,6 +3,7 @@ package com.pinnacle.pop.space;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.city.NightLine;
 import com.pinnacle.pop.geonosis.Geonosis;
 import com.pinnacle.pop.kessel.Kessel;
 import com.pinnacle.pop.life.Inhabitant;
@@ -59,6 +60,76 @@ public final class PortMarkets {
         add(local,offers,Items.REDSTONE,5);
         add(local,offers,Items.MILK_BUCKET,26);
         offers.addAll(0,local);
+    }
+
+    static void shop(NightLine.Stop stop,List<Exchange.Offer> offers) {
+        if (stop==null) return;
+        var local=new ArrayList<Exchange.Offer>();
+        switch (stop) {
+            case DINER -> {
+                supply(local,offers,Items.WHEAT,2);
+                supply(local,offers,Items.BEEF,4);
+                supply(local,offers,Items.SUGAR,1);
+                special(local,offers,Items.COOKED_BEEF,12);
+                special(local,offers,Items.RABBIT_STEW,15);
+                special(local,offers,Items.PUMPKIN_PIE,9);
+                special(local,offers,Items.HONEY_BOTTLE,14);
+            }
+            case RELAY -> {
+                supply(local,offers,Items.COPPER_INGOT,2);
+                supply(local,offers,Items.IRON_INGOT,5);
+                supply(local,offers,Items.QUARTZ,3);
+                special(local,offers,Items.PISTON,29);
+                special(local,offers,Items.REPEATER,22);
+                special(local,offers,Items.HOPPER,65);
+                special(local,offers,Items.OBSERVER,32);
+            }
+            case CANOPY -> {
+                supply(local,offers,Items.BONE,3);
+                supply(local,offers,Items.CACTUS,2);
+                supply(local,offers,Items.CLAY_BALL,1);
+                special(local,offers,Items.MOSS_BLOCK,8);
+                special(local,offers,Items.GLOW_BERRIES,12);
+                special(local,offers,Items.FLOWERING_AZALEA,24);
+                special(local,offers,Items.BONE_MEAL,6);
+            }
+            case ORBIT -> {
+                supply(local,offers,Items.LAPIS_LAZULI,3);
+                supply(local,offers,Items.GOLD_INGOT,10);
+                supply(local,offers,Items.EMERALD,18);
+                special(local,offers,Items.AMETHYST_SHARD,18);
+                special(local,offers,Items.SPYGLASS,44);
+                special(local,offers,Items.GLOW_INK_SAC,16);
+                special(local,offers,Items.TINTED_GLASS,36);
+            }
+        }
+        special(local,offers,SpaceRegistry.NUTRITION_BAR.get(),6);
+        offers.clear();
+        offers.addAll(local);
+    }
+
+    private static void special(List<Exchange.Offer> local,List<Exchange.Offer> offers,Item item,int price) {
+        for (var offer:offers) if (offer.item()==item && offer.buying()) {
+            local.add(offer);
+            return;
+        }
+        add(local,offers,item,price);
+    }
+
+    private static void supply(List<Exchange.Offer> local,List<Exchange.Offer> offers,Item item,int price) {
+        for (var offer:offers) if (offer.item()==item) {
+            if (offer.buying() && offer.price()<=price) return;
+            if (!offer.buying()) price=Math.min(price,offer.price());
+        }
+        local.add(new Exchange.Offer(item,price,false));
+    }
+
+    public static String dish(Item item) {
+        if (item==Items.COOKED_BEEF) return "Nerf Steak";
+        if (item==Items.RABBIT_STEW) return "Night Shift Stew";
+        if (item==Items.PUMPKIN_PIE) return "Sunset Slice";
+        if (item==Items.HONEY_BOTTLE) return "Amber Fizz";
+        return null;
     }
 
     // Respect configured buy prices and avoid adding a cheaper source of sellable goods.

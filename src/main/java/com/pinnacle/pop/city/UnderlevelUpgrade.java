@@ -23,6 +23,12 @@ public final class UnderlevelUpgrade extends SavedData {
     private final LongOpenHashSet visited = new LongOpenHashSet();
     private final LongOpenHashSet civic = new LongOpenHashSet();
 
+    private final LongOpenHashSet stations = new LongOpenHashSet();
+
+    private static boolean rail(long pos) {
+        return ChunkPos.getX(pos)>=-1 && ChunkPos.getX(pos)<=12 && ChunkPos.getZ(pos)>=0 && ChunkPos.getZ(pos)<=1;
+    }
+
     private static boolean precinct(long pos) {
         int x=ChunkPos.getX(pos), z=ChunkPos.getZ(pos);
         return x>=-4 && x<=16 && z>=-5 && z<=4;
@@ -32,12 +38,14 @@ public final class UnderlevelUpgrade extends SavedData {
         var data = new UnderlevelUpgrade();
         for (long pos : tag.getLongArray("Visited")) data.visited.add(pos);
         for (long pos : tag.getLongArray("Civic")) data.civic.add(pos);
+        for (long pos : tag.getLongArray("Stations")) data.stations.add(pos);
         return data;
     }
 
     @Override public CompoundTag save(CompoundTag tag) {
         tag.putLongArray("Visited",visited.toLongArray());
         tag.putLongArray("Civic",civic.toLongArray());
+        tag.putLongArray("Stations",stations.toLongArray());
         return tag;
     }
 
@@ -59,10 +67,12 @@ public final class UnderlevelUpgrade extends SavedData {
         level.getServer().execute(() -> {
             var data = data(level);
             if (!fresh) {
-                if (!data.visited.contains(pos) || precinct(pos) && !data.civic.contains(pos)) QUEUE.add(pos);
+                if (!data.visited.contains(pos) || precinct(pos) && !data.civic.contains(pos)
+                        || rail(pos) && !data.stations.contains(pos)) QUEUE.add(pos);
             } else {
                 if (data.visited.add(pos)) data.setDirty();
                 if (precinct(pos) && data.civic.add(pos)) data.setDirty();
+                if (rail(pos) && data.stations.add(pos)) data.setDirty();
             }
         });
     }
@@ -81,6 +91,15 @@ public final class UnderlevelUpgrade extends SavedData {
                 data.setDirty();
                 retrofit(level,chunk,false);
             }
+            if (rail(pos) && !data.stations.contains(pos)) {
+                if (level.players().stream().anyMatch(p -> p.getY() < -48 && p.chunkPosition().equals(chunk.getPos()))) {
+                    QUEUE.add(pos);
+                    return;
+                }
+                retrofitRail(level,chunk);
+                data.stations.add(pos);
+                data.setDirty();
+            }
             if (precinct(pos) && !data.civic.contains(pos)) {
                 // Defer construction around a player returning to a save inside a building.
                 if (level.players().stream().anyMatch(p -> p.getBoundingBox().intersects(
@@ -98,6 +117,27 @@ public final class UnderlevelUpgrade extends SavedData {
     }
 
     @SubscribeEvent public static void onStopped(ServerStoppedEvent e) { QUEUE.clear(); }
+
+    // Validate the previous furnished street, including the walls that become interiors.
+    static void retrofitRail(ServerLevel level, LevelChunk chunk) {
+        var old = new CityColumn(false,false);
+        var fresh = new CityColumn();
+        var cursor = new BlockPos.MutableBlockPos();
+        var pos = chunk.getPos();
+        for (int pass=0; pass<2; pass++)
+            for (int x=pos.getMinBlockX(); x<=pos.getMaxBlockX(); x++)
+                for (int z=pos.getMinBlockZ(); z<=pos.getMaxBlockZ(); z++) {
+                    if (!NightLine.contains(x,z)) continue;
+                    var column = (pass==0 ? old : fresh).build(x,z);
+                    for (int y=-58; y<=-51; y++) {
+                        var state=column[y-CityColumn.MIN];
+                        cursor.set(x,y,z);
+                        if (chunk.getBlockState(cursor)==state) continue;
+                        if (pass==0) return;
+                        level.setBlock(cursor,state,Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    }
+                }
+    }
 
     private static boolean civicColumn(int x,int z) {
         if (x<72) return Math.abs(x)<=56 && Math.abs(z)<=56;
