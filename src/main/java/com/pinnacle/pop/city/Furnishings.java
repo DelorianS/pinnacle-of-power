@@ -175,7 +175,10 @@ public final class Furnishings {
             super(Properties.of().mapColor(MapColor.COLOR_CYAN).strength(4,8).sound(SoundType.METAL).lightLevel(s -> 8));
         }
         @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-            if (player instanceof ServerPlayer p) Homes.open(p,Homes.nearest(pos));
+            if (player instanceof ServerPlayer p) {
+                WorksDispatch.deliver(p,pos);
+                Homes.open(p,Homes.nearest(pos));
+            }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
     }

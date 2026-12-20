@@ -30,6 +30,21 @@ public final class Inhabitant extends PathfinderMob {
     public final Species kind;
     PalaceLife.Post post;
     private LivingEntity listener;
+    boolean performing;
+
+    boolean freeToListen() {
+        return listener == null && post == null && tickCount >= avoidUntil && tickCount >= quietUntil
+                && getLastHurtByMob() == null && onGround() && isAlive() && isEffectiveAi();
+    }
+
+    void wave() { level().broadcastEntityEvent(this,GREET); }
+
+    void listen(Inhabitant musician) {
+        listener = musician;
+        until = tickCount + 44;
+        getNavigation().stop();
+        wave();
+    }
     private int until, lastGreeting = -40, nextChat, replyAt;
     private static final byte GREET = -53, TALK = -65; // -65 to -61 select a recorded phrase
     private int phrase = -1, nextLine, quietUntil, answerAt;
@@ -63,6 +78,8 @@ public final class Inhabitant extends PathfinderMob {
                 }
             });
             goalSelector.addGoal(2,new Conversation());
+            if (kind == Species.VEYR_NAVIGATOR || kind == Species.VELI_GUIDE)
+                goalSelector.addGoal(2,new StreetSet(this));
             goalSelector.addGoal(3,new Promenade());
         } else {
             var lure = switch (kind) {
@@ -143,13 +160,16 @@ public final class Inhabitant extends PathfinderMob {
 
     // Stagger the local search. Player conversations always take priority over street chatter.
     private void socialize() {
-        if (tickCount<quietUntil || tickCount<avoidUntil) return;
+        if (kind == Species.KESH_COURIER && (tickCount+getId())%24 == 0 && StreetSet.below(this))
+            ((net.minecraft.server.level.ServerLevel)level()).sendParticles(ParticleTypes.WAX_ON,
+                    getX(),getEyeY()+.35,getZ(),3,.13,.08,.13,.05);
+        if (performing || tickCount<quietUntil || tickCount<avoidUntil) return;
         if (replyAt == tickCount && listener instanceof Inhabitant other && other.listener == this && inRange())
             sayHello();
         if (listener != null || tickCount < nextChat || (tickCount+getId())%97 != 0
                 || getLastHurtByMob()!=null || !onGround()) return;
         for (var other : level().getEntitiesOfClass(Inhabitant.class,getBoundingBox().inflate(4,1,4))) {
-            if (other == this || !other.kind.citizen() || !other.isEffectiveAi() || !other.onGround()
+            if (other == this || other.performing || !other.kind.citizen() || !other.isEffectiveAi() || !other.onGround()
                     || other.listener != null || other.tickCount < other.nextChat || other.tickCount < other.quietUntil || other.getLastHurtByMob()!=null
                     || !other.isAlive() || distanceToSqr(other)<2.25 || distanceToSqr(other)>16
                     || !hasLineOfSight(other)) continue;
@@ -170,7 +190,7 @@ public final class Inhabitant extends PathfinderMob {
 
     private void sayHello() {
         playSound(kind.call(),.39f,getVoicePitch());
-        level().broadcastEntityEvent(this,GREET);
+        wave();
     }
 
     /** Individual register stays stable after reloading. Small per-utterance shifts keep repeats natural. */
@@ -278,6 +298,8 @@ public final class Inhabitant extends PathfinderMob {
             until=Math.max(until,quietUntil);
             if (kind == Species.ORRI_BROKER) {
                 ConsolePacket.send(visitor, ConsolePacket.Page.EXCHANGE, true);
+            } else if (kind == Species.KESH_COURIER && StreetSet.below(this)) {
+                com.pinnacle.pop.city.WorksDispatch.contact(visitor);
             } else if (post!=null) {
                 visitor.displayClientMessage(post.line(nextLine++),false);
             } else if (kind == Species.VELI_GUIDE && level().dimension().location().equals(TatooineTowns.WORLD)) {
