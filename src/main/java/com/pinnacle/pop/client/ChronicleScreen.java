@@ -70,7 +70,7 @@ public final class ChronicleScreen extends Screen {
     }
 
     @Override public Component getNarrationMessage() {
-        StringBuilder s = new StringBuilder(chapter).append(". ").append(speaker).append(". ")
+        StringBuilder s = new StringBuilder(LevelMeter.current().label()).append(". ").append(chapter).append(". ").append(speaker).append(". ")
                 .append(text).append(". ").append(objective);
         for (int i = 0; i < choices.size(); i++) s.append(". ").append(i + 1).append(". ").append(choices.get(i));
         return Component.literal(s.toString());
@@ -109,7 +109,7 @@ public final class ChronicleScreen extends Screen {
         bodyX = (compact ? left : left + artW) + 13;
         bodyY = (compact ? top + artH : top) + 9;
         bodyW = right - bodyX - 13;
-        bodyH = bottom - bodyY - 23;
+        bodyH = bottom - bodyY - (compact ? 40 : 23);
 
         titleScale = compact ? 1f : Math.min(1.5f, artW / 185f);
         titleScale = Math.max(1f, titleScale);
@@ -207,6 +207,10 @@ public final class ChronicleScreen extends Screen {
             g.fill(right - 7, bodyY, right - 5, bodyY + bodyH, 0x22FFFFFF);
             g.fill(right - 7, bar, right - 5, bar + size, accent);
         }
+        if (artH < bottom-top) {
+            g.drawString(font, LevelMeter.current().label(), bodyX, bottom - 33, accent, false);
+            LevelMeter.bar(g, bodyX, bottom - 23, bodyW, accent);
+        }
         String hint = visible() < characters ? "Space to reveal"
                 : scroll + bodyH < content ? "Scroll for more"
                 : choices.isEmpty() ? "" : "Select a reply";
@@ -248,6 +252,18 @@ public final class ChronicleScreen extends Screen {
             y += LINE;
         }
         g.pose().popPose();
+        if (artH == bottom-top) {
+            String label=LevelMeter.current().label();
+            int wLabel=Math.min(artW-24,font.width(label));
+            g.fillGradient(left,top,left+artW,top+44,0xEA070C16,0x00070C16);
+            g.pose().pushPose();
+            g.pose().translate(left+12,top+11,0);
+            float scale=wLabel/(float)font.width(label);
+            g.pose().scale(scale,scale,1);
+            g.drawString(font,label,0,0,PAPER,false);
+            g.pose().popPose();
+            LevelMeter.bar(g,left+12,top+23,wLabel,accent);
+        }
         if (t < 440) g.fill(left, top, left + artW, end, ((int) (220 * (440 - t) / 440) << 24) | 0x0C101D);
     }
 

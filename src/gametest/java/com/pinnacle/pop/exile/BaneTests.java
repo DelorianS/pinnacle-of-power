@@ -1,5 +1,6 @@
 package com.pinnacle.pop.exile;
 
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
@@ -196,6 +197,8 @@ public class BaneTests {
             spirit.begin(EXPOSED);
             spirit.setHealth(1);
             h.assertTrue(spirit.hurt(source,20) && !spirit.isAlive(),"Challenger can win");
+            h.assertTrue(GalacticLevel.total(p)==350 && GalacticLevel.at(350).level()==4,
+                    "Bane awards exactly one victory, with overflow through three levels");
             var book=new ItemStack(BaneRelics.HOLOCRON.get());
             p.setItemInHand(InteractionHand.MAIN_HAND,book);
             int before=PowerData.skillPoints(p);

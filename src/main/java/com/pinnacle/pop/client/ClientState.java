@@ -30,5 +30,6 @@ public class ClientState {
         selected = m.selected; energy = m.energy; maxEnergy = m.maxEnergy; cooldowns = m.cooldowns;
         unlocked = m.unlocked; skillPoints = m.skillPoints; ranks = m.ranks;
         path = m.path; sorcery = m.sorcery;
+        LevelMeter.receive(m.galacticXp);
     }
 }

@@ -1,5 +1,6 @@
 package com.pinnacle.pop.story;
 
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.life.Species;
 import com.pinnacle.pop.planet.TatooineTowns;
 import com.pinnacle.pop.registry.Arsenal;
@@ -28,6 +29,8 @@ import static com.pinnacle.pop.story.Campaign.Stage.*;
 
 /** Personal projections are never saved, targeted by mobs, or visible in another player's story. */
 final class Visions {
+    private static final DustParticleOptions GOLD=new DustParticleOptions(new Vector3f(1f,.7f,.08f),1.65f);
+    private static final int TRACK_TICKS=8;
     private enum Rite {
         ROOT("threads",0x53FFAF,"Breath","Bone","Blood"),
         ASH("echoes",0xFF433B,"Fear","Grief","Desire"),
@@ -71,6 +74,23 @@ final class Visions {
         var pos=rite.point(i);
         return (i+1)+" / "+rite.names.length+"   "+rite.names[i]+"  •  Hold Sneak at X "+pos.getX()+" Z "+pos.getZ();
     }
+    // A slow weave across the path, visible before kneeling. Track it for a short, continuous interval.
+    static Vec3 wisp(BlockPos at,int tick,int thread) {
+        double angle=tick*(.036+thread*.009)+thread*2;
+        return Vec3.atBottomCenterOf(at).add(Math.cos(angle)*1.45,1.65+.45*Math.sin(angle*2),-3.6);
+    }
+
+    private static boolean trackWisp(ServerPlayer p,Session s,BlockPos at,int i) {
+        Vec3 point=wisp(at,p.tickCount,i);
+        boolean aimed=point.subtract(p.getEyePosition()).normalize().dot(p.getLookAngle())>.985;
+        if (p.tickCount%2==0) {
+            p.serverLevel().sendParticles(p,GOLD,true,point.x,point.y,point.z,5,.085,.085,.085,0);
+            p.serverLevel().sendParticles(p,ParticleTypes.END_ROD,true,point.x,point.y,point.z,aimed?5:1,.055,.055,.055,.015);
+        }
+        s.focus=s.hold>0 && aimed ? s.focus+1 : 0;
+        return s.focus>=TRACK_TICKS;
+    }
+
     static void tick(ServerPlayer p,Stage step,Session s) {
         if (step==CALL && at(p,TatooineTowns.WORLD)) {
             if (p.tickCount%10==0 && !data(p).getBoolean("arrival")) {
@@ -88,9 +108,23 @@ final class Visions {
             }
             return;
         }
+        if (needsEscort(step)) {
+            if (p.tickCount%10!=0) return;
+            boolean arrival=p.level().dimension()==MORABAND && s!=null && p.tickCount<s.escortUntil
+                    && landing(MORABAND).closerToCenterThan(p.position(),12);
+            if (arrival || atEscort(p)) {
+                if (s==null) s=visuals(p);
+                if (s.actors==null) {
+                    var spot=arrival ? landing(MORABAND).offset(2,0,-2) : escortPosition(p);
+                    s.actors=new int[]{actor(p,Species.VELI_GUIDE,spot,"§6Varo  §8/  §cCorrupt Jedi",arrival?45:0,false)};
+                    p.playNotifySound(Species.VELI_GUIDE.speech(0),SoundSource.VOICE,.6f,.76f);
+                }
+            } else if (s!=null) dismiss(p,s);
+            return;
+        }
         var rite=rite(p,step);
         if (rite==null || p.isPassenger() || p.isSleeping()) {
-            if (s!=null) { s.hold=0; dismiss(p,s); }
+            if (s!=null) { s.hold=s.focus=0; dismiss(p,s); }
             return;
         }
         if (s==null) s=visuals(p);
@@ -111,11 +145,23 @@ final class Visions {
             if (p.tickCount%40==0) p.displayClientMessage(Component.literal("§cThe buried are listening  •  /story"),true);
             return;
         }
-        if (!pos.closerToCenterThan(p.position(),72)) { s.hold=0; return; }
+        if (!pos.closerToCenterThan(p.position(),72)) { s.hold=s.focus=0; return; }
         boolean close=pos.closerToCenterThan(p.position(),rite==Rite.VIGIL?4:2.7);
-        if (!close || !p.isShiftKeyDown() || !p.onGround()) s.hold=0;
-        else s.hold++;
+        boolean kneeling=close && p.onGround() && p.isShiftKeyDown();
+        // A timed release must happen on the shrine. Walking off it never counts.
+        int beat=14+i*3;
+        boolean release=rite==Rite.ASH && close && p.onGround() && !p.isShiftKeyDown()
+                && s.hold>=beat && s.hold<beat+12;
+        if (kneeling) s.hold++;
+        else s.hold=s.focus=0;
         int duration=rite==Rite.VIGIL?80:40;
+        boolean bonus=release || rite==Rite.ROOT && pos.closerToCenterThan(p.position(),8) && trackWisp(p,s,pos,i);
+        if (bonus) s.hold=duration;
+        boolean pulse=rite==Rite.ASH && s.hold>=beat && s.hold<beat+12;
+        if (pulse && s.hold==beat) {
+            p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,1,1.7f);
+            p.serverLevel().sendParticles(p,GOLD,true,pos.getX()+.5,pos.getY()+1,pos.getZ()+.5,32,.65,.4,.65,.02);
+        }
         double f=s.hold/(double)duration;
         if (p.tickCount%3==0) {
             var origin=Vec3.atBottomCenterOf(pos).add(0,rite==Rite.VIGIL?1.3:.55,0);
@@ -128,17 +174,33 @@ final class Visions {
             }
             p.serverLevel().sendParticles(p,ParticleTypes.END_ROD,false,center.x,center.y,center.z,2,.09,.38,.09,.012);
         }
-        if (p.tickCount%10==0 || s.hold>0 && s.hold%4==0) {
+        if (p.tickCount%10==0 || s.hold>0 && s.hold%4==0 || pulse && s.hold==beat) {
             int n=(int)(10*f);
             String task=s.hold>0 ? rite.names[i]+"   "+"◆".repeat(n)+"◇".repeat(10-n) : directions(p);
+            if (close && rite==Rite.ROOT)
+                task=s.hold==0 ? "Hold Sneak  •  Aim at the gold wisp for a bonus"
+                        : task+"  §6Focus "+s.focus+"/"+TRACK_TICKS;
+            if (close && rite==Rite.ASH && s.hold<beat) task="Hold Sneak  •  Release on gold for a bonus";
+            if (pulse) task="§6◆  Release Sneak now  ◆";
             p.displayClientMessage(Component.literal((rite==Rite.ASH ? "§c" : rite==Rite.ROOT ? "§a" : "§b")+task),true);
         }
         if (s.hold==0 || s.hold%10!=0) return;
         p.playNotifySound(rite==Rite.ASH ? SoundEvents.WARDEN_HEARTBEAT : SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.AMBIENT,.8f,(float)(.68+f*.9));
         if (s.hold<duration) return;
-        s.hold=0;
+        s.hold=s.focus=0;
         data(p).putInt(rite.key,i+1);
+        if (bonus) {
+            String key=rite.key+"Bonus";
+            data(p).putInt(key,data(p).getInt(key)+1);
+            p.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(),SoundSource.PLAYERS,.9f,1.35f+i*.2f);
+            hint(p,(release ? "You let the memory go." : "The wisp settles on your palm.")+"   §6+15 bonus XP");
+        }
+        GalacticLevel.award(p,(bonus ? 15 : 0)+switch (rite) {
+            case ROOT, ASH -> i==2 ? 50 : 20;
+            case BEACON -> 40;
+            case VIGIL -> 120;
+        });
         p.serverLevel().sendParticles(p,rite.dust,false,p.getX(),p.getY()+1,p.getZ(),50,.66,.75,.66,.08);
         if (i+1<rite.names.length) {
             hint(p,switch (rite) {

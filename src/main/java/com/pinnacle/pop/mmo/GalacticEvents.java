@@ -51,6 +51,7 @@ public final class GalacticEvents {
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone e) {
         var oldRoot = PowerData.root(e.getOriginal());
+        PowerData.root(e.getEntity()).putInt(GalacticLevel.KEY, GalacticLevel.total(e.getOriginal()));
         if (oldRoot.contains(GalacticProfile.KEY, Tag.TAG_COMPOUND)) {
             PowerData.root(e.getEntity()).put(GalacticProfile.KEY,
                     oldRoot.getCompound(GalacticProfile.KEY).copy());
@@ -104,6 +105,15 @@ public final class GalacticEvents {
         if (victim == p) return;
         if (victim instanceof Mob mob && mob.getSpawnType() == MobSpawnType.SPAWNER) return;
 
+        if (victim instanceof Enemy && !(victim instanceof com.pinnacle.pop.exile.BaneSpirit)) {
+            if (victim instanceof com.pinnacle.pop.mandalore.MandaloreSpirit)
+                GalacticLevel.Mission.MANDALORE.complete(p,false);
+            else if (victim instanceof com.pinnacle.pop.geonosis.Acklay)
+                GalacticLevel.Mission.ACKLAY.complete(p,false);
+            else GalacticLevel.award(p, victim instanceof SaberDuelist ? 45 : victim instanceof Droideka ? 25
+                    : victim.getMaxHealth() >= 50 ? 15 : 5);
+        }
+
         // Sith Covenant kill mana siphon perk
         float siphon = GalacticProfile.killManaSiphon(p);
         if (siphon > 0f && victim instanceof Enemy) {
@@ -130,6 +140,17 @@ public final class GalacticEvents {
 
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("level").executes(ctx -> {
+            var p = ctx.getSource().getPlayerOrException();
+            int xp = GalacticLevel.total(p);
+            var current = GalacticLevel.at(xp);
+            p.sendSystemMessage(Component.literal("§6" + current.label() + "   §7" + xp + " lifetime XP"));
+            if (current.level() < GalacticLevel.MAX) {
+                p.sendSystemMessage(Component.literal("Finish story milestones, claim quests, deliver freight, turn in bounties, race or defeat enemies. Every fifth level pays 250 credits."));
+            }
+            return current.level();
+        }));
+
         e.getDispatcher().register(Commands.literal("standing")
                 .executes(ctx -> {
                     GalacticProfile.sync(ctx.getSource().getPlayerOrException(), true);

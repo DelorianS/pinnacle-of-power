@@ -19,6 +19,7 @@ public final class Arsenal {
     public static final RegistryObject<JediCloak> CLOAK = ITEMS.register("jedi_cloak", () -> new JediCloak("jedi_cloak"));
     public static final RegistryObject<JediCloak> ASH = ITEMS.register("jedi_cloak_ash", () -> new JediCloak("jedi_cloak_ash"));
     public static final RegistryObject<JediCloak> DAWN = ITEMS.register("jedi_cloak_dawn", () -> new JediCloak("jedi_cloak_dawn"));
+    public static final RegistryObject<BlasterItem> LAST_WORD = ITEMS.register("last_word", () -> new BlasterItem(BlasterItem.Profile.LAST_WORD));
     public static final RegistryObject<BlasterItem> KESTREL = ITEMS.register("kestrel", () -> new BlasterItem(false));
     public static final RegistryObject<BlasterItem> AURORA = ITEMS.register("aurora", () -> new BlasterItem(true));
     public static final RegistryObject<BlasterItem> E11_BLASTER = ITEMS.register("e11_blaster", () -> new BlasterItem(BlasterItem.Profile.E11));

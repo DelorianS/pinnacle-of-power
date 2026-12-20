@@ -1,7 +1,7 @@
 package com.pinnacle.pop.exile;
 
 import com.pinnacle.pop.PinnacleOfPower;
-import com.pinnacle.pop.power.PowerData;
+import com.pinnacle.pop.relic.RelicArts;
 import com.pinnacle.pop.power.PowerManager;
 import com.pinnacle.pop.util.Reward;
 import net.minecraft.ChatFormatting;
@@ -68,16 +68,23 @@ public final class BaneRelics {
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             var stack = player.getItemInHand(hand);
             if (player instanceof ServerPlayer p) {
-                if (holocron) PowerData.setSkillPoints(p,PowerData.skillPoints(p)+2);
-                else if (PowerData.addMana(p,PowerData.maxMana(p)*.5f)<=0) {
-                    p.displayClientMessage(Component.translatable(getDescriptionId()+".full"),true);
-                    return InteractionResultHolder.fail(stack);
+                if (p.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+                String line=".used";
+                if (holocron) {
+                    if (RelicArts.study(p)) line=".learned";
+                } else {
+                    boolean step=p.isShiftKeyDown() && RelicArts.learned(p);
+                    if (!(step ? RelicArts.step(p) : RelicArts.vanish(p))) {
+                        p.displayClientMessage(Component.translatable(getDescriptionId()+(step ? ".blocked" : ".full")),true);
+                        return InteractionResultHolder.fail(stack);
+                    }
+                    if (step) line=".step";
                 }
                 if (!p.getAbilities().instabuild) stack.shrink(1);
                 p.getCooldowns().addCooldown(this,holocron ? 10 : 200);
                 p.serverLevel().sendParticles(ParticleTypes.FLAME,p.getX(),p.getY()+1,p.getZ(),23,.35,.6,.35,.025);
                 level.playSound(null,p.blockPosition(),SoundEvents.SOUL_ESCAPE,SoundSource.PLAYERS,1,.7f);
-                Reward.SKILL.flash(p,holocron ? "Sith Holocron" : "Dark Essence",Component.translatable(getDescriptionId()+".used"));
+                Reward.SKILL.flash(p,holocron ? "Sith Holocron" : "Dark Essence",Component.translatable(getDescriptionId()+line));
                 PowerManager.sync(p);
             }
             return InteractionResultHolder.sidedSuccess(stack,level.isClientSide);

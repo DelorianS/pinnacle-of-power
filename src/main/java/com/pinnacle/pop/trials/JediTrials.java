@@ -1,5 +1,6 @@
 package com.pinnacle.pop.trials;
 
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.compat.AdAstraCompat;
 import com.pinnacle.pop.item.SaberStyle;
@@ -71,7 +72,13 @@ public final class JediTrials {
     public static int progress(Player p) { return stage(p).ordinal(); }
 
     static void advance(ServerPlayer p, Stage step) {
+        boolean advanced = step.ordinal() > progress(p);
         data(p).putString("stage",step.name());
+        if (advanced) GalacticLevel.award(p, switch (step) {
+            case STRIKE, DEFENCE -> 80;
+            case KNIGHT -> 120;
+            default -> 25;
+        });
         p.serverLevel().sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY()+1,p.getZ(),24,.42,.6,.42,.05);
         p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS,1.8f,.9f);
         sync(p, false);
@@ -108,6 +115,8 @@ public final class JediTrials {
                     ? Action.EMBARK : Action.NONE;
         }
         Stage step = stage(p);
+        if (step.ordinal() >= Stage.DEFENCE.ordinal() && !com.pinnacle.pop.story.Campaign.mayDefend(p))
+            return Action.NONE;
         if (on(p,KAMINO))
             return step.ordinal() >= Stage.DEFENCE.ordinal() && near(p,FONT,6) && !StormSiege.fighting(p)
                     ? Action.FIGHT : Action.NONE;
@@ -310,8 +319,12 @@ public final class JediTrials {
             if (com.pinnacle.pop.mmo.GalacticProfile.pledged(p)==null) {
                 com.pinnacle.pop.mmo.GalacticProfile.pledge(p,com.pinnacle.pop.mmo.GalacticFaction.JEDI_ORDER,true);
             }
-            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(Component.literal("§6Jedi Knight")));
-            Reward.LOOT.send(p,"Dawn cloak","A distress signal rises from Kamino.");
+            if (com.pinnacle.pop.story.Campaign.active(p)) {
+                Reward.LOOT.send(p,"Dawn cloak","A second voice cuts across Kamino’s distress call. Check Jori’s token in /story.");
+            } else {
+                p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(Component.literal("§6Jedi Knight")));
+                Reward.LOOT.send(p,"Dawn cloak","A distress signal rises from Kamino.");
+            }
         }
     }
 

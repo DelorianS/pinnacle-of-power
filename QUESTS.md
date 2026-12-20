@@ -2,7 +2,7 @@
 
 Press **U** for your Player ID, then choose **Quests**. `/quests` opens the same menu. A gold diamond on the button means a reward is waiting.
 
-Quests need no accepting. Every open quest watches what you already do, and progress made before this update counts where the save recorded it. Finish a quest, select it and choose **Claim Rewards**.
+Quests need no accepting. Every open quest watches what you already do, and progress made before this update counts where the save recorded it. Finish a quest, select it and choose **Claim Rewards**. The reward panel shows the [Galactic XP](CHRONICLE.md#galactic-levels) paid on that first claim.
 
 | Control | Action |
 | --- | --- |
@@ -23,13 +23,15 @@ The three route tabs show the full journey. Gold marks a reward waiting for you.
 * **Bounty Hunter** — Slip away, sign the ledger and meet Gingar at the Mos Eisley cantina. The first new job pays an extra 350 credits. Three earn matched Westars. Then bring a live palace target back to Jabba. Jobs still tracks lifetime contracts separately.
 * **Sith** — Follow Irin through knighthood and the three echoes. Choose the spirits' power at the Ashen Gate. Use Choke on a target, cast Crush twice, channel Lightning and defeat a saber duelist. The Sith oath permanently closes Republic command.
 
-The Jedi and Sith routes share their opening steps and rewards. The tracker can guide you from one echo to the next, from the current lesson to the council, or from a bounty target back to its issuer. When you claim a pinned quest, navigation continues to the next open objective.
+Hunters and smugglers can spend their skill points in [Field training](CHRONICLE.md#field-training) between jobs. Silent captures, long shots and matched transmissions add 50% Galactic XP at handover. They are optional for all journal objectives.
+
+The Jedi and Sith routes share their opening steps and rewards. The tracker can guide you from one echo to the next, from the current lesson to the council, or from a bounty target back to its issuer. Freight guidance follows your manifest from packing through inspection to the receiving fixer. When you claim a pinned quest, navigation continues to the next open objective.
 
 Jedi, Hunter and Sith tabs each have a distinct sound. Opening, selection, pinning, completion and claiming have separate cues. The final claim in a series plays a longer cadence. The files are synthesized by `tools/gen_quest_sounds.py`.
 
 ## The Iron Hive
 
-Open **World → Under the Carapace** to track the [Acklay hunt](GEONOSIS.md#the-acklay) on Geonosis. Your tracker counts scales in your inventory. Hold three in one stack and use them to permanently gain two armor points. Claim three Jedi Holocrons and 400 credits in the journal. All careers can earn this upgrade.
+Open **World → Under the Carapace** to track the [Acklay hunt](GEONOSIS.md#the-acklay) on Geonosis. Claim your [boss spoils](RELICS.md) with `/spoils`. Your tracker counts scales in your inventory. Hold three in one stack and use them to permanently gain two armor points. Claim three Jedi Holocrons and 400 credits in the journal. All careers can earn this upgrade.
 
 ## The Last Taung
 
@@ -41,7 +43,7 @@ All three paths can fly to **Mandalore** in the Outer Rim. Open **World → Oath
 
 Sidestep the spear and the two aimed shots. Circle the shield to hit the blue side. A frontal hit draws a riposte, while flanking opens a short window for 60% extra damage. Jump the spreading shockwave. Below half health, expect a cleave after each rush.
 
-The first win unlocks four Jedi Holocrons and 750 credits in the journal. Rematches count toward your wins and pay the usual hostile bounty. They do not reset quest claims.
+The first win unlocks four Jedi Holocrons and 750 credits in the journal. Rematches count toward your wins and pay the usual hostile bounty. They do not reset quest claims. Every victory also has a 6% chance to drop [Last Word](RELICS.md), a numbered pistol that can bank shots around cover.
 
 ## Rewards
 
@@ -64,7 +66,7 @@ Every quest pays at least one **Jedi Holocron**. Use one to study it and gain a 
 | The Guild Ledger | Tatooine | In order | 2 |
 | The Quiet Trade | Naboo and Coruscant | In order | 2 |
 
-Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 48 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
+Open [Story](CHRONICLE.md) from Player ID or use `/story` for the branching campaign. Use protocol 52 on the client and server. Star Wars Planets supplies Tatooine when installed. Standalone servers get a fallback desert with the same towns.
 
 ## Operators
 

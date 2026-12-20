@@ -434,6 +434,7 @@ public final class QuestScreen extends Screen {
             case READY -> "Your rewards are ready";
             default -> "Quest rewards";
         };
+        if (s!=Status.UNAVAILABLE && s!=Status.CLOSED) caption+="   •   "+q.galacticXp()+" XP";
         fit(g, caption, x, y + 5, r - x, 1, s == Status.READY ? 0xFFFFCF5C : CREAM);
         Component tip = null;
         int at = x;

@@ -1,5 +1,6 @@
 package com.pinnacle.pop.smuggling;
 
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.Coruscant;
@@ -199,8 +200,13 @@ public class SpiceTests {
         press(p,Action.DELIVER,0);
         h.assertTrue(Credits.get(p)==before,"Must reach destination fixer");
         position(p,Ports.CORUSCANT_BROKER);
+        var guide=com.pinnacle.pop.quest.Quests.view(p,false).guide();
+        h.assertTrue(guide.freight().step()==Smuggling.FreightStep.DELIVER
+                && guide.destination(com.pinnacle.pop.quest.Quest.OFF_THE_BOOKS,0).x()==Ports.CORUSCANT_BROKER.getX(),
+                "The first delivery points to the destination after customs");
         var payout=press(p,Action.DELIVER,0);
         Smuggling.request(p,payout);
+        h.assertTrue(GalacticLevel.total(p)==95,"Replaying delivery cannot grant extra Galactic XP");
         h.assertTrue(Credits.get(p)==before+pay && cargo(p).isEmpty() && Smuggling.view(p,"").completed()==1,"One payout");
         arrival.discard();
         p.discard();
@@ -308,6 +314,51 @@ public class SpiceTests {
         h.assertTrue(board.reserve(new CompoundTag(),true,2)!=null && board.reserve(new CompoundTag(),true,2)==null,
                 "Only one runner wins the last slot");
         h.assertTrue(board.reserve(new CompoundTag(),false,2)!=null,"Other port independent");
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="freight")
+    public static void scanTiming(GameTestHelper h) {
+        var p=runner(Galaxy.level(h.getLevel().getServer(),Naboo.WORLD),"Pulse");
+        try {
+            var clock=p.server.overworld().getGameTime();
+            Smuggling.view(p,"");
+            var ledger=PowerData.root(p).getCompound("spice_runner");
+            for (int offset:new int[]{-1,SpicePacket.PULSE_WIDTH+4,0}) {
+                boolean match=offset==0;
+                var job=new CompoundTag();
+                job.putInt("units",3);
+                job.putInt("pay",250);
+                job.putString("name","Pulse");
+                job.putLong("deadline",clock+9000);
+                ledger.put("consignment",job);
+                Smuggling.advance(p);
+                int start=job.getInt("pulse"),draw=job.getInt("draw");
+                h.assertTrue(start>=38 && start<=63 && job.getLong("inspect")==clock+100,"Live five-second scan");
+                roundTrip(h,p);
+                job.putLong("inspect",clock+100-start-offset);
+                var shot=press(p,Action.PULSE,0);
+                job.putLong("inspect",clock+100-start-5);
+                Smuggling.request(p,shot);
+                press(p,Action.PULSE,0);
+                h.assertTrue(job.getInt("draw")==draw && job.getInt("pulse")==(match ? SpicePacket.HIT : SpicePacket.MISSED),
+                        "A retry or fresh screen cannot change the first signal");
+                h.assertTrue(Smuggling.risk(p,job,Stash.LOOSE)==(match ? 25 : 49),"Only a match reduces risk");
+                roundTrip(h,p);
+                if (match) {
+                    var story=new CompoundTag();
+                    story.putString("stage","SMUGGLER");
+                    story.putInt("signal",3);
+                    PowerData.root(p).put("chronicle",story);
+                    h.assertTrue(Smuggling.risk(p,job,Stash.LOOSE)==10,"Max signal training reduces risk by 80 percent");
+                    finishScan(p,35);
+                    h.assertTrue(job.getBoolean("cleared") && GalacticLevel.total(p)==0,"Matched scan still requires delivery");
+                    press(p,Action.DELIVER,0);
+                    press(p,Action.DELIVER,0);
+                    h.assertTrue(GalacticLevel.total(p)==142 && Smuggling.deliveries(p)==1,"Bonus awarded once");
+                }
+            }
+        } finally { p.discard(); }
         h.succeed();
     }
 }

@@ -1,7 +1,10 @@
 package com.pinnacle.pop.story;
 
 import com.pinnacle.pop.planet.TatooineTowns;
-import com.pinnacle.pop.space.Galaxy;
+import com.pinnacle.pop.bounty.Bounties;
+import com.pinnacle.pop.quest.Quest;
+import com.pinnacle.pop.power.PowerData;
+import com.pinnacle.pop.smuggling.Smuggling;
 import com.pinnacle.pop.trials.JediTrials;
 import com.pinnacle.pop.trials.TrialGenerator;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +21,7 @@ import static com.pinnacle.pop.story.Chapters.Action.*;
 final class Chapters {
     enum Action {
         CLOSE, BACK, NEXT, START, FOLLOW, FLEE, TAKE_CARGO, TAKE_BOUNTY, SEEK_COVEN,
-        VISIT_COVEN, VISIT_TOMB, ILUM, STORM, RETURN_PORT, EARTH, JOURNAL, DARK_OATH, KEEP_OATH
+        VISIT_COVEN, VISIT_TOMB, FIND_ESCORT, ACCEPT_ESCORT, ILUM, STORM, RETURN_PORT, EARTH, JOURNAL, QUESTS, RESUME, DARK_OATH, KEEP_OATH, TRAINING, COOLING, SPECIALTY
     }
     record Option(String label,Action action) {}
     record Page(int branch,String scene,String chapter,String speaker,String text,String objective,List<Option> options) {
@@ -29,24 +32,90 @@ final class Chapters {
     private static Option choice(String label,Action action) { return new Option(label,action); }
     private static final Option CLOSE_BOOK=choice("Back to the world",CLOSE);
     private static final Option PORT=choice("Passage to Mos Eisley",RETURN_PORT);
+    private static final Option TASKS=choice("Open quest journal",QUESTS);
     private static final Option TRIALS=choice("Open Jedi trials",JOURNAL);
 
     private static Page scene(int branch,String art,String name,String voice,String dialogue,String task,Option... choices) {
         return new Page(branch,art,name,voice,dialogue,task,List.of(choices));
     }
     static Page page(ServerPlayer p,int branch) {
+        if (tombVisit(p)) return tomb(p);
         Page story = chapter(p,branch);
+        if (Bounties.onContract(p) || Smuggling.carrying(p)) return story;
         // Reuse the guarded story passage. Leave the opening choices and the two buried spirits alone.
         if (p.level().dimension()==MORABAND) return story;
-        return switch (stage(p)) {
-            case CALL, RUNAWAY, KNIGHT, SITH -> story;
+        Stage step=stage(p);
+        if (needsEscort(step) && branch==2) return training(p);
+        if (needsEscort(step) && branch==1 && atEscort(p)) {
+            return scene(1,"jedi","The forbidden crossing","Jedi Varo  /  Corrupt Jedi",
+                    step==HUNTER
+                    ? "I saw my name on a Guild puck once. If you have it, leave it here. I can get you past the wards on Moraband. Collect on me and you walk home."
+                    : "You know how to slip a cargo past customs. Try that with the dead. I sold the Council’s charts years ago, but I still remember the way. Stay close.",
+                    "Varo will escort you to Moraband. His protection ends at the landing. Your work will wait.",
+                    choice("Leave with Varo",ACCEPT_ESCORT),choice("Walk away",BACK));
+        }
+        return switch (step) {
+            case CALL, RUNAWAY, KNIGHT -> story;
             default -> {
                 var choices = new java.util.ArrayList<>(story.options());
-                choices.add(choice("Moraband  /  Darth Bane’s tomb",VISIT_TOMB));
+                if (needsEscort(step)) choices.add(choice("Field training  /  "+PowerData.skillPoints(p)+" SP",TRAINING));
+                choices.add(needsEscort(step) ? choice("Moraband  /  Meet Varo in Mos Eisley",FIND_ESCORT)
+                        : choice("Moraband  /  Darth Bane’s tomb",VISIT_TOMB));
                 yield new Page(story.branch(),story.scene(),story.chapter(),story.speaker(),story.text(),
                         story.objective(),List.copyOf(choices));
             }
         };
+    }
+
+    private static Page training(ServerPlayer p) {
+        var specialty=FieldTraining.specialty(p);
+        boolean hunter=specialty==FieldTraining.BINDERS;
+        int points=PowerData.skillPoints(p);
+        var options=new java.util.ArrayList<Option>();
+        StringBuilder ranks=new StringBuilder();
+        for (var skill : List.of(FieldTraining.COOLING,specialty)) {
+            int rank=skill.rank(p),cost=rank+1;
+            ranks.append("   •   ").append(skill.title).append(" ").append(rank).append("/").append(FieldTraining.MAX);
+            if (rank<FieldTraining.MAX && cost<=points)
+                options.add(choice(skill.title+"  /  Spend "+cost+" SP",skill==specialty ? SPECIALTY : COOLING));
+        }
+        options.add(choice(hunter ? "Return to the ledger" : "Back to the docks",BACK));
+        return new Page(2,hunter?"hunter":"smuggler","Field training",hunter?"Gingar":"The Freight Fixer",
+                "Cooling saves 1 heat per shot per rank. "+(hunter
+                ? "Quick binders save 0.2 seconds per rank on a capture."
+                : "Masking cuts risk on a match by 60%, 70% or 80%.")
+                +" Ranks are permanent and cost 1, 2 and 3 SP.",
+                points+" SP"+ranks,List.copyOf(options));
+    }
+
+    private static Page tomb(ServerPlayer p) {
+        Stage step=stage(p);
+        boolean won=data(p).getBoolean("baneDefeated");
+        String route=switch (step) {
+            case HUNTER -> "the Guild ledger";
+            case SMUGGLER -> "the freight run";
+            case WITCH -> "the veil tree";
+            case INITIATE, PADAWAN -> "the Ilum trials";
+            case LIGHT -> defended(p) ? "the last vigil" : "the distress call";
+            case SITH -> "Ashfall";
+            case MASTER -> "Republic command";
+            default -> "free study";
+        };
+        String voice=needsEscort(step) ? "Varo  /  Private channel" : step==LEGACY ? "The Ashen Gate" : "Jori’s token";
+        String message=won ? switch (step) {
+            case LEGACY -> "The air goes still. The only sound left in the crypt is your own breathing.";
+            case HUNTER -> "You survived a mark with no pulse. Take my name off that puck and I’ll call us even.";
+            case SMUGGLER -> "I saw the lights go out from orbit. Whatever you brought out of that tomb, leave it off the manifest.";
+            default -> "The brass cools in your hand. Beneath the scar left by the rune you can read the number again. Seven. For a moment you can hear the tools in Jori’s shop.";
+        } : switch (step) {
+            case LEGACY -> "The dead have left room for one visitor. North of the gate, a rune burns on a sarcophagus.";
+            case HUNTER -> "Nobody’s ever collected on this one. Follow the red lights north. Past the gate, the name on the stone is Darth Bane.";
+            case SMUGGLER -> "I promised you a way through the wards. There it is. Past the gate, leave your hands empty. Bane knows a thief when he sees one.";
+            default -> "The token twists north. Beyond the Ashen Gate, a third voice sounds beneath the stone. It wants a challenger. You can still turn back.";
+        };
+        return scene(0,"tomb",won ? "The silent tomb" : "The Rule of Two",voice,message,
+                StoryGuide.current(p).task(),CLOSE_BOOK,step==LEGACY ? choice("Return to the Overworld",EARTH)
+                        : choice("Resume "+route,RESUME),PORT);
     }
 
     private static Page chapter(ServerPlayer p,int branch) {
@@ -56,11 +125,7 @@ final class Chapters {
         boolean onSea=at(p,TrialGenerator.KAMINO);
         boolean onTomb=p.level().dimension()==MORABAND;
         boolean onTree=p.level().dimension()==DATHOMIR;
-        Option home=nearPort ? choice("Book passage to the Overworld",EARTH) : PORT;
-        if (step==LEGACY && onTomb) return scene(0,"tomb","The Rule of Two","The Ashen Gate",
-                "North of the gate, a rune burns on a sarcophagus. The dead have left room for one visitor.",
-                "Sneak and use the rune with an empty hand to challenge Darth Bane.",
-                CLOSE_BOOK,choice("Return to the Overworld",EARTH));
+        Option home=nearPort ? choice("Passage to the Overworld",EARTH) : PORT;
         if (step==LEGACY && !onTree) return scene(0,"suns","The buried transmission","A recording from home",
                 "The tape still smells of engine oil. Your father's voice breaks through the static. Starting this story takes you to Tatooine and ties Force access to your path. Your saved training stays on file.",
                 "Keep free study or enter the campaign permanently.",
@@ -77,51 +142,96 @@ final class Chapters {
                     "Your father slips a brass docking token into your palm.",choice("Turn the token over",NEXT));
             return scene(2,"jedi","The last boarding call","Jori  /  Your father",
                     "My first ship. Berth seven. The number's nearly worn away. The Jedi can teach you what to do with those hands. Or the night crew can get you past the gate. Either way, you get to choose.",
-                    "Irin leads to the Jedi or Sith. Slip away to join the Guild. This choice is permanent.",
+                    "Irin leads to the Jedi or Sith. Slip away for freight, bounties or the coven. This choice is permanent.",
                     choice("Board with Irin  /  Jedi",FOLLOW),choice("Slip away  /  Runaway",FLEE));
         }
         if (step==RUNAWAY) return scene(0,"escape","II   Berth seven","Ves  /  Night dispatcher",
                 "Jori's kid? Keep your head down. A freighter needs a pilot. The Guild needs a tracker. And that green light on the far pad means the women of Dathomir have heard about the engine.",
-                "Choose one life. Only the coven teaches Sorcery.",
+                "Jori’s token buys one passage. Only the coven teaches Sorcery.",
                 choice("Take the freight keys  /  Smuggler",TAKE_CARGO),
                 choice("Sign the ledger  /  Bounty hunter",TAKE_BOUNTY),
                 choice("Fly to Dathomir  /  Witch",SEEK_COVEN));
         if (step==WITCH || step==LEGACY) {
             if (!sorcery(p)) return scene(0,"witch","Three threads of night","Sister Venn",
-                    "We heard the metal scream all the way across the dark. Find the three threads that held it. Breath. Bone. Blood. Kneel where each one touches the ground and draw it into your hands.",
+                    switch (data(p).getInt("threads")) {
+                        case 1 -> "You found the breath that caught in your throat when the engine fell. Now feel the root under your feet. Follow it north to Bone.";
+                        case 2 -> "You have the strength to hold the weight. Who gave you the will to lift it? Carry that name to the last thread. Blood.";
+                        default -> "We heard the metal scream all the way across the dark. Find the three threads that held it. Breath. Bone. Blood. Kneel where each one touches the ground.";
+                    },
                     onTree ? Visions.directions(p) : "Travel to Dathomir. Only its shrine can awaken Sorcery.",
                     onTree ? CLOSE_BOOK : choice("Return to the veil tree",VISIT_COVEN),home);
             return scene(0,"witch","Child of the veil","Sister Venn",
-                    "There. The old root is flowering again. Take a little of its night wherever you go. If anyone asks how you learned to walk between heartbeats, tell them you had good teachers.",
+                    data(p).getInt("threadsBonus")==3
+                    ? "Three lights followed you home. Look at your fingers. Even now they remember how to catch a falling thing. Take the night with you."
+                    : "There. The old root is flowering again. Take a little of its night wherever you go. If anyone asks how you learned to walk between heartbeats, tell them you had good teachers.",
                     "Sorcery awakened  /  Open the skill tree to study new arts.",
                     onTree ? PORT : choice("Visit the veil tree",VISIT_COVEN),onTree ? CLOSE_BOOK : home);
         }
-        if (step==SMUGGLER || step==HUNTER) {
+        if (needsEscort(step)) {
             int count=jobs(p);
             boolean hunter=step==HUNTER;
-            String line=hunter ? "Gingar keeps a stool in the Mos Eisley cantina. Ask for a live file if you can. Dead men can't tell you who paid for the hit." :
-                    "Deploy your Wayfarer in the open. Pilot it to Naboo with the galaxy map. Find the Freight Fixer in Theed, pack the shipment and deliver it to Coruscant. Be polite at customs.";
-            if (hunter && count==1) line="Your first fee reached home. Your father sent the receipt back with one word on it. Again. Two more files and the Guild will match that Westar.";
-            if (hunter && count==2) line="One file left. There's a second Westar in my safe with the same scratch on the grip as yours. Bring me the proof and I'll turn the key.";
-            if (count>=3) line=hunter ? "Two Westars, one for each hand. Gingar says you're ready for the palace files now. Read the small print twice." :
-                    "The Falcon is yours. Lift a floor hatch, hide your cargo and let the inspectors argue about the paintwork.";
-            return scene(0,hunter?"hunter":"smuggler",hunter?"The Guild ledger":"A quiet trade",hunter?"Gingar":"The Freight Fixer",line,
-                    Math.min(3,count)+" / 3   "+(hunter?"Guild contracts  •  Cantina X -2056 Z 1057":"Deliveries  •  Theed -6, 124, 44  •  /spice"),
-                    CLOSE_BOOK,home);
+            var guide=StoryGuide.current(p);
+            var file=Bounties.current(p);
+            if (file!=null || Smuggling.carrying(p)) {
+                String text;
+                if (file!=null) {
+                    text=Bounties.returning(p)
+                            ? "Proof is in. The office that signed the file is the only one that can pay you. Bring it home."
+                            : file.brief+(file.kill ? " Take the last shot from sixteen blocks out for a long shot bonus."
+                            : " Slip in unseen and stay crouched through the bind for a silent capture bonus.");
+                } else {
+                    text=switch (Smuggling.guide(p).step()) {
+                        case PACK -> "The crates still have our seal on them. Pack the hold with /spice before you jump. Watch for the gold band when customs calls.";
+                        case FLY -> "The manifest looks clean. When customs calls, tap the freight key as the scanner crosses the gold band. Match it for 50% more XP on delivery.";
+                        case INSPECTION -> "That’s customs on the line. Close the book. Tap the freight key when the white line hits the gold band.";
+                        case VERDICT -> "They’re checking our papers. Keep the hold sealed until the light turns green.";
+                        case DELIVER -> "You’re through. I’ve got a crew waiting to unload. Bring the shipment to the counter before the contract expires.";
+                        default -> "Check the manifest with /spice.";
+                    };
+                }
+                return scene(0,file!=null?"hunter":"smuggler",file!=null?file.name:"Sealed manifest",
+                        file!=null?"Guild dispatch":"The Freight Fixer",text,guide.task(),CLOSE_BOOK,TASKS);
+            }
+            boolean finished=hunter ? StoryGuide.finished(p,Quest.LIVING_PROOF) : count>=3;
+            String line=hunter ? switch (Math.min(3,count)) {
+                case 0 -> "Ves sent word. Jori used to pull people out of wrecks. Let’s see if you can bring one back alive. Find me in the Mos Eisley cantina.";
+                case 1 -> "Your first fee reached home. Jori sent the receipt back with one word on it. Again. Two more files and I’ll match that Westar.";
+                case 2 -> "One file left. There’s a second Westar in my safe with the same scratch on the grip as yours. Bring me the proof and I’ll turn the key.";
+                default -> finished ? "The prisoner talked. We got the crew out before the raid. Jori asked how many made it home. I told him to set out an extra cup for you."
+                        : "The second Westar is yours. Jabba wants a witness who can still talk. Take a live file at the palace and bring the target back breathing.";
+            } : switch (Math.min(3,count)) {
+                case 0 -> "Ves says you can keep an engine in the air. Let’s try it with a ship attached. Deploy the Wayfarer in the open. Fly to Naboo and find me in Theed.";
+                case 1 -> "Your father bought back his tools with your first payment. He fixed the transponder on an old Falcon. Two more clean runs and I’ll give you the keys.";
+                case 2 -> "Jori stamped a seven into the Falcon’s hatch. One last shipment. Pack it before the jump. Watch for the gold band at customs.";
+                default -> "I found a note in the Falcon. ‘Berth seven is yours whenever you need it.’ Signed Jori. Lift a floor hatch and you’ll see what else he left you.";
+            };
+            return scene(0,hunter?"hunter":"smuggler",finished?"Berth seven, homebound":hunter?"The Guild ledger":"A quiet trade",
+                    hunter?"Gingar":"The Freight Fixer",line,finished ? "Take new work or meet Varo, a corrupt Jedi who knows the way to Moraband."
+                    : guide.title()+"  •  "+guide.task(),CLOSE_BOOK,home,TASKS);
         }
         if (step==INITIATE || step==PADAWAN) {
             boolean young=step==INITIATE;
             return scene(0,"jedi",young?"II   The ice remembers":"III   The second chime","Master Irin",
                     young ? "Do you remember the sound that engine made? Listen for its opposite. In the quiet under Ilum there's a crystal that knows your voice. Find it and build your own blade." :
                     "Your blade has a voice now, Padawan. Learn when to answer. Pass the remote's lessons, meet your scout and take your oath at the northern font.",
-                    young ? "Force Push  /  Seek the blue lens, draw kyber and forge a saber." :
-                            "Force Pull  /  Strike, guard, return. Then face the council.",
+                    onIce ? switch (JediTrials.Stage.values()[JediTrials.progress(p)]) {
+                        case FOCUS -> "Face the blue lens and hold Sneak.";
+                        case KYBER -> "Cross the ice to the north dais. Hold Sneak to draw kyber.";
+                        case FORGE -> "Take the hall passage at the dais. Forge your saber at the south bench.";
+                        case STRIKE -> "Strike the cyan eye in the training ring.";
+                        case GUARD -> "Face the amber pulse and guard.";
+                        case RETURN -> "Guard the pulse, then strike on cyan.";
+                        case SCOUT -> "Build your scout at the south bench.";
+                        default -> "Take the oath at the north font. Keep one slot free for your cloak.";
+                    } : "Ilum  /  Follow the blue light.",
                     onIce ? TRIALS : choice("Passage to Ilum",ILUM),home);
         }
         if (step==KNIGHT) {
             if (onTomb && Visions.hearSpirits(p)) {
                 if (branch==0) return scene(0,"tomb","V   The third cup","Veyr  /  First of the buried",
-                        "Three tonnes of metal, suspended between your palms. Did Irin ever ask why you caught it? Your father was underneath. You knew exactly whom you could not bear to lose.",
+                        data(p).getInt("echoesBonus")==3
+                        ? "You let go three times. Would you have let go in the yard at Mos Eisley? Your father was under that engine. Tell me you didn’t know."
+                        : "Three tonnes of metal, suspended between your palms. Did Irin ever ask why you caught it? Your father was underneath. You knew exactly whom you could not bear to lose.",
                         "A second voice rises through the stone.",choice("Who else is here?",NEXT));
                 return scene(1,"sith","What the dead remember","Ossar  /  Last of the buried",
                         "Let the Order teach you to let go. We can teach you to hold on. Take our names and our lightning. Or leave us here, and go to the strangers calling for help across the sea.",
@@ -130,7 +240,7 @@ final class Chapters {
             }
             return scene(0,"tomb","IV   A voice in the static","A signal beneath the storm",
                     "Knight. The Council is listening to Kamino, but something older is listening to you. The coordinates on your father's token have changed. Two voices await you in the valley on Moraband.",
-                    onTomb ? Visions.directions(p) : "Force Sling  /  Seek the spirits at the Ashen Gate.",
+                    StoryGuide.current(p).task(),
                     onTomb ? CLOSE_BOOK : choice("Chart Moraband",VISIT_TOMB),home);
         }
         if (step==LIGHT) {
@@ -138,22 +248,35 @@ final class Chapters {
             boolean rescue=p.level().getDifficulty()==Difficulty.PEACEFUL;
             return scene(0,"jedi",safe?"VII   The empty chair":"VI   Hold the storm line","Master Irin",
                     safe ? "The people you saved sent us a list of names. There's a space at the bottom for the one who came back for them. Come to the council seal, and bring that old token." :
-                    rescue ? "The garrison has gone quiet. Three emergency lights still burn on the landing platform. Kneel at each beacon to bring the evacuation signal back online." :
-                            "The sea has taken the lower levels. The last transport needs ninety seconds. Answer the south font on Kamino and hold the platform until every seat is filled.",
+                    rescue ? "You left the spirits behind. The garrison has gone quiet. Three emergency lights still burn on the landing platform. Kneel at each beacon to bring the evacuation signal back online." :
+                            "You answered the living. The sea has taken the lower levels. The last transport needs ninety seconds unless you can get the relays back online. Answer the south font on Kamino and hold the platform.",
                     safe ? "Republic Army General  /  One Venator. Kneel at 160, 96, -26 on Ilum for fleet command." :
                     rescue ? (onSea ? Visions.directions(p) : "Kamino  /  Restore the three beacons in Peaceful.") :
-                    "Kamino  /  Eight droids. Ninety seconds. Stay on the platform.",
+                    "Kamino  /  Defeat eight droids. Run through the blue relays to launch up to 30 seconds early.",
                     safe ? (onIce ? CLOSE_BOOK : choice("Return to the council",ILUM)) :
                             (onSea ? (rescue ? CLOSE_BOOK : TRIALS) : choice("Answer Kamino",STORM)),home);
         }
-        if (step==SITH) return scene(0,"sith","A throne of ash","Ossar",
-                "The valley falls silent. For the first time since the engine fell, nothing stands between your anger and the sky. Far away, a cup splits down the middle.",
-                "Sith Lord  /  Wield Ashfall. Open Quests → Sith to master Choke, Crush and Lightning.",
-                onTomb ? CLOSE_BOOK : choice("Return to Moraband",VISIT_TOMB),home);
-        return scene(0,"master","VIII   A place at the table","Mara  /  A message from home",
-                "A child came to the shop today. A little one, frightened of the things she can do. I thought you might know what to tell her. I set out a fourth cup.",
-                "Jedi Master  /  Daybreak, Aegis, Force Restrain and Emerald Lightning. Board in orbit with /venator board. G commands three Venators.",
-                nearPort ? choice("Visit Ilum",ILUM) : PORT,nearPort ? home : CLOSE_BOOK);
+        if (step==SITH) {
+            var lesson=StoryGuide.sithLesson(p);
+            if (lesson==null) return scene(0,"sith","No masters","A recording from home",
+                    "The last blade goes out. Neither voice calls you back. On the recording, Mara fits two halves of a cup together. ‘Still holds water,’ she says.",
+                    "Your Sith training is complete. Ashfall answers to you alone.",TASKS,home);
+            String line=switch (lesson) {
+                case SILENCE -> "You chose to hold on. Far away, a cup splits down the middle. Veyr wants to know how little pressure it takes to stop a breath.";
+                case IRON_GRIP -> "You took a breath away. Now remember the weight of the engine. Turn those hands inward. Bend the iron.";
+                case STORM_CALLER -> "The iron buckled. The storm that broke over this valley is in your hands now. Let it out.";
+                default -> "The lightning fades. An Ash Knight and a Tide Duelist hunt the Overworld. Take one blade out of the fight without our help.";
+            };
+            return scene(0,"sith",lesson==Quest.SILENCE?"A throne of ash":lesson.title,"Ossar",line,
+                    StoryGuide.current(p).task(),TASKS,home,CLOSE_BOOK);
+        }
+        boolean victory=StoryGuide.finished(p,Quest.LINE_OF_BATTLE);
+        return scene(0,"master",victory?"The fourth cup":"VIII   A place at the table","Mara  /  A message from home",
+                victory ? "Three ships came out of the dark together. The child at my table picked yours out before the beacon lit. She held her cup up to the window. It stayed there when she let go."
+                        : "A child came to the shop today. A little one, frightened of the things she can do. I thought you might know what to tell her. I set out a fourth cup.",
+                victory ? "Your fleet is home. Visit Mos Eisley or take command again."
+                        : "Daybreak is yours. Fly solo into orbit, use /venator board and command three Venators to victory.",
+                nearPort ? choice("Visit Ilum",ILUM) : PORT,nearPort ? home : CLOSE_BOOK,TASKS);
     }
     private Chapters() {}
 }

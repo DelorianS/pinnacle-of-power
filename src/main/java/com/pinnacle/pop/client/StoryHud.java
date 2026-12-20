@@ -16,6 +16,8 @@ public final class StoryHud {
     public static void receive(StoryGuide guide) { cue = guide.title().isEmpty() ? null : guide; }
     @SubscribeEvent public static void clear(ClientPlayerNetworkEvent.LoggingOut e) { cue = null; }
 
+    public static boolean showing() { return cue!=null; }
+
     static String key() {
         var binding = ClientEvents.STORY;
         return binding.isUnbound() ? "/story" : "[" + binding.getTranslatedKeyMessage().getString() + "]";

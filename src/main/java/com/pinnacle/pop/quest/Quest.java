@@ -46,7 +46,7 @@ public enum Quest {
             "Build a scout at the south bench. Use the north font and stand beside it with a free slot for your cloak. The oath grants knighthood and Force Sling.",
             trial(Stage.DEFENCE).at(Place.on(TrialGenerator.ILUM, "Ilum")).holocrons(2)),
     STORM_OVER_KAMINO(Line.ECHOES, "Storm over Kamino", "Hold the platform on Kamino",
-            "Hold Kamino for 90 seconds with 8 team kills, or restore 3 beacons in Peaceful. Jedi Knights earn the rank of Republic Army General and one Venator.",
+            "Hold for up to 90 seconds. After 8 team kills, each relay saves 10 seconds. In Peaceful restore 3 beacons. Earn command of one Venator.",
             state(1, p -> Campaign.defended(p) ? 1 : 0).at(Place.on(TrialGenerator.KAMINO, "Kamino")).holocrons(3).credits(250)),
 
     CHART_MORABAND(Line.ASHEN_GATE, "A Voice in the Static", "Travel to Moraband",
@@ -79,7 +79,7 @@ public enum Quest {
             state(3, Campaign::jobs).at(Place.at(WORLD, "Tatooine", "Mos Eisley cantina", EISLEY - 16, LATITUDE + 25))
                     .rep(BOUNTY_GUILD, 50)),
     LIVING_PROOF(Line.HUNTER, "Living Proof", "Return a live palace target",
-            "Take a live file at Jabba's palace. Approach unseen from behind. Right-click empty-handed and stay close for 2.5 seconds. Return for payment.",
+            "Take a live file at Jabba's palace. Approach unseen from behind. Right-click empty-handed and stay close for up to 2.5 seconds. Return for payment.",
             deed(Deed.LIVE_PALACE, 1).at(Place.at(WORLD, "Tatooine", "Jabba's palace", EISLEY, COURT_Z - 6))
                     .credits(450).holocrons(2)),
 
@@ -144,7 +144,7 @@ public enum Quest {
             deed(Deed.DROIDEKA, 1).holocrons(2)),
 
     CHITIN_GUARD(Line.IRON_HIVE, "Under the Carapace", "Use 3 Acklay Scales together",
-            "Hunt the Acklay on the arena floor. Bait a charge into a pillar, circle its claws and jump the shockwave. Use three scales to gain +2 armor forever.",
+            "Bait the Acklay into a pillar and jump its shockwave. Claim the scales with /spoils. Use 3 together to gain +2 armor forever.",
             state(1, p -> AcklayScales.hardened(p) ? 1 : 0)
                     .at(Place.at(Geonosis.WORLD, "Geonosis", "Petranaki arena", 0, 9)).credits(400).holocrons(3)),
 
@@ -175,9 +175,11 @@ public enum Quest {
             "The clans gave him a name. Give him a voice. Hold Sneak for three seconds at the centre of the court. His spirit will answer whenever you call.",
             state(1, p -> Mandalore.awake(p) ? 1 : 0).at(Place.at(Mandalore.WORLD, "Mandalore", "Heart seal", 0, 0)).holocrons(2)),
     ULTIMATE_DUEL(Line.LAST_TAUNG, "The Weight of the Mask", "Win the spirit duel",
-            "Sneak and use the heart seal empty-handed, or type /mandalore duel. Circle his shield and jump the shockwave. Leave the court to yield. Rematch any time.",
+            "Sneak-use the heart seal empty-handed or type /mandalore duel. Circle his shield and jump the wave. Every win can drop Last Word. See /spoils.",
             state(1, Mandalore::wins).at(Place.at(Mandalore.WORLD, "Mandalore", "Heart seal", 0, 0))
                     .holocrons(4).credits(750));
+
+    public int galacticXp() { return 40 * holocrons; }
 
     public final Line line;
     public final String title, objective, brief;

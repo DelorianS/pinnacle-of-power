@@ -1,5 +1,6 @@
 package com.pinnacle.pop.quest;
 
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.util.Reward;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.pinnacle.pop.PinnacleOfPower;
@@ -139,6 +140,8 @@ public final class Quests {
     /** Counts one deed toward every open quest that wants it. */
     public static void record(ServerPlayer p, Deed deed) {
         if (p instanceof FakePlayer) return;
+        if (deed == Deed.FLEET_VICTORY) GalacticLevel.Mission.FLEET.complete(p,false);
+        if (deed == Deed.POD_RACE) GalacticLevel.Mission.RACE.complete(p,false);
         var done = new ArrayList<Quest>();
         boolean changed = false;
         for (var q : Quest.values()) {
@@ -149,6 +152,10 @@ public final class Quests {
             if (now >= q.need) done.add(q);
         }
         announce(p, done);
+        if (done.contains(Quest.LINE_OF_BATTLE) || done.contains(Quest.LIVING_PROOF) || done.contains(Quest.NO_MASTERS)) {
+            p.sendSystemMessage(Reward.link(Reward.DISCOVERY.line("Incoming transmission",
+                    Component.literal("A message is waiting in /story")), "/story", "Read the final message"));
+        }
         if (changed) sync(p, false);
     }
 
@@ -190,6 +197,7 @@ public final class Quests {
         child(data(p), CLAIMED).putBoolean(q.name(), true);
         give(p, q.holocrons);
         int credits = Credits.add(p, q.credits);
+        GalacticLevel.award(p, q.galacticXp());
         int reputation = q.faction == null ? 0 : GalacticProfile.addReputation(p, q.faction, q.rep, "");
         var receipt = Component.literal("+" + q.holocrons + " Jedi Holocron" + (q.holocrons == 1 ? "" : "s"));
         if (credits > 0) receipt.append("   ").append(Reward.paid(credits));

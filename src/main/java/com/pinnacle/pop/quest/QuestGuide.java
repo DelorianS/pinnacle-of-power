@@ -4,6 +4,7 @@ import com.pinnacle.pop.bounty.Bounties;
 import com.pinnacle.pop.bounty.Contract;
 import com.pinnacle.pop.geonosis.AcklayScales;
 import com.pinnacle.pop.story.Campaign;
+import com.pinnacle.pop.smuggling.Smuggling;
 import com.pinnacle.pop.trials.JediTrials;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,13 +12,13 @@ import net.minecraft.world.Difficulty;
 
 /** The current step can change without changing a quest counter, e.g. binding a live mark. */
 public record QuestGuide(Campaign.Stage stage, int venators, JediTrials.Stage lesson, int signals,
-                         Contract contract, boolean returning, int scales) {
+                         Contract contract, boolean returning, int scales, Smuggling.FreightGuide freight) {
     static QuestGuide read(ServerPlayer p) {
         int beacons = Campaign.stage(p) == Campaign.Stage.LIGHT && p.level().getDifficulty() == Difficulty.PEACEFUL
                 && !Campaign.defended(p) ? Campaign.signals(p) : -1;
         return new QuestGuide(Campaign.stage(p), Campaign.venators(p), JediTrials.Stage.values()[JediTrials.progress(p)],
                 beacons, Bounties.current(p), Bounties.returning(p),
-                AcklayScales.hardened(p) ? 3 : Math.min(3, p.getInventory().countItem(AcklayScales.ITEM.get())));
+                AcklayScales.hardened(p) ? 3 : Math.min(3, p.getInventory().countItem(AcklayScales.ITEM.get())), Smuggling.guide(p));
     }
 
     void write(FriendlyByteBuf b) {
@@ -28,11 +29,14 @@ public record QuestGuide(Campaign.Stage stage, int venators, JediTrials.Stage le
         b.writeNullable(contract, FriendlyByteBuf::writeEnum);
         b.writeBoolean(returning);
         b.writeByte(scales);
+        b.writeBoolean(freight.capital());
+        b.writeEnum(freight.step());
     }
 
     static QuestGuide decode(FriendlyByteBuf b) {
         return new QuestGuide(b.readEnum(Campaign.Stage.class), b.readUnsignedByte(), b.readEnum(JediTrials.Stage.class),
-                b.readByte(), b.readNullable(buf -> buf.readEnum(Contract.class)), b.readBoolean(), b.readUnsignedByte());
+                b.readByte(), b.readNullable(buf -> buf.readEnum(Contract.class)), b.readBoolean(), b.readUnsignedByte(),
+                new Smuggling.FreightGuide(b.readBoolean(), b.readEnum(Smuggling.FreightStep.class)));
     }
 
     private boolean hunting(Quest q) {
@@ -54,6 +58,9 @@ public record QuestGuide(Campaign.Stage stage, int venators, JediTrials.Stage le
             return Place.at(contract.world, contract.planet(), contract.site, contract.x, contract.z);
         }
         return switch (q) {
+            case OFF_THE_BOOKS, STEADY_ROUTE -> Place.at(freight.world(), freight.planet(),
+                    freight.step()==Smuggling.FreightStep.CUSTOMS ? "Customs" : "Freight Fixer",
+                    freight.marker().getX(), freight.marker().getZ());
             case THREE_OATHS -> {
                 var seal = com.pinnacle.pop.mandalore.Mandalore.seal(progress);
                 yield Place.at(q.place.world(), "Mandalore", seal.name(), seal.x(), seal.z());
@@ -82,6 +89,7 @@ public record QuestGuide(Campaign.Stage stage, int venators, JediTrials.Stage le
             return (contract.kill ? "Eliminate " : "Capture ") + contract.name;
         }
         return switch (q) {
+            case OFF_THE_BOOKS, STEADY_ROUTE -> freight.task();
             case CHITIN_GUARD -> scales >= 3 ? "Use 3 scales in one hand" : "Hunt the Acklay  •  " + scales + "/3 scales";
             case CALL_OF_KYBER -> lesson == JediTrials.Stage.FOCUS ? "Face the lens and hold Sneak" : "Draw kyber at the dais";
             case THREE_LESSONS -> switch (lesson) {

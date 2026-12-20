@@ -5,6 +5,8 @@ import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.space.Galaxy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -29,6 +31,61 @@ final class StormSiege {
     private static final Set<ServerPlayer> crew=new HashSet<>();
     private static final Set<BattleDroid> units=new HashSet<>();
     private static int time, kills, wave, next, pad;
+    private static final Relays relays=new Relays();
+
+    /** After the quota the crew can expose themselves to speed up the last shuttle. */
+    static final class Relays {
+        private static final BlockPos[] SITES={
+                new BlockPos(-14,96,0),new BlockPos(14,96,0),new BlockPos(0,96,-14)};
+        private static final String[] CALLS={"WEST","EAST","NORTH"};
+        private int first, linked;
+
+        void reset(boolean east) { first=east ? 1 : 0; linked=0; }
+        private int index() { return linked<2 ? first^linked : 2; }
+        BlockPos target() { return SITES[index()]; }
+        boolean complete() { return linked==3; }
+
+        int reach(Vec3 feet,int left) {
+            if (complete() || !target().closerToCenterThan(feet,2.5)) return 0;
+            linked++;
+            return Math.min(200,left-1);
+        }
+
+        int tick(ServerLevel level,int left) {
+            if (complete()) return left;
+            String name=CALLS[index()];
+            var at=target();
+            double x=at.getX()+.5,z=at.getZ()+.5;
+            for (var p:crew) {
+                int before=linked;
+                int saved=reach(p.position(),left);
+                if (linked!=before) {
+                    level.sendParticles(ParticleTypes.FLASH,x,97,z,1,0,0,0,0);
+                    level.sendParticles(ParticleTypes.END_ROD,x,97,z,40,.8,.5,.8,.2);
+                    for (var member:crew) {
+                        member.playNotifySound(SoundEvents.BEACON_ACTIVATE,SoundSource.PLAYERS,.8f,.9f+linked*.2f);
+                        member.sendSystemMessage(Component.literal("§bEvacuation "+linked+"/3  §f"+p.getScoreboardName()
+                                +" linked "+name+"  •  "+
+                                (complete() ? "Shuttle cleared for launch" : "Next relay  "+CALLS[index()])));
+                    }
+                    // A shared tick can trigger one link and can never skip the normal victory checks.
+                    return left-saved;
+                }
+                if (left%10==0) {
+                    int metres=(int)Math.ceil(p.position().distanceTo(Vec3.atBottomCenterOf(at)));
+                    JediTrials.tip(p,"§bRelay "+(linked+1)+"/3  §fRun to "+CALLS[index()]+"  "+metres+"m   §a−10s");
+                }
+            }
+            if (left%4==0) {
+                for (int i=0;i<10;i++) {
+                    double a=i*Math.PI*.2+left*.04;
+                    level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,x+2*Math.cos(a),96.18,z+2*Math.sin(a),1,0,0,0,0);
+                }
+                level.sendParticles(ParticleTypes.END_ROD,x,98,z,12,.16,1.3,.16,.025);
+            }
+            return left;
+        }
+    }
 
     static boolean fighting(ServerPlayer p) { return crew.contains(p); }
     static int score(ServerPlayer p) { return fighting(p) ? kills : 0; }
@@ -46,6 +103,7 @@ final class StormSiege {
         }
         if (crew.isEmpty()) {
             kills=wave=pad=0;
+            relays.reset(p.getRandom().nextBoolean());
             time=DURATION;
             next=60;
         }
@@ -96,9 +154,16 @@ final class StormSiege {
         if (--time<=0) {
             var survivors=List.copyOf(crew);
             clear();
-            for (var p:survivors) JediTrials.finish(p,kills);
+            for (var p:survivors) {
+                JediTrials.finish(p,kills);
+                if (kills>=8 && relays.complete()) {
+                    com.pinnacle.pop.mmo.GalacticLevel.award(p,60);
+                    p.sendSystemMessage(Component.literal("§bAll three relays linked. The last transport made it out early."));
+                }
+            }
             return;
         }
+        if (kills>=8) time=relays.tick(level,time);
         if (time%10==0) {
             units.removeIf(d -> {
                 if (!d.isAlive()) return true;

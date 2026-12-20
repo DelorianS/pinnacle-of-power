@@ -1,5 +1,6 @@
 package com.pinnacle.pop.bounty;
 
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.law.Police;
@@ -116,6 +117,7 @@ public class BountyTests {
             h.assertTrue(!actor.isRemoved(),"Full bind time");
             watch(p,actor);
             h.assertTrue(actor.isRemoved() && active(p).getBoolean("proof") && Credits.get(p)==0,"Live transport, deferred payment");
+            h.assertFalse(active(p).getBoolean("bonus"),"No silent credit after alert");
             actor=mark(p,REED,2);
             actor.hurt(p.damageSources().playerAttack(p),300);
             h.assertTrue(job(active(p))==null,"Dead captive fails the job");
@@ -277,12 +279,14 @@ public class BountyTests {
                         } finally { journal.release(); }
                         var actor=mark(p,j,2);
                         actor.moveTo(p.position().add(1,0,0));
+                        p.setShiftKeyDown(hard);
                         bind(p,actor);
                         for (int i=0;i<j.bindTicks();i++) watch(p,actor);
                         var broker=Quests.view(p,false).guide().destination(Quest.FIRST_FEE,0);
                         h.assertTrue(broker.x()==deskX(hard) && broker.z()==deskZ(hard),"Proof redirects to the issuer");
                         h.assertTrue(desk(p,agent)==1 && Credits.get(p)==j.price,"Paid at issuing contact");
                         desk(p,agent);
+                        h.assertTrue(GalacticLevel.total(p)==(hard ? 202 : 90),"XP once per file");
                         h.assertTrue(Credits.get(p)==j.price && ledger(p).getInt("wins")==1,"Exactly one payout");
                         h.assertTrue(take(p,agent.getId(),j.ordinal(),0)==0,"Old offer rejected");
                     } finally {
@@ -295,5 +299,33 @@ public class BountyTests {
                     level.setChunkForced(deskX(hard)>>4,deskZ(hard)>>4,false);
             }
         }).thenSucceed();
+    }
+
+    @GameTest(template="arena",batch="binder_hunts")
+    public static void fieldWork(GameTestHelper h) {
+        var p=hunter(h.getLevel(),h.absolutePos(new BlockPos(5,8,5)));
+        var actor=mark(p,IRIS,2);
+        try {
+            var training=new net.minecraft.nbt.CompoundTag();
+            training.putString("stage","HUNTER");
+            training.putInt("binders",3);
+            com.pinnacle.pop.power.PowerData.root(p).put("chronicle",training);
+            actor.setYHeadRot(180);
+            p.setShiftKeyDown(true);
+            bind(p,actor);
+            for (int i=1;i<IRIS.bindTicks()-12;i++) watch(p,actor);
+            h.assertFalse(actor.isRemoved(),"Training cannot skip the bind");
+            watch(p,actor);
+            h.assertTrue(active(p).getBoolean("bonus") && actor.isRemoved() && GalacticLevel.total(p)==0,
+                    "Silent capture with quick binders defers bonus");
+            for (int distance:new int[]{15,16}) {
+                actor=mark(p,RENN,distance);
+                var shot=new net.minecraft.world.entity.projectile.Snowball(p.level(),p);
+                actor.hurt(p.damageSources().thrown(shot,p),300);
+                h.assertTrue(returning(p) && active(p).getBoolean("bonus")==(distance==16),"Shot at "+distance);
+                actor.discard();
+            }
+        } finally { actor.discard(); p.discard(); }
+        h.succeed();
     }
 }

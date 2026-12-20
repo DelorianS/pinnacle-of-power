@@ -21,6 +21,8 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -81,12 +83,22 @@ public final class SpaceClient {
             var mc = Minecraft.getInstance();
             if (e.phase != TickEvent.Phase.END || mc.player == null || mc.screen != null) return;
             if (FREIGHT.consumeClick()) {
-                freight();
+                if (!SpiceScreen.pulse()) freight();
                 return;
             }
             boolean pressed = false;
             while (MAP.consumeClick()) pressed = true;
             if (pressed && mc.player.getVehicle() instanceof Starship) send(new ConsoleAction(ConsoleAction.Kind.MAP));
+        }
+
+        @SubscribeEvent public static void logout(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) {
+            SpiceScreen.clearScan();
+        }
+
+        // A title or destination marker must never obscure the timing window during landing.
+        @SubscribeEvent(priority=EventPriority.LOWEST)
+        public static void inspection(RenderGuiEvent.Post e) {
+            SpiceScreen.drawScan(e.getGuiGraphics(),e.getWindow().getGuiScaledWidth(),e.getPartialTick());
         }
 
         @SubscribeEvent public static void boostLens(ViewportEvent.ComputeFov e) {
@@ -124,7 +136,6 @@ public final class SpaceClient {
         var mc = Minecraft.getInstance();
         if (mc.player==null || mc.options.hideGui) return;
         WatchHud.draw(g,w);
-        SpiceScreen.drawScan(g,w,partial);
         if (mc.player.level().dimension().location().equals(FleetCommand.DECK)) DeckView.hud(mc,g,w);
         if (!(mc.player.getVehicle() instanceof Starship ship)) return;
         int jump = ship.jumpTicks();

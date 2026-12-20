@@ -62,4 +62,26 @@ public class TrialProgressTests {
                 "Victory leaked to a bystander");
         h.succeed();
     }
+
+    @GameTest(template="arena",batch="jedi_trials")
+    public static void evacuationRelay(GameTestHelper h) {
+        var route=new StormSiege.Relays();
+        for (boolean east:new boolean[]{true,false}) {
+            route.reset(east);
+            var first=net.minecraft.world.phys.Vec3.atBottomCenterOf(route.target());
+            h.assertTrue(!route.complete() && first.x==(east ? 14.5 : -13.5),"Fresh relay assignment");
+            int time=900;
+            h.assertTrue(route.reach(first.add(0,0,-14),time)==0,"No credit out of order");
+            time-=route.reach(first,time);
+            h.assertTrue(time==700 && route.reach(first,time)==0,"A relay triggers once for the whole group");
+            time-=route.reach(net.minecraft.world.phys.Vec3.atBottomCenterOf(route.target()),time);
+            h.assertTrue(route.target().getZ()==-14 && time==500,"North comes last");
+            var north=net.minecraft.world.phys.Vec3.atBottomCenterOf(route.target());
+            if (east) time=75;
+            time-=route.reach(north,time);
+            h.assertTrue(route.complete() && time==(east ? 1 : 300) && route.reach(north,time)==0,
+                    "Save up to 30 seconds, preserve the final survival check");
+        }
+        h.succeed();
+    }
 }

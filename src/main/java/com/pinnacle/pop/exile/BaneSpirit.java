@@ -186,7 +186,10 @@ public final class BaneSpirit extends Monster implements GeoEntity {
         super.die(source);
         if (dead && level() instanceof ServerLevel && challenger!=null) {
             bar.removeAllPlayers();
-            if (valid()) speak("fall");
+            if (valid() && source.getEntity()==challenger) {
+                speak("fall");
+                Campaign.defeatedBane(challenger);
+            }
             playSound(SoundEvents.BEACON_DEACTIVATE,1.5f,.65f);
             challenger=null;
         }

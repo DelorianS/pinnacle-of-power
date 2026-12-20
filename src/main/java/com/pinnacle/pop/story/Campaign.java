@@ -1,5 +1,6 @@
 package com.pinnacle.pop.story;
 
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.bounty.Bounties;
@@ -67,7 +68,7 @@ public final class Campaign {
     static final class Session {
         Chapters.Page page;
         StoryGuide sentGuide;
-        int token, hold, openAt, nextRequest;
+        int token, hold, focus, openAt, nextRequest, escortUntil;
         int[] actors;
     }
 
@@ -162,13 +163,17 @@ public final class Campaign {
     @SubscribeEvent public static void clone(PlayerEvent.Clone e) {
         var old=PowerData.root(e.getOriginal());
         if (old.contains(KEY)) PowerData.root(e.getEntity()).put(KEY,old.getCompound(KEY).copy());
+        if (e.isWasDeath() && old.contains(KEY)) data(e.getEntity()).remove("tombVisit");
         if (e.getOriginal() instanceof ServerPlayer sp) clear(sp);
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) sessions.remove(p);
     }
     @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) clear(p);
+        if (e.getEntity() instanceof ServerPlayer p) {
+            clear(p);
+            if (e.getFrom()==ExileWorlds.MORABAND) data(p).remove("tombVisit");
+        }
     }
     @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
@@ -189,11 +194,38 @@ public final class Campaign {
             s.nextRequest=p.tickCount+4;
             open(p,0);
             return 1;
-        }));
+        }).then(Commands.literal("guide").executes(ctx -> {
+            var p=ctx.getSource().getPlayerOrException();
+            boolean hidden=!data(p).getBoolean("hideGuide");
+            data(p).putBoolean("hideGuide",hidden);
+            StoryGuide.sync(p,session(p));
+            hint(p,hidden ? "Story guide hidden. Use /story guide to restore it." : "Story guide restored.");
+            return 1;
+        })));
     }
+    public static boolean tombVisit(ServerPlayer p) {
+        return p.level().dimension()==ExileWorlds.MORABAND && (stage(p)==LEGACY || data(p).getBoolean("tombVisit"));
+    }
+
+    public static void defeatedBane(ServerPlayer p) {
+        data(p).putBoolean("baneDefeated",true);
+        if (stage(p)!=KNIGHT) data(p).putBoolean("tombVisit",true);
+        GalacticLevel.Mission.BANE.complete(p,false);
+        hint(p,"The rune goes dark. Open /story to pick up your journey or touch it again for a rematch.");
+    }
+
+    public static boolean mayDefend(ServerPlayer p) {
+        return switch (stage(p)) {
+            case LEGACY, MASTER -> true;
+            case LIGHT -> p.level().getDifficulty()!=net.minecraft.world.Difficulty.PEACEFUL;
+            default -> false;
+        };
+    }
+
     public static boolean guideTrials(ServerPlayer p) {
         if (!active(p)) return false;
-        if (!canTrain(p) || stage(p)==KNIGHT || !TrialGenerator.isSite(p.level())) {
+        if (!canTrain(p) || stage(p)==KNIGHT || !TrialGenerator.isSite(p.level())
+                || stage(p)==LIGHT && (!mayDefend(p) || defended(p) || !at(p,TrialGenerator.KAMINO))) {
             open(p,0);
             return true;
         }
@@ -232,7 +264,18 @@ public final class Campaign {
         switch (action) {
             case CLOSE -> { }
             case JOURNAL -> JediTrials.open(p);
+            case QUESTS -> com.pinnacle.pop.quest.Quests.open(p);
+            case RESUME -> {
+                data(p).remove("tombVisit");
+                open(p,0);
+            }
             case BACK -> open(p,0);
+            case TRAINING -> open(p,2);
+            case COOLING, SPECIALTY -> {
+                var skill=action==Chapters.Action.COOLING ? FieldTraining.COOLING : FieldTraining.specialty(p);
+                skill.buy(p);
+                open(p,2);
+            }
             case NEXT -> open(p,page.branch()+1);
             case START -> begin(p);
             case FOLLOW -> {
@@ -264,7 +307,21 @@ public final class Campaign {
                 }
             }
             case VISIT_COVEN -> passage(p,ExileWorlds.DATHOMIR.location(),ExileWorlds.landing(ExileWorlds.DATHOMIR));
-            case VISIT_TOMB -> passage(p,ExileWorlds.MORABAND.location(),ExileWorlds.landing(ExileWorlds.MORABAND));
+            case FIND_ESCORT -> {
+                if (atEscort(p)) open(p,1);
+                // Let the dimension load and Varo appear before opening his dialogue.
+                else if (port(p)) session(p).openAt=p.tickCount+30;
+            }
+            case VISIT_TOMB, ACCEPT_ESCORT -> {
+                boolean escorted=action==Chapters.Action.ACCEPT_ESCORT;
+                if (needsEscort(stage(p)) && (!escorted || !atEscort(p))) return;
+                if (!passage(p,ExileWorlds.MORABAND.location(),ExileWorlds.landing(ExileWorlds.MORABAND))) return;
+                if (stage(p)!=KNIGHT) data(p).putBoolean("tombVisit",true);
+                if (escorted) {
+                    session(p).escortUntil=p.tickCount+200;
+                    hint(p,"Varo  /  Past those red lights lies Bane’s tomb. From here you walk alone.");
+                }
+            }
             case ILUM -> passage(p,TrialGenerator.ILUM,JediTrials.landing(p));
             case STORM -> passage(p,TrialGenerator.KAMINO,new BlockPos(0,96,32));
             case RETURN_PORT -> port(p);
@@ -295,6 +352,14 @@ public final class Campaign {
         if (active(p) && !opening(p) && stage(p)!=RUNAWAY) p.displayClientMessage(Component.literal("§6/story   §fObjectives and return passage"),true);
         return true;
     }
+    static boolean needsEscort(Stage step) { return step==SMUGGLER || step==HUNTER; }
+    static boolean atEscort(ServerPlayer p) {
+        return at(p,TatooineTowns.WORLD) && Math.abs(p.getX()-TatooineTowns.EISLEY)<7
+                && escortPosition(p).closerToCenterThan(p.position(),6);
+    }
+    static BlockPos escortPosition(ServerPlayer p) {
+        return portPosition(p.serverLevel()).north(3);
+    }
     static BlockPos portPosition(net.minecraft.server.level.ServerLevel l) {
         return TatooineTowns.APPROACH.south(9).atY(TatooineTowns.portFloor(l)+1);
     }
@@ -324,6 +389,7 @@ public final class Campaign {
     static void hint(ServerPlayer p,String message) { p.sendSystemMessage(Component.literal("§6✦ §f"+message)); }
     private static void gift(ServerPlayer p,ItemStack stack) { ItemHandlerHelper.giveItemToPlayer(p,stack); }
     static void promote(ServerPlayer p,Stage next,int points) {
+        Stage previous=stage(p);
         clear(p);
         data(p).remove("openingPage");
         data(p).putString("stage",next.name());
@@ -340,6 +406,12 @@ public final class Campaign {
             if (GalacticProfile.reputation(p,faction)<target) GalacticProfile.setReputation(p,faction,target);
             if (GalacticProfile.pledged(p)!=faction) GalacticProfile.pledge(p,faction,true);
         }
+        int xp=switch (next) {
+            case INITIATE, HUNTER, SMUGGLER, WITCH -> 35;
+            case LIGHT, SITH -> 100;
+            default -> 0;
+        };
+        if (previous!=next) GalacticLevel.award(p,xp);
         refresh(p);
         com.pinnacle.pop.quest.Quests.refresh(p);
         if (next==RUNAWAY) return; // The next decision opens immediately.
@@ -374,7 +446,8 @@ public final class Campaign {
         if (general(p) && !data(p).getBoolean("commission")) {
             data(p).putBoolean("commission",true);
             GalacticProfile.syncIdentity(p);
-            Reward.RANK.send(p,"Republic General","Venator unlocked. Fly solo into orbit and use /venator board.");
+            Reward.RANK.send(p,"Republic General", now==LIGHT ? "One Venator answers your call. Return to Ilum for your last vigil in /story."
+                    : "Venator unlocked. Fly solo into orbit and use /venator board.");
         }
         if (now==INITIATE && JediTrials.progress(p)>=JediTrials.Stage.STRIKE.ordinal()) {
             promote(p,PADAWAN,2);
@@ -386,12 +459,14 @@ public final class Campaign {
             int done=jobs(p);
             if (done>=1 && !data(p).getBoolean("first")) {
                 data(p).putBoolean("first",true);
+                hint(p,"Spend skill points on field training in /story between jobs.");
                 Reward.CREDITS.send(p,"First contract", Component.literal("Transfer from home   ").append(Reward.paid(Credits.add(p,350))));
             }
             if (done>=3 && !data(p).getBoolean("veteran")) {
                 data(p).putBoolean("veteran",true);
                 gift(p,new ItemStack(now==HUNTER ? Arsenal.DUAL_WESTAR34.get() : SpaceRegistry.FALCON.get()));
-                Reward.LOOT.send(p,"Veteran",now==HUNTER ? "The Guild sends a matched pair of Westars." : "The Fixer has signed the Falcon over to you.");
+                Reward.LOOT.send(p,"Veteran",now==HUNTER ? "The Guild sends a matched pair of Westars. Jabba has a live file for you."
+                        : "The Falcon is yours. There’s a message from Jori in /story.");
             }
         }
     }
@@ -401,10 +476,10 @@ public final class Campaign {
                 || !p.isAlive() || p.isSpectator() || !PowerData.root(p).contains(KEY)) return;
         if (p.tickCount%10==0) {
             advance(p);
-            if (active(p)) StoryGuide.sync(p,session(p));
+            StoryGuide.sync(p,session(p));
         }
         Session s=sessions.get(p);
-        if (s!=null && s.openAt>0 && p.tickCount>=s.openAt) open(p,0);
+        if (s!=null && s.openAt>0 && p.tickCount>=s.openAt) open(p,needsEscort(stage(p)) ? 1 : 0);
         Visions.tick(p,stage(p),s);
     }
     static Session visuals(ServerPlayer p) { return session(p); }
