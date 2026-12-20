@@ -3,6 +3,13 @@ package com.pinnacle.pop.client;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.city.StreetMarks;
+import com.pinnacle.pop.city.StreetFood;
+import com.pinnacle.pop.life.Inhabitant;
+import com.pinnacle.pop.life.Species;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
@@ -35,6 +42,26 @@ public final class StreetArt {
     private static Object world;
     private static long refresh;
     private static Vec3 origin = Vec3.ZERO;
+
+    @SubscribeEvent public static void prompt(RenderGuiEvent.Post event) {
+        var mc = Minecraft.getInstance();
+        if (mc.screen != null || mc.player == null || mc.level == null || mc.options.hideGui
+                || mc.player.getY() >= 0 || mc.player.isSpectator()
+                || !Coruscant.CITY.equals(mc.level.dimension().location())) return;
+        String key;
+        if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof Inhabitant citizen
+                && citizen.kind == Species.KESH_COURIER) key = "courier";
+        else if (mc.hitResult instanceof BlockHitResult block && StreetFood.cabinet(mc.level,block.getBlockPos())) key = "cabinet";
+        else return;
+        var hint = mc.player.getMainHandItem().isEmpty()
+                ? Component.translatable("works.pinnacleofpower."+key,mc.options.keyUse.getTranslatedKeyMessage())
+                : Component.translatable("works.pinnacleofpower.empty");
+        int x = event.getWindow().getGuiScaledWidth()/2, y = event.getWindow().getGuiScaledHeight()/2+17;
+        int half = mc.font.width(hint)/2+5;
+        var g = event.getGuiGraphics();
+        g.fill(x-half,y-3,x+half,y+11,0xD0091721);
+        g.drawCenteredString(mc.font,hint,x,y,0xFFFFD58A);
+    }
 
     @SubscribeEvent
     public static void view(RenderLevelStageEvent event) {
