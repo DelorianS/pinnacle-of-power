@@ -48,26 +48,30 @@ public class AerobaticsTests {
     public static void ternCrew(GameTestHelper h) {
         var ship = ModEntities.STARSHIP.get().create(h.getLevel());
         ship.setHull(Starship.Hull.TERN);
-        var at = h.absoluteVec(new Vec3(3,45,3));
-        ship.moveTo(at.x,at.y,at.z,0,0);
+        // Arena height varies with terrain and batch placement. Keep the crew in open sky.
+        var at = h.absoluteVec(new Vec3(3,0,3));
+        ship.moveTo(at.x,h.getLevel().getMaxBuildHeight()-16,at.z,0,0);
         h.getLevel().addFreshEntity(ship);
-        ship.startManeuver(Aerobatics.RIGHT);
-        h.assertTrue(ship.maneuver() == null,"An empty ship cannot roll");
-        for (int i=0; i<5; i++) h.assertTrue(h.makeMockPlayer().startRiding(ship),"Tern seat " + i);
-        h.assertFalse(h.makeMockPlayer().startRiding(ship),"No sixth seat");
-        ship.startManeuver(Aerobatics.RIGHT);
-        ship.startManeuver(Aerobatics.LOOP);
-        h.assertTrue(ship.maneuver() == Aerobatics.RIGHT,"Can't override an active roll");
-        var tag = ship.saveWithoutId(new CompoundTag());
-        var restored = ModEntities.STARSHIP.get().create(h.getLevel());
-        restored.load(tag);
-        h.assertTrue(restored.isShuttle() && !restored.isFalcon() && restored.getBbWidth() == 5.8f
-                && restored.getPickResult().is(SpaceRegistry.TERN.get()) && restored.maneuver() == null,
-                "Reload preserves hull but clears transient move");
-        ship.getControllingPassenger().stopRiding();
-        h.assertTrue(ship.maneuver() == null,"Pilot departure levels the ship");
-        ship.ejectPassengers();
-        ship.discard();
+        try {
+            ship.startManeuver(Aerobatics.RIGHT);
+            h.assertTrue(ship.maneuver() == null,"An empty ship cannot roll");
+            for (int i=0; i<5; i++) h.assertTrue(h.makeMockPlayer().startRiding(ship),"Tern seat " + i);
+            h.assertFalse(h.makeMockPlayer().startRiding(ship),"No sixth seat");
+            ship.startManeuver(Aerobatics.RIGHT);
+            ship.startManeuver(Aerobatics.LOOP);
+            h.assertTrue(ship.maneuver() == Aerobatics.RIGHT,"Can't override an active roll");
+            var tag = ship.saveWithoutId(new CompoundTag());
+            var restored = ModEntities.STARSHIP.get().create(h.getLevel());
+            restored.load(tag);
+            h.assertTrue(restored.isShuttle() && !restored.isFalcon() && restored.getBbWidth() == 5.8f
+                    && restored.getPickResult().is(SpaceRegistry.TERN.get()) && restored.maneuver() == null,
+                    "Reload preserves hull but clears transient move");
+            ship.getControllingPassenger().stopRiding();
+            h.assertTrue(ship.maneuver() == null,"Pilot departure levels the ship");
+        } finally {
+            ship.ejectPassengers();
+            ship.discard();
+        }
         h.succeed();
     }
 }
