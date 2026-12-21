@@ -10,6 +10,7 @@ import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.util.Scheduler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -59,10 +60,10 @@ import java.util.UUID;
 public final class Homes extends SavedData {
     private static final double REACH = 8;
 
-    record Deed(UUID owner, String name) {}
+    record Deed(UUID owner, String name, UUID guest) {}
 
     /** Why a purchase went through or not. Only {@link #SOLD} moves any credits. */
-    public enum Deal { SOLD, UNKNOWN, AWAY, UNFINISHED, YOURS, TAKEN, LIMIT, REPRICED, POOR }
+    public enum Deal { SOLD, UNKNOWN, AWAY, UNFINISHED, YOURS, TAKEN, LIMIT, REPRICED, POOR, BLOCKED, PARCEL }
 
     private final Map<Integer, Deed> deeds = new TreeMap<>();
     /** Towers whose rooms are complete, by signed lot Z. Homes elsewhere are neither sold nor protected. */
@@ -72,7 +73,8 @@ public final class Homes extends SavedData {
         var data = new Homes();
         for (Tag entry : tag.getList("Deeds",Tag.TAG_COMPOUND)) {
             var deed = (CompoundTag) entry;
-            if (deed.hasUUID("Owner")) data.deeds.put(deed.getInt("Unit"),new Deed(deed.getUUID("Owner"),deed.getString("Name")));
+            if (deed.hasUUID("Owner")) data.deeds.put(deed.getInt("Unit"),new Deed(
+                    deed.getUUID("Owner"),deed.getString("Name"),deed.hasUUID("Guest") ? deed.getUUID("Guest") : null));
         }
         for (int lot : tag.getIntArray("Standing")) data.standing.add(lot);
         return data;
@@ -85,6 +87,7 @@ public final class Homes extends SavedData {
             entry.putInt("Unit",unit);
             entry.putUUID("Owner",deed.owner);
             entry.putString("Name",deed.name);
+            if (deed.guest != null) entry.putUUID("Guest",deed.guest);
             list.add(entry);
         });
         tag.put("Deeds",list);
@@ -122,7 +125,7 @@ public final class Homes extends SavedData {
     }
 
     void grant(Unit unit, UUID owner, String name) {
-        deeds.put(unit.id(),new Deed(owner,name));
+        deeds.put(unit.id(),new Deed(owner,name,null));
         setDirty();
     }
 
@@ -130,12 +133,15 @@ public final class Homes extends SavedData {
         if (id < 0 || id >= HomePlan.UNITS.size() || p instanceof FakePlayer) return Deal.UNKNOWN;
         if (!atTerminal(p)) return Deal.AWAY;
         Unit unit = HomePlan.UNITS.get(id);
-        int price = price(unit.tier());
+        int list = price(unit.tier());
+        int discount = HomePacket.discount(list,WorksDispatch.fund(p));
+        int price = list-discount;
         var level = p.serverLevel();
         var data = get(level);
         var deal = data.judge(p.getUUID(),unit,offered,price,Credits.get(p));
         if (deal != Deal.SOLD) return deal;
         if (!Credits.spend(p,price)) return Deal.POOR;
+        WorksDispatch.spend(p,discount);
         data.grant(unit,p.getUUID(),p.getGameProfile().getName());
         // Logging out saves the new balance straight away, so the deed must not wait for the next autosave.
         level.getDataStorage().save();
@@ -143,6 +149,29 @@ public final class Homes extends SavedData {
         level.playSound(null,p.blockPosition(),SoundEvents.PLAYER_LEVELUP,SoundSource.PLAYERS,.6f,1.3f);
         p.sendSystemMessage(Component.translatable("homes.pinnacleofpower.bought",name(unit),Credits.amount(price)).withStyle(ChatFormatting.AQUA));
         return deal;
+    }
+
+    /** A terminal car stops in the public hallway. Re-check ownership and the landing on every request. */
+    public static Deal visit(ServerPlayer p, int id) {
+        if (id < 0 || id >= HomePlan.UNITS.size() || p instanceof FakePlayer) return Deal.UNKNOWN;
+        if (!atTerminal(p) || p.isPassenger() || p.isSleeping() || com.pinnacle.pop.law.Police.detained(p)) return Deal.AWAY;
+        if (WorksDispatch.destination(p) != 0) return Deal.PARCEL;
+        var level = p.serverLevel();
+        var data = get(level);
+        var unit = HomePlan.UNITS.get(id);
+        if (!data.stands(unit.lot())) return Deal.UNFINISHED;
+        if (!data.admits(p,unit)) return Deal.TAKEN;
+        BlockPos hall = new BlockPos(unit.doorX(),unit.doorY(),unit.doorZ()-unit.sv());
+        var dest = net.minecraft.world.phys.Vec3.atBottomCenterOf(hall);
+        var box = p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(dest);
+        if (!level.getWorldBorder().isWithinBounds(hall)
+                || !level.getBlockState(hall.below()).isFaceSturdy(level,hall.below(),net.minecraft.core.Direction.UP)
+                || !level.noCollision(p,box) || level.containsAnyLiquid(box)) return Deal.BLOCKED;
+        p.teleportTo(level,dest.x,dest.y,dest.z,unit.sv()>0 ? 0 : 180,0);
+        p.resetFallDistance();
+        level.playSound(null,hall,SoundEvents.BEACON_ACTIVATE,SoundSource.BLOCKS,.5f,1.6f);
+        p.displayClientMessage(Component.translatable("homes.pinnacleofpower.arrived",name(unit)),true);
+        return null;
     }
 
     private static boolean atTerminal(ServerPlayer p) {
@@ -181,16 +210,25 @@ public final class Homes extends SavedData {
         for (Unit unit : HomePlan.UNITS) {
             var deed = data.deeds.get(unit.id());
             boolean mine = deed != null && deed.owner.equals(p.getUUID());
-            if (mine && !deed.name.equals(p.getGameProfile().getName())) data.grant(unit,p.getUUID(),p.getGameProfile().getName());
-            rows.add(new HomePacket.Row(deed == null ? "" : deed.name,mine,data.stands(unit.lot())));
+            if (mine && !deed.name.equals(p.getGameProfile().getName())) {
+                deed = new Deed(deed.owner,p.getGameProfile().getName(),deed.guest);
+                data.deeds.put(unit.id(),deed);
+                data.setDirty();
+            }
+            rows.add(new HomePacket.Row(deed == null ? "" : deed.name,mine,data.stands(unit.lot()),
+                    deed != null && p.getUUID().equals(deed.guest)));
         }
         HomePacket.send(p,new HomePacket(selected,deal == null ? -1 : deal.ordinal(),Credits.get(p),
-                price(Tier.CHEAP),price(Tier.LUXURY),atTerminal(p),rows));
+                price(Tier.CHEAP),price(Tier.LUXURY),WorksDispatch.fund(p),atTerminal(p),rows));
     }
 
     @SubscribeEvent public static void commands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("apartments")
                 .executes(ctx -> { open(ctx.getSource().getPlayerOrException(),-1); return 1; })
+                .then(Commands.literal("invite").then(Commands.argument("guest",EntityArgument.player())
+                        .executes(ctx -> guestKey(ctx.getSource().getPlayerOrException(),EntityArgument.getPlayer(ctx,"guest")))))
+                .then(Commands.literal("lock").executes(ctx -> guestKey(ctx.getSource().getPlayerOrException(),null)))
+                .then(Commands.literal("cancel").executes(ctx -> WorksDispatch.cancel(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("release").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("listing",IntegerArgumentType.integer(1,HomePlan.UNITS.size())).executes(ctx -> {
                             var unit = HomePlan.UNITS.get(IntegerArgumentType.getInteger(ctx,"listing")-1);
@@ -204,6 +242,33 @@ public final class Homes extends SavedData {
                             ctx.getSource().sendSuccess(() -> Component.translatable("homes.pinnacleofpower.released",name(unit),old.name),true);
                             return 1;
                         }))));
+    }
+
+    // A spare key only opens the entrance. Storage and building permissions always follow the deed.
+    static int guestKey(ServerPlayer owner, ServerPlayer guest) {
+        Unit unit = HomePlan.roomAt(owner.getBlockX(),owner.getBlockY(),owner.getBlockZ());
+        if (!inCity(owner.level()) || !get(owner.serverLevel()).owns(owner,unit) || !owner.isAlive()
+                || owner.isSpectator() || owner instanceof FakePlayer) {
+            owner.sendSystemMessage(Component.translatable("homes.pinnacleofpower.inside"));
+            return 0;
+        }
+        if (guest == owner) {
+            owner.sendSystemMessage(Component.translatable("homes.pinnacleofpower.yours"));
+            return 0;
+        }
+        var data = get(owner.serverLevel());
+        data.deeds.put(unit.id(),new Deed(owner.getUUID(),owner.getGameProfile().getName(),guest == null ? null : guest.getUUID()));
+        data.setDirty();
+        if (guest != null) {
+            guest.sendSystemMessage(Component.translatable("homes.pinnacleofpower.key",owner.getName(),name(unit)));
+            owner.sendSystemMessage(Component.translatable("homes.pinnacleofpower.given",guest.getName(),name(unit)));
+        } else owner.sendSystemMessage(Component.translatable("homes.pinnacleofpower.locked",name(unit)));
+        return 1;
+    }
+
+    boolean admits(Player p, Unit unit) {
+        var deed = deeds.get(unit.id());
+        return deed == null || deed.owner.equals(p.getUUID()) || p.getUUID().equals(deed.guest);
     }
 
     // ---- Living there ----
@@ -261,7 +326,7 @@ public final class Homes extends SavedData {
         var level = p.serverLevel();
         var at = new BlockPos(unit.doorX(),unit.doorY(),unit.doorZ());
         var data = get(level);
-        if (data.deeds.containsKey(unit.id()) && !data.owns(p,unit) && !manages(p)
+        if (!data.admits(p,unit) && !manages(p)
                 && HomePlan.roomAt(p.getBlockX(),p.getBlockY(),p.getBlockZ()) != unit) {
             refuse(p,level,at);
             level.playSound(null,at,SoundEvents.DISPENSER_FAIL,SoundSource.BLOCKS,.6f,.7f);

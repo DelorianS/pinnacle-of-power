@@ -72,6 +72,37 @@ public class ApartmentTests {
             h.assertTrue(Homes.denies(city,inside.below(),second),"Shared floor is protected");
             second.moveTo(96.5,85,.5);
             h.assertTrue(Homes.buy(second,home.id(),Homes.price(HomePlan.Tier.LUXURY)) == Homes.Deal.AWAY,"Bought only at a terminal");
+            h.assertTrue(Homes.visit(first,flat.id()) == Homes.Deal.TAKEN,"A tour cannot enter another player's home");
+            first.moveTo(116.5,-57,-96.5);
+            first.setShiftKeyDown(true);
+            WorksDispatch.contact(first);
+            first.setShiftKeyDown(false);
+            h.assertTrue(WorksDispatch.destination(first) == 96,"North street dispatch goes south");
+            first.moveTo(102.5,-14,-95.5);
+            WorksDispatch.deliver(first,new BlockPos(102,-13,-94));
+            h.assertTrue(WorksDispatch.fund(first)==0 && Homes.visit(first,1)==Homes.Deal.PARCEL,"Wrong tower and express ride blocked");
+            first.moveTo(102.5,-14,95.5);
+            var terminal = new BlockPos(102,-13,94);
+            WorksDispatch.deliver(first,terminal);
+            WorksDispatch.deliver(first,terminal);
+            h.assertTrue(WorksDispatch.fund(first)==120 && Credits.get(first)==price+180,"One payout per parcel");
+            h.assertTrue(Homes.visit(first,1)==null && first.getBlockX()==92,"Tour arrives in the public hall");
+            h.assertTrue(Homes.buy(first,1,price)==Homes.Deal.REPRICED && WorksDispatch.fund(first)==120,"Stale quote preserves credit");
+            h.assertTrue(Homes.buy(first,1,price-120)==Homes.Deal.SOLD && WorksDispatch.fund(first)==0
+                    && Credits.get(first)==300,"Housing credit applied once");
+            h.assertTrue(Homes.buy(first,2,price)==Homes.Deal.LIMIT,"One flat per buyer");
+            h.assertTrue(com.pinnacle.pop.net.HomePacket.discount(1500,480)==375,"Housing credit cap");
+            second.moveTo(inside.getX()+.5,inside.getY(),inside.getZ()+.5);
+            h.assertTrue(Homes.guestKey(second,first)==1 && Homes.get(city).admits(first,flat),"Spare door key");
+            h.assertTrue(Homes.denies(city,inside,first),"Key cannot access storage or building");
+            var saved = Homes.get(city).save(new net.minecraft.nbt.CompoundTag());
+            h.assertTrue(Homes.load(saved).admits(first,flat),"Spare key survives save");
+            h.assertTrue(Homes.guestKey(second,null)==1 && !Homes.get(city).admits(first,flat),"Revoke spare key");
+            h.assertTrue(Homes.guestKey(first,second)==0,"Hallway cannot grant keys");
+            // A real orange cabinet on the south face of lot (3,2), and the lift by the flats.
+            h.assertTrue(StreetFood.cabinet(city,new BlockPos(146,-55,116)) &&
+                    StreetFood.cabinet(city,new BlockPos(146,-56,116)), "Both menu panels are live");
+            h.assertTrue(!StreetFood.cabinet(city,new BlockPos(115,-55,95)), "Cyan lift lights are not shops");
             first.discard();
             second.discard();
             for (int side : new int[]{96,-96}) for (int x=4; x<=7; x++) for (int z=side-21>>4; z<=side+21>>4; z++) city.setChunkForced(x,z,false);

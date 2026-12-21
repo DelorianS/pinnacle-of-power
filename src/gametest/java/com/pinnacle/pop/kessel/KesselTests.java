@@ -64,11 +64,14 @@ public class KesselTests {
         var partner = player(level, "Partner");
         partner.moveTo(2.5,54,-46.5);
         var face = new AABB(Kessel.FACE).inflate(9);
-        h.runAfterDelay(380, () -> {
+        // Allow forced chunks to start ticking before counting the 14 swings needed for a drop.
+        final int firstShift = 480;
+        h.runAfterDelay(firstShift, () -> {
             var crew = level.getEntitiesOfClass(WookieeMiner.class, face);
             h.assertTrue(crew.size()==3, "Expected three miners, got " + crew.size());
             h.assertTrue(!level.getEntitiesOfClass(ItemEntity.class,face,e -> e.getItem().is(Kessel.SPICE.get())).isEmpty(),
-                    "Workers should extract raw spice from the seam");
+                    "Workers should extract raw spice from the seam. Crew ticks and vein blocks: " +
+                            crew.stream().map(m -> m.tickCount + " " + level.getBlockState(m.blockPosition().north(2).above())).toList());
             var miner = crew.stream().filter(m -> m.index()==1).findFirst().orElseThrow();
             miner.mobInteract(p, InteractionHand.MAIN_HAND);
             PrisonBreak.override(p, Kessel.WEST);
@@ -95,7 +98,7 @@ public class KesselTests {
             h.assertTrue(PrisonBreak.step(p)==3 && crew.stream().allMatch(Entity::isRemoved), "Rally checkpoint preserved");
             p.setGameMode(GameType.SURVIVAL);
         });
-        h.runAfterDelay(407, () -> {
+        h.runAfterDelay(firstShift+27, () -> {
             var shift = level.getEntitiesOfClass(WookieeMiner.class,face);
             h.assertTrue(shift.size()==3, "A fresh crew must be available");
             var miner = shift.stream().filter(m -> m.index()==1).findFirst().orElseThrow();
@@ -117,7 +120,7 @@ public class KesselTests {
         boolean[] fired = {false};
         for (int i=0; i<=104; i++) {
             int z=i-46;
-            h.runAfterDelay(410+5*i, () -> {
+            h.runAfterDelay(firstShift+30+5*i, () -> {
                 int y = 54+Math.max(0,Math.min(35,z-11));
                 p.moveTo(.5,y,z+.5);
                 partner.moveTo(2.5,y,z+.5);
@@ -125,7 +128,7 @@ public class KesselTests {
                         bolt -> bolt.getOwner() instanceof PitWarden).isEmpty();
             });
         }
-        h.runAfterDelay(975, () -> {
+        h.runAfterDelay(firstShift+595, () -> {
             try {
                 var remaining = level.getEntitiesOfClass(WookieeMiner.class,new AABB(-20,40,-60,20,110,80));
                 h.assertTrue(Quests.status(p,Quest.PRISON_BREAK)==Quests.Status.READY,

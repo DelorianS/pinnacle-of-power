@@ -225,13 +225,12 @@ def write(path,data):
 desc=dict(identifier="geometry.bane_spirit",texture_width=N,texture_height=N,
           visible_bounds_width=7,visible_bounds_height=7,visible_bounds_offset=[0,2,0])
 write("geo/entity/bane_spirit.geo.json",{"format_version":"1.12.0","minecraft:geometry":[dict(description=desc,bones=bones)]})
-for name,elements in (("bane_helmet",helm),("sith_holocron",holocron)):
-    def view(scale,angle=0):
-        return dict(rotation=[16,angle,0],scale=[scale]*3)
-    write("models/item/"+name+".json",dict(textures=dict(plate="pinnacleofpower:entity/bane_spirit",particle="#plate"),
-        elements=elements,display=dict(gui=view(.95,151),ground=view(.55),fixed=view(.92,180),
-        firstperson_righthand=view(.62,152),firstperson_lefthand=view(.62,152),
-        thirdperson_righthand=view(.48),thirdperson_lefthand=view(.48))))
+def view(scale,angle=0):
+    return dict(rotation=[16,angle,0],scale=[scale]*3)
+write("models/item/bane_helmet.json",dict(textures=dict(plate="pinnacleofpower:entity/bane_spirit",particle="#plate"),
+    elements=helm,display=dict(gui=view(.95,151),ground=view(.55),fixed=view(.92,180),
+    firstperson_righthand=view(.62,152),firstperson_lefthand=view(.62,152),
+    thirdperson_righthand=view(.48),thirdperson_lefthand=view(.48))))
 folder=ASSETS/"textures/entity"
 atlas.save(folder/"bane_spirit.png")
 spec.save(folder/"bane_spirit_s.png")

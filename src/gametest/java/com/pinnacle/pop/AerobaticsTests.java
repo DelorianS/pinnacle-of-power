@@ -82,32 +82,35 @@ public class AerobaticsTests {
         var at = h.absoluteVec(new Vec3(3,0,3));
         ship.moveTo(at.x,h.getLevel().getMaxBuildHeight() - 16,at.z,0,0);
         h.getLevel().addFreshEntity(ship);
-        ship.startManeuver(Aerobatics.RIGHT);
-        h.assertTrue(ship.maneuver() == null,"An empty ship cannot roll");
-        for (int i=0; i<5; i++) h.assertTrue(h.makeMockPlayer().startRiding(ship),"Tern seat " + i);
-        h.assertFalse(h.makeMockPlayer().startRiding(ship),"No sixth seat");
-        ship.startManeuver(Aerobatics.RIGHT);
-        h.assertTrue(ship.maneuver() == Aerobatics.RIGHT,"Roll starts in clear air");
-        ship.startManeuver(Aerobatics.LOOP);
-        h.assertTrue(ship.maneuver() == Aerobatics.RIGHT,"Can't override an active roll");
-        ship.setAttitude(new Quaternionf(Float.NaN,0,0,1));
-        ship.setAttitude(new Quaternionf(3,4,0,0));
-        h.assertFalse(ship.manualFlight(),"Bad rotations are rejected");
-        var held = FlightAttitude.of(46,-123,37);
-        ship.setAttitude(held);
-        ship.startManeuver(Aerobatics.OUTSIDE);
-        h.assertTrue(ship.manualFlight() && ship.maneuver() == null, "Manual steering takes over from assisted rolls");
-        h.assertTrue(Math.abs(held.dot(ship.rotation(1))) > .99999f, "Arbitrary angle held");
-        var tag = ship.saveWithoutId(new CompoundTag());
-        var restored = ModEntities.STARSHIP.get().create(h.getLevel());
-        restored.load(tag);
-        h.assertTrue(restored.isShuttle() && !restored.isFalcon() && restored.getBbWidth() == 5.8f
-                && restored.getPickResult().is(SpaceRegistry.TERN.get()) && restored.maneuver() == null && !restored.manualFlight(),
-                "Reload preserves hull but clears transient move");
-        ship.getControllingPassenger().stopRiding();
-        h.assertTrue(ship.maneuver() == null && !ship.manualFlight(),"Pilot departure levels the ship");
-        ship.ejectPassengers();
-        ship.discard();
+        try {
+            ship.startManeuver(Aerobatics.RIGHT);
+            h.assertTrue(ship.maneuver() == null,"An empty ship cannot roll");
+            for (int i=0; i<5; i++) h.assertTrue(h.makeMockPlayer().startRiding(ship),"Tern seat " + i);
+            h.assertFalse(h.makeMockPlayer().startRiding(ship),"No sixth seat");
+            ship.startManeuver(Aerobatics.RIGHT);
+            h.assertTrue(ship.maneuver() == Aerobatics.RIGHT,"Roll starts in clear air");
+            ship.startManeuver(Aerobatics.LOOP);
+            h.assertTrue(ship.maneuver() == Aerobatics.RIGHT,"Can't override an active roll");
+            ship.setAttitude(new Quaternionf(Float.NaN,0,0,1));
+            ship.setAttitude(new Quaternionf(3,4,0,0));
+            h.assertFalse(ship.manualFlight(),"Bad rotations are rejected");
+            var held = FlightAttitude.of(46,-123,37);
+            ship.setAttitude(held);
+            ship.startManeuver(Aerobatics.OUTSIDE);
+            h.assertTrue(ship.manualFlight() && ship.maneuver() == null, "Manual steering takes over from assisted rolls");
+            h.assertTrue(Math.abs(held.dot(ship.rotation(1))) > .99999f, "Arbitrary angle held");
+            var tag = ship.saveWithoutId(new CompoundTag());
+            var restored = ModEntities.STARSHIP.get().create(h.getLevel());
+            restored.load(tag);
+            h.assertTrue(restored.isShuttle() && !restored.isFalcon() && restored.getBbWidth() == 5.8f
+                    && restored.getPickResult().is(SpaceRegistry.TERN.get()) && restored.maneuver() == null && !restored.manualFlight(),
+                    "Reload preserves hull but clears transient move");
+            ship.getControllingPassenger().stopRiding();
+            h.assertTrue(ship.maneuver() == null && !ship.manualFlight(),"Pilot departure levels the ship");
+        } finally {
+            ship.ejectPassengers();
+            ship.discard();
+        }
         h.succeed();
     }
 }

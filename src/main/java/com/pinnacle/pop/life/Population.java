@@ -81,12 +81,16 @@ public final class Population {
             boolean visitors = !urban && !ice && nativeKind==null;
             if (visitors && (!level.isDay() || level.getGameTime()%200!=0)) continue;
             int cap = visitors ? 2 : city ? 14 : urban ? 11 : ice ? 6 : 9;
-            if (urban && (level.isNight() || level.isRainingAt(player.blockPosition())))
+            boolean lower = city && player.getY()<34;
+            if (lower) cap = level.isNight() ? 20 : 16;
+            if (urban && !lower && (level.isNight() || level.isRainingAt(player.blockPosition())))
                 cap = (cap*2+2)/3; // Reduce new foot traffic without removing anyone in sight.
-            var nearby = level.getEntitiesOfClass(Inhabitant.class, player.getBoundingBox().inflate(64,48,64));
+            var nearby = level.getEntitiesOfClass(Inhabitant.class, player.getBoundingBox().inflate(64,city ? 22 : 48,64));
             if (nearby.size() >= cap) continue;
             int deck = player.getY() < -35 ? -57 : player.getY() < 34 ? -14 : 85;
             if (city && Math.abs(player.getY()-deck)>44) continue;
+            boolean needsCourier = lower && nearby.stream().noneMatch(m -> m.kind == Species.KESH_COURIER);
+            boolean needsMusic = lower && nearby.stream().noneMatch(m -> m.kind == Species.VEYR_NAVIGATOR);
             int remaining = Math.min(cap-nearby.size(), city ? 3 : 2);
             BlockPos group = null;
             Species companion = null;
@@ -117,7 +121,9 @@ public final class Population {
                 if (ice && (!level.getBlockState(at.below()).is(Blocks.SNOW_BLOCK)
                         || (at.getZ()<48 && Math.abs(at.getX())<52))) continue;
                 Species kind;
-                if (city || town || Bespin.WORLD.equals(id)) {
+                if (needsCourier) kind = Species.KESH_COURIER;
+                else if (needsMusic) kind = Species.VEYR_NAVIGATOR;
+                else if (city || town || Bespin.WORLD.equals(id)) {
                     boolean port = (city && deck==85) || Bespin.WORLD.equals(id);
                     kind = pick(port && random.nextInt(3)==0 ? DOCKS : CAPITAL,random);
                 } else if (ice) kind = Species.RIME_STRIDER;
@@ -134,6 +140,8 @@ public final class Population {
                 var mob=place(level,at,kind);
                 if (mob!=null) {
                     remaining--;
+                    if (kind == Species.KESH_COURIER) needsCourier = false;
+                    if (kind == Species.VEYR_NAVIGATOR) needsMusic = false;
                     if (field) companion = kind==Species.SELN_SURVEYOR ? Species.ITHORIAN_BOTANIST : Species.SELN_SURVEYOR;
                     // Group the first two arrivals close enough for a greeting. Leave the third free to roam.
                     group = group==null ? at : null;

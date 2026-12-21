@@ -9,7 +9,9 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 
 ## 1.2.0
 
-[The Starlight Vault](CHRONICLE.md#the-starlight-vault) adds ten quests across two routes and four endings. Eight [port markets](PLANET_LIFE.md#port-markets) carry quick meals and regional supplies. Keep both sides on protocol 55. The built-in story sites use separate dimensions for Tython, the Mustafar foundry, the Eclipse and the Vault. Back up worlds before upgrading.
+[Five Tusken guards](TATOOINE.md#tusken-camps) defend each new desert camp. The update also adds the Night Line, apartment tours, courier work, street performances, new residents, flight maneuvers, the Tern shuttle and expanded bounty contracts. Install the same 1.2.0 JAR on both sides.
+
+[The Starlight Vault](CHRONICLE.md#the-starlight-vault) adds ten quests across two routes and four endings. Eight [port markets](PLANET_LIFE.md#port-markets) carry quick meals and regional supplies. Keep both sides on protocol 58. The built-in story sites use separate dimensions for Tython, the Mustafar foundry, the Eclipse and the Vault. Back up worlds before upgrading.
 
 ## 1.1.0
 
