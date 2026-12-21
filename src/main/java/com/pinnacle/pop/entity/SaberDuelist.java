@@ -186,7 +186,7 @@ public final class SaberDuelist extends Monster {
         goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 10));
         goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, SaberDuelist.class));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        if (!master()) targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
     private final class Volley extends Goal {
