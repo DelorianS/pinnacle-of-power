@@ -41,7 +41,7 @@ public final class FleetScreen extends Screen {
     private float tilt, steer, azimuth=36, elevation=24, zoom=1;
     private float lastX,lastY;
 
-    private FleetScreen(){super(Component.literal("Venator command"));}
+    private FleetScreen(){super(Component.literal("Fleet command"));}
     private static final int HELM=3;
     private net.minecraft.client.CameraType restore;
     static boolean coversDeck(){
@@ -337,7 +337,7 @@ public final class FleetScreen extends Screen {
         }
         g.fillGradient(0,0,width,73,0xea07101f,0x00081022);
         g.fillGradient(0,height-75,width,height,0x00081022,0xf007101f);
-        String name=f.seat()==0?"VENATOR   /   01":"KITE   /   0"+f.seat();
+        String name=f.seat()==0?(f.providence()?"PROVIDENCE":"VENATOR")+"   /   01":"KITE   /   0"+f.seat();
         text(g,name,10,9,AQUA);
         if(f.seat()==0) {
             boolean ready=f.phase()==READY || f.phase()==WON;
@@ -359,7 +359,7 @@ public final class FleetScreen extends Screen {
         if(f.seat()!=0) bar(g,10,32,82,pilot.health()/280f,AMBER);
         right(g,"WING  "+deployed+" / 8   "+(f.launching()?"OUT":deployed>0?"RTB":"HOME"),22,AQUA);
         if(venators>1) {
-            right(g,venators+" VENATORS",65,AQUA);
+            right(g,venators+(f.providence()?" DREADNAUGHTS":" VENATORS"),65,AQUA);
             if(f.seat()==0 && (f.phase()==READY || f.phase()==WON))
                 right(g,"G   /   "+orderName(f.order()),81,AQUA);
             int at=width-10;

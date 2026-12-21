@@ -100,7 +100,7 @@ public enum Quest {
                     .credits(450).holocrons(2)),
 
     ASHFALL(Line.SITH, "A Throne of Ash", "Take the spirits' power",
-            "Open /story beside the spirits and take their power. The Sith oath grants Ashfall and the dark arts. You give up Republic command permanently.",
+            "Open /story beside the spirits and take their power. The Sith oath grants Ashfall and the dark arts. Command three Providence dreadnaughts with /providence board.",
             state(1, p -> Campaign.sith(p) ? 1 : 0).at(Place.at(ExileWorlds.MORABAND.location(), "Moraband", "Ashen Gate", 0, 0))),
     SILENCE(Line.SITH, "A Stolen Breath", "Use Force Choke on a target",
             "Veyr asks for silence. Equip Force Choke in your power menu, face a living enemy and catch them in your grip.",

@@ -20,6 +20,8 @@ public final class FleetBattle {
     private static final int FIRST_VENATOR=FIRST_ESCORT+ESCORTS;
     private final Craft[] fleet=new Craft[FIRST_VENATOR+2];
     private boolean squadron;
+    boolean providence;
+    String designation() { return providence ? "PROVIDENCE" : "VENATOR"; }
     private final ArrayList<Flash> flashes=new ArrayList<>();
     private final int[] repairs=new int[9];
     private int tick, wave, order, phase, wait, helm, target=-1, heat, shield=2000, surge, doors, lastDamage, nextGun;
@@ -102,8 +104,12 @@ public final class FleetBattle {
         carrier.drive.tick(false);
         turn=carrier.bank=carrier.pitch=0;
     }
+    // Four lanes per side, evenly spaced along each recessed launch gallery.
+    private Vec3 gallery(int id, double distance) {
+        return carrier.view().local((id%2==0?1:-1)*distance,0,-142+23*((id-1)/2));
+    }
     private void launch(int id) {
-        var c=fleet[id]=new Craft(id,INTERCEPTOR,carrier.view().local((id%2==0?8:-8),7,-31),carrier.yaw);
+        var c=fleet[id]=new Craft(id,INTERCEPTOR,providence ? gallery(id,48) : carrier.view().local((id%2==0?8:-8),7,-31),carrier.yaw);
         c.launch=LAUNCH;
         flash(LIFT,c.pos,c.pos);
     }
@@ -184,9 +190,21 @@ public final class FleetBattle {
             if(c==null) continue;
             if(c.launch>0) {
                 float t=(LAUNCH-c.launch--)/(LAUNCH-1f);
-                c.pos=carrier.view().local((i%2==0?8:-8),7+55*rise(t),
-                        -31+144*t*t);
-                c.yaw=carrier.yaw;c.pitch=-28*Mth.sin(t*Mth.PI);c.speed=t*5;
+                if(providence) {
+                    // Move abeam first so even the forward pair clears the lip before banking.
+                    float turnOut=Mth.clamp((t-.55f)/.45f,0,1);
+                    float arc=turnOut*turnOut;
+                    Vec3 exit=gallery(i,48+65*rise(t));
+                    c.pos=exit.add(carrier.view().local(0,22*arc,86*arc).subtract(carrier.pos));
+                    c.yaw=carrier.yaw+(i%2==0?-90:90)*(1-turnOut);
+                    c.pitch=-18*Mth.sin(turnOut*Mth.PI);
+                    c.bank=(i%2==0?22:-22)*Mth.sin(turnOut*Mth.PI);
+                } else {
+                    c.pos=carrier.view().local((i%2==0?8:-8),7+55*rise(t),-31+144*t*t);
+                    c.yaw=carrier.yaw;
+                    c.pitch=-28*Mth.sin(t*Mth.PI);
+                }
+                c.speed=t*5;
             } else if(i==helm) drive(c,keys,steer,tilt);
             else if((!wing || c.launch<0) && i<9) recover(c);
             else autopilot(c);
@@ -269,12 +287,12 @@ public final class FleetBattle {
     private void recover(Craft c) {
         // Two approach lanes with a separate lift slot for each pair.
         double x=c.id%2==0?8:-8, z=90-30*((c.id-1)/2);
-        Vec3 mouth=carrier.view().local(x,47,z);
+        Vec3 mouth=providence ? gallery(c.id,87) : carrier.view().local(x,47,z);
         double d=mouth.distanceTo(c.pos);
         if(d<17 && c.launch==0) c.launch=-1;
         if(c.launch<0) {
             c.speed=0;
-            c.pos=c.pos.lerp(carrier.view().local(x,7,z),.2);
+            c.pos=c.pos.lerp(providence ? gallery(c.id,48) : carrier.view().local(x,7,z),.2);
             c.yaw=Mth.rotLerp(.24f,c.yaw,carrier.yaw);
             c.pitch*=.74f;c.bank*=.74f;
             if(--c.launch< -22) fleet[c.id]=null;
@@ -304,7 +322,7 @@ public final class FleetBattle {
                 Vec3 p=delta.yRot(body.yaw*Mth.DEG_TO_RAD).xRot(body.pitch*Mth.DEG_TO_RAD)
                         .zRot(body.bank*Mth.DEG_TO_RAD);
                 double length=flagship?258:154;
-                double beam=flagship?Mth.clamp(86-.33*p.z,14,124):74;
+                double beam=flagship && providence ? (p.z<0 ? 72 : 58) : flagship?Mth.clamp(86-.33*p.z,14,124):74;
                 double ceiling=flagship && p.z< -120 && p.z> -195 && Math.abs(p.x)<37?90:44;
                 if(Math.abs(p.z)>=length || Math.abs(p.x)>=beam || p.y>=ceiling || p.y<=-40) continue;
                 double dy=Math.min(ceiling-p.y,p.y+40);
@@ -445,7 +463,7 @@ public final class FleetBattle {
     }
 
     private void shoot(Craft s,Craft victim,double x,double y,double z,int amount,int color) {
-        Vec3 muzzle=s.view().local(x,y,z);
+        Vec3 muzzle=s.view().local(providence && s.kind==FLAGSHIP ? Math.copySign(55,x) : x,y,z);
         Vec3 hit=victim==null?muzzle.add(s.forward().scale(1300)):victim.pos;
         if(victim==carrier) {
             // Incoming fire converges on the dorsal screen, then the exposed hull.
@@ -475,7 +493,7 @@ public final class FleetBattle {
     }
     // A window update does not consume the helm's flash queue or send the whole battle.
     public FleetFrame window() {
-        return new FleetFrame(tick,wave,phase,0,-1,shield,0,surge,carrier.drive.status(),doors,wing,order,
+        return new FleetFrame(tick,wave,phase,0,-1,shield,0,surge,carrier.drive.status(),doors,wing,order,providence,
                 List.of(carrier.view()),List.of());
     }
 
@@ -488,7 +506,7 @@ public final class FleetBattle {
         var ships=new ArrayList<Contact>();
         for(var c:fleet) if(c!=null) ships.add(c.view());
         return new FleetFrame(tick,wave,phase,helm,target,shield,heat,surge,fleet[helm].drive.status(),
-                doors,wing,order,List.copyOf(ships),effects);
+                doors,wing,order,providence,List.copyOf(ships),effects);
     }
 
     public FleetFrame frame() {
@@ -501,6 +519,7 @@ public final class FleetBattle {
         CompoundTag t=new CompoundTag();
         t.putIntArray("Ops",new int[]{tick,wave,phase,wait,target,heat,shield,surge,doors,lastDamage,nextGun});
         t.putBoolean("Squadron",squadron);
+        t.putBoolean("Providence",providence);
         t.putFloat("Turn",turn);
         t.putInt("Order",order);
         t.putIntArray("Repairs",repairs.clone());t.putBoolean("Wing",wing);
@@ -521,6 +540,7 @@ public final class FleetBattle {
         int[] state=t.getIntArray("Ops");
         if(state.length<11) return battle;
         battle.squadron=t.getBoolean("Squadron");
+        battle.providence=t.getBoolean("Providence");
         battle.turn=t.getFloat("Turn");
         battle.order=Mth.clamp(t.getInt("Order"),SCREEN,FLANK);
         battle.tick=state[0];battle.wave=state[1];battle.phase=state[2];battle.wait=state[3];

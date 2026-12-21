@@ -258,7 +258,7 @@ final class Chapters {
                 return scene(1,"sith","What the dead remember","Ossar  /  Last of the buried",
                         (data(p).getInt("doubts")>=2 ? "You understand the arithmetic now. " : "You still reach for the hand beneath the wreck. ")
                         +"We can give you the power to lift it alone. Or leave us here, and answer the strangers calling from Kamino.",
-                        "Final oath  /  Sith arts or Republic command. Only a Jedi can command Venators.",
+                        "Final oath  /  Command a Providence fleet as a Sith Lord or earn a Jedi Venator on Kamino.",
                         choice("Take their power  /  Sith",DARK_OATH),choice("Answer the distress call  /  Jedi",KEEP_OATH));
             }
             return scene(0,"tomb","VII   A voice in the static","A signal beneath the storm",

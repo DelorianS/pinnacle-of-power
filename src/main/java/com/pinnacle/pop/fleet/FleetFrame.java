@@ -7,7 +7,7 @@ import java.util.List;
 
 /** Immutable telemetry in actual orbital block coordinates. Slot numbers survive docking and saves. */
 public record FleetFrame(int time, int wave, int phase, int seat, int target, int shield, int heat,
-                         int boost, int drive, int doors, boolean launching, int order, List<Contact> ships, List<Flash> flashes) {
+                         int boost, int drive, int doors, boolean launching, int order, boolean providence, List<Contact> ships, List<Flash> flashes) {
     public static final int FLAGSHIP=0, INTERCEPTOR=1, CRUISER=2, DRONE=3, ESCORT=4;
     public static final int READY=0, ACTIVE=1, REFORM=2, WON=3, LOST=4;
     public static final int GUN=1, RED=2, BLUE=3, BLAST=4, SHATTER=5, BARRIER=6, LIFT=7, IMPACT=8;
@@ -40,7 +40,7 @@ public record FleetFrame(int time, int wave, int phase, int seat, int target, in
 
     public void write(FriendlyByteBuf b) {
         b.writeInt(time).writeByte(wave).writeByte(phase).writeByte(seat).writeByte(target)
-                .writeShort(shield).writeByte(heat).writeShort(boost).writeShort(drive).writeByte(doors).writeBoolean(launching).writeByte(order);
+                .writeShort(shield).writeByte(heat).writeShort(boost).writeShort(drive).writeByte(doors).writeBoolean(launching).writeByte(order).writeBoolean(providence);
         Vec3 center=ships.get(0).pos;
         b.writeDouble(center.x).writeDouble(center.y).writeDouble(center.z);
         b.writeByte(ships.size());
@@ -68,6 +68,7 @@ public record FleetFrame(int time, int wave, int phase, int seat, int target, in
         int shield=b.readShort(),heat=b.readByte(),boost=b.readShort(),drive=b.readUnsignedShort(),doors=b.readByte();
         boolean wing=b.readBoolean();
         int order=b.readUnsignedByte();
+        boolean providence=b.readBoolean();
         var center=new Vec3(b.readDouble(),b.readDouble(),b.readDouble());
         var ships=new java.util.ArrayList<Contact>();
         for(int n=b.readUnsignedByte();n>0;n--)
@@ -76,6 +77,6 @@ public record FleetFrame(int time, int wave, int phase, int seat, int target, in
         var events=new java.util.ArrayList<Flash>();
         for(int n=b.readUnsignedByte();n>0;n--)
             events.add(new Flash(b.readByte(),point(b,center),point(b,center)));
-        return new FleetFrame(t,wave,phase,seat,target,shield,heat,boost,drive,doors,wing,order,List.copyOf(ships),List.copyOf(events));
+        return new FleetFrame(t,wave,phase,seat,target,shield,heat,boost,drive,doors,wing,order,providence,List.copyOf(ships),List.copyOf(events));
     }
 }

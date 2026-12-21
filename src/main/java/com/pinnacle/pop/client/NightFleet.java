@@ -109,13 +109,16 @@ public final class NightFleet {
         float light=carrier?.75f:.56f;
         RenderSystem.setShaderColor(light*.72f,light*.86f,light,night);
         var body=buffers.getBuffer(hull);
-        if (carrier) VenatorHull.distant(pose.last().pose(),body,false);
+        boolean providence=carrier && slot<traffic.dreadnaughts();
+        if (providence) ProvidenceHull.distant(pose.last().pose(),body,false);
+        else if (carrier) VenatorHull.distant(pose.last().pose(),body,false);
         else FleetModels.patrol(pose.last().pose(),body,false);
         buffers.endBatch(hull);
         float pulse=.84f+.1f*(float)Math.sin(ticks*.09+slot);
         RenderSystem.setShaderColor(.85f,.95f,1,night*pulse);
         var jets=buffers.getBuffer(glow);
-        if (carrier) VenatorHull.distant(pose.last().pose(),jets,true);
+        if (providence) ProvidenceHull.distant(pose.last().pose(),jets,true);
+        else if (carrier) VenatorHull.distant(pose.last().pose(),jets,true);
         else FleetModels.patrol(pose.last().pose(),jets,true);
         buffers.endBatch(glow);
         pose.popPose();

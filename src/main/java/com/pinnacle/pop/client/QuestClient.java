@@ -33,6 +33,7 @@ public final class QuestClient {
     public static void requestOpen() { send(QuestPacket.Action.OPEN, null); }
     static void send(QuestPacket.Action action, Quest quest) { Network.CH.sendToServer(new QuestPacket(action, quest)); }
 
+    static boolean sith() { return latest != null && latest.guide().stage()==com.pinnacle.pop.story.Campaign.Stage.SITH; }
     static int venators() { return latest == null ? 0 : latest.guide().venators(); }
 
     static String summary() {

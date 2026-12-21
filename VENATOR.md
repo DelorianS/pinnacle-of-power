@@ -1,4 +1,12 @@
-# Venator flight manual
+# Venator and Providence flight manual
+
+## Sith fleet command
+
+Take the **Sith Lord** oath at the Ashen Gate on Moraband to command a Providence-class dreadnaught and two sister ships. Existing Sith Lords qualify immediately. Both client and server need protocol 59.
+
+Fly a solo Wayfarer into orbit and choose **Board Providence** on the galaxy map or use `/providence board`. Creative captains can board from the ground. Use `/providence helm` at the bridge, **F** to start the encounter and **G** to direct the formation. Watch the side hangars open when the Kites launch.
+
+Use `/providence` in place of `/venator` anywhere below. Both commands use your saved oath and the same berth. The Providence shares the walkable command deck, crew, eight Kites, Wayfarer, ground squads and landing sites with the Venator. The Sith oath leaves Jedi objectives and Republic rank locked.
 
 ## Earn command
 
@@ -6,7 +14,7 @@ Take the council oath on Ilum to become a **Jedi Knight**. Resolve [The Stolen C
 
 Return to Ilum and kneel at the council seal for four seconds to become a **Jedi Master**. Two more Venators join your formation the next time you board or take the helm. Your flagship keeps its bridge, crew and shuttle. The two sister ships have their own hulls, engines and guns. Use **G** at the helm to order all three ships into formation. The two small hull bars below the Venator count show the condition of your sister ships. Lost ships return at the next engagement.
 
-Faction standing and `/forceall` cannot grant command. The Sith oath bars command. Anyone can still join an invited crew. Returning captains from earlier saves can retrieve an already docked shuttle with `/venator board` and `/venator leave`. If the ship is landed, use `/venator takeoff` first to free the runway.
+Faction standing and `/forceall` cannot grant command. Anyone can still join an invited crew. Returning captains from earlier saves can retrieve an already docked shuttle with `/venator board` and `/venator leave`. If the ship is landed, use `/venator takeoff` first to free the runway.
 
 ## Boarding
 

@@ -39,6 +39,9 @@ final class DeckView {
         return origin!=null && (FleetScreen.clock()-lastMotion<6 || Minecraft.getInstance().screen instanceof FleetScreen);
     }
 
+    static boolean providence() { return sky.frame!=null && sky.frame.providence(); }
+    static String designation() { return providence() ? "PROVIDENCE" : "VENATOR"; }
+
     static FleetScene scene() { return sky; }
 
     static String name(ResourceLocation id) {

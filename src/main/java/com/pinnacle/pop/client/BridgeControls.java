@@ -17,7 +17,7 @@ public final class BridgeControls extends Screen {
     private boolean confirm;
 
     private BridgeControls(BridgeMenu state) {
-        super(Component.literal("Venator controls"));
+        super(Component.literal("Fleet controls"));
         this.state=state;
     }
 
@@ -82,7 +82,7 @@ public final class BridgeControls extends Screen {
         int x=width/2-114,y=height/2-72;
         g.fill(x,y,x+228,y+144,0xf1091625);
         g.fill(x,y,x+228,y+2,0xff72eddd);
-        g.drawString(font,page<0?"VENATOR   /   FLIGHT DECK":"VENATOR   /   CREW",x+10,y+10,0x73e8d7);
+        g.drawString(font,DeckView.designation()+(page<0?"   /   FLIGHT DECK":"   /   CREW"),x+10,y+10,0x73e8d7);
         String status=DeckView.name(state.planet())+(state.landed()?"   /   DOCKED":"   /   ORBIT");
         g.drawString(font,font.plainSubstrByWidth(status,208),x+10,y+24,0xc3d5df);
         String hint=page>=0?"Invitations last two minutes":state.ashore()>0?

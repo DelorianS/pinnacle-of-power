@@ -22,6 +22,7 @@ import java.util.HashSet;
 /** Bake exposed faces once per atlas. The moving proxy and the real ship share their datum. */
 final class LandingMesh {
     private static VertexBuffer pier,ship;
+    private static boolean dreadnaught;
     private static TextureAtlasSprite atlas;
     private static ResourceLocation pierWorld;
     private static final AABB CUBE=new AABB(0,0,0,1,1,1);
@@ -38,8 +39,8 @@ final class LandingMesh {
         return Minecraft.getInstance().getBlockRenderer().getBlockModel(state).getParticleIcon();
     }
 
-    private static VertexBuffer bake(boolean hull,ResourceLocation world) {
-        var cells=Starport.model(hull,world);
+    private static VertexBuffer bake(boolean hull,ResourceLocation world,boolean providence) {
+        var cells=hull ? Starport.carrier(providence) : Starport.model(false,world);
         var solid=new HashSet<BlockPos>();
         var textures=new HashMap<BlockState,TextureAtlasSprite>();
         for(var cell:cells) if(cell.state().isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE,cell.pos())) solid.add(cell.pos());
@@ -83,13 +84,17 @@ final class LandingMesh {
         }
     }
 
-    static void draw(boolean hull,Matrix4f matrix,float day,ResourceLocation world) {
+    static void draw(boolean hull,Matrix4f matrix,float day,ResourceLocation world,boolean providence) {
         var current=sprite(Blocks.STONE.defaultBlockState());
         if(current!=atlas) { close(); atlas=current; }
-        if(hull && ship==null) ship=bake(true,world);
+        if(hull && (ship==null || dreadnaught!=providence)) {
+            if(ship!=null) ship.close();
+            ship=bake(true,world,providence);
+            dreadnaught=providence;
+        }
         if(!hull && (pier==null || !world.equals(pierWorld))) {
             if(pier!=null) pier.close();
-            pier=bake(false,world);
+            pier=bake(false,world,false);
             pierWorld=world;
         }
         var buffer=hull?ship:pier;

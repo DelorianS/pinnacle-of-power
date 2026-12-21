@@ -124,6 +124,8 @@ public final class Campaign {
         if (!general(p)) return 0;
         return stage(p)==MASTER ? 3 : 1;
     }
+    /** The dark oath is the rank-four counterpart of Master, never a Republic commission. */
+    public static int carriers(ServerPlayer p) { return sith(p) ? 3 : venators(p); }
     public static int signals(ServerPlayer p) { return data(p).getInt("signals"); }
     public static boolean waitingForEcho(ServerPlayer p) { return Visions.awaiting(p); }
     public static int echoes(ServerPlayer p) {
@@ -452,7 +454,7 @@ public final class Campaign {
             case INITIATE -> "Ilum  /  Force Push";
             case PADAWAN -> "Your first blade  /  Force Pull";
             case KNIGHT -> "Coruscant  /  The Archive Heist";
-            case SITH -> "Moraband  /  Ashfall";
+            case SITH -> "Ashfall  /  Three Providence dreadnaughts  /  /providence board";
             case LIGHT -> "Kamino  /  The distress call";
             case MASTER -> "Daybreak  /  Three Venators under your command";
             case LEGACY, WITCH -> sorcery(p) ? "The three threads are bound" : "Dathomir  /  The veil tree";

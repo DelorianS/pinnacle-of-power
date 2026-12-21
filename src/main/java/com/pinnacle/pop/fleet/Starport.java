@@ -85,6 +85,7 @@ public final class Starport extends SavedData {
         return !hull && world.equals(TatooineTowns.WORLD) ? Desert.FIELD : model(hull);
     }
     public static List<Cell> model(boolean hull) { return hull ? Plans.HULL : Plans.PIER; }
+    public static List<Cell> carrier(boolean providence) { return providence ? Plans.PROVIDENCE : Plans.HULL; }
     private static final class Desert {
         static final List<Cell> FIELD = EisleyStrip.pave(Plans.PIER);
         static final List<BlockPos> SHOULDERS = EisleyStrip.shoulders();
@@ -93,8 +94,14 @@ public final class Starport extends SavedData {
     private static final class Plans {
         static final List<Cell> PIER = read("starport", -37,-7,-81);
         static final List<Cell> HULL = read("docked_venator", -34,1,-77);
-        static final Map<BlockPos,BlockState> SKIN = new HashMap<>();
-        static { for (var cell : HULL) SKIN.put(cell.pos,cell.state); }
+        static final List<Cell> PROVIDENCE = read("docked_providence", -20,1,-77);
+        static final Map<BlockPos,BlockState> SKIN = index(HULL), DREADNAUGHT = index(PROVIDENCE);
+
+        static Map<BlockPos,BlockState> index(List<Cell> model) {
+            var map = new HashMap<BlockPos,BlockState>();
+            for (var cell : model) map.put(cell.pos,cell.state);
+            return map;
+        }
 
         static List<Cell> read(String name, int x, int y, int z) {
             try (var file = Starport.class.getResourceAsStream("/data/pinnacleofpower/structures/"+name+".nbt")) {
@@ -269,6 +276,7 @@ public final class Starport extends SavedData {
     }
 
     static final class Docking {
+        private boolean providence;
         private int count = -1;
         private boolean departing;
         private int flight;
@@ -280,16 +288,18 @@ public final class Starport extends SavedData {
         }
 
         Approach view(Starport port,BlockPos berth) {
-            return new Approach(port.level.dimension().location(),port.origin,berth,flight,phase(),port.level.getDayTime());
+            return new Approach(port.level.dimension().location(),port.origin,berth,flight,phase(),port.level.getDayTime(),providence);
         }
         boolean reserved() { return count >= 0; }
-        boolean landed() { return reserved() && !departing && count == Plans.HULL.size(); }
+        boolean landed() { return reserved() && !departing && count == carrier(providence).size(); }
         boolean moving() { return reserved() && !landed(); }
-        void start() { count=0; departing=false; flight=Approach.FLIGHT; }
+        void start() { start(false); }
+        void start(boolean providence) { this.providence=providence; count=0; departing=false; flight=Approach.FLIGHT; }
         void depart() { departing=true; }
 
         void save(CompoundTag tag) {
             if (!reserved()) return;
+            tag.putBoolean("StripProvidence",providence);
             tag.putInt("FlightTicks",flight);
             tag.putInt("StripBlocks",count);
             tag.putBoolean("Departing",departing);
@@ -297,7 +307,8 @@ public final class Starport extends SavedData {
 
         void load(CompoundTag tag) {
             if (!tag.contains("StripBlocks")) return;
-            count=Math.min(tag.getInt("StripBlocks"),Plans.HULL.size());
+            providence=tag.getBoolean("StripProvidence");
+            count=Math.min(tag.getInt("StripBlocks"),carrier(providence).size());
             flight=count==0 ? net.minecraft.util.Mth.clamp(tag.getInt("FlightTicks"),0,Approach.FLIGHT) : 0;
             departing=tag.getBoolean("Departing");
         }
@@ -328,20 +339,20 @@ public final class Starport extends SavedData {
             do {
                 if (departing) {
                     if (count==0) return null;
-                    var cell = Plans.HULL.get(count-1);
+                    var cell = carrier(providence).get(count-1);
                     var pos = port.origin.offset(cell.pos);
                     if (level.getBlockState(pos).equals(cell.state))
                         level.setBlock(pos,Blocks.AIR.defaultBlockState(),FLAGS);
                     count--;
                 } else {
-                    var cell = Plans.HULL.get(count);
+                    var cell = carrier(providence).get(count);
                     var pos = port.origin.offset(cell.pos);
                     if (!level.isEmptyBlock(pos) || !level.getEntitiesOfClass(Starship.class,new AABB(pos)).isEmpty()
                             || !level.setBlock(pos,cell.state,FLAGS)) {
                         depart();
                         return "Strip obstructed at "+pos.toShortString()+". Returning to orbit.";
                     }
-                    if (++count==Plans.HULL.size()) return "Ramp open. Walk through the illuminated hatch left of engineering to disembark.";
+                    if (++count==carrier(providence).size()) return "Ramp open. Walk through the illuminated hatch left of engineering to disembark.";
                 }
             } while (--budget>0 && System.nanoTime()<until);
             return null;
@@ -363,6 +374,9 @@ public final class Starport extends SavedData {
 
     boolean hull(BlockPos pos) {
         var local=pos.subtract(origin);
-        return Plans.SKIN.containsKey(local) && level.getBlockState(pos).equals(Plans.SKIN.get(local));
+        var dock=FleetCommand.get(level.getServer()).dockedAt(this);
+        if(dock==null) return false;
+        var expected=(dock.providence ? Plans.DREADNAUGHT : Plans.SKIN).get(local);
+        return expected!=null && level.getBlockState(pos).equals(expected);
     }
 }

@@ -48,6 +48,7 @@ public class SquadronTests {
             story.putString("stage","SITH");
             h.assertTrue(Campaign.venators(p)==0 && server.getCommands().performPrefixedCommand(source,"venator helm")==0,
                     "The Sith rank cannot substitute for Jedi Master");
+            h.assertTrue(Campaign.carriers(p)==3 && !Campaign.general(p),"Sith command is independent of Republic rank");
             story.putString("stage","LIGHT");
             h.assertTrue(Campaign.venators(p)==1,"Knights earn one ship for the evacuation");
             story.putString("stage","MASTER");
@@ -57,6 +58,52 @@ public class SquadronTests {
         } finally {
             storage.set("pop_venators",previous);
             deck.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="providence_command")
+    public static void darkFleet(GameTestHelper h) {
+        var server=h.getLevel().getServer();
+        var storage=server.overworld().getDataStorage();
+        var previous=FleetCommand.get(server);
+        var views=new ArrayList<com.pinnacle.pop.net.FleetPacket.View>();
+        var p=FleetCrewTests.player(h.getLevel(),"DarkCaptain",h.absoluteVec(new Vec3(3,3,3)),views);
+        try {
+            storage.set("pop_venators",FleetCommand.load(new CompoundTag()));
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            var story=new CompoundTag();
+            PowerData.root(p).put("chronicle",story);
+            story.putString("stage","KNIGHT");
+            var commands=server.getCommands();
+            h.assertTrue(commands.performPrefixedCommand(p.createCommandSourceStack(),"providence board")==0,"No oath bypass");
+            story.putString("stage","SITH");
+            h.assertTrue(commands.performPrefixedCommand(p.createCommandSourceStack(),"providence board")==1,"Commission dreadnaught");
+            var saved=FleetCommand.get(server).save(new CompoundTag());
+            storage.set("pop_venators",FleetCommand.load(saved));
+            h.assertTrue(commands.performPrefixedCommand(p.createCommandSourceStack(),"providence helm")==1,"Retain command after reload");
+            var f=views.get(views.size()-1).frame();
+            h.assertTrue(f.providence() && f.ships().stream().filter(c->c.kind()==FLAGSHIP).count()==3,
+                    "Sith command three Providence ships");
+            var battle=FleetBattle.load(saved.getList("Ships",10).getCompound(0).getCompound("Battle"));
+            h.assertTrue(battle.window().providence() && battle.pilot(2),"Launch from saved fleet");
+            for(int i=0;i<24;i++) battle.step(0,0,-1,0,0);
+            var frame=battle.snapshot();
+            h.assertTrue(frame.find(2).pos().x-frame.find(0).pos().x>65 && frame.doors()>0,
+                    "Starboard launch clears the hangar");
+            battle.standDown();
+            battle.step(0,WING,-1,0,0);
+            for(int i=0;i<123;i++) battle.step(0,0,-1,0,0);
+            h.assertTrue(battle.parkedMask()==0 && battle.snapshot().doors()==16,"All eight Kites launched");
+            battle.step(0,WING,-1,0,0);
+            for(int i=0;i<400;i++) battle.step(0,0,-1,0,0);
+            h.assertTrue(battle.jumpReady() && battle.parkedMask()==255 && battle.snapshot().doors()==0,"Recovered wing clears Providence for a jump");
+            battle.step(0,ENGAGE|ORDER,-1,0,0);
+            h.assertTrue(battle.snapshot().phase()==ACTIVE && battle.snapshot().order()==FOCUS,
+                    "Dreadnaught formation accepts combat orders");
+        } finally {
+            storage.set("pop_venators",previous);
+            p.serverLevel().removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
         }
         h.succeed();
     }

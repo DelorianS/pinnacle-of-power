@@ -116,8 +116,8 @@ public final class LandingScene {
         RenderSystem.disableCull();
         try {
             new PortPanorama(ground,day()).render(current.planet(),FleetScreen.clock(),hatch);
-            LandingMesh.draw(false,ground,day(),current.planet());
-            LandingMesh.draw(true,view,day(),current.planet());
+            LandingMesh.draw(false,ground,day(),current.planet(),current.providence());
+            LandingMesh.draw(true,view,day(),current.planet(),current.providence());
             if(ticks>100) {
                 float cloud=Mth.clamp((ticks-100)/67,0,1);
                 veil(cloud*cloud*(3-2*cloud),day());
@@ -201,8 +201,8 @@ public final class LandingScene {
         RenderSystem.polygonOffset(2,2);
         RenderSystem.disableCull();
         try {
-            LandingMesh.draw(false,view,light,transfer.destination());
-            LandingMesh.draw(true,view,light,transfer.destination());
+            LandingMesh.draw(false,view,light,transfer.destination(),transfer.providence());
+            LandingMesh.draw(true,view,light,transfer.destination(),transfer.providence());
         } finally {
             RenderSystem.enableCull();
             RenderSystem.polygonOffset(0,0);
@@ -229,7 +229,7 @@ public final class LandingScene {
                 RenderSystem.polygonOffset(-1,-1);
             }
             try {
-                LandingMesh.draw(true,matrix,day(),current.planet());
+                LandingMesh.draw(true,matrix,day(),current.planet(),current.providence());
             } finally {
                 if(f.height()==0) {
                     RenderSystem.polygonOffset(0,0);

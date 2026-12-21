@@ -70,7 +70,7 @@ final class FleetScene {
         Vec3 focus=ship.pos().add(0,cap?34:2,0);
         double distance=(cap?535:27)*zoom;
         if(mode==1) {
-            eye=cap?ship.local(18,69,-139):ship.local(0,2,4);
+            eye=cap?ship.local(frame.providence()?0:18,frame.providence()?73:69,-139):ship.local(0,2,4);
             pitch=ship.pitch()+(cap?7:0);
             yaw=ship.yaw();
         } else {
@@ -131,7 +131,7 @@ final class FleetScene {
                 float x,float y,float depth) {
         float t=Mth.clamp((now-received)/2f,0,1);
         Contact cap=interpolate(frame.find(0),t);
-        eye=bow ? cap.local(x,23+y-3,251-depth) : cap.local(18+x,69+y-16.62,-139-depth);
+        eye=bow ? cap.local(x,23+y-3,251-depth) : cap.local((frame.providence()?0:18)+x,(frame.providence()?73:69)+y-16.62,-139-depth);
         right=cap.local(-1,0,0).subtract(cap.pos());
         up=cap.local(0,1,0).subtract(cap.pos());
         var ps=new PoseStack();
@@ -196,7 +196,10 @@ final class FleetScene {
             ps.mulPose(Axis.YP.rotationDegrees(-c.yaw()));
             ps.mulPose(Axis.XP.rotationDegrees(c.pitch()));
             ps.mulPose(Axis.ZP.rotationDegrees(c.bank()));
-            if(c.kind()==FLAGSHIP) VenatorHull.render(ps,buffers,time+jump*100,Math.max(jump,Math.abs(c.speed())/3.6f),
+            if(c.kind()==FLAGSHIP && frame.providence())
+                ProvidenceHull.render(ps,buffers,time+jump*100,Math.max(jump,Math.abs(c.speed())/3.6f),
+                        c.id()==0?Mth.lerp(t,previous.doors(),frame.doors())/16f:0);
+            else if(c.kind()==FLAGSHIP) VenatorHull.render(ps,buffers,time+jump*100,Math.max(jump,Math.abs(c.speed())/3.6f),
                     c.id()==0?Mth.lerp(t,previous.doors(),frame.doors())/16f:0);
             else FleetModels.render(c.kind(),ps,buffers,time,Mth.clamp(Math.abs(c.speed())/7,.25f,1),p.lengthSqr());
             ps.popPose();

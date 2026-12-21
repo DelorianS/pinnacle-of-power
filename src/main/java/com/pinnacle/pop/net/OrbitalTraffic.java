@@ -11,17 +11,22 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /** Surface observers only need a formation, never owner IDs, coordinates or live combat frames. */
-public record OrbitalTraffic(ResourceLocation surface, int patrols, int carriers) {
+public record OrbitalTraffic(ResourceLocation surface, int patrols, int carriers, int dreadnaughts) {
     public static final int MAX_CARRIERS = 6;
 
     public static OrbitalTraffic above(Galaxy.World planet, int carriers) {
-        if (!Galaxy.publicRoutes(planet)) return new OrbitalTraffic(planet.dimension(),0,0);
+        return above(planet,carriers,0);
+    }
+
+    public static OrbitalTraffic above(Galaxy.World planet, int carriers, int dreadnaughts) {
+        if (!Galaxy.publicRoutes(planet)) return new OrbitalTraffic(planet.dimension(),0,0,0);
         int patrols = switch (planet.system().getPath()) {
             case "core_worlds" -> 5;
             case "mid_rim" -> 3;
             default -> 0;
         };
-        return new OrbitalTraffic(planet.dimension(), patrols, Mth.clamp(carriers, 0, MAX_CARRIERS));
+        return new OrbitalTraffic(planet.dimension(), patrols, Mth.clamp(carriers, 0, MAX_CARRIERS),
+                Mth.clamp(dreadnaughts, 0, Mth.clamp(carriers, 0, MAX_CARRIERS)));
     }
 
     /** Use the dimension's solar angle, including fixed-time worlds. */
@@ -31,12 +36,12 @@ public record OrbitalTraffic(ResourceLocation surface, int patrols, int carriers
     }
 
     public static void encode(OrbitalTraffic m, FriendlyByteBuf buf) {
-        buf.writeResourceLocation(m.surface).writeByte(m.patrols).writeByte(m.carriers);
+        buf.writeResourceLocation(m.surface).writeByte(m.patrols).writeByte(m.carriers).writeByte(m.dreadnaughts);
     }
 
     public static OrbitalTraffic decode(FriendlyByteBuf buf) {
         return new OrbitalTraffic(buf.readResourceLocation(), Math.min(5, buf.readUnsignedByte()),
-                Math.min(MAX_CARRIERS, buf.readUnsignedByte()));
+                Math.min(MAX_CARRIERS, buf.readUnsignedByte()), Math.min(MAX_CARRIERS, buf.readUnsignedByte()));
     }
 
     static void handle(OrbitalTraffic m, Supplier<NetworkEvent.Context> supplier) {

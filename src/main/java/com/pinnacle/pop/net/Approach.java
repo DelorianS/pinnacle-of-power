@@ -12,7 +12,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 /** The server advances one clock for both the off-axis bridge glass and surface observers. */
-public record Approach(ResourceLocation planet, BlockPos pier, BlockPos berth, int ticks, int phase, long daylight) {
+public record Approach(ResourceLocation planet, BlockPos pier, BlockPos berth, int ticks, int phase, long daylight, boolean providence) {
     public static final int FLIGHT=200;
     public static final int DESCENT=0, MOORING=1, LANDED=2, RELEASE=3, CLIMB=4, END=5;
 
@@ -27,12 +27,12 @@ public record Approach(ResourceLocation planet, BlockPos pier, BlockPos berth, i
 
     public void write(FriendlyByteBuf buf) {
         buf.writeResourceLocation(planet).writeBlockPos(pier).writeBlockPos(berth).writeVarInt(ticks)
-                .writeByte(phase).writeLong(daylight);
+                .writeByte(phase).writeLong(daylight).writeBoolean(providence);
     }
 
     public static Approach read(FriendlyByteBuf buf) {
         return new Approach(buf.readResourceLocation(),buf.readBlockPos(),buf.readBlockPos(),
-                buf.readVarInt(),buf.readUnsignedByte(),buf.readLong());
+                buf.readVarInt(),buf.readUnsignedByte(),buf.readLong(),buf.readBoolean());
     }
 
     public float time(float elapsed) {

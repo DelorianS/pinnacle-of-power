@@ -100,7 +100,7 @@ public final class VenatorHull {
     }
 
     private record Surface(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int ca,int cb,int cc,int cd,int tile) {}
-    private static final class Mesh {
+    static final class Mesh {
         final List<Surface> faces = new ArrayList<>();
         int side;
         Vec3 p(double x,double y,double z) { return new Vec3(side*x,y,z); }

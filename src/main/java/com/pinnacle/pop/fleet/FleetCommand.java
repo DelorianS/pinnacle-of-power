@@ -87,6 +87,9 @@ public final class FleetCommand extends SavedData {
         BlockPos console;
 
         Berth(BlockPos origin){this.origin=origin;}
+        boolean authorized(ServerPlayer p) {
+            return battle.providence ? Campaign.sith(p) : Campaign.general(p);
+        }
         void pads(ServerLevel deck) {
             if(mask==battle.parkedMask()) return;
             mask=battle.parkedMask();
@@ -152,7 +155,7 @@ public final class FleetCommand extends SavedData {
             if(strip.reserved()) {tell(p,"Surface moorings engaged. Use /venator takeoff first.");return;}
             if(live || evacuation>0 || !p.isAlive() || p.isSpectator() || p.isPassenger() || !contains(p)
                     || !p.blockPosition().closerThan(pos,14) || !battle.pilot(seat)) return;
-            battle.squadron(Campaign.venators(p)>1);
+            battle.squadron(Campaign.carriers(p)>1);
             if(seat==0) stationCaptain(p);
             console=pos;live=true;timeout=120;
             keys=action=0;steer=tilt=0;selected=-1;
@@ -182,16 +185,21 @@ public final class FleetCommand extends SavedData {
         return ship!=null && crew.visit(p.getUUID())==null && ship.contains(p) ? ship : null;
     }
     private Berth command(ServerPlayer p) {
-        return Campaign.general(p) ? ownedDeck(p) : null;
+        var b=ownedDeck(p);
+        return b!=null && b.authorized(p) ? b : null;
     }
     private static int locked(ServerPlayer p) {
-        return tell(p,Campaign.sith(p) ?
-                "Your Sith oath bars Republic command. You can still join another captain's crew." :
-                "Venator locked. Become a Jedi Knight on Ilum and earn Republic Army General by saving Kamino. See Quests → Jedi.");
+        return tell(p,"Fleet locked. Take the Sith oath on Moraband or earn a Jedi commission by saving Kamino.");
     }
     private Berth current(ServerPlayer p) {
         var visit=crew.visit(p.getUUID());
         return ships.get(visit==null?p.getUUID():visit.captain());
+    }
+
+    // Redirect to the shared command tree, including the ground operations added by GroundBattle.
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void providenceCommands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("providence").redirect(e.getDispatcher().getRoot().getChild("venator")));
     }
 
     @SubscribeEvent public static void commands(RegisterCommandsEvent e) {
@@ -214,21 +222,21 @@ public final class FleetCommand extends SavedData {
             .then(Commands.literal("locate").executes(ctx->{
                 var p=ctx.getSource().getPlayerOrException();
                 var b=get(p.server).current(p);
-                if(b==null && !Campaign.general(p)) return locked(p);
-                if(b==null) return tell(p,"Commission your Venator with /venator board from orbit.");
+                if(b==null && Campaign.carriers(p)==0) return locked(p);
+                if(b==null) return tell(p,"Commission your carrier with /venator board from orbit.");
                 if(b.strip.reserved()) {
                     var port=homePort(p.server,b);
-                    return tell(p,"VENATOR  /  "+Galaxy.surface(b.orbit)+"  "+(b.strip.moving()?"In transit":"Gold gate")+
+                    return tell(p,b.battle.designation()+"  /  "+Galaxy.surface(b.orbit)+"  "+(b.strip.moving()?"In transit":"Gold gate")+
                             (port==null?"":"  "+port.gate().toShortString()));
                 }
-                tell(p,"VENATOR  /  "+b.orbit+"   XYZ  "+BlockPos.containing(b.battle.position()).toShortString());
+                tell(p,b.battle.designation()+"  /  "+b.orbit+"   XYZ  "+BlockPos.containing(b.battle.position()).toShortString());
                 return 1;
             }))
             .then(Commands.literal("helm").executes(ctx->{
                 var p=ctx.getSource().getPlayerOrException();
-                if(!Campaign.general(p)) return locked(p);
+                if(Campaign.carriers(p)==0) return locked(p);
                 var b=get(p.server).command(p);
-                if(b==null) return tell(p,"Only the captain can take the helm aboard their own Venator.");
+                if(b==null) return tell(p,"Only the captain can take the helm aboard their own carrier.");
                 var pos=b.origin.offset(FlightDeck.HELM);
                 if(!p.blockPosition().closerThan(pos,14)) return tell(p,"Go to the bridge and use the lit helm.");
                 b.open(p,0,pos);return 1;
@@ -241,8 +249,14 @@ public final class FleetCommand extends SavedData {
     }
 
     boolean occupied(Starport port) {
-        for(var b:ships.values()) if(b.strip.reserved() && Galaxy.surface(b.orbit).equals(port.level.dimension().location())) return true;
-        return false;
+        return dockedAt(port)!=null;
+    }
+
+    Starport.Docking dockedAt(Starport port) {
+        for(var b:ships.values()) {
+            if(b.strip.reserved() && Galaxy.surface(b.orbit).equals(port.level.dimension().location())) return b.strip;
+        }
+        return null;
     }
 
     private static int controls(ServerPlayer p) {
@@ -264,15 +278,15 @@ public final class FleetCommand extends SavedData {
     static int land(ServerPlayer p) {
         var data=get(p.server);
         var b=data.command(p);
-        if(b==null || !p.isAlive() || p.isSpectator() || p.isPassenger()) return tell(p,"Board your Venator as captain first.");
+        if(b==null || !p.isAlive() || p.isSpectator() || p.isPassenger()) return tell(p,"Board your carrier as captain first.");
         if(b.strip.reserved()) return tell(p,"Already assigned to this strip. Use /venator leave after touchdown.");
         if(b.charge>0 || b.evacuation>0 || !b.battle.jumpReady())
             return tell(p,"Finish the jump or battle and recover your fighters first.");
         var port=homePort(p.server,b);
-        if(port==null || !port.request()) return tell(p,"Venator strips are available at Naboo, Coruscant and Tatooine only.");
+        if(port==null || !port.request()) return tell(p,"Capital strips are available at Naboo, Coruscant and Tatooine only.");
         if(data.occupied(port)) return tell(p,"Capital strip occupied. Stay in orbit or launch a shuttle.");
         b.close(p);
-        b.strip.start();
+        b.strip.start(b.battle.providence);
         b.stationCaptain(p);
         data.setDirty();
         p.displayClientMessage(Component.literal(port.ready()?"Landing clearance granted":"Preparing the landing strip"),true);
@@ -317,7 +331,7 @@ public final class FleetCommand extends SavedData {
             port.level.getChunkAt(ramp);
             if(!port.hull(ramp)) return false;
             var ticket=crew.visit(p.getUUID());
-            if(!cross(p,port.level,Vec3.atBottomCenterOf(ramp.above()).add(.42,0,side),90)) return false;
+            if(!cross(p,port.level,Vec3.atBottomCenterOf(ramp.above()).add(.42,0,side),90,b.battle.providence)) return false;
             if(ticket!=null) {
                 b.ashore.put(p.getUUID(),ticket);
                 setDirty();
@@ -333,11 +347,11 @@ public final class FleetCommand extends SavedData {
             if(!b.strip.landed() || homePort(p.server,b)!=port) continue;
             var id=p.getUUID();
             var pass=b.ashore.get(id);
-            if(pass==null && (!entry.getKey().equals(id) || !Campaign.general(p))) return false;
+            if(pass==null && (!entry.getKey().equals(id) || !b.authorized(p))) return false;
             var deck=Galaxy.level(p.server,DECK);
             if(deck==null) return false;
             var at=Vec3.atBottomCenterOf(b.origin.offset(-6,14,-7)).add(side,0,0);
-            if(!cross(p,deck,at,-90)) return false;
+            if(!cross(p,deck,at,-90,b.battle.providence)) return false;
             if(pass!=null) {
                 crew.resume(id,pass);
                 b.ashore.remove(id);
@@ -351,7 +365,7 @@ public final class FleetCommand extends SavedData {
         return false;
     }
 
-    private static boolean cross(ServerPlayer p,ServerLevel dest,Vec3 at,float turn) {
+    private static boolean cross(ServerPlayer p,ServerLevel dest,Vec3 at,float turn,boolean providence) {
         var feet=BlockPos.containing(at);
         dest.getChunkAt(feet);
         if(!dest.getWorldBorder().isWithinBounds(feet) ||
@@ -359,7 +373,7 @@ public final class FleetCommand extends SavedData {
         var motion=p.getDeltaMovement();
         if(p.server.getPlayerList().getPlayer(p.getUUID())==p)
             Network.CH.send(PacketDistributor.PLAYER.with(()->p),new RampTransit(dest.dimension().location(),feet,
-                    onDeck(p)?Starport.get(dest).origin:BlockPos.ZERO));
+                    onDeck(p)?Starport.get(dest).origin:BlockPos.ZERO,providence));
         p.teleportTo(dest,at.x,at.y,at.z,p.getYRot()+turn,p.getXRot());
         if(p.level()!=dest) return false;
         p.setDeltaMovement(motion.yRot(-turn*net.minecraft.util.Mth.DEG_TO_RAD));
@@ -415,19 +429,24 @@ public final class FleetCommand extends SavedData {
         for(var p:server.getPlayerList().getPlayers()) crossRamp(p);
     }
 
-    private static int tell(ServerPlayer p,String text){p.sendSystemMessage(Component.literal(text));return 0;}
+    private static int tell(ServerPlayer p,String text) {
+        if(Campaign.sith(p)) text=text.replace("/venator ", "/providence ");
+        p.sendSystemMessage(Component.literal(text));
+        return 0;
+    }
     static int invite(ServerPlayer p,ServerPlayer guest) {
         var data=get(p.server);
         if(data.command(p)==null || !p.isAlive() || p.isSpectator())
-            return tell(p,"Invite crew from aboard your own Venator.");
+            return tell(p,"Invite crew from aboard your own carrier.");
         if(onDeck(guest) || !data.crew.invite(p.getUUID(),guest.getUUID(),p.server.overworld().getGameTime()))
             return tell(p,"That player is already on a flight deck.");
         String captain=p.getGameProfile().getName();
-        String command="/venator join "+captain;
-        guest.sendSystemMessage(Component.literal(captain+" invites you aboard their Venator. ")
+        String root=Campaign.sith(p)?"/providence":"/venator";
+        String command=root+" join "+captain;
+        guest.sendSystemMessage(Component.literal(captain+" invites you aboard their carrier. ")
                 .append(Component.literal("[Board]").withStyle(style->style.withColor(ChatFormatting.AQUA)
                         .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,command))))
-                .append(" or use "+command+" within 2 minutes. /venator leave returns you here."));
+                .append(" or use "+command+" within 2 minutes. "+root+" leave returns you here."));
         tell(p,"Invited "+guest.getGameProfile().getName()+" to the bridge.");
         return 1;
     }
@@ -460,7 +479,7 @@ public final class FleetCommand extends SavedData {
         guest.teleportTo(deck,entry.x,entry.y,entry.z,0,-9);
         if(guest.level()!=deck) {
             data.crew.leave(guest.getUUID());
-            return tell(guest,"Could not board the Venator.");
+            return tell(guest,"Could not board the carrier.");
         }
         guest.setDeltaMovement(Vec3.ZERO);
         guest.resetFallDistance();
@@ -514,7 +533,7 @@ public final class FleetCommand extends SavedData {
         var b=registry.ships.get(p.getUUID());
         // A captain from an older save may still need to collect a docked shuttle.
         boolean recovery=b!=null && b.docked!=null && shuttle==null;
-        if(!Campaign.general(p) && !recovery && (b==null || !b.strip.landed())) return locked(p);
+        if(Campaign.carriers(p)==0 && !recovery && (b==null || !b.strip.landed())) return locked(p);
         registry.forgetGuest(p.getUUID());
         if(b!=null && b.strip.reserved()) {
             var port=homePort(p.server,b);
@@ -527,7 +546,7 @@ public final class FleetCommand extends SavedData {
             p.teleportTo(deck,entry.getX()+.5,entry.getY(),entry.getZ()+.5,0,0);
             p.resetFallDistance();
             b.windowPilot=-1;
-            tell(p,Campaign.general(p) ? "Surface berth. /venator takeoff for orbit or /venator leave for the pier." :
+            tell(p,b.authorized(p) ? "Surface berth. /venator takeoff for orbit or /venator leave for the pier." :
                     "Recovery only. Use /venator takeoff, then /venator leave to collect your shuttle.");
             return 1;
         }
@@ -539,7 +558,7 @@ public final class FleetCommand extends SavedData {
             return tell(p,"Only the registered pilot can dock this Wayfarer.");
         if(b!=null && !p.isCreative() && (!b.orbit.equals(p.level().dimension().location())
                 || p.position().distanceTo(b.battle.position())>DOCK_RANGE))
-            return tell(p,"Approach within "+DOCK_RANGE+" m of your Venator. Use /venator locate.");
+            return tell(p,"Approach within "+DOCK_RANGE+" m of your carrier. Use /venator locate.");
         if(b!=null && b.docked!=null && shuttle!=null)
             return tell(p,"Hangar occupied. Board without a ship to recover your docked Wayfarer.");
         if(b==null) {
@@ -563,7 +582,6 @@ public final class FleetCommand extends SavedData {
             var offset=Vec3.directionFromRotation(0,b.yaw).scale(425);
             b.battle=new FleetBattle(new Vec3(p.getX()+offset.x,205,p.getZ()+offset.z),b.yaw);
         }
-        b.battle.squadron(Campaign.venators(p)>1);
         registry.setDirty();
         if(shuttle!=null) {
             p.stopRiding();
@@ -574,10 +592,15 @@ public final class FleetCommand extends SavedData {
             b.docked=shuttle.getUUID();
             b.issued=true;
         } else provision(p,deck,b);
+        // Keep the same hangar and return pass if a legacy captain takes a different oath.
+        if(Campaign.carriers(p)>0) {
+            b.battle.providence=Campaign.sith(p);
+            b.battle.squadron(Campaign.carriers(p)>1);
+        }
         var entry=b.origin.offset(FlightDeck.ENTRY);
         p.teleportTo(deck,entry.getX()+.5,entry.getY(),entry.getZ()+.5,0,0);
         p.resetFallDistance();
-        p.displayClientMessage(Component.literal(Campaign.general(p) ?
+        p.displayClientMessage(Component.literal(b.authorized(p) ?
                 "White helm light ahead    /    Sneak + use for landing and crew" :
                 "Recovery only    /    Use /venator leave to collect your shuttle"),true);
         return 1;
@@ -598,14 +621,16 @@ public final class FleetCommand extends SavedData {
 
     public static Component beacon(ServerPlayer p) {
         var b=get(p.server).ships.get(p.getUUID());
-        if(b==null) return Component.translatable("starship.pinnacleofpower.orbit");
-        if(b.strip.reserved()) return Component.literal("VENATOR  /  Surface berth    /venator locate");
+        if(b==null) return Campaign.sith(p) ? Component.literal("Y 48 to descend  •  /providence board")
+                : Component.translatable("starship.pinnacleofpower.orbit");
+        String root=b.battle.providence?"/providence":"/venator";
+        if(b.strip.reserved()) return Component.literal(b.battle.designation()+"  /  Surface berth    "+root+" locate");
         if(!b.orbit.equals(p.level().dimension().location()))
-            return Component.literal("VENATOR  /  "+b.orbit.getPath()+"    /venator locate");
+            return Component.literal(b.battle.designation()+"  /  "+b.orbit.getPath()+"    "+root+" locate");
         Vec3 delta=b.battle.position().subtract(p.position());
         int distance=(int)Math.ceil(delta.length());
         int yaw=(int)Math.round(Math.toDegrees(Math.atan2(-delta.x,delta.z)));
-        return Component.literal("VENATOR   "+distance+" m    "+(distance<=DOCK_RANGE?"/venator board":
+        return Component.literal(b.battle.designation()+"   "+distance+" m    "+(distance<=DOCK_RANGE?root+" board":
                 "Yaw "+yaw+"   Y "+(int)b.battle.position().y));
     }
 
@@ -626,7 +651,7 @@ public final class FleetCommand extends SavedData {
         if(orbit==null) return tell(p,"Orbit unavailable.");
         Vec3 at=b.battle.position().add(0,96,0);
         var next=ship.transferEmpty(orbit,at,0);
-        if(next==null) return tell(p,"Launch corridor blocked. Move the Venator and retry.");
+        if(next==null) return tell(p,"Launch corridor blocked. Move the carrier and retry.");
         b.docked=null;
         data.setDirty();
         p.teleportTo(orbit,at.x,at.y,at.z,0,32);
@@ -714,7 +739,7 @@ public final class FleetCommand extends SavedData {
 
     static int recoverDrop(ServerPlayer p) {
         var data=get(p.server);
-        if(!awaitingExtraction(p)) return tell(p,"Extraction is for captains deployed from their Venator.");
+        if(!awaitingExtraction(p)) return tell(p,"Extraction is for captains deployed from their carrier.");
         var b=data.ships.get(p.getUUID());
         var level=Galaxy.level(p.server,DECK);
         var entry=b.origin.offset(FlightDeck.ENTRY);
@@ -933,7 +958,7 @@ public final class FleetCommand extends SavedData {
             }
             if(b.live) {
                 data.setDirty();
-                if(!onDeck(p) || !Campaign.general(p) || !p.isAlive() || p.isSpectator() || --b.timeout<=0 || !p.blockPosition().closerThan(b.console,15)) {
+                if(!onDeck(p) || !b.authorized(p) || !p.isAlive() || p.isSpectator() || --b.timeout<=0 || !p.blockPosition().closerThan(b.console,15)) {
                     b.close(p);continue;
                 }
                 if(b.charge>0) advanceJump(p,b);
@@ -976,13 +1001,18 @@ public final class FleetCommand extends SavedData {
     private void surfaceTraffic(List<ServerPlayer> players) {
         if(players.isEmpty()) return;
         var counts=surfaceCounts();
+        var dreadnaughts=new HashMap<ResourceLocation,Integer>();
+        for(var b:ships.values()) {
+            if(b.battle.providence && !b.strip.reserved() && b.battle.visibleFromSurface())
+                dreadnaughts.merge(Galaxy.surface(b.orbit),b.battle.venators(),Integer::sum);
+        }
         var messages=new HashMap<ResourceLocation,OrbitalTraffic>();
         for(var player:players) {
             var id=player.level().dimension().location();
             var planet=Galaxy.world(id);
             if(planet==null) continue;
             // Include empty formations so departures also clear quiet outer planets.
-            var message=messages.computeIfAbsent(id,key->OrbitalTraffic.above(planet,counts.getOrDefault(key,0)));
+            var message=messages.computeIfAbsent(id,key->OrbitalTraffic.above(planet,counts.getOrDefault(key,0),dreadnaughts.getOrDefault(key,0)));
             Network.CH.send(PacketDistributor.PLAYER.with(()->player),message);
         }
     }

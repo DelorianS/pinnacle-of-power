@@ -255,16 +255,16 @@ public final class GalaxyScreen extends Screen {
         int avail = Math.max(80, view() - 16);
         int bx = 8;
         if (!carrier) {
-            int boardW = Math.min(avail, 84);
-            var board = addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.board"), b -> {
+            int boardW = Math.min(avail, QuestClient.sith() ? 103 : 84);
+            var board = addRenderableWidget(Button.builder(QuestClient.sith() ? Component.literal("Board Providence") : Component.translatable("screen.pinnacleofpower.board"), b -> {
                 SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.BOARD));
                 onClose();
             }).bounds(bx, btnY, boardW, 19).build(HoloButton::new));
             int ships = QuestClient.venators();
-            board.setTooltip(Tooltip.create(Component.literal(switch (ships) {
+            board.setTooltip(Tooltip.create(Component.literal(QuestClient.sith() ? "Sith Lord • Three Providence dreadnaughts. Use G at the helm to issue orders." : switch (ships) {
                 case 1 -> "Republic Army General • One Venator. Complete the vigil on Ilum for fleet command.";
                 case 3 -> "Jedi Master • Three Venators. Use G at the helm to issue orders.";
-                default -> "Earn knighthood on Ilum and save Kamino to become a Republic Army General. See Quests → Jedi.";
+                default -> "Take the Sith oath on Moraband or earn a Jedi commission by saving Kamino.";
             })));
             bx += boardW + 4;
         }
@@ -399,7 +399,7 @@ public final class GalaxyScreen extends Screen {
         g.disableScissor();
 
         // Top-left header badge
-        g.drawString(font, (carrier?Component.literal("VENATOR   /   HYPERSPACE"):title.copy()).withStyle(ChatFormatting.BOLD), 8, 8, 0xFFE8FFFB);
+        g.drawString(font, (carrier?Component.literal(DeckView.designation()+"   /   HYPERSPACE"):title.copy()).withStyle(ChatFormatting.BOLD), 8, 8, 0xFFE8FFFB);
         g.drawString(font, Component.translatable("screen.pinnacleofpower.galaxy.hint"), 8, height - 14, 0xFF6B8098);
 
         panel(g);

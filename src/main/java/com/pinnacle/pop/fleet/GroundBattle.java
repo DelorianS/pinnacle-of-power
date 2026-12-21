@@ -120,7 +120,7 @@ public final class GroundBattle extends SavedData {
             p.sendSystemMessage(line);
         }
         if (FleetCommand.awaitingExtraction(p)) p.sendSystemMessage(link("Return from landing zone", "/venator extract"));
-        else p.sendSystemMessage(Component.literal("Deploy from the port on foot or from your Venator in matching orbit."));
+        else p.sendSystemMessage(Component.literal("Deploy from the port on foot or from your carrier in matching orbit."));
         return 1;
     }
 

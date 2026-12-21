@@ -154,7 +154,12 @@ public class StarportTests {
     }
 
     @GameTest(template="arena",batch="port_carrier",timeoutTicks=1800)
-    public static void carrier(GameTestHelper h) {
+    public static void carrier(GameTestHelper h) { landing(h,false); }
+
+    @GameTest(template="arena",batch="providence_strip",timeoutTicks=1800)
+    public static void dreadnaught(GameTestHelper h) { landing(h,true); }
+
+    private static void landing(GameTestHelper h,boolean providence) {
         var server=h.getLevel().getServer();
         var deck=Galaxy.level(server,FleetCommand.DECK);
         var port=Starport.get(Galaxy.level(server,Coruscant.CITY));
@@ -167,7 +172,12 @@ public class StarportTests {
         FleetCrewTests.commission(other);
         var t=new CompoundTag();
         var ships=new ListTag();
-        ships.add(FleetCrewTests.berth(captain.getUUID(),origin));
+        var berth=FleetCrewTests.berth(captain.getUUID(),origin);
+        if(providence) {
+            com.pinnacle.pop.power.PowerData.root(captain).getCompound("chronicle").putString("stage","SITH");
+            berth.getCompound("Battle").putBoolean("Providence",true);
+        }
+        ships.add(berth);
         ships.add(FleetCrewTests.berth(other.getUUID(),origin.offset(1024,0,0)));
         t.put("Ships",ships);
         storage.set("pop_venators",FleetCommand.load(t));
@@ -178,6 +188,8 @@ public class StarportTests {
         h.startSequence().thenWaitUntil(()->h.assertTrue(port.ready(),"Preparing strip"))
             .thenWaitUntil(()->h.assertTrue(port.hull(hatch),"Ship reaches pier"))
             .thenWaitUntil(()->{
+                if(providence) h.assertTrue(port.level.getBlockState(port.origin.offset(0,37,-50)).is(Blocks.GRAY_CONCRETE),
+                        "Providence command tower installed");
                 var start=Vec3.atBottomCenterOf(origin.offset(-6,14,-8)).add(0,0,-.1);
                 captain.moveTo(start);
                 h.assertTrue(deck.noCollision(captain),"Hatch accessible");

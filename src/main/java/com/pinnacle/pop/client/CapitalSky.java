@@ -184,7 +184,8 @@ public final class CapitalSky {
             ps.mulPose(Axis.YP.rotationDegrees(t*.52f));
             ps.mulPose(Axis.XP.rotationDegrees(12));
             ps.scale(r,r,r);
-            VenatorHull.project(ps,buffers,t);
+            if(DeckView.providence()) ProvidenceHull.project(ps,buffers,t);
+            else VenatorHull.project(ps,buffers,t);
             ps.popPose();
         }
     }

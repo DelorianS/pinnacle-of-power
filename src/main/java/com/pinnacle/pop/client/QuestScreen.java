@@ -223,6 +223,8 @@ public final class QuestScreen extends DatapadPage {
         if (!closed && route == Route.JEDI && view.guide().venators() > 0)
             rank = (view.guide().venators() == 1 ? "Knight" : "Master") + "  /  General  /  " +
                     (view.guide().venators() == 1 ? "1 Venator" : "3 Venators");
+        if (route == Route.SITH && view.guide().stage() == Campaign.Stage.SITH)
+            rank = "Sith Lord  /  3 Providence dreadnaughts";
         if (!closed && route == Route.HUNTER && view.guide().stage() == Campaign.Stage.HUNTER)
             rank = view.progress(Quest.LIVING_PROOF) > 0 ? "Palace hunter" :
                     view.progress(Quest.MATCHED_PAIR) == 3 ? "Matched Westars" :
