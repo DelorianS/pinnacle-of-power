@@ -72,6 +72,7 @@ public abstract class Power {
     public static boolean isValidTarget(ServerPlayer p, Entity e) {
         if (!(e instanceof LivingEntity le) || e == p || !le.isAlive() || le.isSpectator()) return false;
         if (e instanceof ArmorStand) return false;
+        if (e instanceof com.pinnacle.pop.campaigns.FrontTrooper unit) return unit.opposes(p);
         if (p.isAlliedTo(e)) return false;
         if (e instanceof OwnableEntity o && p.getUUID().equals(o.getOwnerUUID())) return false;
         if (e instanceof Player other && !p.canHarmPlayer(other)) return false;
@@ -83,7 +84,7 @@ public abstract class Power {
         if (!isValidTarget(p, target) || target.isInvulnerable() || target instanceof OwnableEntity pet
                 && pet.getOwnerUUID() != null) return false;
         if (target instanceof Player player) return p.server.isPvpAllowed() && !player.isCreative() && !player.getAbilities().invulnerable;
-        return target instanceof Enemy || target instanceof Mob mob && mob.getTarget() == p;
+        return target instanceof com.pinnacle.pop.campaigns.FrontTrooper || target instanceof Enemy || target instanceof Mob mob && mob.getTarget() == p;
     }
 
     /** Valid targets whose centre lies within {@code radius} of {@code c} (vertical reach {@code height}). */

@@ -78,7 +78,7 @@ public final class QuestClient {
 
     @SubscribeEvent public static void questTracker(RenderGuiEvent.Post e) {
         var mc = Minecraft.getInstance();
-        if (latest == null || latest.tracked() == null || mc.player == null || mc.player.isSpectator()
+        if (latest == null || latest.tracked() == null || CampaignScreen.current()!=null || mc.player == null || mc.player.isSpectator()
                 || mc.screen != null || mc.options.hideGui || mc.options.renderDebug) return;
         Quest q = latest.tracked();
         boolean ready = latest.status(q) == Status.READY;
@@ -110,14 +110,18 @@ public final class QuestClient {
 
     /** Arrowhead aimed at the marker. Straight up is dead ahead. */
     private static void pointer(GuiGraphics g, int x, int y, Place to, double px, double pz, float yaw) {
-        double bearing = Math.toDegrees(Math.atan2(-(to.x() + .5 - px), to.z() + .5 - pz));
+        pointer(g,x,y,to.x()+.5-px,to.z()+.5-pz,yaw,0xFFE3C58A);
+    }
+
+    static void pointer(GuiGraphics g, int x, int y, double dx, double dz, float yaw, int color) {
+        double bearing = Math.toDegrees(Math.atan2(-dx, dz));
         var pose = g.pose();
         pose.pushPose();
         pose.translate(x + .5f, y, 0);
         pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(Mth.wrapDegrees((float) bearing - yaw)));
         for (int i = 0; i < 6; i++) {
             int half = (i + 1) / 2;
-            g.fill(-half - 1, i - 3, half + 1, i - 2, 0xFFE3C58A);
+            g.fill(-half - 1, i - 3, half + 1, i - 2, color);
         }
         pose.popPose();
     }

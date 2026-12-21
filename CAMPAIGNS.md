@@ -1,0 +1,47 @@
+# Campaigns
+
+Open **Campaigns** from the Galactic datapad (entry 8), or run **/campaigns**. Start on foot in a wide, open patch of the Overworld or a planet. The plain around the Geonosis landing site is a good starting point. The operation uses the ground around you. It does not move players or replace blocks.
+
+The board previews the next operation's name, field condition and three orders. Hover over an order to see what securing it does. Choose an army and difficulty, then deploy. Your position becomes HQ. Leave at least 180 blocks between operations.
+
+| Career | Available contracts |
+|---|---|
+| Jedi Initiate through Master | Republic against B1 battle droids |
+| Sith or Bounty Hunter | Separatists against clone troopers |
+| Smuggler | Pick either side for each run |
+
+Story careers take priority over pledges. Choose a career in **/story** first. In legacy free play, Jedi Order and Galactic Authority pledges serve the Republic. The Sith Covenant and Bounty Guild serve the Separatists. The Crimson Syndicate can take either contract. A trained legacy Jedi without a pledge serves the Republic.
+
+## Squad play
+
+Bring up to three other players. Stand within 64 blocks of HQ and use **/campaigns join** before the first objective falls. Everyone needs the same side and tier unlocked. Reinforcements scale with the squad. Outsiders cannot farm the troops, and friendly fire against your own troops is blocked. Normal server PvP rules still apply between players.
+
+During a battle, open **/campaigns** to see a north-up tactical display. The field HUD temporarily replaces story and quest reminders. It shows range and a direction arrow for each target. An upward arrow means straight ahead.
+
+Return within 78 blocks of HQ if you receive a warning. Leaving the area for ten seconds, death, disconnecting, switching dimensions, changing to an incompatible career or using **/campaigns leave** takes you out for the rest of that operation. The rest of the squad can finish. Runs end on server shutdown.
+
+## Take two posts, then defeat command
+
+Each deployment selects three different orders. Complete them in any order. At two, the enemy commander and escort enter the field. Decide whether to rush command or secure the last post for its tactical benefit and extra pay.
+
+| Order | Action | Result |
+|---|---|---|
+| Comms relay | Hold Sneak in the ring continuously for three seconds | Disrupt enemy aim |
+| Flak battery | Eliminate the marked gunner | Deploy two friendly rifle troops |
+| Landing zone | Hold the ring for 15 seconds and repel the counterattack | Heal the squad |
+| Forward post | Clear its defenders | Strip the commander's armor |
+| Power cell | Sneak in the ring, then carry the cell to HQ | Prevent the commander's reserve wave |
+
+Watch for a violet cipher signal within 15 blocks. Sneak within three blocks to recover it for everyone. A run can feature armored shock troops, long-range crossfire, counterattacks on capture or orbital fire. The command fight always brings orbital fire. Move outside red circles before impact.
+
+## Field pay
+
+| Difficulty | Victories required | Time | Base credits | Base Galactic XP | Salvage |
+|---|---:|---:|---:|---:|---|
+| Patrol | 0 | 9 min | 135 | 100 | Plastoid |
+| Assault | 1 | 8 min | 225 | 160 | Durasteel |
+| Siege | 3 | 7 min | 360 | 230 | Durasteel |
+
+Stay in bounds and deal at least eight damage to hostile troops to earn the victory. The team starts with 60 points for defeating command. Add 15 for the third objective, 15 for intel and 10 for finishing with half the clock left. B starts at 60, A at 75, S at 90 and S+ at 100. Credits and XP scale by score divided by 60. Each eligible player receives one [plating material](ARMOR.md), another for the cipher and a third for S+. Victories and best score persist across deaths. Use **Next operation** to roll another briefing.
+
+The direct commands are **/campaigns republic 1** and **/campaigns separatists 1**. Substitute 2 or 3 for higher difficulties.

@@ -10,6 +10,7 @@ import com.pinnacle.pop.law.Constable;
 import com.pinnacle.pop.bounty.Assassin;
 import net.minecraft.server.level.ServerPlayer;
 import com.pinnacle.pop.fleet.FieldClone;
+import com.pinnacle.pop.campaigns.FrontTrooper;
 import com.pinnacle.pop.fleet.GroundBattle;
 import com.pinnacle.pop.registry.Arsenal;
 import com.pinnacle.pop.registry.ModEntities;
@@ -61,6 +62,7 @@ public final class PlasmaBolt extends ThrowableProjectile {
         bolt.setOwner(owner);
         if (owner instanceof com.pinnacle.pop.bounty.BountyActor) bolt.getPersistentData().putBoolean("MarkShot",true);
         if (owner instanceof Assassin) bolt.getPersistentData().putBoolean("HunterShot",true);
+        if (owner instanceof FrontTrooper) bolt.getPersistentData().putBoolean("FrontShot",true);
         if (owner instanceof Constable) bolt.getPersistentData().putBoolean("WatchStun",true);
         bolt.customDamage = damage;
         bolt.customKnockback = knockback;
@@ -117,6 +119,12 @@ public final class PlasmaBolt extends ThrowableProjectile {
 
     @Override protected boolean canHitEntity(Entity target) {
         Entity owner = getOwner();
+        if (getPersistentData().getBoolean("FrontShot")) {
+            // A reflected shot belongs to the deflector. Orphaned campaign bolts expire harmlessly.
+            return super.canHitEntity(target) && (owner instanceof FrontTrooper unit && unit.opposes(target)
+                    || owner instanceof Player && target instanceof FrontTrooper enemy && enemy.opposes(owner));
+        }
+        if (target instanceof FrontTrooper unit && !unit.opposes(owner)) return false;
         if (getPersistentData().getBoolean("HunterShot")) {
             return super.canHitEntity(target) && (owner instanceof Assassin hunter && hunter.getTarget()==target
                     || owner instanceof Player && target instanceof Assassin);
@@ -166,7 +174,7 @@ public final class PlasmaBolt extends ThrowableProjectile {
         if (!(target instanceof Player || target instanceof net.minecraft.world.entity.monster.Zombie
                 || target instanceof net.minecraft.world.entity.monster.AbstractSkeleton
                 || target instanceof net.minecraft.world.entity.monster.AbstractIllager
-                || target instanceof SaberDuelist || target instanceof BattleDroid
+                || target instanceof SaberDuelist || target instanceof BattleDroid || target instanceof FrontTrooper
                 || target instanceof com.pinnacle.pop.bounty.BountyActor || target instanceof Constable
                 || target instanceof com.pinnacle.pop.mandalore.MandaloreSpirit
                 || target instanceof com.pinnacle.pop.exile.BaneSpirit)) return false;

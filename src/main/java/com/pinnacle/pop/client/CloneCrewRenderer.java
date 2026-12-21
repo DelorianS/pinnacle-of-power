@@ -198,6 +198,11 @@ public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRen
                         guard.isAggressive() ? Mth.sin(guard.attackAnim*Mth.PI) : 0);
                 return;
             }
+            if(trooper instanceof com.pinnacle.pop.campaigns.FrontTrooper soldier) {
+                patrol(age,soldier.getId(),stride,amount,yaw,pitch,soldier.isAggressive(),
+                        soldier.isAggressive() ? Mth.sin(soldier.attackAnim*Mth.PI) : 0);
+                return;
+            }
             if(trooper instanceof FieldClone field) {
                 float recoil=field.isAggressive() ? Mth.sin(field.attackAnim*Mth.PI) : 0;
                 patrol(age,field.slot(),stride,amount,yaw,pitch,field.isAggressive(),recoil);

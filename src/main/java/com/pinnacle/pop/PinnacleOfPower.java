@@ -32,6 +32,7 @@ public class PinnacleOfPower {
         com.pinnacle.pop.geonosis.Geonosis.register(modBus);
         com.pinnacle.pop.kessel.Kessel.register(modBus);
         com.pinnacle.pop.armor.Armory.register(modBus);
+        com.pinnacle.pop.campaigns.FrontTrooper.register(modBus);
         com.pinnacle.pop.life.Species.register(modBus);
         com.pinnacle.pop.planet.PlanetRegistry.register(modBus);
         com.pinnacle.pop.trials.TrialBlocks.register(modBus);
@@ -65,6 +66,7 @@ public class PinnacleOfPower {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
             Network.register();
+            com.pinnacle.pop.campaigns.WarTable.register();
             com.pinnacle.pop.storage.VaultWire.register();
             com.pinnacle.pop.compat.AdAstraCompat.register();
             if (net.minecraftforge.fml.ModList.get().isLoaded("distanthorizons")) {

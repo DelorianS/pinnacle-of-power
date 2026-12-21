@@ -14,6 +14,8 @@ Matching pieces add together. Four Phrik plates block 32% of blaster damage. Oth
 
 Star Wars Expansion's Plastoid and Beskar Ingot and SW Planets' Plastic Plate and Beskar work directly in the anvil. They share slots with their Pinnacle equivalents. Both mods remain optional.
 
+[Campaigns](CAMPAIGNS.md) also award Plastoid on Patrol and Durasteel on Assault or Siege. Recover the cipher and earn an S+ to bring home three plates in one run.
+
 ## Crafting
 
 * **Two Carbon-Cotton** — fill the top and bottom rows with string. Put charcoal between two wool blocks in the middle.

@@ -1,7 +1,7 @@
 package com.pinnacle.pop.client;
 
 import com.pinnacle.pop.PinnacleOfPower;
-import com.pinnacle.pop.entity.BattleDroid;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.client.model.AnimationUtils;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
  * Skeletal droid frame: elongated head on a thin neck, narrow chest pack, rod limbs with joint blocks.
  * Keeps HumanoidModel part names so held items and vanilla limb swing work unchanged.
  */
-public final class DroidModel extends HumanoidModel<BattleDroid> {
+public final class DroidModel<T extends PathfinderMob> extends HumanoidModel<T> {
     public static final ModelLayerLocation LAYER =
             new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, "b1_battle_droid"), "main");
 
@@ -52,7 +52,7 @@ public final class DroidModel extends HumanoidModel<BattleDroid> {
         return LayerDefinition.create(mesh, 64, 32);
     }
 
-    @Override public void setupAnim(BattleDroid droid, float swing, float swingAmount, float age, float yaw, float pitch) {
+    @Override public void setupAnim(T droid, float swing, float swingAmount, float age, float yaw, float pitch) {
         super.setupAnim(droid, swing, swingAmount, age, yaw, pitch);
         if (droid.isAggressive()) {
             // Two-handed rifle hold, aimed down the head's line of sight.
