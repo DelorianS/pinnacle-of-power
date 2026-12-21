@@ -19,7 +19,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
@@ -307,27 +306,12 @@ public class ClientEvents {
         Power power = Powers.get(sel);
         int cd = sel < ClientState.cooldowns.length ? ClientState.cooldowns[sel] : 0;
 
-        int bw = 120, x = w / 2 - bw / 2, y = h - 59 - 22;
         if (InstinctFx.hud(g, w, h, power, partial)) return;
-        // Mana bar
-        float maxMana = Math.max(1f, ClientState.maxEnergy);
-        g.fill(x - 1, y - 1, x + bw + 1, y + 7, 0xAA000000);
-        int fill = (int) (bw * Mth.clamp(ClientState.energy / maxMana, 0, 1));
-        g.fill(x, y, x + fill, y + 6, power.color);
-        // Cost marker
-        int costX = x + Mth.clamp((int) (bw * power.cost / maxMana), 0, bw);
-        g.fill(costX, y - 2, costX + 1, y + 8, 0xFFFFFFFF);
-        String manaLabel = Math.round(ClientState.energy) + "/" + Math.round(maxMana);
-        g.drawString(mc.font, manaLabel, x + bw + 5, y - 1, 0xCC99F0FF);
-
-        if (power == Powers.EMERALD_LIGHTNING && ClientState.emeraldReady) {
-            g.drawCenteredString(mc.font, Component.translatable("force.pinnacleofpower.mend_ready"),
-                    w / 2, y - 11, 0xFF99FFD2);
-            return;
-        }
-        boolean locked = !ClientState.isUnlocked(sel);
-        boolean ready = !locked && cd <= 0 && ClientState.energy >= power.cost;
-        String label = power.discipline().getString() + " / " + power.displayName().getString() + (locked ? "  [Locked]" : cd > 0 ? String.format("  %.1fs", cd / 20f) : "");
-        g.drawCenteredString(mc.font, label, w / 2, y - 11, ready ? 0xFFFFFFFF : 0xFF888888);
+        boolean mend = power == Powers.EMERALD_LIGHTNING && ClientState.emeraldReady;
+        String name = mend ? Component.translatable("force.pinnacleofpower.mend_ready").getString()
+                : power.displayName().getString();
+        ForceMeter.draw(g, mc.font, w, h, name, mend ? "" : power.discipline().getString(),
+                ClientState.energy, ClientState.maxEnergy, power.cost, power.color,
+                !mend && !ClientState.isUnlocked(sel), mend ? 0 : cd, mend);
     }
 }
