@@ -29,4 +29,4 @@ Aim at one corner block and run `/fixture first`, then aim at the diagonally opp
 
 ## Mos Eisley reference points
 
-The cantina centre is at X −2064, Z 1057 in new Mos Eisley chunks. Existing chunks keep their buildings. To preserve its placement, keep the preview's 24 × 14 × 22 selection. Measured from the minimum corner, Gingar stands at (17, 1, 10), the jukebox sits at (2, 2, 12) and the band stands at (3, 2, 10), (3, 2, 8), (2, 2, 11), (2, 2, 9) and (2, 2, 7). Moving these is fine if you flag them for integration.
+The cantina centre is at X −2064, Z 1057 in new Mos Eisley chunks. Existing chunks keep their buildings. To preserve its placement, keep the preview's 25 × 14 × 28 selection. Measured from the minimum corner, Gingar stands at (18, 1, 14), the jukebox sits at (3, 2, 16) and the band stands at (4, 2, 14), (4, 2, 12), (3, 2, 15), (3, 2, 13) and (3, 2, 11). Moving these is fine if you flag them for integration.

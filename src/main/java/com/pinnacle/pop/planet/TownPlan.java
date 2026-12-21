@@ -119,7 +119,9 @@ final class TownPlan {
             for (int i=0;i<3;i++) {
                 int z=19+i*17;
                 house(side*(56+i%2*3), z, 6+i%2, 5+i, 5+(i*3+(side+1))%5, i+side+2);
-                if (!port || i==0) house(side*39, z+2, 6, 6, 6+i%2*3, i+4);
+                // Leave a service alley behind the wider cantina.
+                if (port && side<0 && i==0) house(-42,z+2,5,6,6,i+4);
+                else if (!port || i==0) house(side*39, z+2, 6, 6, 6+i%2*3, i+4);
                 else {
                     int u=side*41;
                     fill(u-4,0,z-3,u+4,0,z+3,TRIM);
@@ -439,7 +441,7 @@ final class TownPlan {
         try (var file=TownPlan.class.getResourceAsStream("/data/pinnacleofpower/structures/cantina.nbt")) {
             var root=net.minecraft.nbt.NbtIo.readCompressed(java.util.Objects.requireNonNull(file));
             var size=root.getList("size",3);
-            if (size.getInt(0)!=24 || size.getInt(1)>40 || size.getInt(2)!=22)
+            if (size.getInt(0)!=25 || size.getInt(1)>40 || size.getInt(2)!=28)
                 throw new IllegalStateException("Unexpected cantina footprint "+size);
             var palette=new java.util.ArrayList<BlockState>();
             for (var entry:root.getList("palette",10))
@@ -448,7 +450,7 @@ final class TownPlan {
             for (var entry:root.getList("blocks",10)) {
                 var cell=(net.minecraft.nbt.CompoundTag)entry;
                 var p=cell.getList("pos",3);
-                set(x-9+p.getInt(0),p.getInt(1),z-10+p.getInt(2),palette.get(cell.getInt("state")));
+                set(x-10+p.getInt(0),p.getInt(1),z-14+p.getInt(2),palette.get(cell.getInt("state")));
             }
         } catch (java.io.IOException e) {
             throw new IllegalStateException("Unreadable cantina",e);
