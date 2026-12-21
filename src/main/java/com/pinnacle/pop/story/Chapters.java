@@ -221,8 +221,8 @@ final class Chapters {
                     onIce ? switch (JediTrials.Stage.values()[JediTrials.progress(p)]) {
                         case FOCUS -> "Face the blue lens and hold Sneak.";
                         case KYBER -> "Cross the ice to the north dais. Hold Sneak to draw kyber.";
-                        case FORGE -> "Take the hall passage at the dais. Forge your saber at the south bench.";
-                        case STRIKE -> "Strike the cyan eye in the training ring.";
+                        case FORGE -> "Forge your saber with /trials at the dais or the hall bench.";
+                        case STRIKE -> p.getX()<90 ? "Enter the hall with /trials at the dais or entrance font." : "Strike the cyan eye in the training ring.";
                         case GUARD -> "Face the amber pulse and guard.";
                         case RETURN -> "Guard the pulse, then strike on cyan.";
                         case SCOUT -> "Build your scout at the south bench.";

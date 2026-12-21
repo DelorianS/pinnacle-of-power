@@ -26,6 +26,11 @@ public final class TrialJournal extends Screen {
             "First contact", "Read the pulse", "Return to sender", "A second pair of eyes",
             "The circle of vows", "The storm line", "Knight of the tide"};
     private static View latest;
+    private static long receivedAt;
+    public static View current() { return latest; }
+    public static float pullTicks(double time) {
+        return latest==null || latest.pull()==0 ? 0 : latest.pull() + (float)Math.max(0,time-receivedAt);
+    }
     private final View view;
     private int left,top;
     private final net.minecraft.world.item.ItemStack[] previews = new net.minecraft.world.item.ItemStack[3];
@@ -39,6 +44,8 @@ public final class TrialJournal extends Screen {
 
     static void accept(View v) {
         latest=v;
+        var level=Minecraft.getInstance().level;
+        receivedAt=level==null ? 0 : level.getGameTime();
         if (v.open()) Minecraft.getInstance().setScreen(new TrialJournal(v));
     }
 
@@ -72,7 +79,7 @@ public final class TrialJournal extends Screen {
         return switch (v.stage()) {
             case FOCUS -> "Aim at blue lens • Hold Sneak";
             case KYBER -> "North dais • Sneak to pull";
-            case FORGE -> "Use the forge by the ring";
+            case FORGE -> "Open /trials to forge";
             case STRIKE -> "Strike cyan in the central ring";
             case GUARD -> "Face amber • Guard with "+guard();
             case RETURN -> "Guard, then strike cyan";
@@ -90,14 +97,14 @@ public final class TrialJournal extends Screen {
         }
         if (ocean() && view.stage().ordinal()<Stage.DEFENCE.ordinal()) return "The defence needs a knight. Fly to Ilum and seek the blue light in the ice sanctuary before joining this crew.";
         if (view.gathering()!=Gathering.Step.NONE) return view.gathering().details;
-        if (view.action()==Action.HALL) return color(view.crystal())+" kyber is bound to you. Enter the hall to continue your training at the gilded font.";
+        if (view.action()==Action.HALL) return color(view.crystal())+" kyber is bound to you. Enter the hall to continue your training.";
         if (view.action()==Action.CROSS) return "A distress call cuts through the storm on Kamino. Cross to the landing pad and gather your crew around its font.";
         if (ocean()) return view.seconds()>0 ? "Stay on deck. After eight team kills, run through the three cyan rings to bring the shuttle up to 30 seconds early." :
                 "Use the south font to join the defence on Easy or higher. Stay on deck. Eight kills earn your team a victory. Personal best • "+view.best();
         return switch (view.stage()) {
             case FOCUS -> "Walk north past the font. Look up at the suspended light and hold Sneak until the lens sings. Tap Jump again in midair to leap.";
             case KYBER -> "Follow the lit ledges north. From the far dais, look at a cyan, violet or amber spire and hold Sneak to pull your crystal free.";
-            case FORGE -> "Your "+color(view.crystal()).toLowerCase(java.util.Locale.ROOT)+" kyber will power a swift dueling saber, a heavy crossguard or a double blade. Choose once at the south font.";
+            case FORGE -> "Your "+color(view.crystal()).toLowerCase(java.util.Locale.ROOT)+" kyber will power a swift dueling saber, a heavy crossguard or a double blade. Choose once at the dais or the hall forge.";
             case STRIKE -> "Equip your saber. Walk into the centre of the ring and strike the moving cyan remote. Its practice pulses are harmless.";
             case GUARD -> "Stay inside the ring and face the amber eye. Hold "+guard()+" with your saber lit to catch the pulse.";
             case RETURN -> "Guard an incoming pulse and strike while the iris is cyan. A perfectly timed return can end the lesson instantly.";

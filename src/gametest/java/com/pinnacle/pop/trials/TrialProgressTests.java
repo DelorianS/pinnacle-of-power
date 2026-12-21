@@ -88,6 +88,9 @@ public class TrialProgressTests {
                 p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,net.minecraft.world.item.ItemStack.EMPTY);
                 focus(p,mirror,61);
                 h.assertTrue(Gathering.step(p)==Gathering.Step.BOND,"Face the reflection");
+                focus(p,prism,18);
+                focus(p,prism,17);
+                h.assertTrue(Gathering.step(p)==Gathering.Step.BOND,"Releasing Sneak cancels a partial pull");
                 focus(p,prism,33);
                 h.assertTrue(Gathering.step(p)==Gathering.Step.FRACTURE && data(p).getInt("crystal")==(side==0 ? 1:6),
                         "Keep the chosen colour while deciding");
@@ -96,6 +99,9 @@ public class TrialProgressTests {
                 focus(p,choice,85);
                 h.assertTrue(stage(p)==Stage.FORGE && Gathering.helped(p)==(side==0) && Gathering.keptShard(p)==(side==1)
                         && com.pinnacle.pop.power.PowerData.skillPoints(p)==start+side,"One outcome per player");
+                h.assertTrue(landing(p).equals(Sanctuary.ENTRY),"Return directly to the hall after binding");
+                h.assertTrue(action(p)==Action.FORGE,"Forge without leaving the dais");
+                h.assertTrue(p.position().equals(center),"The Gathering never moves the player");
             } finally { ice.removePlayerImmediately(p,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED); }
         }
         h.succeed();

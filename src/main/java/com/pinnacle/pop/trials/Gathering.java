@@ -4,14 +4,11 @@ import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.power.PowerManager;
 import com.pinnacle.pop.story.Campaign;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import static com.pinnacle.pop.trials.JediTrials.*;
 
@@ -61,17 +58,6 @@ public final class Gathering {
     private int hold, side;
     private boolean release;
     private Vec3 still;
-    private static final DustParticleOptions ICE=new DustParticleOptions(new Vector3f(.18f,.9f,1),.86f);
-    private static final DustParticleOptions GOLD=new DustParticleOptions(new Vector3f(1,.64f,.04f),1.05f);
-    private static final DustParticleOptions RED=new DustParticleOptions(new Vector3f(1,.065f,.09f),.85f);
-
-    private static void glow(ServerPlayer p, Vec3 v, DustParticleOptions tint, double radius) {
-        double a=p.tickCount*.15;
-        for (int i=0;i<3;i++,a+=Math.PI*2/3)
-            p.serverLevel().sendParticles(p,tint,true,v.x+Math.cos(a)*radius,v.y+.16*Math.sin(a*2),
-                    v.z+Math.sin(a)*radius,1,.025,.025,.025,0);
-    }
-
     private static void say(ServerPlayer p,String line) {
         p.sendSystemMessage(Component.literal("§b✦  §f"+line));
     }
@@ -85,22 +71,17 @@ public final class Gathering {
         var goal=step.goal();
         if (!goal.closerToCenterThan(p.position(),36)) { hold=0; return true; }
         if (step==Step.FIRST || step==Step.SECOND || step==Step.THIRD) {
-            if (p.tickCount%3==0) glow(p,Vec3.atCenterOf(goal),GOLD,.55);
             if (!p.onGround() || !goal.closerToCenterThan(p.position(),1.96)) return true;
             int n=step.ordinal();
             data(p).putInt("crossing",n);
             say(p,MEMORY[n-1]);
             p.playNotifySound(SoundEvents.NOTE_BLOCK_CHIME.value(),SoundSource.PLAYERS,.9f,.6f+n*.26f);
-            p.serverLevel().sendParticles(p,ParticleTypes.END_ROD,true,p.getX(),p.getY()+.4,p.getZ(),24,.5,.5,.5,.045);
+            sync(p,false);
             return true;
         }
         boolean mirror=step==Step.MIRROR;
         Vec3 left=Vec3.atBottomCenterOf(mirror?MIRROR:DAREN).add(0,1.15,0);
         Vec3 right=Vec3.atBottomCenterOf(SHARD).add(0,1.15,0);
-        if (p.tickCount%4==0) {
-            glow(p,left.add(0,mirror ? -.55 : -.96,0),mirror ? RED : ICE,.63);
-            if (!mirror) glow(p,right,GOLD,.42);
-        }
         if (!p.onGround() || !goal.closerToCenterThan(p.position(),3.2) || release) { hold=0; return true; }
         int aim=looking(p,left)?1:!mirror && looking(p,right)?2:0;
         if (aim!=side || !p.isShiftKeyDown() || (mirror && (still==null || still.distanceToSqr(p.position())>.045))) hold=0;
@@ -117,12 +98,11 @@ public final class Gathering {
                 SoundSource.PLAYERS,.9f,.74f+hold*.012f);
         int n=hold*10/duration;
         tip(p,(mirror ? "Breathe" : aim==1 ? "Lift Daren" : "Claim shard")+"   "+"◆".repeat(n)+"◇".repeat(10-n));
-        Vec3 point=(aim==1 ? left : right).lerp(p.getEyePosition(),hold/(double)duration);
-        p.serverLevel().sendParticles(p,ParticleTypes.END_ROD,true,point.x,point.y,point.z,3,.12,.12,.12,.01);
         if (hold<duration) return true;
         releaseFirst();
         if (mirror) {
             data(p).putInt("crossing",4);
+            sync(p,false);
             p.playNotifySound(SoundEvents.GLASS_BREAK,SoundSource.PLAYERS,.6f,.7f);
             say(p,"Irin  •  The engine is gone. Open your hand. Choose the voice you heard beneath it.");
         } else {

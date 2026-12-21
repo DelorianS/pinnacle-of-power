@@ -207,6 +207,14 @@ final class GlowBatch {
                 (float)(.5 + (z - center.z) / (2 * radius)), rgb, alpha);
     }
 
+    /** Four world-space corners, with a light-to-dark gradient along the facet. */
+    void facet(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int top, int bottom) {
+        vertex(a.x-camX,a.y-camY,a.z-camZ,0,0,top,1);
+        vertex(b.x-camX,b.y-camY,b.z-camZ,1,0,top,1);
+        vertex(c.x-camX,c.y-camY,c.z-camZ,1,1,bottom,1);
+        vertex(d.x-camX,d.y-camY,d.z-camZ,0,1,bottom,1);
+    }
+
     private void quad(double ax, double ay, double az, double bx, double by, double bz,
                       double sx, double sy, double sz, int rgb, float alpha) {
         vertex(ax - sx, ay - sy, az - sz, 0, 1, rgb, alpha);

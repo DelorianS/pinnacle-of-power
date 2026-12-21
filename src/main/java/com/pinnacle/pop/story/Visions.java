@@ -22,7 +22,6 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.item.ItemEntity;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.items.ItemHandlerHelper;
@@ -303,14 +302,7 @@ final class Visions {
             p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT,SoundSource.PLAYERS,.75f,.8f);
         }
         if (scene==3) {
-            var pos=Vec3.atCenterOf(Gathering.SHARD).add(0,.4,0);
-            var shard=new ItemEntity(p.level(),pos.x,pos.y,pos.z,new ItemStack(Items.ECHO_SHARD));
-            shard.setNoGravity(true);
-            shard.setDeltaMovement(Vec3.ZERO);
-            shard.setGlowingTag(true);
-            p.connection.send(new ClientboundAddEntityPacket(shard,0));
-            p.connection.send(new ClientboundSetEntityDataPacket(shard.getId(),shard.getEntityData().getNonDefaultValues()));
-            s.actors=new int[]{shard.getId(),actor(p,Species.KESH_COURIER,Gathering.DAREN,"§bDaren  •  Pull",-42,false)};
+            s.actors=new int[]{actor(p,Species.KESH_COURIER,Gathering.DAREN,"§bDaren  •  Pull",-42,false)};
         }
     }
 

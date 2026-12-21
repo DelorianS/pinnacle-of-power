@@ -11,7 +11,6 @@ import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.space.Galaxy;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -32,7 +31,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import org.joml.Vector3f;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -47,7 +45,6 @@ public final class JediTrials {
     static final BlockPos FONT = new BlockPos(0,96,26);
     private static final String DATA = "jedi_trials";
     private static final BlockPos[] PRISMS = {Ilum.FOCUS, Ilum.LEFT, Ilum.CENTER, Ilum.RIGHT};
-    private static final int[] COLORS = {0xBFF7FF, 0x4EEAFF, 0xC889FF, 0xFFC459};
     private static final Map<ServerPlayer, Session> sessions = new WeakHashMap<>();
 
     private static final class Session {
@@ -80,7 +77,8 @@ public final class JediTrials {
             case KNIGHT -> 120;
             default -> 25;
         });
-        p.serverLevel().sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY()+1,p.getZ(),24,.42,.6,.42,.05);
+        if (step!=Stage.KYBER && step!=Stage.FORGE)
+            p.serverLevel().sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY()+1,p.getZ(),24,.42,.6,.42,.05);
         p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS,1.8f,.9f);
         sync(p, false);
     }
@@ -109,7 +107,7 @@ public final class JediTrials {
         p.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(),SoundSource.PLAYERS,.65f,1+round*.25f);
     }
 
-    private static Action action(ServerPlayer p) {
+    static Action action(ServerPlayer p) {
         if (p.isPassenger() || p.isSpectator() || !p.isAlive() || p.isSleeping()) return Action.NONE;
         if (p.level().dimension().equals(Level.OVERWORLD)) {
             return p.getAbilities().instabuild || p.getInventory().hasAnyOf(java.util.Set.of(TrialBlocks.HOLOCRON.get()))
@@ -122,7 +120,7 @@ public final class JediTrials {
             return step.ordinal() >= Stage.DEFENCE.ordinal() && near(p,FONT,6) && !StormSiege.fighting(p)
                     ? Action.FIGHT : Action.NONE;
         if (!on(p,ILUM)) return Action.NONE;
-        if (step == Stage.FORGE && near(p,Sanctuary.BENCH,5)) return Action.FORGE;
+        if (step == Stage.FORGE && (near(p,Ilum.DAIS,7) || near(p,Sanctuary.BENCH,5))) return Action.FORGE;
         if (step == Stage.SCOUT && near(p,Sanctuary.BENCH,5)) return Action.SCOUT;
         if (step == Stage.COUNCIL && near(p,Sanctuary.SEAL,5)) return Action.VOW;
         if (step.ordinal() >= Stage.DEFENCE.ordinal() && (near(p,Sanctuary.SEAL,6) || near(p,FONT,7))) return Action.CROSS;
@@ -132,17 +130,17 @@ public final class JediTrials {
 
     public static boolean inBattle(ServerPlayer p) { return StormSiege.fighting(p); }
     public static BlockPos landing(Player p) {
-        return progress(p) >= Stage.STRIKE.ordinal() ? Sanctuary.ENTRY : PORT;
+        return progress(p) >= Stage.FORGE.ordinal() ? Sanctuary.ENTRY : PORT;
     }
     public static BlockPos council() { return Sanctuary.SEAL; }
     public static void open(ServerPlayer p) {
         if (!com.pinnacle.pop.story.Campaign.guideTrials(p)) sync(p,true);
     }
 
-    private static void sync(ServerPlayer p, boolean open) {
+    static void sync(ServerPlayer p, boolean open) {
         Session s = sessions.computeIfAbsent(p,k -> new Session());
         var d = data(p);
-        var v = new TrialWire.View(stage(p),action(p),Gathering.step(p),d.getInt("crystal"),d.getInt("paint"),d.getBoolean("dock"),
+        var v = new TrialWire.View(stage(p),action(p),Gathering.step(p),s.pull>0 ? s.lastTarget : -1,s.pull,d.getInt("crystal"),d.getInt("paint"),d.getBoolean("dock"),
                 StormSiege.score(p),StormSiege.seconds(p),d.getInt("best"),StormSiege.wave(p),open,
                 isSite(p.level()) && (d.contains("home") || (on(p,KAMINO) && d.getBoolean("shuttle"))
                         || (on(p,ILUM) && p.getX()>110 && p.getX()<210 && Math.abs(p.getZ())<65)));
@@ -189,7 +187,7 @@ public final class JediTrials {
             case EMBARK -> {
                 long home = p.blockPosition().asLong();
                 if (!p.onGround() && !p.isCreative()) { tip(p,"Stand on solid ground to embark."); return; }
-                if (travel(p,ILUM,PORT)) d.putLong("home",home);
+                if (travel(p,ILUM,landing(p))) d.putLong("home",home);
             }
             case HALL -> travel(p,ILUM,Sanctuary.ENTRY);
             case CROSS -> {
@@ -199,6 +197,7 @@ public final class JediTrials {
                 if (!give(p,blade(choice,d.getInt("crystal")))) return;
                 d.putString("design",Sabers.Design.values()[choice].id);
                 advance(p,Stage.STRIKE);
+                if (near(p,Ilum.DAIS,7)) tip(p,"Saber forged  •  Open /trials to enter the training hall");
                 com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.JEDI_ORDER,80,"Lightsaber forged");
                 p.playNotifySound(Sabers.IGNITE.get(),SoundSource.PLAYERS,.7f,1.2f);
             }
@@ -281,19 +280,19 @@ public final class JediTrials {
 
     private static void channel(ServerPlayer p, Session s, Stage step) {
         int i = target(p,step);
-        if (i != s.lastTarget || !p.isShiftKeyDown()) s.pull=0;
+        if (i != s.lastTarget || !p.isShiftKeyDown()) {
+            boolean cancelled = s.pull>0;
+            s.pull=0;
+            if (cancelled) sync(p,false);
+        }
         s.lastTarget=i;
-        if (i < 0) return;
-        Vec3 start = Vec3.atCenterOf(PRISMS[i]);
-        var color = Vec3.fromRGB24(COLORS[i]);
-        var dust = new DustParticleOptions(new Vector3f((float)color.x,(float)color.y,(float)color.z),1.25f);
-        if (p.tickCount%4==0) p.serverLevel().sendParticles(p,dust,false,start.x,start.y,start.z,6,.35,.6,.35,.01);
-        if (!p.isShiftKeyDown()) return;
+        if (i < 0 || !p.isShiftKeyDown()) return;
         double f = ++s.pull / 32d;
-        Vec3 end = p.getEyePosition().add(p.getLookAngle().scale(.72)).add(0,-.27,0);
-        Vec3 point = start.lerp(end,f*f).add(0,Math.sin(Math.PI*f)*1.25,0);
-        p.serverLevel().sendParticles(dust,point.x,point.y,point.z,8,.09,.12,.09,0);
-        p.serverLevel().sendParticles(ParticleTypes.END_ROD,point.x,point.y,point.z,1,.08,.08,.08,.01);
+        if (s.pull==1) {
+            sync(p,false);
+            float pitch = switch (i) { case 1 -> .75f; case 3 -> 1.125f; default -> 1f; };
+            p.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE,SoundSource.PLAYERS,.65f,pitch);
+        }
         if (s.pull%8==0) p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,1.5f,(float)(f+0.7));
         tip(p,(i==0 ? "Resonance" : "Kyber pull")+"   "+"◆".repeat(s.pull/4)+"◇".repeat(8-s.pull/4));
         if (s.pull >= 32) {
@@ -360,6 +359,7 @@ public final class JediTrials {
         }
         if (p.tickCount%10==0) {
             sync(p,false);
+            if (on(p,ILUM) && (step==Stage.FOCUS || step==Stage.KYBER)) return;
             // Only the person tracking this objective sees its orbit of golden motes.
             BlockPos goal = on(p,KAMINO) ? FONT : switch (step) {
                 case FOCUS -> Ilum.FOCUS;

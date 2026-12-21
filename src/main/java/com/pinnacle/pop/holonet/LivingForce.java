@@ -135,7 +135,8 @@ public final class LivingForce {
             s.nextEcho=now+800;
             p.displayClientMessage(Component.literal((dark?"§c":"§b")+echo(p)),true);
             p.playNotifySound(tomb(p)?SoundEvents.SOUL_ESCAPE:SoundEvents.AMETHYST_BLOCK_RESONATE,SoundSource.AMBIENT,.7f,dark?.6f:1.1f);
-            BlockPos center=ice(p)?Ilum.DAIS:ExileWorlds.shrine(l.dimension());
+            if (ice(p)) return;
+            BlockPos center=ExileWorlds.shrine(l.dimension());
             l.sendParticles(dark?ASH:ICE,center.getX()+.5,center.getY()+1.6,center.getZ()+.5,55,1.9,1.2,1.9,.05);
         }
     }

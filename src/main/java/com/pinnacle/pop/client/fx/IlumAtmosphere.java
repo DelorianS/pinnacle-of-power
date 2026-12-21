@@ -79,16 +79,19 @@ public final class IlumAtmosphere {
         boolean cave = Math.abs(eye.x) < 26 && eye.z > -62 && eye.z < 44;
         boolean hall = Math.abs(eye.x-160) < 22 && eye.z > -45 && eye.z < 36;
         var particles = mc.options.particles().get();
-        if ((!cave && !hall) || eye.y < 86 || eye.y > 118 || particles == ParticleStatus.MINIMAL
+        if ((!cave && !hall) || eye.y < 86 || eye.y > 118
                 || camera.getFluidInCamera() != FogType.NONE || camera.getEntity() instanceof LivingEntity e
                 && (e.hasEffect(MobEffects.BLINDNESS) || e.hasEffect(MobEffects.DARKNESS))) return;
         double t = level.getGameTime() + event.getPartialTick();
         var batch = new GlowBatch(mc.renderBuffers().bufferSource(), event.getPoseStack().last().pose(), eye);
+        if (cave && mc.player!=null && !mc.player.isSpectator() && !mc.player.isPassenger())
+            KyberLight.draw(batch,mc.player,t);
+        if (particles==ParticleStatus.MINIMAL) return;
         batch.begin(true);
         for (var window : WINDOWS) {
             if (window.warm != hall || !window.pane.closerToCenterThan(eye, 44) || !level.hasChunkAt(window.pane)) continue;
             if (!level.getBlockState(window.pane).is(hall ? Blocks.GLASS : Blocks.LIGHT_BLUE_STAINED_GLASS)) continue;
-            shaft(batch, window, eye, t, particles == ParticleStatus.ALL ? 18 : 6);
+            shaft(batch, window, eye, t, cave ? 0 : particles == ParticleStatus.ALL ? 18 : 6);
         }
         if (cave) for (var voice : CHOIR) {
             if (!voice.source.closerToCenterThan(eye, 39) || !present(level,voice.source)) continue;

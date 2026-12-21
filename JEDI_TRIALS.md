@@ -21,13 +21,13 @@ On the galaxy map, click empty space to show the Ilum and Kamino shortcuts. Sele
 ## Listen to the ice
 
 1. Walk past the gilded font. Face the suspended blue lens above the mosaic and hold **Sneak** until all eight diamonds fill.
-2. Cross the ledges north. In the campaign, step on the three lights in order at **X −5 Z −8**, **X 0 Z −16** and **X 5 Z −24**. Each recalls a moment from the yard. Tap **Jump** again in midair to leap. If you fall, take either ramp south. The journal remembers which lights you reached.
+2. Cross the ledges north. In the campaign, follow the gold star and step on the three lights in order at **X −5 Z −8**, **X 0 Z −16** and **X 5 Z −24**. Each recalls a moment from the yard. Tap **Jump** again in midair to leap. If you fall, take either ramp south. The journal remembers which lights you reached.
 3. Stand on the dais at **0, 99, −35**. Empty your main hand. Face the red reflection and hold **Sneak** without moving through three heartbeats. Release the key when the vision breaks.
 4. Aim at the tip of the **cyan**, **violet** or **amber** formation and hold **Sneak** to bind your crystal. Release the key. Your colour is saved.
 5. When the ice gives way, face north from the middle of the dais. Aim left at **Daren** to pull him up or right at the **gold shard** to keep it. Hold **Sneak** for two seconds to commit. The shard grants one skill point immediately. Saving Daren earns his help and one skill point later at the council. Your decision affects what the spirits say on Moraband.
-6. Select **Enter the training hall**. Use the font beside the entrance to forge one saber. Solstice is quick, Cinderwake is heavy and Vesper has two blades. The forge previews your actual blade colour. Keep one inventory slot free.
+6. Forge one saber on the dais with **/trials**. Open **/trials** again and select **Enter the training hall** when ready. Returning via the holocron after the Gathering takes you straight to the hall, where you can also forge at the entrance bench. Solstice is quick, Cinderwake is heavy and Vesper has two blades. The forge previews your actual blade colour. Keep one inventory slot free.
 
-In free study, go straight from the lens to the dais, draw your crystal and enter the hall. Your progress and crystal are personal, so other players can take the trials alongside you.
+In free study, go straight from the lens to the dais, draw your crystal and forge on the spot. Your progress and crystal are personal, so other players can take the trials alongside you.
 
 ## Earn the cloak
 
