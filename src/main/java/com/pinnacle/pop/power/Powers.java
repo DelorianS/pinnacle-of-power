@@ -21,6 +21,8 @@ public class Powers {
     public static final ForceRestrain FORCE_RESTRAIN = new ForceRestrain();
     public static final ForceLightning EMERALD_LIGHTNING = ForceLightning.emerald();
 
+    public static final SaberTriad SABER_TRIAD = new SaberTriad();
+
     static {
         // Selection is saved by index. Append new powers to preserve existing saves.
         // Skill tree: tier column, row, prerequisites. Starters are unlocked for everyone.
@@ -45,6 +47,7 @@ public class Powers {
         add(FORCE_SLING, Tier.ASCENDANT, 3, "force_pull");
         add(FORCE_RESTRAIN, Tier.COSMIC, 4, "force_sling");
         add(EMERALD_LIGHTNING, Tier.GOD, 4, "force_restrain");
+        add(SABER_TRIAD, Tier.GOD, 2);
     }
 
     private static Power add(Power p, Tier tier, int row, String... requires) {

@@ -30,14 +30,24 @@ public enum ForcePath {
         };
     }
 
-    public static ForcePath requirement(Power power) {
-        if (power == Powers.FORCE_PUSH) return INITIATE;
-        if (power == Powers.FORCE_PULL) return PADAWAN;
-        if (power == Powers.FORCE_SLING) return KNIGHT;
+    // A lesson can belong to both paths without introducing a new saved player rank.
+    public enum Lesson {
+        INITIATE("Initiate"), PADAWAN("Padawan"), KNIGHT("Knight"), MASTER("Master"), SITH("Sith"),
+        TRIAD("Master or Sith  ·  Galactic Lv. 25");
+
+        public final String title;
+        Lesson(String title) { this.title=title; }
+    }
+
+    public static Lesson requirement(Power power) {
+        if (power == Powers.SABER_TRIAD) return Lesson.TRIAD;
+        if (power == Powers.FORCE_PUSH) return Lesson.INITIATE;
+        if (power == Powers.FORCE_PULL) return Lesson.PADAWAN;
+        if (power == Powers.FORCE_SLING) return Lesson.KNIGHT;
         if (power == Powers.FORCE_AEGIS || power == Powers.FORCE_RESTRAIN || power == Powers.EMERALD_LIGHTNING)
-            return MASTER;
+            return Lesson.MASTER;
         if (power == Powers.FORCE_CRUSH || power == Powers.FORCE_CHOKE || power == Powers.FORCE_LIGHTNING)
-            return SITH;
+            return Lesson.SITH;
         throw new IllegalArgumentException("Missing Force lesson for " + power.id);
     }
 
@@ -50,7 +60,7 @@ public enum ForcePath {
             case KNIGHT -> this == KNIGHT || this == MASTER || this == SITH;
             case MASTER -> this == MASTER;
             case SITH -> this == SITH;
-            default -> false;
+            case TRIAD -> this == MASTER || this == SITH;
         };
     }
 
@@ -62,7 +72,7 @@ public enum ForcePath {
             case KNIGHT -> "Take the oath of a Jedi Knight.";
             case MASTER -> "Remain with the Jedi and become a Master.";
             case SITH -> "Answer the Sith spirits on Moraband as a Knight.";
-            default -> throw new IllegalStateException(power.id);
+            case TRIAD -> "Reach Galactic Level 25 as a Jedi Master or Sith.";
         };
     }
 }

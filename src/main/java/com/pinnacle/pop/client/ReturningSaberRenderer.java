@@ -44,7 +44,7 @@ public final class ReturningSaberRenderer extends EntityRenderer<ReturningSaber>
         ps.popPose();
     }
 
-    private static void fan(VertexConsumer out,Matrix4f pose,float tip,int tint,float extent) {
+    static void fan(VertexConsumer out,Matrix4f pose,float tip,int tint,float extent) {
         for(int i=0;i<18;i++) {
             float a=i/18f,b=(i+1)/18f;
             for(int band=0;band<2;band++) {

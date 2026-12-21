@@ -164,6 +164,11 @@ public final class BladeGuard {
         shot.discard();
     }
 
+    /** Remote cuts spend guard reserve without triggering a blade lock across the room. */
+    public static int remoteCut(ServerPlayer defender, Vec3 incoming) {
+        return intercept(defender, incoming, null, 20);
+    }
+
     // A turn of the wrist biases coverage, never enough to allow a hit from behind.
     private static int intercept(ServerPlayer p, Vec3 incoming, net.minecraft.world.damagesource.DamageSource source, int cost) {
         LivingEntity attacker = source==null ? null : (LivingEntity)source.getDirectEntity();

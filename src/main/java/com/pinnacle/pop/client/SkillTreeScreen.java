@@ -43,7 +43,7 @@ public class SkillTreeScreen extends DatapadPage {
     }
 
     private static boolean lesson(Power p) { return p.isForce() && ClientState.path != ForcePath.LEGACY; }
-    private static boolean gated(Power p) { return p.isForce() ? lesson(p) : !ClientState.sorcery; }
+    private static boolean gated(Power p) { return p.isForce() ? (lesson(p) || p == Powers.SABER_TRIAD) : !ClientState.sorcery; }
 
     // Draw the story as a fork after knighthood. Legacy players retain the original purchase graph.
     private int nodeX(Power p) {
@@ -66,7 +66,7 @@ public class SkillTreeScreen extends DatapadPage {
         if (!lesson(power)) return power.tier.color;
         return switch (ForcePath.requirement(power)) {
             case SITH -> 0xFFFF5275;
-            case MASTER -> power.color;
+            case MASTER, TRIAD -> power.color;
             default -> 0xFF65E7FF;
         };
     }
@@ -95,6 +95,8 @@ public class SkillTreeScreen extends DatapadPage {
         branch(g, Powers.FORCE_AEGIS, Powers.FORCE_RESTRAIN);
         branch(g, Powers.FORCE_AEGIS, Powers.EMERALD_LIGHTNING);
         branch(g, Powers.FORCE_SLING, Powers.FORCE_CRUSH);
+        branch(g, Powers.FORCE_AEGIS, Powers.SABER_TRIAD);
+        branch(g, Powers.FORCE_CRUSH, Powers.SABER_TRIAD);
         branch(g, Powers.FORCE_CRUSH, Powers.FORCE_CHOKE);
         branch(g, Powers.FORCE_CRUSH, Powers.FORCE_LIGHTNING);
     }
@@ -233,6 +235,7 @@ public class SkillTreeScreen extends DatapadPage {
                 continue;
             }
             String status = on ? Component.translatable("screen." + ID + ".unlocked").getString()
+                    : p == Powers.SABER_TRIAD ? "Lv. 25"
                     : gated(p) ? p.isForce() ? ForcePath.requirement(p).title : "Dathomir"
                     : p.starter ? "" : Component.translatable("screen." + ID + ".cost", p.skillCost()).getString();
             g.drawString(font, status, x + 6, y + 14, on || gated(p) ? accent : avail && afford ? 0xFFFFD27A : 0xFF9298AC);
@@ -273,7 +276,7 @@ public class SkillTreeScreen extends DatapadPage {
     private static List<Component> tooltip(Power p) {
         List<Component> lines = new ArrayList<>();
         lines.add(p.displayName().copy().withStyle(s -> s.withColor(accent(p) & 0xFFFFFF).withBold(true)));
-        lines.add((lesson(p) ? Component.literal(ForcePath.requirement(p).title) : p.tier.displayName().copy()).withStyle(ChatFormatting.GRAY));
+        lines.add((lesson(p) || p == Powers.SABER_TRIAD ? Component.literal(ForcePath.requirement(p).title) : p.tier.displayName().copy()).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("power." + ID + "." + p.id + ".desc").withStyle(ChatFormatting.WHITE));
         lines.add(Component.translatable("screen." + ID + ".stats", p.cost, Math.round(p.cooldownTicks / 20f)).withStyle(ChatFormatting.DARK_AQUA));
         if (p.requires.length > 0 && !gated(p)) {

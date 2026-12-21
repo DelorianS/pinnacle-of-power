@@ -19,6 +19,7 @@ import com.pinnacle.pop.fleet.DockedFighter;
 import com.pinnacle.pop.entity.TuskenRaider;
 import com.pinnacle.pop.entity.MeteorEntity;
 import com.pinnacle.pop.entity.ReturningSaber;
+import com.pinnacle.pop.entity.SaberOrbit;
 import com.pinnacle.pop.entity.SaberDuelist;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.monster.Monster;
@@ -92,6 +93,10 @@ public class ModEntities {
     public static final RegistryObject<EntityType<DockedFighter>> FIGHTER = ENTITIES.register("interceptor", () ->
             EntityType.Builder.of(DockedFighter::new,MobCategory.MISC).sized(5.2f,3.2f)
                     .clientTrackingRange(12).fireImmune().noSummon().build("interceptor"));
+
+    public static final RegistryObject<EntityType<SaberOrbit>> SABER_ORBIT = ENTITIES.register("saber_orbit", () ->
+            EntityType.Builder.of(SaberOrbit::new,MobCategory.MISC).sized(.2f,.2f)
+                    .noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("saber_orbit"));
 
     public static final RegistryObject<EntityType<ReturningSaber>> RETURNING_SABER = ENTITIES.register("returning_saber", () ->
             EntityType.Builder.of(ReturningSaber::new,MobCategory.MISC).sized(.36f,.36f)

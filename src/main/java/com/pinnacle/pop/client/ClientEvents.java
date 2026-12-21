@@ -69,6 +69,7 @@ public class ClientEvents {
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(ModEntities.METEOR.get(), MeteorRenderer::new);
+            e.registerEntityRenderer(ModEntities.SABER_ORBIT.get(), SaberOrbitRenderer::new);
             e.registerEntityRenderer(ModEntities.RETURNING_SABER.get(), ReturningSaberRenderer::new);
             e.registerEntityRenderer(ModEntities.BOLT.get(), BoltRenderer::new);
             e.registerEntityRenderer(ModEntities.JETPACK_MISSILE.get(), com.pinnacle.pop.client.jetpack.JetpackMissileRenderer::new);

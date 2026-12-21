@@ -378,6 +378,97 @@ public class ForceTests {
         });
     }
 
+    private static int triadThreshold() {
+        int xp=0;
+        while (com.pinnacle.pop.mmo.GalacticLevel.at(xp).level()<25)
+            xp+=com.pinnacle.pop.mmo.GalacticLevel.at(xp).required();
+        return xp;
+    }
+
+    @GameTest(template="arena",batch="triad")
+    public static void triadAccess(GameTestHelper h) {
+        var p=caster(h);
+        var art=Powers.SABER_TRIAD;
+        try {
+            var root=PowerData.root(p);
+            SkillTree.grant(p,art);
+            root.putInt("galactic_xp",triadThreshold());
+            h.assertFalse(SkillTree.isUnlocked(p,art),"No free-study bypass");
+            var story=new CompoundTag();
+            root.put("chronicle",story);
+            for (String stage:new String[]{"KNIGHT","LIGHT","MASTER","SITH"}) {
+                story.putString("stage",stage);
+                root.putInt("galactic_xp",triadThreshold()-1);
+                h.assertFalse(art.cast(p,h.getLevel()) || SkillTree.isUnlocked(p,art),"Still locked at 24");
+                root.putInt("galactic_xp",triadThreshold());
+                boolean eligible=stage.equals("MASTER") || stage.equals("SITH");
+                h.assertTrue(SkillTree.isUnlocked(p,art)==eligible && SkillTree.learned(p,art)==eligible,stage+" at 25");
+                h.assertTrue(((SkillTree.unlockedMask(p)>>Powers.indexOf(art)&1L)!=0)==eligible,"Synced eligibility");
+            }
+        } finally { remove(p); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="triad")
+    public static void triadCuts(GameTestHelper h) {
+        var p=master(h,Powers.FORCE_PUSH);
+        try {
+            PowerData.root(p).putInt("galactic_xp",triadThreshold());
+            var art=Powers.SABER_TRIAD;
+            PowerManager.select(p,Powers.indexOf(art));
+            var mob=h.spawnWithNoFreeWill(EntityType.HUSK,5,3,7);
+            h.assertTrue(art.choose(p)==mob,"Acquire the visible husk");
+            var origin=mob.position();
+            var bystander=h.spawnWithNoFreeWill(EntityType.COW,5,3,4);
+            PowerManager.cast(p);
+            h.assertTrue(PowerData.mana(p)==52 && PowerData.cooldownLeft(p,art)>0,"Mana and cooldown");
+            var orbit=h.getLevel().getEntitiesOfClass(com.pinnacle.pop.entity.SaberOrbit.class,p.getBoundingBox().inflate(2)).get(0);
+            h.assertFalse(art.cast(p,h.getLevel()),"No stacking");
+            for (int i=1;i<=106;i++) {
+                orbit.tickCount=i; // Normally advanced by ServerLevel before Entity.tick.
+                if (i==15) mob.setPos(origin.add(2,0,0));
+                if (i==22) mob.setPos(origin);
+                if (i==28) h.setBlock(new BlockPos(5,4,5),Blocks.STONE);
+                if (i==39) h.setBlock(new BlockPos(5,4,5),Blocks.AIR);
+                orbit.tick();
+                if (i==51) h.assertTrue(mob.getHealth()==mob.getMaxHealth(),"Sidestep and cover both work");
+                if (i==52) h.assertTrue(mob.getHealth()<mob.getMaxHealth(),"Exposed foe struck");
+            }
+            h.assertTrue(orbit.isRemoved() && bystander.getHealth()==bystander.getMaxHealth(),"Expires and spares civilians");
+        } finally { remove(p); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="triad_parry")
+    public static void triadParry(GameTestHelper h) {
+        var p=master(h,Powers.FORCE_PUSH);
+        var other=caster(h,"ParryTest");
+        var server=p.server;
+        boolean pvp=server.isPvpAllowed();
+        try {
+            server.setPvpAllowed(true);
+            PowerData.root(p).putInt("galactic_xp",triadThreshold());
+            other.setPos(p.position().add(0,0,5));
+            other.setYRot(180);
+            other.getAbilities().invulnerable=false;
+            other.setItemInHand(InteractionHand.MAIN_HAND,Design.SOLSTICE.item.get().getDefaultInstance());
+            h.assertTrue(Powers.SABER_TRIAD.choose(p)==other,"Opponent in sight");
+            h.assertTrue(Powers.SABER_TRIAD.cast(p,h.getLevel()),"Summoned");
+            var orbit=h.getLevel().getEntitiesOfClass(com.pinnacle.pop.entity.SaberOrbit.class,p.getBoundingBox().inflate(2)).get(0);
+            for (int i=1;i<20;i++) { orbit.tickCount=i; orbit.tick(); }
+            orbit.tickCount=20;
+            other.tickCount=120;
+            com.pinnacle.pop.combat.BladeGuard.input(other,new com.pinnacle.pop.net.GuardInput(true,false,0,0,0));
+            orbit.tick();
+            h.assertTrue(orbit.isRemoved() && other.getHealth()==other.getMaxHealth(),"Perfect guard disperses all blades");
+        } finally {
+            server.setPvpAllowed(pvp);
+            remove(other);
+            remove(p);
+        }
+        h.succeed();
+    }
+
     private static ServerPlayer slinger(GameTestHelper h) {
         var p = caster(h);
         SkillTree.grant(p, Powers.FORCE_SLING);
@@ -626,19 +717,26 @@ public class ForceTests {
             SkillTree.grant(p, Powers.FORCE_PUSH);
             PowerData.setSkillPoints(p, 0);
             h.assertFalse(SkillTree.upgrade(p, push, 1), "No points");
-            PowerData.setSkillPoints(p, 90);
+            PowerData.setSkillPoints(p, 100);
             h.assertFalse(SkillTree.upgrade(p, 0, 1), "Non-Force skill");
             for (Power power : Powers.all()) {
                 if (!SkillTree.canRank(power)) continue;
                 SkillTree.grant(p, power);
                 int index = Powers.indexOf(power);
+                if (power==Powers.SABER_TRIAD) {
+                    h.assertFalse(SkillTree.upgrade(p,index,1),"Grant cannot bypass the Triad gate");
+                    var story=new CompoundTag();
+                    story.putString("stage","MASTER");
+                    PowerData.root(p).put("chronicle",story);
+                    PowerData.root(p).putInt("galactic_xp",triadThreshold());
+                }
                 for (int rank = 1; rank < 5; rank++) {
                     h.assertTrue(SkillTree.upgrade(p, index, rank), "Purchase " + power.id + " at " + rank);
                     h.assertFalse(SkillTree.upgrade(p, index, rank), "Duplicate purchase");
                 }
                 h.assertTrue(SkillTree.rank(p, power) == 5 && !SkillTree.upgrade(p, index, 5), "Rank cap");
             }
-            h.assertTrue(PowerData.skillPoints(p) == 0, "Nine powers cost 90 SP in total");
+            h.assertTrue(PowerData.skillPoints(p) == 0, "Ten powers cost 100 SP in total");
             var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 7);
             Powers.FORCE_AEGIS.cast(p, h.getLevel());
             for (int shot = 1; shot <= 9; shot++) {
