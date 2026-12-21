@@ -215,6 +215,7 @@ public final class BladeGuard {
                     .94f,perfect ? 1.32f : .9f);
         }
         if (perfect) {
+            com.pinnacle.pop.relic.RelicCombat.parry(p);
             if (Compat.epicFight()) SaberCombat.parry(p,saber);
             else Momentum.parry(p);
             if (!Compat.epicFight() && attacker instanceof com.pinnacle.pop.entity.SaberDuelist duelist) duelist.parried();

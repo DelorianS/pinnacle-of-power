@@ -36,9 +36,11 @@ final class DatapadScreen extends Screen {
         entry(2, CRYSTAL, "Skills", ClientState.skillPoints == 1 ? "1 skill point available" : ClientState.skillPoints + " skill points available",
                 () -> minecraft.setScreen(new SkillTreeScreen()));
         entry(3, WING, "Standing", "Factions & reputation", StandingClient::requestOpen);
-        entry(4, ECLIPSE, "Relics", "Collection & rewards", () -> SpoilsWire.request(0));
+        entry(4, ECLIPSE, "Boss Relics", "Collection & rewards", () -> SpoilsWire.request(0));
         entry(5, LEAF, "Player ID", "Chain code & ship registry", () -> minecraft.setScreen(new PlayerIdScreen(id)));
         entry(6, WING, "Vault + Hangar", "Loot, supplies & ships", VaultScreen::open);
+        addRenderableWidget(Button.builder(Component.literal("Force Relics"), b -> minecraft.player.connection.sendCommand("forcerelics"))
+                .bounds(left, top + row * entries.length + 5, 88, 15).build(HoloButton::new));
         addRenderableWidget(Button.builder(Component.literal("HoloNet"), b -> minecraft.player.connection.sendCommand("holonet"))
                 .bounds(left + span - 126, top + row * entries.length + 5, 63, 15).build(HoloButton::new));
         addRenderableWidget(Button.builder(Component.literal("Esc  Close"), b -> onClose())
@@ -101,7 +103,7 @@ final class DatapadScreen extends Screen {
         LevelMeter.bar(g, left + 10, bottom - 28, panel - 20, ICE);
         center(g, SpaceClient.credits(SpaceClient.balance()).getString(), mid, bottom - 17, GOLD);
         g.fill(left, bottom + 4, right, bottom + 5, 0xFF316479);
-        g.drawString(font, "1–7  Open    ↑ ↓  Select", left, bottom + 11, 0xFFA5BDD0);
+        if (span>=355) g.drawString(font, "1–7  Open    ↑ ↓  Select", left+97, bottom + 11, 0xFFA5BDD0);
         super.render(g, mx, my, partial);
     }
 

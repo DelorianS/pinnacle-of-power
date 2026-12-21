@@ -192,7 +192,8 @@ public class PowerManager {
         boolean channeling = Powers.FORCE_LIGHTNING.isChanneling(p) || Powers.EMERALD_LIGHTNING.isChanneling(p)
                 || Powers.FORCE_CHOKE.isHolding(p)
                 || Powers.FORCE_SLING.isHolding(p);
-        float baseRegen = channeling ? 0f : PowerData.manaRegen(p) * com.pinnacle.pop.mmo.GalacticProfile.manaRegenMultiplier(p);
+        float baseRegen = channeling ? 0f : PowerData.manaRegen(p) * com.pinnacle.pop.mmo.GalacticProfile.manaRegenMultiplier(p)
+                * com.pinnacle.pop.relic.RelicCombat.regen(p);
         float regen = baseRegen + (p.level().getGameTime() < PowerData.manaSurgeUntil(p) ? 0.25f : 0f);
         boolean regenning = mana < max && regen > 0f;
         if (regenning) PowerData.setMana(p, Math.min(max, mana + regen));

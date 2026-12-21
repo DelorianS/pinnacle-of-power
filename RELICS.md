@@ -1,3 +1,14 @@
+# Force Relics
+
+Open **Datapad → Force Relics** or enter `/forcerelics`. Choose a relic with the mouse or arrow keys. **E** or right-click equips or removes it. **I** imprints or releases its passive. Wait five seconds after combat before changing gear.
+
+- **Equip** for both the stat and the passive. Start with three slots. Gain one every four Galactic levels through level 44, then your fifteenth at level 50.
+- **Master** every equipped relic by defeating four hostiles while wearing it. Spawner mobs do not count. Mastery and your loadout survive death.
+- **Imprint** a mastered relic to keep its passive and free the slot. Its stat goes away. Each imprint costs 1–4 Focus. Start with 3 Focus and gain one every five levels. Moving a relic back into a slot refunds its Focus.
+- **Discover** six starting relics, twelve level unlocks and six quest rewards. Select a locked relic to see its requirement. Operators can use `/restrictions remove` to try a separate fully mastered loadout and `/restrictions restore` to return to their saved gear.
+
+Try **Crosscurrent** with **Storm Relay**. Shoot a hostile, close with a lit saber and fire again within four seconds. The third hit gets both bonuses. After Prison Break, **Broken Collar** clears weakness and slowness on a kill. Either Starlight Vault finale unlocks **Starlight Prism**, which restores three hearts and 25 mana for three kills in twelve seconds.
+
 # Boss spoils
 
 Press **Comma** or enter `/spoils`. With no outstanding rewards, this opens the relic collection. Inspect any of the five cards to see the boss, location, ability and standard drop chance. A first discovery is recorded when you claim a drop. You can use older items and traded gear without having discovered them yourself.
@@ -30,4 +41,4 @@ Each dropped helmet and pistol has its own world serial and the name of the orig
 * **Veil Step** — After studying a Sith Holocron, aim at a visible hostile within twelve blocks and sneak-use Dark Essence. You step behind it in a burst of ash. A blocked path or unsafe landing leaves the essence untouched. Both uses of Dark Essence share a ten-second cooldown.
 * **Chitin Guard** — Use three scales together for two permanent armor points. Then shed one at a time to clear poison and slowness, knock back nearby hostiles and gain Resistance I for fifteen seconds. The molt has a thirty-second cooldown.
 
-Install the same build on client and server. This version uses protocol 54.
+Install the same build on client and server. This version uses protocol 64.
