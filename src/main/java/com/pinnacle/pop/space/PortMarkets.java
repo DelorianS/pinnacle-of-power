@@ -138,7 +138,7 @@ public final class PortMarkets {
         local.add(new Exchange.Offer(item,price,true));
     }
 
-    static BlockPos anchor(ServerLevel level,Port port) {
+    public static BlockPos anchor(ServerLevel level,Port port) {
         return level.dimension().location().equals(TatooineTowns.WORLD)
                 ? port.landing.atY(TatooineTowns.portFloor(level)+1) : port.landing;
     }

@@ -179,6 +179,45 @@ public final class Police {
         if (!r.contains("dispatch")) r.putLong("dispatch",clock(p)+20);
     }
 
+    public static int warrant(ServerPlayer p) {
+        return detained(p) ? 0 : heat(PowerData.root(p).getCompound(KEY));
+    }
+
+    public static int postedReward(ServerPlayer p) { return 250*warrant(p); }
+
+    /** A citizen can report a visible suspect. The Watch still needs to make an arrest. */
+    public static int report(ServerPlayer witness) {
+        if (!eligible(witness) || !jurisdiction(witness.level()) || wanted(witness) || detained(witness))
+            return tell(witness,"Only uncharged witnesses on Coruscant or Naboo can file a tip.");
+        long now=clock(witness);
+        if (now<PowerData.root(witness).getLong("watch_tip_until"))
+            return tell(witness,"Only one reward per standard day.");
+        var suspect=witness.serverLevel().players().stream()
+                .filter(p->p!=witness && identifiable(p) && witness.distanceToSqr(p)<24*24 && witness.hasLineOfSight(p))
+                .min(java.util.Comparator.comparingDouble(p->witness.distanceToSqr(p))).orElse(null);
+        if (suspect==null) return tell(witness,"No identifiable suspect within sight and 24 blocks.");
+        var r=record(suspect);
+        if (r.getLong("tipUntil")>now) return tell(witness,"The Watch already has a tip on this suspect.");
+        r.putUUID("tip",witness.getUUID());
+        r.putLong("tipUntil",now+1200);
+        r.remove("located");
+        r.remove("dispatch");
+        tell(witness,"Tip filed on "+suspect.getScoreboardName()+". Stay nearby for the next minute.");
+        return 1;
+    }
+
+    static void settleTip(ServerPlayer suspect,CompoundTag r) {
+        if (!r.hasUUID("tip") || r.getLong("tipUntil")<=clock(suspect)) return;
+        var witness=suspect.serverLevel().getPlayerByUUID(r.getUUID("tip"));
+        r.remove("tip");
+        r.remove("tipUntil");
+        if (!(witness instanceof ServerPlayer p) || p==suspect || !eligible(p) || wanted(p)
+                || detained(p) || p.distanceToSqr(suspect)>48*48 || clock(p)<PowerData.root(p).getLong("watch_tip_until")) return;
+        int paid=com.pinnacle.pop.space.Credits.add(p,postedReward(suspect));
+        PowerData.root(p).putLong("watch_tip_until",clock(p)+24000);
+        tell(p,"Watch tip confirmed. Arrest bounty   +"+paid+" cr");
+    }
+
     static boolean wanted(ServerPlayer p) {
         return heat(PowerData.root(p).getCompound(KEY))>0;
     }

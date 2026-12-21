@@ -98,6 +98,7 @@ final class Incursion {
     }
 
     void alert() {
+        com.pinnacle.pop.holonet.HoloNet.battle(level,site.name,"Separatist transports inbound. Port defence requests reinforcements.");
         audience();
         updateBar();
     }
@@ -211,6 +212,7 @@ final class Incursion {
     }
 
     private boolean finish(boolean victory, String message) {
+        com.pinnacle.pop.holonet.HoloNet.battle(level,site.name,message);
         for (var p : bar.getPlayers()) {
             var result = Component.literal(message).withStyle(victory ? ChatFormatting.GREEN : ChatFormatting.GOLD);
             if (victory && commanders.contains(p.getUUID())) result.append("  +" + Credits.add(p, 120) + " credits");

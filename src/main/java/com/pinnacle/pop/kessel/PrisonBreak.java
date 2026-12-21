@@ -230,6 +230,7 @@ public final class PrisonBreak extends SavedData {
             if (p.isPassenger() || !Kessel.GATE.closerToCenterThan(p.position(), 7)) continue;
             message(p, "Korruk", "Three of us under open sky. Take the Phrik we hid in the ore bins. Hammer it into your armor.");
             Quests.record(p, Deed.PRISON_BREAK);
+            if (!complete) com.pinnacle.pop.holonet.HoloNet.escape(p);
             complete = true;
         }
         if (complete) {

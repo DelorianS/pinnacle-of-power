@@ -68,6 +68,28 @@ public class PoliceTests {
         } finally { civilian.discard(); }
     }
 
+    @GameTest(template="arena",batch="watch_tip")
+    public static void watchTip(GameTestHelper h) {
+        var l=Galaxy.level(h.getLevel().getServer(),Naboo.WORLD);
+        var target=visitor(l,Naboo.PORT);
+        var witness=visitor(l,Naboo.PORT.east(3));
+        try {
+            var r=Police.record(target);
+            r.putInt("level",2);
+            target.setItemSlot(EquipmentSlot.HEAD,new ItemStack(Helmets.CUSTOM_HELMET.get()));
+            Police.report(witness);
+            h.assertFalse(r.contains("tip"),"A tip cannot defeat a disguise");
+            target.setItemSlot(EquipmentSlot.HEAD,ItemStack.EMPTY);
+            Police.report(witness);
+            h.assertTrue(r.hasUUID("tip") && r.getUUID("tip").equals(witness.getUUID()),"Witness not recorded");
+            int credits=com.pinnacle.pop.space.Credits.get(witness);
+            Custody.begin(target,r,Police.FORCED);
+            Police.settleTip(target,r);
+            h.assertTrue(com.pinnacle.pop.space.Credits.get(witness)==credits+500,"Reward must pay exactly once");
+        } finally { target.discard();witness.discard(); }
+        h.succeed();
+    }
+
     @GameTest(template="arena",batch="cover")
     public static void disguise(GameTestHelper h) {
         var level=Galaxy.level(h.getLevel().getServer(),Naboo.WORLD);

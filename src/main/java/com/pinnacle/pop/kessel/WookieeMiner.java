@@ -72,6 +72,16 @@ public final class WookieeMiner extends PathfinderMob implements GeoEntity {
     public int index() { return entityData.get(INDEX); }
     public boolean free() { return entityData.get(FREE); }
 
+    public void traveller(int index) {
+        entityData.set(INDEX,index);
+        entityData.set(FREE,true);
+        setCustomName(Component.literal(NAMES[index]));
+    }
+
+    @Override public boolean shouldBeSaved() {
+        return !getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA) && super.shouldBeSaved();
+    }
+
     void station(int index) {
         entityData.set(INDEX, index);
         setCustomName(Component.literal(NAMES[index]));
@@ -90,6 +100,8 @@ public final class WookieeMiner extends PathfinderMob implements GeoEntity {
     }
 
     @Override public void tick() {
+        if (getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA)
+                && com.pinnacle.pop.holonet.StreetLife.retire(this)) return;
         super.tick();
         if (!(level() instanceof ServerLevel world) || free()) return;
         setYRot(180);
@@ -114,8 +126,12 @@ public final class WookieeMiner extends PathfinderMob implements GeoEntity {
     }
 
     @Override public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (player instanceof ServerPlayer p && hand == InteractionHand.MAIN_HAND)
-            PrisonBreak.get(p.serverLevel()).talk(p, this);
+        if (player instanceof ServerPlayer p && hand == InteractionHand.MAIN_HAND) {
+            if (getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA)) {
+                playSound(Kessel.CALL.get(),.75f,1);
+                com.pinnacle.pop.holonet.StreetLife.reunion(p,this);
+            } else PrisonBreak.get(p.serverLevel()).talk(p, this);
+        }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 }

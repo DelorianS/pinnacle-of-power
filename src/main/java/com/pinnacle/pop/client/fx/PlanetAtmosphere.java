@@ -59,6 +59,12 @@ public final class PlanetAtmosphere {
 
     // Slower fronts modulate the short gusts. No changes to vanilla weather or other dimensions.
     private static float front(ClientLevel level, PlanetProfile world) {
+        if (world==PlanetProfile.TATOOINE) {
+            int day=Math.floorMod(level.getDayTime(),24000);
+            int start=com.pinnacle.pop.holonet.LocalCycle.STORM.start;
+            int end=com.pinnacle.pop.holonet.LocalCycle.BRAWL.start;
+            return Mth.clamp(Math.min(day-start,end-day)/300f,0,1);
+        }
         double t=level.getGameTime()%240000;
         double phase=world.polar() ? 1 : world==PlanetProfile.ENDOR ? 3 : 5;
         float f=(float)Mth.clamp(.32+.48*Math.sin(t*.00265+phase)+.28*Math.sin(t*.0065+phase),0,1);
@@ -132,7 +138,7 @@ public final class PlanetAtmosphere {
         float gust = gust(level.getGameTime());
         float front=front(level,world);
         float rate = amount*(switch (world) {
-            case TATOOINE -> .4f+4.5f*gust;
+            case TATOOINE -> .4f+4.5f*gust+9*front;
             case GEONOSIS -> .8f+5.5f*gust;
             case HOTH, GLACIO -> 3+4*gust+10*front;
             case ILUM -> 1.4f+3*front;
@@ -260,7 +266,7 @@ public final class PlanetAtmosphere {
         }
         float storm=front(Minecraft.getInstance().level,w);
         float haze = exposure*(switch (w) {
-            case TATOOINE -> .18f+.22f*gust;
+            case TATOOINE -> .18f+.22f*gust+.57f*storm;
             case GEONOSIS -> .3f+.26f*gust;
             case HOTH, GLACIO -> .21f+.18f*gust+.58f*storm;
             case ENDOR -> .25f+.35f*storm;
@@ -271,6 +277,11 @@ public final class PlanetAtmosphere {
         });
         e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(),e.getFarPlaneDistance()*(.9f-.8f*haze)));
         e.setFarPlaneDistance(e.getFarPlaneDistance()*(1-(w.polar() ? .45f : .28f)*haze));
+        if (w==PlanetProfile.TATOOINE && storm>0) {
+            float far=Mth.lerp(storm*exposure,e.getFarPlaneDistance(),Math.min(26,e.getFarPlaneDistance()));
+            e.setFarPlaneDistance(far);
+            e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(),far*.22f));
+        }
         e.setCanceled(true);
     }
 
@@ -464,7 +475,8 @@ public final class PlanetAtmosphere {
             if (wind != this || Minecraft.getInstance().player==null || PlanetProfile.of(level) != world) { stop(); return; }
             float gust = gust(level.getGameTime());
             float target = exposure * switch (world) {
-                case HOTH, MUSTAFAR, TATOOINE -> .16f+.34f*gust;
+                case HOTH, MUSTAFAR -> .16f+.34f*gust;
+                case TATOOINE -> .16f+.34f*gust+.45f*front(level,world);
                 case MOON, MERCURY, MARS -> .16f;
                 case KAMINO, DATHOMIR, MORABAND -> .21f;
                 case CORUSCANT -> Mth.clamp((float)(Minecraft.getInstance().player.getY()/350),.17f,.4f);

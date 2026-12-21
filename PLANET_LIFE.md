@@ -2,11 +2,28 @@
 
 Right-click a resident with an empty hand to hear them speak and read their dialogue. Ask again for another line. Orri brokers open the exchange. The freight counters, Tatooine guides and Ilum mentors retain their own interactions.
 
+## Galactic HoloNet
+
+Open **HoloNet** on the datapad or use `/holonet`. At ports, Night Line platforms and the Mos Eisley cantina, aim at the floating blue bulletin and sneak-right-click. Scroll or use the arrow keys to change channels. Read **Across the galaxy** before you travel. The local channel lists the next change in local time.
+
+The wire remembers the last eight dispatches in your world. Compare the Republic headline for a Kessel escape with the broadcast on Free Rim Radio. Stop by Dexter’s afterward and look for Korruk. His crewmates have their own destinations in Theed and Mos Eisley.
+
+| Destination | When to visit | What to look for |
+| --- | --- | --- |
+| [Night Line](NIGHT_LINE.md) | 09:24, 15:12, 18:48 | A duet outside the diner, then a Watch sweep, then the night market |
+| [Mos Eisley](TATOOINE.md) | 11:54, 17:48 | Take shelter from the sand front. A fight breaks out by the cantina when the wind drops |
+| Theed | 06:00, 12:24, 18:18 | The royal escort, the afternoon recital and the lantern festival |
+| [Kessel](KESSEL.md) | 14:42, 16:06 | The lockdown drill sounds before the prisoner convoy leaves the apron |
+
+**Watch bulletins** show active warrants. On Coruscant or Naboo, use `/holonet report` within 24 blocks of a visible suspect. The Watch takes the nearest identifiable suspect in sight. Stay within 48 blocks for a forced arrest within a minute to collect the posted bounty. A witness can collect once every 24,000 game ticks. A voluntary surrender pays no bounty.
+
+**Meditate** on the HoloNet or use `/meditate` after Force training. Stand still on solid ground for three seconds. On worlds without a local schedule, visions follow Coruscant. Return to the dais on Ilum and the shrines on Moraband and Dathomir after making important choices.
+
 ## Port markets
 
 Look for the gold star and blue **Trade** sign above an Orri broker beside the landing lane. Right-click the broker or open your trade datapad on that surface. Click once for a single item or Shift-click for as many as you can afford up to one stack. Customs restrictions still apply.
 
-Every port carries **Nutrition Bars** for 6 credits each. A bar restores three hunger icons and takes half the usual time to eat. The common shelf also has torches, redstone and milk buckets.
+The regular price of a **Nutrition Bar** is 6 credits. Jedi Knights and respected members of the Order with a clear record get courtesy prices on local stock. Night Line counters offer night market rates from 18:48 until 03:36. The discounts do not stack. A bar restores three hunger icons and takes half the usual time to eat. The common shelf also has torches, redstone and milk buckets.
 
 | Port | Market | Local stock |
 | --- | --- | --- |

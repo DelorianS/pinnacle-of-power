@@ -88,6 +88,8 @@ public final class Inhabitant extends PathfinderMob {
     }
 
     @Override public void aiStep() {
+        if (getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA)
+                && com.pinnacle.pop.holonet.StreetLife.retire(this)) return;
         // Retire legacy, naturally spawned traffic only. Keep named staff, pets and placed NPCs.
         if (!level().isClientSide && tickCount==1 && kind.citizen() && post==null
                 && getSpawnType()==net.minecraft.world.entity.MobSpawnType.NATURAL
@@ -199,7 +201,8 @@ public final class Inhabitant extends PathfinderMob {
     }
 
     @Override public boolean shouldBeSaved() {
-        return post==null && !getTags().contains(NightLife.LOCAL) && !getTags().contains(NightLife.RIDER) && super.shouldBeSaved();
+        return post==null && !getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA)
+                && !getTags().contains(NightLife.LOCAL) && !getTags().contains(NightLife.RIDER) && super.shouldBeSaved();
     }
     @Override public boolean canChangeDimensions() { return post==null && super.canChangeDimensions(); }
     @Override protected boolean shouldDropLoot() { return post==null && super.shouldDropLoot(); }
@@ -294,7 +297,9 @@ public final class Inhabitant extends PathfinderMob {
                         : "tatooine.pinnacleofpower.guide.market", port ? TatooineTowns.ESPA : TatooineTowns.EISLEY,
                         TatooineTowns.LATITUDE), false);
             } else {
-                visitor.displayClientMessage(LocalTalk.line(this,nextLine++),false);
+                if (!com.pinnacle.pop.holonet.Reputation.greet(visitor,this,nextLine))
+                    visitor.displayClientMessage(LocalTalk.line(this,nextLine),false);
+                nextLine++;
             }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
@@ -370,6 +375,7 @@ public final class Inhabitant extends PathfinderMob {
         }
 
         @Override protected Vec3 getPosition() {
+            if (getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA)) return null;
             if (getTags().contains(NightLife.LOCAL)) return NightLife.walk(Inhabitant.this);
             var from = blockPosition();
             if (post!=null) {

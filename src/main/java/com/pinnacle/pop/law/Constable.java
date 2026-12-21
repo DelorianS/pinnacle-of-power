@@ -89,7 +89,13 @@ public final class Constable extends PathfinderMob {
         getNavigation().stop();
     }
 
+    @Override public boolean shouldBeSaved() {
+        return !getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA) && super.shouldBeSaved();
+    }
+
     @Override public void aiStep() {
+        if (warrant==null && getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA)
+                && com.pinnacle.pop.holonet.StreetLife.retire(this)) return;
         super.aiStep();
         if (!(level() instanceof ServerLevel) || !isAlive()) return;
         if (warrant!=null && tickCount%5==0) {
@@ -143,19 +149,24 @@ public final class Constable extends PathfinderMob {
         if (canStun(p)) Police.stun(p);
     }
 
+    // The royal escort must stay with its procession. Night Line inspectors are on active duty.
+    private boolean availableForDispatch() {
+        return isAlive() && (cloneGuard() || !getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA));
+    }
+
     static void peacePatrol(ServerPlayer p) {
         var level=p.serverLevel();
         if (!level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return;
         var port=Police.capital(level) ? Coruscant.PORT : Naboo.PORT;
         if (!p.blockPosition().closerThan(port,84) || Math.abs(p.getY()-port.getY())>7) return;
-        if (level.getEntitiesOfClass(Constable.class,p.getBoundingBox().inflate(42)).size()<2) spawn(p,false);
+        if (level.getEntitiesOfClass(Constable.class,p.getBoundingBox().inflate(42),Constable::availableForDispatch).size()<2) spawn(p,false);
     }
 
     /** Once sight is broken the patrol searches its last sighting, with no new reinforcements
      * until the suspect is spotted again or files a new incident. */
     static boolean dispatch(ServerPlayer p,int rank,CompoundTag r,long now) {
         var level=p.serverLevel();
-        var nearby=level.getEntitiesOfClass(Constable.class,p.getBoundingBox().inflate(64),Constable::isAlive);
+        var nearby=level.getEntitiesOfClass(Constable.class,p.getBoundingBox().inflate(64),Constable::availableForDispatch);
         int count=0;
         boolean contact=false;
         for (var guard:nearby) {

@@ -96,7 +96,7 @@ public final class Starlight {
     private static List<Mission> route(ServerPlayer p) { return sith(p) ? SITH : JEDI; }
     static boolean eligible(ServerPlayer p) { return stage(p)==Stage.MASTER || sith(p); }
     static boolean begun(ServerPlayer p) { return eligible(p) && data(p).contains(KEY); }
-    static String ending(Player p) { return data(p).getString(END); }
+    public static String ending(Player p) { return data(p).getString(END); }
     static boolean chose(ServerPlayer p,String key) { return data(p).getBoolean(key); }
     static boolean quiet(ServerPlayer p) { return p.level().getDifficulty()==Difficulty.PEACEFUL; }
     static boolean trusted(ServerPlayer p) {
@@ -186,6 +186,7 @@ public final class Starlight {
                     : first ? "Voice of the Council" : "The Wayseeker";
             StarlightEncounter.clear(p);
             data(p).putString(END,name);
+            com.pinnacle.pop.holonet.HoloNet.vault(p,name);
             PowerData.setSkillPoints(p,PowerData.skillPoints(p)+3);
             PowerManager.sync(p);
             GalacticProfile.syncIdentity(p);
@@ -197,6 +198,7 @@ public final class Starlight {
         }
         if (b==WARBLADE && !trusted(p)) first=false;
         data(p).putBoolean(key,first);
+        if (b==AID) com.pinnacle.pop.holonet.HoloNet.convoy(p,first);
         advance(p,b);
         if (beat(p).kind==CHOICE || !here(p,beat(p))) open(p,0);
     }

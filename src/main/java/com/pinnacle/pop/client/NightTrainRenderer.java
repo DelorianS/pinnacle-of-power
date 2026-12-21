@@ -34,7 +34,7 @@ public final class NightTrainRenderer extends EntityRenderer<NightTrain> {
     private static final ResourceLocation FONT=ResourceLocation.fromNamespaceAndPath("pinnacleofpower","metro");
     private static final String[] PAIRS={"CH","AE","EO","KH","NG","OO","SH","TH"};
 
-    private static Component script(String label) {
+    static Component script(String label) {
         String text=label.toUpperCase(Locale.ROOT);
         for (int i=0;i<PAIRS.length;i++) text=text.replace(PAIRS[i],Character.toString(0xe100+i));
         return Component.literal(text).withStyle(style -> style.withFont(FONT));

@@ -123,7 +123,7 @@ public final class Bounties {
     private static final BountyRarity[] PALACE = {
             RARE, EPIC, RARE, LEGENDARY, RARE, EPIC, RARE, EPIC};
 
-    static Contract offer(ServerPlayer p,boolean hard,boolean kill) {
+    public static Contract offer(ServerPlayer p,boolean hard,boolean kill) {
         var cycle=hard ? PALACE : LOCAL;
         long start=(long)p.getUUID().hashCode()+ledger(p).getInt("serial")+(kill ? 3 : 0);
         var jobs=Contract.values();
@@ -145,7 +145,7 @@ public final class Bounties {
         return Math.round(fee*GalacticProfile.creditMultiplier(p,GalacticFaction.BOUNTY_GUILD));
     }
 
-    static int reward(Player p,Contract j) {
+    public static int reward(Player p,Contract j) {
         return adjusted(p,j.price+Math.min(10,wins(p))*(j.hard ? 35 : 15));
     }
 
@@ -301,6 +301,7 @@ public final class Bounties {
                     var a=active(hunter);
                     a.putBoolean("bonus",hunter.distanceToSqr(actor)>=16*16 &&
                             e.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile);
+                    com.pinnacle.pop.holonet.HoloNet.hit(hunter,actor.job().name,actor.job().site);
                     proof(hunter,a,actor.job());
                 }
                 break;
