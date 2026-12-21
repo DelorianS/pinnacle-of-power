@@ -2,7 +2,6 @@ package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.Starship;
 import net.minecraft.client.Minecraft;
@@ -345,11 +344,8 @@ public final class StarshipRenderer extends EntityRenderer<Starship> {
         boolean inside=aboard(ship);
         shadowRadius=falcon ? 7.1f : ship.isShuttle() ? 3.3f : 2f;
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, ship.yRotO, ship.getYRot())));
-        pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partial, ship.xRotO, ship.getXRot())));
         pose.translate(0, ship.pivot(), 0);
-        pose.mulPose(Axis.XP.rotationDegrees(ship.loop(partial)));
-        pose.mulPose(Axis.ZP.rotationDegrees(ship.bank(partial)));
+        pose.mulPose(ship.rotation(partial));
         pose.translate(0, -ship.pivot(), 0);
         if (falcon) pose.scale(2,2,2);
 

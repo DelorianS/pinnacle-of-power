@@ -7,7 +7,7 @@ import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.fleet.FleetCommand;
 import com.pinnacle.pop.space.IonDrive;
 import com.pinnacle.pop.space.Aerobatics;
-import java.util.Map;
+import com.pinnacle.pop.space.FlightAttitude;
 import com.pinnacle.pop.net.ConsoleAction;
 import com.pinnacle.pop.net.ConsolePacket;
 import com.pinnacle.pop.net.Network;
@@ -33,6 +33,7 @@ import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import org.lwjgl.glfw.GLFW;
 
 import java.lang.reflect.Method;
+import java.util.Map;
 
 /**
  * Client wiring for the starship: map key, flight HUD and console pages. The nested subscriber names must stay unique
@@ -51,6 +52,7 @@ public final class SpaceClient {
             Aerobatics.RIGHT, flightKey("roll_right", GLFW.GLFW_KEY_RIGHT),
             Aerobatics.LOOP, flightKey("loop", GLFW.GLFW_KEY_UP),
             Aerobatics.OUTSIDE, flightKey("outside_loop", GLFW.GLFW_KEY_DOWN));
+    static final KeyMapping MANUAL = flightKey("manual_flight", GLFW.GLFW_KEY_F6);
     static final KeyMapping LOOK = flightKey("ship_look", GLFW.GLFW_KEY_GRAVE_ACCENT);
     private static int balance;
 
@@ -77,6 +79,7 @@ public final class SpaceClient {
             e.register(MAP);
             e.register(FREIGHT);
             e.register(LOOK);
+            e.register(MANUAL);
             MOVES.values().forEach(e::register);
         }
         @SubscribeEvent public static void models(net.minecraftforge.client.event.ModelEvent.RegisterAdditional e) {
@@ -117,6 +120,7 @@ public final class SpaceClient {
         }
 
         @SubscribeEvent public static void logout(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) {
+            ManualFlight.reset();
             SpiceScreen.clearScan();
         }
 
@@ -150,12 +154,9 @@ public final class SpaceClient {
             }
             float t = e.getPartialTick();
             float yaw = Mth.rotLerp(t, ship.yRotO, ship.getYRot());
-            float pitch = Mth.lerp(t, ship.xRotO, ship.getXRot()) + ship.loop(t);
             var pose = e.getPoseStack();
             pose.translate(0, rider.getEyeHeight(), 0);
-            pose.mulPose(Axis.YP.rotationDegrees(-yaw));
-            pose.mulPose(Axis.XP.rotationDegrees(pitch));
-            pose.mulPose(Axis.ZP.rotationDegrees(ship.bank(t)));
+            pose.mulPose(ship.rotation(t));
             pose.mulPose(Axis.YP.rotationDegrees(yaw));
             pose.translate(0, -rider.getEyeHeight(), 0);
         }
@@ -168,7 +169,7 @@ public final class SpaceClient {
             e.setCanceled(true);
         }
 
-        /** Mount the camera on the actual seat. In chase view let the hull roll against a steady horizon. */
+        /** Assisted chase keeps the horizon steady. Manual chase follows the canopy through rolls and loops. */
         @SubscribeEvent public static void camera(ViewportEvent.ComputeCameraAngles e) {
             var camera = e.getCamera();
             if (!(camera.getEntity().getVehicle() instanceof Starship ship)) return;
@@ -176,16 +177,23 @@ public final class SpaceClient {
             float loop = ship.loop(partial);
             boolean mirrored = Minecraft.getInstance().options.getCameraType().isMirrored();
             try {
+                if (ship.manualFlight()) {
+                    ManualFlight.camera(ship, e, partial, mirrored);
+                    ROTATE.invoke(camera, e.getYaw(), e.getPitch());
+                }
                 if (!camera.isDetached()) {
                     SET_POSITION.invoke(camera, ship.seatEye(camera.getEntity(), partial));
-                    cockpitView(e, ship, partial);
+                    if (!ship.manualFlight()) cockpitView(e, ship, partial);
                     return;
                 }
-                if (loop != 0) {
+                if (!ship.manualFlight() && loop != 0) {
                     e.setPitch(e.getPitch() + (mirrored ? -loop : loop));
                     ROTATE.invoke(camera, e.getYaw(), e.getPitch());
                 }
-                Vec3 middle = ship.getPosition(partial).add(0, ship.isFalcon() ? 4.2 : ship.isShuttle() ? 2.7 : 1.9, 0);
+                double height = ship.isFalcon() ? 4.2 : ship.isShuttle() ? 2.7 : 1.9;
+                Vec3 middle = ship.getPosition(partial).add(0, ship.pivot(), 0);
+                Vec3 offset = new Vec3(0, height - ship.pivot(), 0);
+                middle = middle.add(ship.manualFlight() ? FlightAttitude.rotate(ship.rotation(partial), offset) : offset);
                 SET_POSITION.invoke(camera, middle);
                 double distance = ship.isFalcon() ? 23 : ship.isShuttle() ? 14 : 10;
                 MOVE.invoke(camera, -(double) ZOOM.invoke(camera, distance), 0d, 0d);
@@ -260,6 +268,13 @@ public final class SpaceClient {
         g.fill(x+6,y+35,x+196,y+37,0xff254258);
         g.fill(x+6,y+35,x+6+190*energy/IonDrive.FULL,y+37,color);
         if (ship.getControllingPassenger() == mc.player) {
+            if (ship.manualFlight() && !ship.lookingAround) {
+                var angles = FlightAttitude.angles(ship.rotation(partial), ship.getYRot());
+                var manual = Component.translatable("starship.pinnacleofpower.manual", MANUAL.getTranslatedKeyMessage(),
+                        Math.round(-angles.pitch()), Math.round(angles.roll()));
+                g.drawCenteredString(mc.font, manual, w/2, y+43, 0xffffd58a);
+                return;
+            }
             var move = ship.maneuver();
             var label = move != null ? Component.translatable(MOVES.get(move).getName())
                     : ship.lookingAround ? Component.translatable(ship.isShuttle() && mc.options.getCameraType().isFirstPerson()
@@ -267,7 +282,7 @@ public final class SpaceClient {
                     : Component.translatable("starship.pinnacleofpower.tricks",
                             key(Aerobatics.LEFT, "←"), key(Aerobatics.RIGHT, "→"),
                             key(Aerobatics.LOOP, "↑"), key(Aerobatics.OUTSIDE, "↓"),
-                            LOOK.getTranslatedKeyMessage());
+                            LOOK.getTranslatedKeyMessage(), MANUAL.getTranslatedKeyMessage());
             g.drawCenteredString(mc.font,label,w/2,y+43,move == null ? 0xffb7e8e8 : 0xffffd58a);
         }
     }

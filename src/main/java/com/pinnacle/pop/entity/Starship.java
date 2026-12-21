@@ -16,6 +16,7 @@ import com.pinnacle.pop.registry.ShipSounds;
 import com.pinnacle.pop.registry.SpaceRegistry;
 import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.space.Aerobatics;
+import com.pinnacle.pop.space.FlightAttitude;
 import com.pinnacle.pop.space.Galaxy;
 import com.pinnacle.pop.space.IonDrive;
 import com.pinnacle.pop.fleet.FleetCommand;
@@ -46,6 +47,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import org.joml.Quaternionf;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -59,6 +62,10 @@ public final class Starship extends Entity {
     public enum Hull { WAYFARER, FALCON, TERN }
     private static final EntityDataAccessor<Integer> MODEL = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Quaternionf> ATTITUDE = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.QUATERNION);
+    // Zero means assisted flight. The identity quaternion is a valid manual orientation.
+    private static final Quaternionf ASSISTED = new Quaternionf(0,0,0,0);
+    private Quaternionf attitude, previousAttitude;
     private static final EntityDimensions SHUTTLE = EntityDimensions.fixed(5.8f, 3.6f);
     private static final EntityDimensions FREIGHTER = EntityDimensions.fixed(13.2f,5.4f);
     private static final EntityDataAccessor<Integer> JUMP = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.INT);
@@ -93,6 +100,7 @@ public final class Starship extends Entity {
     @Override protected void defineSynchedData() {
         entityData.define(MODEL, Hull.WAYFARER.ordinal());
         entityData.define(MOVE, 0);
+        entityData.define(ATTITUDE, ASSISTED);
         entityData.define(FIX,BlockPos.ZERO);
         entityData.define(JUMP, 0);
         entityData.define(DRIVE, IonDrive.FULL);
@@ -209,13 +217,35 @@ public final class Starship extends Entity {
         return transform(eye, partial).add(getPosition(partial));
     }
 
-    /** Same pivot and rotation order as the hull renderer, even when the cockpit is off-centre. */
+    public boolean manualFlight() { return attitude != null; }
+    public boolean acceptsSteering() {
+        return jumpTicks() == 0 && entityData.get(FIX).equals(BlockPos.ZERO) && getControllingPassenger() != null;
+    }
+
+    /** The pilot predicts locally. The server relays the same orientation to riders and observers. */
+    public void setAttitude(Quaternionf value) {
+        if (value != null) {
+            if (!acceptsSteering() || !value.isFinite() || Math.abs(value.lengthSquared() - 1) > .002f) return;
+            value = new Quaternionf(value).normalize();
+            if (!level().isClientSide) entityData.set(MOVE, 0);
+        }
+        attitude = value;
+        if (!level().isClientSide) entityData.set(ATTITUDE, value == null ? ASSISTED : value);
+    }
+
+    public Quaternionf rotation(float partial) {
+        if (manualFlight()) {
+            return previousAttitude == null || partial == 1 ? new Quaternionf(attitude)
+                    : new Quaternionf(previousAttitude).slerp(attitude, partial);
+        }
+        return FlightAttitude.of(Mth.rotLerp(partial,yRotO,getYRot()),
+                Mth.lerp(partial,xRotO,getXRot()) + loop(partial), bank(partial));
+    }
+
+    /** Hull, cabin and eyes rotate about the same point so changing heading never shifts the seat. */
     private Vec3 transform(Vec3 v, float partial) {
         double axis = pivot();
-        return v.subtract(0, axis, 0).zRot(-bank(partial) * Mth.DEG_TO_RAD)
-                .xRot(-loop(partial) * Mth.DEG_TO_RAD).add(0, axis, 0)
-                .xRot(-Mth.lerp(partial, xRotO, getXRot()) * Mth.DEG_TO_RAD)
-                .yRot(-Mth.rotLerp(partial, yRotO, getYRot()) * Mth.DEG_TO_RAD);
+        return FlightAttitude.rotate(rotation(partial), v.subtract(0,axis,0)).add(0,axis,0);
     }
 
     public Vec3 local(Vec3 v) { return transform(v, 1).add(position()); }
@@ -232,7 +262,7 @@ public final class Starship extends Entity {
     }
 
     public void startManeuver(Aerobatics move) {
-        if (level().isClientSide || maneuver() != null || jumpTicks() > 0 || bay != null || onGround()
+        if (level().isClientSide || manualFlight() || maneuver() != null || jumpTicks() > 0 || bay != null || onGround()
                 || getControllingPassenger() == null || !level().noCollision(this, getBoundingBox().move(0, -1, 0))) return;
         entityData.set(MOVE, (move.ordinal() + 1) << 8);
     }
@@ -263,6 +293,8 @@ public final class Starship extends Entity {
 
     @Override protected void removePassenger(Entity e) {
         if (e == getControllingPassenger()) {
+            setAttitude(null);
+            previousAttitude = null;
             boostUntil = 0;
             requestingBoost = lookingAround = false;
             aisle = aisleO = aisleTarget = 0;
@@ -385,6 +417,13 @@ public final class Starship extends Entity {
 
     @Override public void tick() {
         super.tick();
+        previousAttitude = attitude;
+        if (!acceptsSteering()) {
+            if (manualFlight()) setAttitude(null);
+        } else if (level().isClientSide && !isControlledByLocalInstance()) {
+            var received = entityData.get(ATTITUDE);
+            attitude = received.equals(ASSISTED) ? null : received;
+        }
         if (!level().isClientSide) advanceManeuver();
         previousMove = currentMove;
         currentMove = entityData.get(MOVE);

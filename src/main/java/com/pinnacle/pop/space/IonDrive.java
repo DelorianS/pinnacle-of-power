@@ -56,6 +56,17 @@ public final class IonDrive {
             port = new Vec3(1,0,0).zRot(-roll*Mth.DEG_TO_RAD).xRot(-pitch*Mth.DEG_TO_RAD).yRot(-yaw*Mth.DEG_TO_RAD);
             up = nose.cross(port);
         }
+        return velocity(v,nose,port,up,forward,strafe,lift,braking,heavy,orbit,boost);
+    }
+
+    public static Vec3 velocity(Vec3 v, org.joml.Quaternionfc attitude, float forward, float strafe, boolean lift,
+                                boolean braking, boolean heavy, boolean orbit, boolean boost) {
+        return velocity(v,FlightAttitude.rotate(attitude,new Vec3(0,0,1)),FlightAttitude.rotate(attitude,new Vec3(1,0,0)),
+                FlightAttitude.rotate(attitude,new Vec3(0,1,0)),forward,strafe,lift,braking,heavy,orbit,boost);
+    }
+
+    private static Vec3 velocity(Vec3 v, Vec3 nose, Vec3 port, Vec3 up, float forward, float strafe, boolean lift,
+                                 boolean braking, boolean heavy, boolean orbit, boolean boost) {
         double along = v.dot(nose);
         // Back thrust brakes all axes first. Opposing thrust keys hold a precise hover.
         if (braking || forward < 0 && along > .09) {

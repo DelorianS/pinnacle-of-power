@@ -2,10 +2,10 @@ package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.pinnacle.pop.entity.Starship;
-import org.lwjgl.glfw.GLFW;
 import com.pinnacle.pop.net.BoostPacket;
 import com.pinnacle.pop.net.AerobaticsPacket;
 import com.pinnacle.pop.space.Aerobatics;
+import com.pinnacle.pop.space.FlightAttitude;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.registry.ShipSounds;
 import com.pinnacle.pop.space.IonDrive;
@@ -16,6 +16,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.lwjgl.glfw.GLFW;
 
 /** Client flight model, engine visuals and engine sound. The ship follows the pilot's view. */
 public final class ShipControls {
@@ -37,16 +38,16 @@ public final class ShipControls {
         ship.aisle = Mth.approach(ship.aisle, ship.aisleTarget, ship.lookingAround ? .25f : .8f);
 
         float turn = Mth.wrapDegrees(ship.getYRot() - ship.yRotO);
-        float bank = ship.maneuver() == null ? Mth.clamp(turn * 4 - (piloting && mc.player != null && mc.screen == null
+        float bank = !ship.manualFlight() && ship.maneuver() == null ? Mth.clamp(turn * 4 - (piloting && mc.player != null && mc.screen == null
                 ? mc.player.input.leftImpulse * 14 : 0), -36, 36) : 0;
         ship.roll += (bank - ship.roll) * .19f;
         double speed = piloting ? ship.getDeltaMovement().length() : ship.position().distanceTo(new Vec3(ship.xo, ship.yo, ship.zo));
         float target = !ship.isVehicle() ? 0 : ship.jumpTicks() > 0 ? 1 : (float) Math.min(1, .2 + speed * .5);
         ship.power += (target - ship.power) * .15f;
         if (ship.power < .25f || !active && ship.tickCount % 2 != 0) return;
+        Vec3 back = FlightAttitude.rotate(ship.rotation(1), new Vec3(0,0,1)).scale(-.12 - ship.power * .2 - ship.burn * .56);
         for (int side : new int[]{-1, 1}) {
             Vec3 at = ship.local(ship.isShuttle() ? new Vec3(side*2.52,1.22,-4.95) : ship.isFalcon() ? new Vec3(side*2.5,2.8,-10.54) : new Vec3(side * .62, .75, -3.35));
-            Vec3 back = Vec3.directionFromRotation(ship.getXRot()+ship.loop(1), ship.getYRot()).scale(-.12 - ship.power * .2 - ship.burn * .56);
             ship.level().addParticle(active ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.END_ROD, at.x, at.y, at.z, back.x, back.y, back.z);
         }
     }
@@ -57,9 +58,15 @@ public final class ShipControls {
             while (entry.getValue().consumeClick()) pressed = entry.getKey();
         }
         while (SpaceClient.LOOK.consumeClick()) { /* hold binding */ }
-        if (pressed != null && mc.screen == null && mc.isWindowActive() && mc.player != null
-                && mc.player.getVehicle() instanceof Starship ship && ship.getControllingPassenger() == mc.player
-                && ship.maneuver() == null && ship.jumpTicks() == 0)
+        boolean toggle = false;
+        while (SpaceClient.MANUAL.consumeClick()) toggle = true;
+        if (mc.player == null || !(mc.player.getVehicle() instanceof Starship ship) || !ship.manualFlight())
+            ManualFlight.reset();
+        if (mc.screen != null || !mc.isWindowActive() || mc.player == null
+                || !(mc.player.getVehicle() instanceof Starship ship) || ship.getControllingPassenger() != mc.player
+                || !ship.acceptsSteering()) return;
+        if (toggle) ManualFlight.toggle(ship, mc.player);
+        else if (pressed != null && !ship.manualFlight() && ship.maneuver() == null)
             Network.CH.sendToServer(new AerobaticsPacket(ship.getId(), pressed));
     }
 
@@ -100,6 +107,10 @@ public final class ShipControls {
         int status = ship.driveStatus();
         boolean boost = request && (status & IonDrive.ACTIVE)!=0;
         boolean brake = free && mc.options.keyUp.isDown() && mc.options.keyDown.isDown();
+        if (ship.manualFlight()) {
+            ManualFlight.fly(ship, p, free, brake, boost);
+            return;
+        }
         float rate = (ship.isFalcon() ? 6.5f : 9f) * (boost ? .8f : brake ? 1.4f : 1);
         Aerobatics move = ship.maneuver();
         boolean loop = move != null && move.vertical;

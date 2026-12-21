@@ -6,6 +6,7 @@ import com.pinnacle.pop.entity.Starship;
 import com.pinnacle.pop.net.ConsoleAction;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.space.Credits;
+import com.pinnacle.pop.space.FlightAttitude;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -32,11 +33,13 @@ import java.util.function.Consumer;
 
 /**
  * Scripted client flight that writes screenshots to run/screenshots. Set POP_SHIP_PREVIEW to a world id, such as
- * ad_astra:moon, or "tern" for a shuttle flight, and run {@code gradlew -PinstinctTests -PworldMods=<folder> runClient}.
+ * ad_astra:moon, or "tern" / "manual" for a shuttle flight, and run {@code gradlew -PinstinctTests -PworldMods=<folder> runClient}.
  */
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, value = Dist.CLIENT)
 public final class ShipPreview {
     private static final String TARGET = System.getenv("POP_SHIP_PREVIEW");
+    private static final boolean MANUAL = "manual".equals(TARGET);
+    private static final boolean SHUTTLE = "tern".equals(TARGET) || MANUAL;
     private static int time = -1, elapsed;
     private static double startY, startX, startZ;
 
@@ -52,12 +55,12 @@ public final class ShipPreview {
             mc.createWorldOpenFlows().createFreshLevel("ship-preview-" + System.currentTimeMillis(),
                     new LevelSettings("Ship preview", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                     new WorldOptions(47, false, false),
-                    access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow("tern".equals(TARGET) ? WorldPresets.FLAT : WorldPresets.NORMAL).value().createWorldDimensions());
+                    access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(SHUTTLE ? WorldPresets.FLAT : WorldPresets.NORMAL).value().createWorldDimensions());
             return;
         }
         if (time < 0 || mc.player == null || mc.level == null) return;
         Starship ship = mc.player.getVehicle() instanceof Starship s ? s : null;
-        if ("tern".equals(TARGET)) {
+        if (SHUTTLE) {
             tern(mc, ship);
             return;
         }
@@ -138,6 +141,10 @@ public final class ShipPreview {
         if (time >= 55 && time < 200) mc.options.keyUp.setDown(true);
         if (++time % 10 == 0 && ship != null) note("Tern " + time + " " + ship.position()
                 + " bank " + ship.bank(1) + " pitch " + ship.loop(1) + " view " + player.getYRot());
+        if (MANUAL && time > 55 && ship != null) {
+            manual(mc, ship);
+            return;
+        }
         switch (time) {
             case 20 -> {
                 mc.options.hideGui = true;
@@ -186,6 +193,48 @@ public final class ShipPreview {
                 note("finished");
                 mc.stop();
             }
+            default -> {}
+        }
+    }
+
+    private static void manual(Minecraft mc, Starship ship) {
+        if (time % 5 == 0) note("manual " + time + " active " + ship.manualFlight() + " "
+                + FlightAttitude.angles(ship.rotation(1), ship.getYRot()) + " altitude " + ship.getY());
+        var keys = InputConstants.Type.KEYSYM;
+        switch (time) {
+            case 85 -> {
+                mc.options.hideGui = false;
+                KeyMapping.click(keys.getOrCreate(GLFW.GLFW_KEY_F6));
+            }
+            case 93, 124 -> KeyMapping.set(keys.getOrCreate(GLFW.GLFW_KEY_UP), true);
+            case 108, 139 -> KeyMapping.set(keys.getOrCreate(GLFW.GLFW_KEY_UP), false);
+            case 120 -> shot("vertical");
+            case 146 -> shot("inverted-hold");
+            case 150 -> mc.player.turn(50, -30);
+            case 156 -> KeyMapping.set(keys.getOrCreate(GLFW.GLFW_KEY_RIGHT), true);
+            case 162 -> KeyMapping.set(keys.getOrCreate(GLFW.GLFW_KEY_RIGHT), false);
+            case 175 -> shot("bank-hold");
+            case 180 -> KeyMapping.set(keys.getOrCreate(GLFW.GLFW_KEY_GRAVE_ACCENT), true);
+            case 183 -> mc.player.turn(620, -30);
+            case 190 -> shot("manual-look");
+            case 193 -> KeyMapping.set(keys.getOrCreate(GLFW.GLFW_KEY_GRAVE_ACCENT), false);
+            case 198 -> {
+                mc.options.keyDown.setDown(true);
+                KeyMapping.set(keys.getOrCreate(GLFW.GLFW_KEY_LEFT), true);
+            }
+            case 203 -> {
+                KeyMapping.set(keys.getOrCreate(GLFW.GLFW_KEY_LEFT), false);
+                mc.options.keyUp.setDown(false);
+                mc.options.keyDown.setDown(false);
+            }
+            case 208 -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            case 218 -> shot("manual-chase");
+            case 220 -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                KeyMapping.click(keys.getOrCreate(GLFW.GLFW_KEY_F6));
+            }
+            case 246 -> shot("manual-exit");
+            case 253 -> { note("finished"); mc.stop(); }
             default -> {}
         }
     }
