@@ -2,6 +2,7 @@ package com.pinnacle.pop.entity;
 
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.law.Constable;
+import com.pinnacle.pop.bounty.Assassin;
 import net.minecraft.server.level.ServerPlayer;
 import com.pinnacle.pop.fleet.FieldClone;
 import com.pinnacle.pop.fleet.GroundBattle;
@@ -54,6 +55,7 @@ public final class PlasmaBolt extends ThrowableProjectile {
         boolean npc = !(owner instanceof Player);
         bolt.setOwner(owner);
         if (owner instanceof com.pinnacle.pop.bounty.BountyActor) bolt.getPersistentData().putBoolean("MarkShot",true);
+        if (owner instanceof Assassin) bolt.getPersistentData().putBoolean("HunterShot",true);
         if (owner instanceof Constable) bolt.getPersistentData().putBoolean("WatchStun",true);
         bolt.customDamage = damage;
         bolt.customKnockback = knockback;
@@ -100,6 +102,10 @@ public final class PlasmaBolt extends ThrowableProjectile {
 
     @Override protected boolean canHitEntity(Entity target) {
         Entity owner = getOwner();
+        if (getPersistentData().getBoolean("HunterShot")) {
+            return super.canHitEntity(target) && (owner instanceof Assassin hunter && hunter.getTarget()==target
+                    || owner instanceof Player && target instanceof Assassin);
+        }
         if (getPersistentData().getBoolean("MarkShot")) {
             return super.canHitEntity(target) && (owner instanceof com.pinnacle.pop.bounty.BountyActor actor
                     && target instanceof Player p && actor.ownedBy(p) || owner instanceof Player hunter
@@ -149,7 +155,10 @@ public final class PlasmaBolt extends ThrowableProjectile {
                     : color() == SCARLET ? (getOwner() instanceof Player ? 15 : 6)
                     : power() > 0 ? 8 + power() * 21 : 9;
             float push = customDamage > 0 ? customKnockback : (power() > .75 ? .84f : 0f);
-            if (getPersistentData().getBoolean("WatchStun")) {
+            if (getPersistentData().getBoolean("VenomDart") && getOwner() instanceof Assassin hunter
+                    && victim instanceof ServerPlayer mark) {
+                if (mark.hurt(damageSources().thrown(this,hunter),damage)) hunter.dartHit(mark);
+            } else if (getPersistentData().getBoolean("WatchStun")) {
                 if (getOwner() instanceof Constable guard && victim instanceof ServerPlayer p)
                     guard.hit(p);
                 else if (getOwner() instanceof Player && victim instanceof Constable)

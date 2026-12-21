@@ -69,6 +69,7 @@ public class ClientEvents {
         @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(ModEntities.METEOR.get(), MeteorRenderer::new);
+            e.registerEntityRenderer(ModEntities.ASSASSIN.get(), AssassinRenderer::new);
             e.registerEntityRenderer(ModEntities.SABER_ORBIT.get(), SaberOrbitRenderer::new);
             e.registerEntityRenderer(ModEntities.RETURNING_SABER.get(), ReturningSaberRenderer::new);
             e.registerEntityRenderer(ModEntities.BOLT.get(), BoltRenderer::new);

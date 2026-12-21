@@ -11,6 +11,7 @@ import com.pinnacle.pop.racing.Pod;
 import com.pinnacle.pop.law.Constable;
 import com.pinnacle.pop.bounty.BountyActor;
 import com.pinnacle.pop.bounty.Jabba;
+import com.pinnacle.pop.bounty.Assassin;
 import com.pinnacle.pop.life.LakeTern;
 import com.pinnacle.pop.fleet.CloneCrew;
 import com.pinnacle.pop.fleet.FieldClone;
@@ -67,6 +68,9 @@ public class ModEntities {
             EntityType.Builder.<Pod>of(Pod::new,MobCategory.MISC).sized(1.45f,1.1f)
                     .noSave().noSummon().fireImmune().clientTrackingRange(12).updateInterval(1).build("racing_pod"));
 
+    public static final RegistryObject<EntityType<Assassin>> ASSASSIN = ENTITIES.register("contract_assassin", () ->
+            EntityType.Builder.of(Assassin::new,MobCategory.MONSTER).sized(.62f,1.92f)
+                    .noSummon().noSave().clientTrackingRange(10).build("contract_assassin"));
     public static final RegistryObject<EntityType<Jabba>> JABBA = ENTITIES.register("jabba", () ->
             EntityType.Builder.of(Jabba::new,MobCategory.CREATURE).sized(1.85f,2.95f)
                     .noSummon().noSave().fireImmune().clientTrackingRange(10).build("jabba"));
@@ -151,6 +155,7 @@ public class ModEntities {
         event.put(ACKLAY.get(), Acklay.attributes().build());
         event.put(LAKE_TERN.get(),LakeTern.createMobAttributes().build());
         event.put(JABBA.get(),BountyActor.attributes().build());
+        event.put(ASSASSIN.get(),Assassin.attributes().build());
         event.put(BOUNTY_ACTOR.get(),BountyActor.attributes().build());
         event.put(NABOO_SECURITY.get(),Constable.attributes().build());
         event.put(CORUSCANT_GUARD.get(),Constable.attributes().build());

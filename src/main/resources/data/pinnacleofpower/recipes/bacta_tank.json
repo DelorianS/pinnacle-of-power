@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["IRI", "GWG", "III"],
+  "key": {
+    "I": {"item":"minecraft:iron_ingot"},
+    "R": {"item":"minecraft:redstone"},
+    "G": {"tag":"forge:glass"},
+    "W": {"item":"minecraft:water_bucket"}
+  },
+  "result": {"item":"pinnacleofpower:bacta_tank"}
+}

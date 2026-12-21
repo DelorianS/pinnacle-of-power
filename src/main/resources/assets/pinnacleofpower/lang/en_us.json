@@ -1,4 +1,12 @@
 {
+  "entity.pinnacleofpower.contract_assassin": "Contract Assassin",
+  "block.pinnacleofpower.bacta_tank": "Bacta Tank",
+  "hunter.pinnacleofpower.sense": "The Force warns you of an assassin to the %s.",
+  "bacta.pinnacleofpower.poison": "Hunter toxin detected. Maximum health will fall. Stand inside a Bacta Tank for 5 seconds. Recipe added to your book.",
+  "bacta.pinnacleofpower.stage": "Hunter toxin  •  −%s%% max health  •  Seek a Bacta Tank",
+  "bacta.pinnacleofpower.progress": "Bacta treatment  •  %s%%",
+  "bacta.pinnacleofpower.cured": "Toxin cleared. Maximum health restored.",
+  "bacta.pinnacleofpower.help": "Walk through the medical cross and stay inside for 5 seconds to purge hunter toxin.",
   "subtitles.pinnacleofpower.tusken_rally": "Tusken Raider sounds the alarm",
   "entity.pinnacleofpower.tusken_raider": "Tusken Raider",
   "item.pinnacleofpower.tusken_raider_spawn_egg": "Tusken Raider Spawn Egg",

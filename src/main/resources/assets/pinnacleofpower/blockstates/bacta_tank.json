@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "pinnacleofpower:block/bacta_lower"
+    },
+    "half=upper": {
+      "model": "pinnacleofpower:block/bacta_upper"
+    }
+  }
+}
