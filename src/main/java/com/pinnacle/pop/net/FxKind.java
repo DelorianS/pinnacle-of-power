@@ -61,5 +61,7 @@ public final class FxKind {
     public static final int RESTRAIN = 49; // caster, target, duration (0 releases)
     public static final int EMERALD_RELEASE = 50; // caster, healing radius
 
+    public static final int BLASTER_CONTACT = 51; // shooter only, precision hit and kill flags
+
     private FxKind() {}
 }

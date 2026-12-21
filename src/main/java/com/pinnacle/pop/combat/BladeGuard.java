@@ -72,6 +72,7 @@ public final class BladeGuard {
                 states.put(p,s);
             }
             s.lower(p);
+            BlasterHandling.aim(p,in.raised());
             if (s.lastInput==p.tickCount) return;
             s.lastInput=p.tickCount;
             Network.CH.send(PacketDistributor.TRACKING_ENTITY.with(()->p),

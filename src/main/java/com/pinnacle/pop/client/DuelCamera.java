@@ -202,7 +202,7 @@ public final class DuelCamera {
         if (view.lengthSqr()<2.25 || view.normalize().dot(forward)<.995) return;
         Vec3 right = Vec3.directionFromRotation(0,mc.player.getViewYRot(frame)+90);
         Vec3 offset = right.scale(.83).add(view.scale(.34)).add(0,.08,0).scale(blend);
-        Vec3 origin = eye.add(0,-.14,0);
+        Vec3 origin = eye;
         Vec3 focus = mc.level.clip(new ClipContext(origin,origin.add(forward.scale(48)),ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE,mc.player)).getLocation();
         var area = mc.player.getBoundingBox().expandTowards(focus.subtract(origin)).inflate(.6);

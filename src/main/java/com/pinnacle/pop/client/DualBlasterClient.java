@@ -8,6 +8,7 @@ import com.pinnacle.pop.registry.Arsenal;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -16,10 +17,7 @@ import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/**
- * Renders the paired offhand pistol in first-person when holding Dual WESTAR-34 Blasters
- * and applies per-hand alternating recoil kick for dual-wielding.
- */
+/** Keep the weapon in camera space, independent of third-person skeleton and shoulder pose. */
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, value = Dist.CLIENT)
 public final class DualBlasterClient {
     private static ItemStack pairedStack;
@@ -33,48 +31,47 @@ public final class DualBlasterClient {
         return pairedStack;
     }
 
-    @SubscribeEvent
-    public static void renderHand(RenderHandEvent event) {
-        Minecraft mc = Minecraft.getInstance();
-        Player p = mc.player;
-        if (p == null || event.getItemStack().isEmpty()) return;
-        if (!(event.getItemStack().getItem() instanceof BlasterItem gun)) return;
-        if (!BlasterItem.isDualWielding(p)) return;
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.HIGH)
+    public static void renderHand(RenderHandEvent e) {
+        var p=Minecraft.getInstance().player;
+        if (p==null || !(p.getMainHandItem().getItem() instanceof BlasterItem gun)
+                || !(e.getItemStack().getItem() instanceof BlasterItem)) return;
+        boolean paired=BlasterItem.isDualWielding(p);
+        e.setCanceled(true);
+        boolean main=e.getHand()==InteractionHand.MAIN_HAND;
+        if (main && gun.dual && paired) draw(e,p,pairedOffhandStack(),-1,true);
+        draw(e,p,e.getItemStack(),main?1:-1,paired);
+    }
 
-        float age = p.tickCount + event.getPartialTick();
-        boolean mainLeft = p.getMainArm() == HumanoidArm.LEFT;
-        int mainSign = mainLeft ? -1 : 1;
-        PoseStack ps = event.getPoseStack();
-
-        if (event.getHand() == InteractionHand.MAIN_HAND) {
-            // If using the unified Dual WESTAR-34 item, synthesize the offhand twin pistol viewmodel cleanly.
-            if (gun.dual && p.getOffhandItem().isEmpty()) {
-                float offKick = WeaponMotion.kick(p, age, -1);
-                ps.pushPose();
-                ps.translate(-0.56f * mainSign, -0.52f + offKick * 0.045f, -0.72f + offKick * 0.11f);
-                ps.mulPose(Axis.XP.rotationDegrees(offKick * 10.5f));
-                mc.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(
-                        p,
-                        pairedOffhandStack(),
-                        mainLeft ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
-                        !mainLeft,
-                        ps,
-                        event.getMultiBufferSource(),
-                        event.getPackedLight()
-                );
-                ps.popPose();
-            }
-            float mainKick = WeaponMotion.kick(p, age, 1);
-            if (mainKick > 0.001f) {
-                ps.translate(0f, mainKick * 0.045f, mainKick * 0.11f);
-                ps.mulPose(Axis.XP.rotationDegrees(mainKick * 10.5f));
-            }
-        } else if (event.getHand() == InteractionHand.OFF_HAND) {
-            float offKick = WeaponMotion.kick(p, age, -1);
-            if (offKick > 0.001f) {
-                ps.translate(0f, offKick * 0.045f, offKick * 0.11f);
-                ps.mulPose(Axis.XP.rotationDegrees(offKick * 10.5f));
-            }
-        }
+    private static void draw(RenderHandEvent e,Player p,ItemStack stack,int hand,boolean paired) {
+        PoseStack pose=e.getPoseStack();
+        int side=p.getMainArm()==HumanoidArm.RIGHT?hand:-hand;
+        float partial=e.getPartialTick(),time=p.tickCount+partial;
+        float kick=WeaponMotion.kick(p,time,hand);
+        float aim=BlasterSight.focus(partial);
+        float sway=(1-aim)*.009f*Mth.sin(time*.14f);
+        var vent=BlasterItem.venting(p);
+        float tilt=vent.isEmpty()?0:Mth.sin(Mth.PI*
+                (BlasterItem.ventAge(vent,p.level())+partial)/BlasterItem.ventLength(vent));
+        var gun=(BlasterItem)stack.getItem();
+        float depth=gun.twoHanded?.87f:.65f;
+        float height=switch(gun.profile) {
+            case DL44, LAST_WORD -> .18f;
+            case WESTAR34, DUAL_WESTAR34 -> .15f;
+            default -> .32f;
+        };
+        float carry=paired?.34f:.38f;
+        float center=paired?.255f:.015f;
+        pose.pushPose();
+        pose.translate(side*(carry+(center-carry)*aim+.055*tilt+sway),
+                -height-.105*(1-aim)+kick*.035-.075*tilt-.5*e.getEquipProgress(),
+                -depth+.085*kick+.055*aim);
+        pose.mulPose(Axis.YP.rotationDegrees(side*(paired?7:10*(1-aim))));
+        pose.mulPose(Axis.XP.rotationDegrees(kick*(8-4*aim)+2*(1-aim)));
+        pose.mulPose(Axis.ZP.rotationDegrees(side*(tilt*33-kick*1.6f-4*(1-aim))));
+        Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer().renderItem(p,stack,
+                side<0?ItemDisplayContext.FIRST_PERSON_LEFT_HAND:ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,
+                side<0,pose,e.getMultiBufferSource(),e.getPackedLight());
+        pose.popPose();
     }
 }

@@ -129,6 +129,7 @@ public final class CombatHud {
         }
         if (held.getItem() instanceof BlasterItem gun) {
             int heat = BlasterItem.heat(held, p.level());
+            if (BlasterItem.isDualWielding(p)) heat=Math.max(heat,BlasterItem.heat(p.getOffhandItem(),p.level()));
             boolean charging = gun.charged && p.getUseItem() == held;
             float progress = charging ? BlasterItem.charge(p.getTicksUsingItem()) : 0;
             float scope = gun.sniper ? WeaponMotion.scopeAmount(mc.getFrameTime()) : 0f;
@@ -136,17 +137,9 @@ public final class CombatHud {
                 drawSniperScope(mc, g, p, held, heat, scope, w, h);
                 return;
             }
-            int spread = 10 - (int) (progress * 5) + (int) (recoil * 6);
-            int tint = heat > 78 ? 0xFFFF5349 : gun.charged ? 0xFF48FF78 : 0xFFFF3842;
-            for (int i : new int[]{-1, 1}) {
-                int edge = x + spread * i;
-                g.fill(edge, h/2 - 3, edge + 1, h/2 + 4, tint);
-                g.fill(edge, h/2, edge + 3 * i, h/2 + 1, tint);
-            }
-            if (heat > 0) meter(g, x, y, heat, tint);
-            if (heat > 55 && held.getTag() != null && held.getTag().getLong("PopVentUntil") > p.level().getGameTime())
-                g.drawCenteredString(mc.font, Component.translatable("hud.pinnacleofpower.vent"), x, y + 6, 0xFFFF9663);
-            if (charging) meter(g, x, y - 5, (int)(100 * progress), progress == 1 ? 0xFFFFFFFF : tint);
+            BlasterSight.reticle(mc,g,x,h/2,gun,heat,progress);
+            BlasterSight.cooling(mc,g,x,y+8,heat);
+            if (charging) meter(g,x,y+3,(int)(100*progress),progress==1?0xFFFFFFFF:0xFF48FF78);
             return;
         }
         if (!(held.getItem() instanceof SaberItem saber) || charge == 0 && air == 0) return;
@@ -243,12 +236,8 @@ public final class CombatHud {
         g.drawString(mc.font, distStr, cx + radius - mc.font.width(distStr) - 16, cy - 12,
                 locked ? (uiAlpha | 0xFF5238) : cyanText, false);
 
-        if (heat > 0) {
-            meter(g, cx, cy + radius - 22, heat, heat > 78 ? 0xFFFF5349 : 0xFFFF7A3A);
-        }
-        if (heat > 55 && held.getTag() != null && held.getTag().getLong("PopVentUntil") > p.level().getGameTime()) {
-            g.drawCenteredString(mc.font, Component.translatable("hud.pinnacleofpower.vent"), cx, cy + radius - 14, 0xFFFF9663);
-        }
+        BlasterSight.marker(g,p,cx,cy);
+        BlasterSight.cooling(mc,g,cx,cy+radius-24,heat);
     }
 
     static void meter(GuiGraphics g, int x, int y, int percent, int tint) {

@@ -95,6 +95,7 @@ public final class WeaponMotion {
     public static void fired(Player p, float power, int handSide) {
         var m = state(p);
         m.shotAt = p.tickCount;
+        if (handSide!=0 && p==Minecraft.getInstance().player) BlasterSight.kick(p,handSide,power);
         if (handSide > 0) m.shotAtR = p.tickCount;
         else if (handSide < 0) m.shotAtL = p.tickCount;
         else m.shotAtR = p.tickCount;
@@ -183,9 +184,14 @@ public final class WeaponMotion {
             oldScopeBlend = scopeBlend = 0f;
         }
         boolean active = mc.screen==null && mc.isWindowActive() && !p.isSpectator() && p.isAlive();
+        BlasterSight.tick(p,active && (GUARD.isDown() || isScoping(p)));
         boolean live = active && SaberItem.lit(p.getMainHandItem());
         while (GUARD.consumeClick()) { /* continuous input */ }
         while (MODE.consumeClick()) {
+            if (active && p.getMainHandItem().getItem() instanceof BlasterItem) {
+                Network.CH.sendToServer(Maneuver.VENT);
+                continue;
+            }
             if (!live) continue;
             manual = !manual;
             x=y=roll=0;
@@ -258,7 +264,7 @@ public final class WeaponMotion {
             }
         }
         if (m==null) return;
-        double value = -(gun.charged?.18:.095)*m.aim(frame)+.023*m.kick(p.tickCount+frame);
+        double value = -(gun.twoHanded?.24:.16)*BlasterSight.focus(frame)+.016*m.kick(p.tickCount+frame);
         e.setFOV(e.getFOV()*(1+mc.options.fovEffectScale().get()*value));
     }
 

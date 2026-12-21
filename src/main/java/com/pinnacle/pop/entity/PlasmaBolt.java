@@ -1,6 +1,11 @@
 package com.pinnacle.pop.entity;
 
 import com.pinnacle.pop.net.FxKind;
+import com.pinnacle.pop.net.FxPacket;
+import com.pinnacle.pop.net.Network;
+import com.pinnacle.pop.item.BlasterItem;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraft.world.level.ClipContext;
 import com.pinnacle.pop.law.Constable;
 import com.pinnacle.pop.bounty.Assassin;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,11 +66,21 @@ public final class PlasmaBolt extends ThrowableProjectile {
         bolt.customKnockback = knockback;
         bolt.entityData.set(POWER, power);
         bolt.entityData.set(COLOR, color);
-        Vec3 start = owner.getEyePosition().add(0, -.14, 0);
-        if (handSide != 0) {
+        Vec3 eye=owner.getEyePosition();
+        boolean handheld=handSide!=0 && owner instanceof Player;
+        if (handheld) bolt.getPersistentData().putUUID("Gunner",owner.getUUID());
+        // A single sight is zeroed to the reticle. Twin muzzles cross at close combat range.
+        Vec3 start = handheld?eye:eye.add(0,-.14,0);
+        if (owner instanceof Player player && handheld && BlasterItem.isDualWielding(player)) {
             Vec3 right = aim.cross(new Vec3(0, 1, 0));
             if (right.lengthSqr() < 1.0E-4) right = new Vec3(1, 0, 0);
-            start = start.add(right.normalize().scale(handSide * 0.28));
+            int sign=player.getMainArm()==HumanoidArm.RIGHT?1:-1;
+            Vec3 muzzle=eye.add(right.normalize().scale(sign*handSide*.23)).add(0,-.09,0);
+            if (level.clip(new ClipContext(eye,muzzle,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,owner))
+                    .getType()==HitResult.Type.MISS) {
+                start=muzzle;
+                aim=eye.add(aim.scale(17)).subtract(start).normalize();
+            }
         }
         bolt.setPos(start);
         bolt.shoot(aim.x, aim.y, aim.z, speed, spread);
@@ -145,6 +160,51 @@ public final class PlasmaBolt extends ThrowableProjectile {
         return true;
     }
 
+    // Vanilla projectile contacts use an inflated hull and may report the entity center.
+    // Only the actual ray through the upper part of an upright body can earn a critical hit.
+    boolean headshot(LivingEntity target) {
+        if (!(target instanceof Player || target instanceof net.minecraft.world.entity.monster.Zombie
+                || target instanceof net.minecraft.world.entity.monster.AbstractSkeleton
+                || target instanceof net.minecraft.world.entity.monster.AbstractIllager
+                || target instanceof SaberDuelist || target instanceof BattleDroid
+                || target instanceof com.pinnacle.pop.bounty.BountyActor || target instanceof Constable
+                || target instanceof com.pinnacle.pop.mandalore.MandaloreSpirit
+                || target instanceof com.pinnacle.pop.exile.BaneSpirit)) return false;
+        if (target.isSwimming() || target.isFallFlying() || target.isSleeping()) return false;
+        Vec3 start=position();
+        var hull=target.getBoundingBox();
+        var hit=hull.clip(start,start.add(getDeltaMovement().normalize().scale(getDeltaMovement().length()+.45)));
+        if (hit.isEmpty() || hit.get().y<hull.minY+hull.getYsize()*.77) return false;
+        return level().clip(new ClipContext(start,hit.get(),ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS;
+    }
+
+    private boolean strike(Entity victim,float damage) {
+        var owner=getOwner();
+        var source=damageSources().thrown(this,owner);
+        if (!(owner instanceof ServerPlayer player) || !(victim instanceof LivingEntity target)
+                || !getPersistentData().hasUUID("Gunner") || !getPersistentData().getUUID("Gunner").equals(player.getUUID()))
+            return victim.hurt(source,damage);
+        boolean precise=headshot(target);
+        if (precise) damage*=target instanceof Player?1.25f:1.5f;
+
+        // Allow successive carbine bolts from the same shooter to register on mobs.
+        // Preserve immunity from other sources, PvP and blocked hits.
+        var last=target.getLastDamageSource();
+        int immunity=target.invulnerableTime;
+        boolean followup=immunity>10 && !(target instanceof Player) && last!=null
+                && last.getEntity()==player && last.getDirectEntity() instanceof PlasmaBolt;
+        if (followup) target.invulnerableTime=0;
+        float before=target.getHealth()+target.getAbsorptionAmount();
+        boolean accepted=target.hurt(source,damage);
+        if (followup && !accepted) target.invulnerableTime=immunity;
+        if (accepted && target.getHealth()+target.getAbsorptionAmount()<before) {
+            Network.CH.send(PacketDistributor.PLAYER.with(()->player),
+                    new FxPacket(FxKind.BLASTER_CONTACT,precise?1:0,target.isAlive()?0:1));
+        }
+        return accepted;
+    }
+
     @Override protected void onHit(HitResult result) {
         if (!(level() instanceof ServerLevel level) || isRemoved()) return;
         Vec3 at = result.getLocation();
@@ -163,7 +223,7 @@ public final class PlasmaBolt extends ThrowableProjectile {
                     guard.hit(p);
                 else if (getOwner() instanceof Player && victim instanceof Constable)
                     victim.hurt(damageSources().thrown(this,getOwner()),6);
-            } else if (victim.hurt(damageSources().thrown(this, getOwner()), damage) && push > 0) {
+            } else if (strike(victim,damage) && push > 0) {
                 victim.push(dir.x * push, .16 + push * .08, dir.z * push);
                 victim.hurtMarked = true;
             }

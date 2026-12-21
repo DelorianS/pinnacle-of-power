@@ -1,6 +1,8 @@
 package com.pinnacle.pop.item;
 
 import com.pinnacle.pop.story.FieldTraining;
+import com.pinnacle.pop.combat.BlasterHandling;
+import net.minecraft.server.level.ServerPlayer;
 import com.pinnacle.pop.entity.PlasmaBolt;
 import com.pinnacle.pop.registry.Arsenal;
 import com.pinnacle.pop.util.Fx;
@@ -83,7 +85,69 @@ public final class BlasterItem extends Item {
                 && off.getItem() instanceof BlasterItem o && !o.twoHanded && !o.charged && !o.dual;
     }
 
+    private static final String VENT="PopVentUntil", LENGTH="PopVentLength", TRIED="PopVentTried";
+
+    public static ItemStack venting(Player p) {
+        if (ventLeft(p.getMainHandItem(),p.level())>0) return p.getMainHandItem();
+        if (isDualWielding(p) && ventLeft(p.getOffhandItem(),p.level())>0) return p.getOffhandItem();
+        return ItemStack.EMPTY;
+    }
+
+    private static int ventLeft(ItemStack stack,Level level) {
+        return stack.getItem() instanceof BlasterItem && stack.hasTag()
+                ? (int)Math.max(0,stack.getTag().getLong(VENT)-level.getGameTime()) : 0;
+    }
+
+    public static int ventAge(ItemStack stack,Level level) {
+        return Math.max(0,ventLength(stack)-ventLeft(stack,level));
+    }
+    public static boolean tried(ItemStack stack) { return stack.getTag().getBoolean(TRIED); }
+    public static int ventLength(ItemStack stack) { return stack.getTag().getInt(LENGTH)==26?26:44; }
+    public static int windowStart(ItemStack stack) { return ventLength(stack)/2-3; }
+    public static final int WINDOW=7;
+
+    private static void beginVent(Player p,ItemStack stack,int ticks) {
+        var tag=stack.getOrCreateTag();
+        tag.putLong(VENT,p.level().getGameTime()+ticks);
+        tag.putInt(LENGTH,ticks);
+        tag.remove(TRIED);
+        p.getCooldowns().addCooldown(stack.getItem(),ticks);
+        Fx.sound((ServerLevel)p.level(),p.position(),Arsenal.VENT.get(),.83f,ticks==44?1:1.25f);
+        p.stopUsingItem();
+    }
+
+    public static void vent(ServerPlayer p) {
+        var main=p.getMainHandItem();
+        if (!(main.getItem() instanceof BlasterItem)) return;
+        var active=venting(p);
+        if (active.isEmpty()) {
+            if (p.isUsingItem()) return;
+            var hotter=isDualWielding(p) && heat(p.getOffhandItem(),p.level())>heat(main,p.level())?p.getOffhandItem():main;
+            if (heat(hotter,p.level())>=35 && !p.getCooldowns().isOnCooldown(hotter.getItem()))
+                beginVent(p,hotter,26);
+            return;
+        }
+        if (tried(active)) return;
+        var tag=active.getOrCreateTag();
+        tag.putBoolean(TRIED,true);
+        int timing=ventAge(active,p.level())-windowStart(active);
+        if (timing>=0 && timing<WINDOW) {
+            tag.remove(VENT);
+            tag.remove(LENGTH);
+            tag.remove(TRIED);
+            tag.remove(COOL);
+            tag.remove("PopSteadyAt");
+            p.getCooldowns().removeCooldown(active.getItem());
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+                    net.minecraft.sounds.SoundSource.PLAYERS,.8f,1.8f);
+        } else {
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.DISPENSER_FAIL,
+                    net.minecraft.sounds.SoundSource.PLAYERS,.65f,.7f);
+        }
+    }
+
     public static int heat(ItemStack item, Level level) {
+        if (item.hasTag() && item.getTag().contains(LENGTH) && ventLeft(item,level)==0) return 0;
         return item.hasTag() ? (int) Math.min(100, Math.max(0, item.getTag().getLong(COOL) - level.getGameTime())) : 0;
     }
 
@@ -91,7 +155,7 @@ public final class BlasterItem extends Item {
 
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player p, InteractionHand hand) {
         ItemStack stack = p.getItemInHand(hand);
-        if (p.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+        if (p.getCooldowns().isOnCooldown(this) || !venting(p).isEmpty() || ventLeft(stack,level)>0) return InteractionResultHolder.fail(stack);
         // When akimbo dual-wielding, let mainhand own the alternating firing loop cleanly.
         if (hand == InteractionHand.OFF_HAND && isDualWielding(p)) {
             return InteractionResultHolder.pass(stack);
@@ -146,26 +210,28 @@ public final class BlasterItem extends Item {
 
         float boltPower = shotProfile.sniper ? 0.45f : power;
         boolean redline=shotProfile.sniper && isRedline(targetStack) && p.isShiftKeyDown();
-        var bolt=PlasmaBolt.fire(p, p.getLookAngle(), boltPower, redline ? 0xFF9831 : shotProfile.color,
-                shotProfile.damage+(redline ? 6 : 0),
-                shotProfile.speed, shotProfile.spread, shotProfile.sound.get(), shotProfile.knockback,
+        if (!(p instanceof ServerPlayer shooter) || !venting(p).isEmpty()) return;
+        var aim=BlasterHandling.shot(shooter,stack,shotProfile,dualActive);
+        var bolt=PlasmaBolt.fire(p, aim, boltPower, redline ? 0xFF9831 : shotProfile.color,
+                shotProfile.damage+(redline ? 6 : 0)+(shotProfile.charged?21*power:0),
+                shotProfile.speed+(shotProfile.charged?.9f*power:0), 0, shotProfile.sound.get(), shotProfile.knockback,
                 handSide, pitchBias);
         if (shotProfile==Profile.LAST_WORD && p.isShiftKeyDown()) bolt.armRicochet();
 
         int heat = Math.min(100, heat(targetStack, level)
                 + (redline ? 12 : 0) + (shotProfile.charged ? 29 + Math.round(26 * power) : shotProfile.heatPerShot) - FieldTraining.COOLING.rank(p));
+        targetStack.getOrCreateTag().remove(LENGTH);
         targetStack.getOrCreateTag().putLong(COOL, level.getGameTime() + heat);
         boolean vent = heat >= 100;
         int cadence = dualActive ? Math.min(4, profile.cadence) : profile.cooldown;
-        int cdTicks = vent ? 44 : (dualActive ? Math.max(1, cadence - 1) : shotProfile.cooldown);
+        if (vent) {
+            beginVent(p,targetStack,44);
+            return;
+        }
+        int cdTicks = dualActive ? Math.max(1, cadence - 1) : shotProfile.cooldown;
         p.getCooldowns().addCooldown(this, cdTicks);
         if (dualActive && targetStack.getItem() != this) {
             p.getCooldowns().addCooldown(targetStack.getItem(), cdTicks);
-        }
-        if (vent) {
-            targetStack.getOrCreateTag().putLong("PopVentUntil", level.getGameTime() + 44);
-            Fx.sound(level, p.position(), Arsenal.VENT.get(), .83f, 1);
-            p.stopUsingItem();
         }
     }
 
@@ -193,6 +259,6 @@ public final class BlasterItem extends Item {
         text.add(Component.translatable(getDescriptionId() + ".hint").withStyle(ChatFormatting.AQUA));
         text.add(Component.translatable("tooltip.pinnacleofpower.aim", Component.keybind("key.pinnacleofpower.guard"))
                 .withStyle(ChatFormatting.GRAY));
-        text.add(Component.translatable("tooltip.pinnacleofpower.heat").withStyle(ChatFormatting.GOLD));
+        text.add(Component.translatable("tooltip.pinnacleofpower.heat", Component.keybind("key.pinnacleofpower.precision")).withStyle(ChatFormatting.GOLD));
     }
 }

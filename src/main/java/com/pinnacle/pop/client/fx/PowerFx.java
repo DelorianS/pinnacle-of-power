@@ -50,6 +50,7 @@ public final class PowerFx {
                 if (level.getEntity((int)d[0]) instanceof net.minecraft.world.entity.player.Player player)
                     com.pinnacle.pop.client.WallFlip.step(player,(int)d[1],d[2],d[3]);
             }
+            case FxKind.BLASTER_CONTACT -> com.pinnacle.pop.client.BlasterSight.contact(d[0]>0,d[1]>0);
             case FxKind.GUARD_POSE -> com.pinnacle.pop.client.WeaponMotion.guard(level, d);
             case FxKind.SLING -> SlingFx.receive(level, d);
             case FxKind.BLADE_CLASH -> ForceVisuals.clash(level, d, v(d, 5), v(d, 8));
