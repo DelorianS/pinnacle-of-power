@@ -22,7 +22,7 @@ public final class SkillTree {
 
     /** Whether {@code p} may select and cast {@code power}. */
     public static boolean isUnlocked(Player p, Power power) {
-        return isUnlocked(p, power, ForcePath.current(p), Campaign.sorcery(p));
+        return Playtest.active(p) || isUnlocked(p, power, ForcePath.current(p), Campaign.sorcery(p));
     }
 
     public static boolean learned(Player p, Power power) {
@@ -64,7 +64,7 @@ public final class SkillTree {
     static long unlockedMask(Player p, ForcePath path, boolean sorcery) {
         long mask = 0;
         for (int i = 0; i < Math.min(64, Powers.count()); i++)
-            if (isUnlocked(p, Powers.get(i), path, sorcery)) mask |= 1L << i;
+            if (Playtest.active(p) || isUnlocked(p, Powers.get(i), path, sorcery)) mask |= 1L << i;
         return mask;
     }
 
@@ -73,7 +73,7 @@ public final class SkillTree {
     public static boolean canRank(Power power) { return power.isForce(); }
 
     public static int rank(Player p, Power power) {
-        if (power.isForce() && PowerData.root(p).contains(ForcePath.TEST_SELECTION)) return MAX_RANK;
+        if (power.isForce() && ForcePath.current(p)==ForcePath.TEST) return MAX_RANK;
         return trainedRank(p, power);
     }
 

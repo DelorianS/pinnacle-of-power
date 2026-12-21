@@ -28,7 +28,7 @@ The miners chip samples from the amber veins. A pickaxe can also extract raw spi
 
 ## For server owners and builders
 
-Use matching client and server builds with protocol 58. The surface and orbit are new dimensions. Normal terrain generation places the pit, relays and gate. Leave the three stair lanes clear for the miners.
+Use matching client and server builds with protocol 63. The surface and orbit are new dimensions. Normal terrain generation places the pit, relays and gate. Leave the three stair lanes clear for the miners.
 
 - `python tools/gen_kessel.py preview` draws the pit, gate, booths and working face with BuildKit. `python tools/gen_kessel.py bake` writes the column plan. Rim height is 88 in the world and 0 in the plan.
 - `tools/gen_kessel_crew.py`, `tools/gen_kessel_materials.py` and `tools/gen_kessel_audio.py` rebuild the rigs, textures and sounds. They use Python with NumPy, Pillow and SoundFile.

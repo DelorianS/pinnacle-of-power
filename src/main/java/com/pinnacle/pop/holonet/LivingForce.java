@@ -49,7 +49,7 @@ public final class LivingForce {
         return p.level().dimension().location().equals(TrialGenerator.ILUM) && Ilum.DAIS.closerToCenterThan(p.position(),22);
     }
     static boolean sensitive(ServerPlayer p) {
-        return Campaign.forceRank(p)>0 || Campaign.sorcery(p) || Reputation.dark(p) || Campaign.jediKnight(p);
+        return com.pinnacle.pop.power.Playtest.active(p) || Campaign.forceRank(p)>0 || Campaign.sorcery(p) || Reputation.dark(p) || Campaign.jediKnight(p);
     }
     static int begin(ServerPlayer p) {
         if (!sensitive(p) || p.isPassenger() || !p.onGround() || Police.detained(p) || p.isSpectator()) {

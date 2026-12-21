@@ -121,9 +121,15 @@ Touch the rune again for a rematch. Each victory rolls each relic separately. Cl
 
 ## Testing
 
+Level 2 operators can use `/restrictions remove` to playtest their own character. Check `/restrictions status` or use `/restrictions restore` to return to normal. The shorter `/restricts` spelling works too. Testing ends on death, disconnect or loss of operator permissions.
+
+Testing opens Force techniques at rank V, Sorcery, meditation and your own carrier. Power mana costs, power cooldowns and starship fares are waived. Watch pursuit, custody and customs trade restrictions pause. Restoring restrictions resumes outstanding warrants and custody. Your saved training, selection and criminal record remain separate from the override.
+
+Use a test world. Normal play still changes the world, spends credits on purchases and advances quests. Story decisions, ownership checks and flight safety rules remain in effect.
+
 Operators with permission level 2 can use `/forceall` or `/forceall on` for all nine Jedi and Sith techniques at rank V. Use **O** to equip them. `/forceall off` restores normal progression and your previous selection if it is available. This override leaves Sorcery locked until the Dathomir ritual. The same rule applies in Creative and with the skill tree disabled.
 
-Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 58. Back up worlds before upgrading.
+Star Wars Planets supplies the full desert when installed. Standalone Forge uses a small built-in data pack with a flat desert and the mod's existing town and palace generation. Dathomir and Moraband are dedicated story destinations reached from the book. Keep both client and server on protocol 63. Back up worlds before upgrading.
 
 ## Reproducing the checks
 

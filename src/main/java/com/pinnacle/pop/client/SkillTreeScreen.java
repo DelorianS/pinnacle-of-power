@@ -79,7 +79,7 @@ public class SkillTreeScreen extends DatapadPage {
             case KNIGHT -> "A Knight's path forks on Moraband.";
             case MASTER -> "Shield allies, bind foes and heal with lightning.";
             case SITH -> "The spirits have taught you the dark arts.";
-            case TEST -> "All techniques at rank V  ·  /forceall off to restore";
+            case TEST -> "All techniques at rank V  ·  Testing";
             default -> "";
         };
         int color = switch (ClientState.path) {

@@ -122,7 +122,7 @@ public final class Smuggling {
     private static int price(int crimes) { return crimes==0 ? 0 : 200+crimes*150; }
 
     public static boolean spoofed(ServerPlayer p) {
-        return PowerData.root(p).getCompound(KEY).getLong("aliasEnd")>now(p);
+        return com.pinnacle.pop.power.Playtest.active(p) || PowerData.root(p).getCompound(KEY).getLong("aliasEnd")>now(p);
     }
 
     /** Ordinary sales, depositing chips and travel remain available even with a record. */
@@ -195,7 +195,7 @@ public final class Smuggling {
         else if (notice.isEmpty() && !active && at==Place.BROKER && board.heat(toCapital)>0)
             notice="Port alert. Higher fees and inspection risk until rotation.";
         return new View(stamp,at,toCapital,city(id),coords(Ports.broker(id)),coords(Ports.customs(id)),
-                Credits.get(p),crimes,price(crimes),seconds(player.getLong("aliasEnd")-clock),player.getInt("completed"),
+                Credits.get(p),crimes,price(crimes),com.pinnacle.pop.power.Playtest.active(p)?-1:seconds(player.getLong("aliasEnd")-clock),player.getInt("completed"),
                 seconds(FreightBoard.PERIOD-clock%FreightBoard.PERIOD),
                 at==Place.BROKER && !active ? board.offers(player,toCapital) : List.of(),
                 booked,job.getBoolean("cleared") && id.equals(destination(job)),falcon(p),

@@ -14,7 +14,7 @@ public enum ForcePath {
     ForcePath(String title) { this.title = title; }
 
     public static ForcePath current(Player player) {
-        return PowerData.root(player).contains(TEST_SELECTION) ? TEST : earned(player);
+        return Playtest.active(player) || PowerData.root(player).contains(TEST_SELECTION) ? TEST : earned(player);
     }
 
     /** Quest counters must never record ranks borrowed from the test command. */

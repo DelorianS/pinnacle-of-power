@@ -53,11 +53,11 @@ public final class Police {
     }
 
     static boolean eligible(ServerPlayer p) {
-        return p.isAlive() && !p.isRemoved() && !p.isCreative() && !p.isSpectator() && !(p instanceof FakePlayer);
+        return !com.pinnacle.pop.power.Playtest.active(p) && p.isAlive() && !p.isRemoved() && !p.isCreative() && !p.isSpectator() && !(p instanceof FakePlayer);
     }
 
     public static boolean detained(Player p) {
-        return p instanceof ServerPlayer && PowerData.root(p).getCompound(KEY).getInt("custody")>0;
+        return p instanceof ServerPlayer && !com.pinnacle.pop.power.Playtest.active(p) && PowerData.root(p).getCompound(KEY).getInt("custody")>0;
     }
 
     static int cover(Player p) {
@@ -180,7 +180,7 @@ public final class Police {
     }
 
     public static int warrant(ServerPlayer p) {
-        return detained(p) ? 0 : heat(PowerData.root(p).getCompound(KEY));
+        return detained(p) || com.pinnacle.pop.power.Playtest.active(p) ? 0 : heat(PowerData.root(p).getCompound(KEY));
     }
 
     public static int postedReward(ServerPlayer p) { return 250*warrant(p); }

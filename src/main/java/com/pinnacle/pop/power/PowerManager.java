@@ -143,7 +143,7 @@ public class PowerManager {
         int[] cds = new int[Powers.count()];
         for (int i = 0; i < cds.length; i++) cds[i] = PowerData.cooldownLeft(p, Powers.get(i));
         ForcePath path = ForcePath.current(p);
-        boolean sorcery = Campaign.sorcery(p);
+        boolean sorcery = Playtest.active(p) || Campaign.sorcery(p);
         Network.CH.send(PacketDistributor.PLAYER.with(() -> p),
                 new SyncPacket(PowerData.selected(p), PowerData.mana(p), max, cds,
                         SkillTree.unlockedMask(p, path, sorcery), PowerData.skillPoints(p), SkillTree.ranks(p, path), path, sorcery,
@@ -185,6 +185,7 @@ public class PowerManager {
     @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
+        Playtest.check(p);
         float max = PowerData.maxMana(p);
         Powers.FORCE_CHOKE.tick(p);
         float mana = PowerData.mana(p);
@@ -212,6 +213,7 @@ public class PowerManager {
     public void onClone(PlayerEvent.Clone e) {
         // Keep selection and per-player tuning overrides across death; reset cooldowns/energy so respawn isn't punished.
         if (e.getOriginal() instanceof ServerPlayer oldSp) {
+            Playtest.end(oldSp);
             clearChannels(oldSp);
         }
         var old = PowerData.root(e.getOriginal());
@@ -243,6 +245,7 @@ public class PowerManager {
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
+            Playtest.end(p);
             VoxelSwarm.clearPlayer(p.getUUID());
             VoxelLegion.clearPlayer(p.getUUID());
             clearChannels(p);

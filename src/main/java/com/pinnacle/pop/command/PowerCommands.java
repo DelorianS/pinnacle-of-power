@@ -51,6 +51,7 @@ public class PowerCommands {
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent e) {
         CommandDispatcher<CommandSourceStack> d = e.getDispatcher();
+        com.pinnacle.pop.power.Playtest.register(d);
         d.register(buildRoot("pop"));
         d.register(buildRoot("power"));
         d.register(Commands.literal("forceall").requires(src -> src.hasPermission(2))
@@ -60,6 +61,10 @@ public class PowerCommands {
     }
 
     private static int testForce(CommandSourceStack source, boolean enabled) throws CommandSyntaxException {
+        if (com.pinnacle.pop.power.Playtest.active(source.getPlayerOrException())) {
+            source.sendFailure(Component.literal("Use /restrictions restore before changing /forceall."));
+            return 0;
+        }
         PowerManager.testForce(source.getPlayerOrException(), enabled);
         source.sendSuccess(() -> Component.literal(enabled
                 ? "Jedi and Sith techniques are at rank V. Open the Force tab (O) to equip. Use /forceall off to restore training."

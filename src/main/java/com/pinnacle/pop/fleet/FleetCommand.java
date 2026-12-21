@@ -88,7 +88,7 @@ public final class FleetCommand extends SavedData {
 
         Berth(BlockPos origin){this.origin=origin;}
         boolean authorized(ServerPlayer p) {
-            return battle.providence ? Campaign.sith(p) : Campaign.general(p);
+            return com.pinnacle.pop.power.Playtest.active(p) || (battle.providence ? Campaign.sith(p) : Campaign.general(p));
         }
         void pads(ServerLevel deck) {
             if(mask==battle.parkedMask()) return;
@@ -155,7 +155,7 @@ public final class FleetCommand extends SavedData {
             if(strip.reserved()) {tell(p,"Surface moorings engaged. Use /venator takeoff first.");return;}
             if(live || evacuation>0 || !p.isAlive() || p.isSpectator() || p.isPassenger() || !contains(p)
                     || !p.blockPosition().closerThan(pos,14) || !battle.pilot(seat)) return;
-            battle.squadron(Campaign.carriers(p)>1);
+            battle.squadron(carriers(p)>1);
             if(seat==0) stationCaptain(p);
             console=pos;live=true;timeout=120;
             keys=action=0;steer=tilt=0;selected=-1;
@@ -188,6 +188,10 @@ public final class FleetCommand extends SavedData {
         var b=ownedDeck(p);
         return b!=null && b.authorized(p) ? b : null;
     }
+    private static int carriers(ServerPlayer p) {
+        return com.pinnacle.pop.power.Playtest.active(p) ? 3 : Campaign.carriers(p);
+    }
+
     private static int locked(ServerPlayer p) {
         return tell(p,"Fleet locked. Take the Sith oath on Moraband or earn a Jedi commission by saving Kamino.");
     }
@@ -222,7 +226,7 @@ public final class FleetCommand extends SavedData {
             .then(Commands.literal("locate").executes(ctx->{
                 var p=ctx.getSource().getPlayerOrException();
                 var b=get(p.server).current(p);
-                if(b==null && Campaign.carriers(p)==0) return locked(p);
+                if(b==null && carriers(p)==0) return locked(p);
                 if(b==null) return tell(p,"Commission your carrier with /venator board from orbit.");
                 if(b.strip.reserved()) {
                     var port=homePort(p.server,b);
@@ -234,7 +238,7 @@ public final class FleetCommand extends SavedData {
             }))
             .then(Commands.literal("helm").executes(ctx->{
                 var p=ctx.getSource().getPlayerOrException();
-                if(Campaign.carriers(p)==0) return locked(p);
+                if(carriers(p)==0) return locked(p);
                 var b=get(p.server).command(p);
                 if(b==null) return tell(p,"Only the captain can take the helm aboard their own carrier.");
                 var pos=b.origin.offset(FlightDeck.HELM);
@@ -533,7 +537,7 @@ public final class FleetCommand extends SavedData {
         var b=registry.ships.get(p.getUUID());
         // A captain from an older save may still need to collect a docked shuttle.
         boolean recovery=b!=null && b.docked!=null && shuttle==null;
-        if(Campaign.carriers(p)==0 && !recovery && (b==null || !b.strip.landed())) return locked(p);
+        if(carriers(p)==0 && !recovery && (b==null || !b.strip.landed())) return locked(p);
         registry.forgetGuest(p.getUUID());
         if(b!=null && b.strip.reserved()) {
             var port=homePort(p.server,b);
@@ -593,9 +597,9 @@ public final class FleetCommand extends SavedData {
             b.issued=true;
         } else provision(p,deck,b);
         // Keep the same hangar and return pass if a legacy captain takes a different oath.
-        if(Campaign.carriers(p)>0) {
+        if(carriers(p)>0) {
             b.battle.providence=Campaign.sith(p);
-            b.battle.squadron(Campaign.carriers(p)>1);
+            b.battle.squadron(carriers(p)>1);
         }
         var entry=b.origin.offset(FlightDeck.ENTRY);
         p.teleportTo(deck,entry.getX()+.5,entry.getY(),entry.getZ()+.5,0,0);

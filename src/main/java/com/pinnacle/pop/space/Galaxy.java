@@ -137,8 +137,12 @@ public final class Galaxy extends SimpleJsonResourceReloadListener {
         return world.dimension.equals(HOME) ? 0 : (int) Math.round(75 * world.tier * Config.CHART_MULT.get());
     }
 
+    public static boolean freeTravel(ServerPlayer p) {
+        return p.getAbilities().instabuild || com.pinnacle.pop.power.Playtest.active(p);
+    }
+
     public static List<Entry> chartFor(ServerPlayer p) {
-        return reachable(p.server).stream().map(w -> new Entry(w, p.getAbilities().instabuild ? 0 : fare(p.level(), w),
+        return reachable(p.server).stream().map(w -> new Entry(w, freeTravel(p) ? 0 : fare(p.level(), w),
                 Credits.charted(p, w.dimension) ? 0 : reward(w), p.level().dimension().location().equals(w.dimension))).toList();
     }
 }

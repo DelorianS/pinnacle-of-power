@@ -137,7 +137,7 @@ public final class SpiceScreen extends Screen {
         return Component.translatable("planet.pinnacleofpower."+(coruscant ? "coruscant" : "naboo")).getString();
     }
     private int remaining(int sec) { return Math.max(0,sec-age/20); }
-    private boolean locked() { return view.charges()>0 && remaining(view.spoofSeconds())==0; }
+    private boolean locked() { return view.spoofSeconds()>=0 && view.charges()>0 && remaining(view.spoofSeconds())==0; }
     private boolean broker() { return view.place()==Place.BROKER; }
     private boolean offers() { return broker() && !view.offers().isEmpty(); }
     private int accent() { return view.place()==Place.CUSTOMS ? AQUA : GOLD; }
@@ -216,7 +216,7 @@ public final class SpiceScreen extends Screen {
     }
 
     private void recordButtons() {
-        if (view.charges()==0) return;
+        if (view.charges()==0 || view.spoofSeconds()<0) return;
         boolean station=view.place()==Place.CUSTOMS;
         if (station) purchase(Action.BRIBE,view.bribe(),"bribe",true);
         else if (remaining(view.spoofSeconds())==0) purchase(Action.SPOOF,SpicePacket.SPOOF_COST,"spoof",broker());
@@ -391,7 +391,7 @@ public final class SpiceScreen extends Screen {
     private void record(GuiGraphics g) {
         int x=split+8, room=w-x-10;
         boolean station=view.place()==Place.CUSTOMS;
-        boolean masked=remaining(view.spoofSeconds())>0;
+        boolean masked=view.spoofSeconds()<0 || remaining(view.spoofSeconds())>0;
         draw(g,label("ledger"),10,63,AQUA,split-10);
         g.fill(10,80,split,191,WELL);
         // Chain-code bars are decorative, never used for access control.
@@ -402,7 +402,8 @@ public final class SpiceScreen extends Screen {
         }
         draw(g,label("offenses",view.charges()),19,123,INK,split-27);
         draw(g,label(locked() ? "flagged" : masked ? "masked" : "clear"),19,138,locked() ? RED : AQUA,split-27);
-        if (masked) draw(g,label("left",time(remaining(view.spoofSeconds()))),19,157,GOLD,split-27);
+        if (view.spoofSeconds()<0) draw(g,"Playtest",19,157,GOLD,split-27);
+        else if (masked) draw(g,label("left",time(remaining(view.spoofSeconds()))),19,157,GOLD,split-27);
         else if (view.charges()>0) draw(g,label("fee",credits(view.bribe())),19,157,GOLD,split-27);
         else draw(g,label("trade_ok"),19,157,DIM,split-27);
         draw(g,label(station ? "station" : "alias"),x,63,GOLD,room);

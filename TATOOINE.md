@@ -62,7 +62,7 @@ A silent capture or long shot adds **15% of the signed fee**, rounded down, and 
 
 ### Legendary marks
 
-Hover over the reward strip to inspect the exact gear before you sign. Return to Jabba for payment. Killing a capture target forfeits the item as well as the credits. Update the client and server together for protocol 58.
+Hover over the reward strip to inspect the exact gear before you sign. Return to Jabba for payment. Killing a capture target forfeits the item as well as the credits. Update the client and server together for protocol 63.
 
 | Mark | Where | Job | Guaranteed gear |
 | --- | --- | --- | --- |

@@ -556,7 +556,7 @@ public final class Starship extends Entity {
         var world = Galaxy.destination(pilot.server, to);
         if (world == null) return Component.translatable("starship.pinnacleofpower.unknown");
         if (level().dimension().location().equals(to)) return Component.translatable("starship.pinnacleofpower.here");
-        if (!pilot.getAbilities().instabuild && Credits.get(pilot) < Galaxy.fare(level(), world))
+        if (!Galaxy.freeTravel(pilot) && Credits.get(pilot) < Galaxy.fare(level(), world))
             return Component.translatable("starship.pinnacleofpower.poor");
         if (level().getHeight(Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()) > getY() + 2)
             return Component.translatable("starship.pinnacleofpower.roof");
@@ -581,7 +581,7 @@ public final class Starship extends Entity {
         course = null;
         if (to == null || target == null || target == level) return;
         // Fare is taken at departure, so an aborted countdown costs nothing.
-        if (!pilot.getAbilities().instabuild && !Credits.spend(pilot, Galaxy.fare(level, to))) {
+        if (!Galaxy.freeTravel(pilot) && !Credits.spend(pilot, Galaxy.fare(level, to))) {
             pilot.displayClientMessage(Component.translatable("starship.pinnacleofpower.poor"), true);
             return;
         }

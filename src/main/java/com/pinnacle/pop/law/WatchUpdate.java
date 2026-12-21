@@ -20,7 +20,7 @@ public record WatchUpdate(Phase phase, int rank, int stun, int seconds, boolean 
                 new WatchUpdate(phase,rank,stun,seconds,identified,Police.capital(p.level())));
     }
 
-    static void clear(ServerPlayer player) { show(player,Phase.CLEAR,0,0,0,false); }
+    public static void clear(ServerPlayer player) { show(player,Phase.CLEAR,0,0,0,false); }
 
     void encode(FriendlyByteBuf b) {
         b.writeEnum(phase);

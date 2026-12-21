@@ -15,8 +15,15 @@ public class PowerData {
         return data.getCompound(ROOT);
     }
 
-    public static int selected(Player p) { return Math.floorMod(root(p).getInt("selected"), Powers.count()); }
-    public static void setSelected(Player p, int i) { root(p).putInt("selected", Math.floorMod(i, Powers.count())); }
+    public static int selected(Player p) {
+        var test=Playtest.session(p);
+        return Math.floorMod(test==null?root(p).getInt("selected"):test.selection,Powers.count());
+    }
+    public static void setSelected(Player p, int i) {
+        var test=Playtest.session(p);
+        if (test!=null) test.selection=i;
+        else root(p).putInt("selected", Math.floorMod(i, Powers.count()));
+    }
 
     public static float energy(Player p, float max) {
         CompoundTag r = root(p);
@@ -44,8 +51,8 @@ public class PowerData {
         if (mana(p) > def) setEnergy(p, def);
     }
 
-    public static float mana(Player p) { return energy(p, maxMana(p)); }
-    public static void setMana(Player p, float v) { setEnergy(p, Mth.clamp(v, 0f, maxMana(p))); }
+    public static float mana(Player p) { return Playtest.active(p)?maxMana(p):energy(p, maxMana(p)); }
+    public static void setMana(Player p, float v) { if (!Playtest.active(p)) setEnergy(p, Mth.clamp(v, 0f, maxMana(p))); }
     public static float addMana(Player p, float delta) {
         float oldVal = mana(p);
         float newVal = Mth.clamp(oldVal + delta, 0f, maxMana(p));
@@ -79,10 +86,12 @@ public class PowerData {
     public static void clearCooldownMult(Player p) { root(p).remove("cd_mult"); }
 
     public static int cooldownLeft(Player p, Power power) {
+        if (Playtest.active(p)) return 0;
         long end = root(p).getLong("cd_" + power.id);
         return (int) Math.max(0, end - p.level().getGameTime());
     }
     public static void setCooldown(Player p, Power power, int ticks) {
+        if (Playtest.active(p)) return;
         if (ticks <= 0) clearCooldown(p, power);
         else root(p).putLong("cd_" + power.id, p.level().getGameTime() + ticks);
     }
