@@ -28,8 +28,8 @@ public final class SaberTuning {
         CORE_RED(-1,255,-1), CORE_GREEN(-1,255,-1), CORE_BLUE(-1,255,-1),
         CORE_WIDTH(60,140,100), FLARE(0,180,100), GLOW(0,100,100),
         PROFILE(0,5,0), TAPER(15,180,100), BOW(-100,100,0), POINT(0,45,0),
-        CROWN(0,3,0), FINS(2,8,4), FIN_LENGTH(50,165,100), SPLAY(-10,48,10),
-        COLLAR(0,3,0), COLLAR_SIZE(70,145,100), POMMEL(0,3,0), RIB(30,170,100),
+        CROWN(0,5,0), FINS(2,8,4), FIN_LENGTH(50,165,100), SPLAY(-10,48,10),
+        COLLAR(0,5,0), COLLAR_SIZE(70,145,100), POMMEL(0,5,0), RIB(30,170,100),
         IGNITE_PACK(0,1,0);
 
         public final int min, max, initial;

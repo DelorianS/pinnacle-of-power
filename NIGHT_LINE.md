@@ -19,3 +19,9 @@ All stops share the same street at Y −57. The eastbound lane runs beside the s
 Five trains serve the line. At normal tick speed, each platform gets a train in each available direction every 15.2 seconds. Boarding lasts 4.5 seconds. There is no need to load distant chunks to keep the timetable running.
 
 In existing worlds, the city checks each affected chunk against its previous layout. A block edit in the construction area skips that chunk, so the line may be interrupted there.
+
+## Sound below the skyline
+
+The industrial hum fades in below Y 27. Freight engines and pressure valves punctuate it on foot. The machinery recedes inside a Night Line car. Listen for a passenger after the doors shut. The next voice comes from a rider and follows the car. Use **Ambient/Environment** to adjust machinery and **Friendly Creatures** to adjust chatter.
+
+The industrial track uses the first two minutes of [The Works by Kusari Space](https://www.youtube.com/watch?v=tAQAyfMvuog). Eight passenger clips use excerpts from [Star Wars Sound Effects Aliens by starwarsoundeffects](https://www.youtube.com/watch?v=ysTWIT-iSEc). The freight pass and pressure release are synthesized. Check permissions for the recordings before redistributing the build.

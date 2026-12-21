@@ -338,6 +338,7 @@ public final class CapitalSky {
         if (event.phase != TickEvent.Phase.END) return;
         var mc = Minecraft.getInstance();
         var p = mc.player;
+        UnderworldAudio.update(mc);
         var dim = p != null ? p.level().dimension().location() : null;
         boolean onCoruscant = Coruscant.CITY.equals(dim);
         boolean onBespin = Bespin.WORLD.equals(dim);

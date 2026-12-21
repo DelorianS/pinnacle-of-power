@@ -125,7 +125,7 @@ public class SaberTests {
             buf.release();
         }
         h.assertTrue(SaberStyle.read(right).equals(SaberStyle.DEFAULT), "Independent audio");
-        for (int bad : new int[]{-1, 0x40000000, 9, 0x40, 0x400, 0x4000, 0xffff})
+        for (int bad : new int[]{-1, 0x40000000, 9, 0x80, 0x400, 0x4000, 0xffff})
             h.assertFalse(SaberStyle.valid(bad), "Invalid style rejected");
         var classic = legacy.with(SaberStyle.Setting.SWITCH, 4);
         classic.apply(left);

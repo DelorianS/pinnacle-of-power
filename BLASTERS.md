@@ -1,6 +1,6 @@
 # Blaster field guide
 
-Hold **Z** to aim, then hold **Use** (right mouse by default) to fire. The Aurora Lance charges while held and fires on release. Look under Controls for the saber guard and precision bindings if you remap them. Install matching protocol 66 builds on server and client.
+Hold **Z** to aim, then hold **Use** (right mouse by default) to fire. The Aurora Lance charges while held and fires on release. Look under Controls for the saber guard and precision bindings if you remap them. Install matching protocol 67 builds on server and client.
 
 ## Make the first shot count
 

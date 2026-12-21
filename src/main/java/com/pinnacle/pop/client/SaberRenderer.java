@@ -130,6 +130,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         private boolean emissive;
         private final int hiltLight;
         private final Vector3f normal;
+        private final Vector3f reflection=new Vector3f();
         private final float width;
 
         private final SaberStyle style;
@@ -239,7 +240,20 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                     float y = design == Design.CINDERWAKE ? -.19f : -.13f;
                     tube(y, y+.025f, .085f, r, GRAPHITE);
                     band(y+.025f, r, .012f, GOLD);
-                    if (guard == 2) {
+                    if (guard == 4 || guard == 5) {
+                        int teeth=guard==4?2:10;
+                        for (int i=0;i<teeth;i++) {
+                            ps.pushPose();
+                            ps.mulPose(Axis.YP.rotationDegrees(360f*i/teeth));
+                            ps.translate(0,y+.019f,0);
+                            ps.mulPose(Axis.ZP.rotationDegrees(guard==4?72:58));
+                            float span=r*(guard==4?1.82f:1.23f);
+                            tube(.045f,span,.036f,.018f,STEEL);
+                            band(span-.034f,.022f,.012f,GOLD);
+                            tube(span,span+.022f,.019f,.006f,guard==4?hot:GRAPHITE);
+                            ps.popPose();
+                        }
+                    } else if (guard == 2) {
                         tube(y+.037f, y+.105f, r, .09f, STEEL);
                         band(y+.087f, .108f, .009f, hot);
                     } else {
@@ -270,6 +284,21 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                             tube(0, h, .036f, .03f, GRAPHITE);
                             band(h-.025f, .033f, .012f, hot);
                             band(h, .032f, .01f, GOLD);
+                        } else if (crown==4) {
+                            tube(0,h*.4f,.032f,.034f,STEEL);
+                            for (int sign:new int[]{-1,1}) {
+                                ps.pushPose();
+                                ps.translate(0,h*.34f,sign*.014f*scale);
+                                ps.mulPose(Axis.XP.rotationDegrees(sign*9));
+                                tube(0,h*.58f,.019f,.01f,GOLD);
+                                tube(h*.58f,h*.66f,.01f,0,STEEL);
+                                ps.popPose();
+                            }
+                        } else if (crown==5) {
+                            tube(0,h,.026f,.018f,GRAPHITE);
+                            for (int ring=1;ring<=3;ring++)
+                                band(h*ring*.22f,.032f,h*.075f,ring==2?hot:STEEL);
+                            tube(h*.85f,h,.028f,.023f,GOLD);
                         } else {
                             tube(0, h*.38f, .012f, .039f, rim);
                             tube(h*.38f, h, .039f, 0, hot);
@@ -287,7 +316,19 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             ps.translate(0, staff ? .086 : design == Design.SOLSTICE ? -.21 : -.38, 0);
             ps.mulPose(Axis.XP.rotationDegrees(180));
             band(0, .088f, .024f, GOLD);
-            if (cap == 1) {
+            if (cap == 4) {
+                tube(.024f,.06f,.082f,.115f,STEEL);
+                band(.06f,.115f,.055f,GRAPHITE);
+                band(.08f,.117f,.012f,GOLD);
+                tube(.115f,.154f,.115f,.06f,STEEL);
+            } else if (cap == 5) {
+                band(.024f,.074f,.112f,GRAPHITE);
+                for (int i=0;i<3;i++) {
+                    band(.033f+i*.035f,.083f,.016f,hot);
+                    band(.049f+i*.035f,.095f,.012f,STEEL);
+                }
+                tube(.136f,.162f,.09f,.045f,GOLD);
+            } else if (cap == 1) {
                 tube(.024f, .078f, .08f, .111f, STEEL);
                 band(.078f, .112f, .014f, hot);
                 tube(.092f, .153f, .111f, .071f, GRAPHITE);
@@ -315,21 +356,42 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         }
 
         void tube(float from, float to, float r0, float r1, int color) {
-            if ((style.finish() != 0 || style.fine().get(Dial.ACCENT) >= 0) && color != hot && color != rim) {
+            boolean luminous=color==hot || color==rim;
+            boolean wrap=color==0x12334B || color==0x271D40 || color==GRAPHITE && to-from>.35f;
+            int material=luminous?6:wrap?5:0;
+            if (!luminous) {
                 boolean inlay = switch (color) {
                     case GOLD, 0xE16C35, 0xC86432, 0xA44E31, 0xFFAE45, 0xD8B1FF, 0x537186, 0x614879, 0x494350 -> true;
                     default -> false;
                 };
                 boolean light = color == IVORY || color == STEEL || color == 0x483657 || color == 0x4C5362;
+                if (!wrap) {
+                    material=switch(style.finish()) {
+                        case 1 -> inlay?1:3;
+                        case 2 -> inlay?0:4;
+                        case 3 -> inlay?6:3;
+                        case 4 -> inlay?3:7;
+                        case 5 -> inlay?0:2;
+                        case 6 -> inlay?1:2;
+                        case 7 -> inlay?7:3;
+                        default -> color==GOLD?1:color==IVORY?4:color==GRAPHITE?3:0;
+                    };
+                    if (inlay && style.fine().get(Dial.ACCENT)>=0) material=7;
+                }
                 if (inlay && style.fine().get(Dial.ACCENT) >= 0)
                     color = Mth.hsvToRgb(style.fine().get(Dial.ACCENT) / 360f, .72f, 1);
                 else color = switch (style.finish()) {
                     case 0 -> color;
                     case 1 -> inlay ? 0xEDBC68 : light ? 0x404059 : 0x191828;
                     case 2 -> inlay ? 0x6282A0 : light ? 0xFFFFFF : 0xD2E6EA;
+                    case 4 -> inlay?0x586274:light?0xF3FAFF:0xA6B6C2;
+                    case 5 -> inlay?0xCBD6DC:light?0xFFAD77:0x8B4834;
+                    case 6 -> inlay?0xFFE18E:light?0xC18A52:0x593F34;
+                    case 7 -> inlay?0xD1ECFF:light?0x485774:0x171C29;
                     default -> inlay ? hot : light ? 0x6A577F : 0x241E30;
                 };
             }
+            surface=material;
             r0 *= width * style.fine().scale(Dial.HILT);
             r1 *= width * style.fine().scale(Dial.HILT);
             // Each facet of the tapered octagon has a constant outward normal.
@@ -341,10 +403,21 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                     normal.set(nx, (nx*nx + nz*nz)*taper, nz).normalize();
                 }
                 int face = shade(color, SHADE[i]);
-                point(X[i]*r0, from, Z[i]*r0, face, 255);
-                point(X[i]*r1, to, Z[i]*r1, face, 255);
-                point(X[i+1]*r1, to, Z[i+1]*r1, face, 255);
-                point(X[i+1]*r0, from, Z[i+1]*r0, face, 255);
+                // A thin moving key light also reads in the workshop and non-PBR packs.
+                if (material!=4 && material!=5 && material!=6) {
+                    reflection.set((X[i]+X[i+1])*.5f,taper*.85355f,(Z[i]+Z[i+1])*.5f);
+                    ps.last().normal().transform(reflection).normalize();
+                    float dot=Math.max(0,reflection.dot(-.47f,.32f,.82f));
+                    float gloss=dot*dot;
+                    gloss*=gloss;
+                    gloss*=gloss;
+                    gloss*=gloss;
+                    face=glint(face,gloss*gloss*(material==7?.72f:material==3?.24f:.44f));
+                }
+                metal(X[i]*r0,from,Z[i]*r0,face,0,1);
+                metal(X[i]*r1,to,Z[i]*r1,face,0,0);
+                metal(X[i+1]*r1,to,Z[i+1]*r1,face,1,0);
+                metal(X[i+1]*r0,from,Z[i+1]*r0,face,1,1);
             }
             if (normal != null) normal.set(0,-1,0);
             cap(from, r0, shade(color, .62f));
@@ -355,11 +428,19 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         private void cap(float y, float r, int color) {
             if (r == 0) return;
             for (int i = 0; i < 8; i += 2) {
-                point(0, y, 0, color, 255);
-                point(X[i]*r, y, Z[i]*r, color, 255);
-                point(X[i+1]*r, y, Z[i+1]*r, color, 255);
-                point(X[i+2]*r, y, Z[i+2]*r, color, 255);
+                metal(0,y,0,color,.5f,.5f);
+                for (int j=i;j<=i+2;j++)
+                    metal(X[j]*r,y,Z[j]*r,color,.5f+X[j]*.5f,.5f+Z[j]*.5f);
             }
+        }
+
+        // Eight material strips. Keep face coordinates inside the padding at each edge.
+        private int surface;
+        private float u,v;
+        private void metal(float x,float y,float z,int color,float s,float t) {
+            u=.04f+.92f*s;
+            v=(surface+.06f+.88f*t)/8;
+            point(x,y,z,color,255);
         }
 
         void blades(Design d, float time, float extension, boolean glow) {
@@ -584,12 +665,17 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             var vertex = out.vertex(ps.last().pose(), x, y, z)
                     .color(color >> 16 & 255, color >> 8 & 255, color & 255, alpha);
             if (normal != null) {
-                vertex.uv(.5f,.5f).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                vertex.uv(u,v).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
                         .uv2(hiltLight).normal(ps.last().normal(),normal.x,normal.y,normal.z);
             } else if (emissive) vertex.uv(.5f,.5f).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
                     .uv2(net.minecraft.client.renderer.LightTexture.FULL_BRIGHT).normal(0,0,1);
             vertex.endVertex();
         }
+    }
+
+    private static int glint(int rgb,float strength) {
+        int r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;
+        return (int)Mth.lerp(strength,r,255)<<16 | (int)Mth.lerp(strength,g,255)<<8 | (int)Mth.lerp(strength,b,255);
     }
 
     static int shade(int rgb, float brightness) {
@@ -604,7 +690,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         }
 
         static final RenderType HILT = RenderType.entityCutoutNoCull(
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("pinnacleofpower","textures/fx/white.png"));
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("pinnacleofpower","textures/fx/hilt.png"));
         static final RenderType SOLID = create("pop_saber_core", DefaultVertexFormat.POSITION_COLOR,
                 VertexFormat.Mode.QUADS, 131072, false, false, CompositeState.builder()
                         .setShaderState(POSITION_COLOR_SHADER).setCullState(NO_CULL).createCompositeState(false));

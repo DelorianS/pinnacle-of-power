@@ -72,7 +72,7 @@ public record SaberStyle(int crystal, int finish, int energy, int grip, int tuni
     }
     private static final String TAG = "PinnacleSaber";
     public static final SaberStyle DEFAULT = new SaberStyle(0, 0, 0, 0);
-    public static final int CRYSTALS = 9, FINISHES = 4, ENERGIES = 4, GRIPS = 4;
+    public static final int CRYSTALS = 9, FINISHES = 8, ENERGIES = 4, GRIPS = 4;
     private static final int[] HOT = {0, 0x65FAFF, 0x448CFF, 0xAE59FF, 0xFF3582, 0xFF283C, 0xFFAC19, 0x45FF88, 0xFAFFFF};
     private static final int[] EDGE = {0, 0x008DFF, 0x4724FF, 0xFF379C, 0x960AFF, 0xFF6D12, 0xFF4610, 0x00ADA2, 0x84A5FF};
 

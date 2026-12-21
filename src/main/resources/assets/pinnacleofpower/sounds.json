@@ -1,4 +1,73 @@
 {
+  "the_works": {
+    "subtitle": "subtitles.pinnacleofpower.the_works",
+    "sounds": [
+      {
+        "name": "pinnacleofpower:city/the_works",
+        "stream": true
+      }
+    ]
+  },
+  "freight_flyby": {
+    "subtitle": "subtitles.pinnacleofpower.freight_flyby",
+    "sounds": [
+      "pinnacleofpower:city/freight_flyby"
+    ]
+  },
+  "relief_valve": {
+    "subtitle": "subtitles.pinnacleofpower.relief_valve",
+    "sounds": [
+      "pinnacleofpower:city/relief_valve"
+    ]
+  },
+  "commuter_0": {
+    "subtitle": "subtitles.pinnacleofpower.commuter",
+    "sounds": [
+      "pinnacleofpower:city/commuter_0"
+    ]
+  },
+  "commuter_1": {
+    "subtitle": "subtitles.pinnacleofpower.commuter",
+    "sounds": [
+      "pinnacleofpower:city/commuter_1"
+    ]
+  },
+  "commuter_2": {
+    "subtitle": "subtitles.pinnacleofpower.commuter",
+    "sounds": [
+      "pinnacleofpower:city/commuter_2"
+    ]
+  },
+  "commuter_3": {
+    "subtitle": "subtitles.pinnacleofpower.commuter",
+    "sounds": [
+      "pinnacleofpower:city/commuter_3"
+    ]
+  },
+  "commuter_4": {
+    "subtitle": "subtitles.pinnacleofpower.commuter",
+    "sounds": [
+      "pinnacleofpower:city/commuter_4"
+    ]
+  },
+  "commuter_5": {
+    "subtitle": "subtitles.pinnacleofpower.commuter",
+    "sounds": [
+      "pinnacleofpower:city/commuter_5"
+    ]
+  },
+  "commuter_6": {
+    "subtitle": "subtitles.pinnacleofpower.commuter",
+    "sounds": [
+      "pinnacleofpower:city/commuter_6"
+    ]
+  },
+  "commuter_7": {
+    "subtitle": "subtitles.pinnacleofpower.commuter",
+    "sounds": [
+      "pinnacleofpower:city/commuter_7"
+    ]
+  },
   "tusken_rally": {
     "subtitle": "subtitles.pinnacleofpower.tusken_rally",
     "sounds": ["pinnacleofpower:tusken_rally"]
