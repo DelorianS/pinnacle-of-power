@@ -6,8 +6,6 @@ import com.pinnacle.pop.compat.SaberClash;
 import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.registry.ForceSounds;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.Blocks;
 import com.pinnacle.pop.net.FxKind;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.world.damagesource.DamageSource;
@@ -127,10 +125,10 @@ public final class SaberDuelist extends Monster {
         setDropChance(slot, slot == EquipmentSlot.MAINHAND ? .075f : 0);
     }
 
-    public static AttributeSupplier.Builder attributes(boolean heavy) {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, heavy ? 54 : 40)
+    public static AttributeSupplier.Builder attributes(boolean heavy, int health, double attack) {
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, health)
                 .add(Attributes.ARMOR, heavy ? 8 : 4).add(Attributes.FOLLOW_RANGE, 28)
-                .add(Attributes.ATTACK_DAMAGE, 1).add(Attributes.ATTACK_SPEED, 4)
+                .add(Attributes.ATTACK_DAMAGE, attack).add(Attributes.ATTACK_SPEED, 4)
                 .add(Attributes.MOVEMENT_SPEED, heavy ? .245 : .285);
     }
 
@@ -240,32 +238,8 @@ public final class SaberDuelist extends Monster {
         private Vec3 rush, committed;
         private boolean feint;
 
-        // Only commit on a clear strip of level ground. Recheck after the tell, in case
-        // the player has put cover in the way. A sidestep can make the duelist miss.
-        private boolean clearRun(Vec3 direction, int steps) {
-            if (!onGround() || !level().noCollision(SaberDuelist.this,
-                    getBoundingBox().expandTowards(direction.scale(.6 * steps)))) return false;
-            for (int i=1; i<=steps; i++) {
-                var feet = BlockPos.containing(position().add(direction.scale(.6*i)));
-                var floor = level().getBlockState(feet.below());
-                if (!level().isEmptyBlock(feet) || !floor.isSolidRender(level(),feet.below())
-                        || floor.is(Blocks.MAGMA_BLOCK)) return false;
-            }
-            return true;
-        }
-
-        // Try the side the opponent is moving away from first. A wall or ledge
-        // on both sides forces the same delayed cut from a standing start.
-        private void sidestep(LivingEntity target) {
-            Vec3 side = target.position().subtract(position()).cross(new Vec3(0, 1, 0)).normalize();
-            if (target.getDeltaMovement().dot(side) > 0) side = side.reverse();
-            if (!clearRun(side, 2)) {
-                side = side.reverse();
-                if (!clearRun(side, 2)) return;
-            }
-            setDeltaMovement(side.scale(.46).add(0, getDeltaMovement().y, 0));
-            hurtMarked = true;
-        }
+        private final DuelFootwork feet = new DuelFootwork();
+        private int nextFlank;
 
         private void cancelWindup() {
             windup = 0;
@@ -282,7 +256,7 @@ public final class SaberDuelist extends Monster {
             if (!feint) return;
             if (windup == 9) {
                 Fx.sound((ServerLevel) level(), position(), ForceSounds.HISS.get(), .8f, heavy() ? .73f : 1.37f);
-                if (!heavy()) sidestep(target);
+                if (!heavy()) feet.flank(SaberDuelist.this, target);
             }
             if (windup == 6) {
                 committed = target.position().subtract(position()).multiply(1, 0, 1).normalize();
@@ -326,6 +300,7 @@ public final class SaberDuelist extends Monster {
         }
         @Override public void stop() {
             setAggressive(false);
+            feet.observe(null);
             navigation.stop();
             guardUntil = 0;
             counter = parried = false;
@@ -355,6 +330,7 @@ public final class SaberDuelist extends Monster {
             }
             double dist = distanceToSqr(target);
             boolean visible = hasLineOfSight(target);
+            feet.observe(visible ? target : null);
             if (force.casting()) {
                 if (!visible || hurtTime > 0 || parried || counter) force.cancel();
                 else {
@@ -401,9 +377,9 @@ public final class SaberDuelist extends Monster {
                 if (rush != null) {
                     if (windup > 4 && windup % 2 == 0) signal(.07 * windup);
                     if (windup == 4) {
-                        if (visible && dist > 9 && clearRun(rush, 4)) {
+                        if (visible && dist > 9 && DuelFootwork.clearRun(SaberDuelist.this, rush, 4)) {
                             committed = rush;
-                            setDeltaMovement(rush.scale(.46).add(0,.06,0));
+                            setDeltaMovement(rush.scale(heavy() ? .62 : .52).add(0,.06,0));
                             hurtMarked = true;
                         }
                         rush = null;
@@ -413,21 +389,30 @@ public final class SaberDuelist extends Monster {
                 return;
             }
             if (visible && delay == 0 && hurtTime == 0 && tickCount >= guardUntil
-                    && (step == 0 || dist > 25) && force.begin(SaberDuelist.this, target, dist)) {
+                    && (step == 0 || dist > 25) && force.begin(SaberDuelist.this, target, dist, feet)) {
                 step = 0;
                 followThrough = -1;
                 return;
             }
-            if (!heavy() && visible && step == 0 && delay == 0 && tickCount >= nextRush
+            // Pursue a retreat even partway through a chain. Heavy fighters have a longer tell.
+            if (visible && delay == 0 && hurtTime == 0 && tickCount >= nextRush
                     && dist > 13 && dist < 27 && Math.abs(target.getY()-getY()) < .6) {
-                Vec3 line = target.position().subtract(position()).multiply(1,0,1).normalize();
+                Vec3 line = feet.aim(target.position(), 7).subtract(position()).multiply(1,0,1).normalize();
                 nextRush = tickCount + 10;
-                if (clearRun(line, 4)) {
+                if (DuelFootwork.clearRun(SaberDuelist.this, line, 4)) {
                     navigation.stop();
                     rush = line;
-                    nextRush = tickCount + 72;
-                    windup = 10;
+                    nextRush = tickCount + (heavy() ? 86 : 62);
+                    windup = heavy() ? 14 : 10;
                     Fx.soundVar((ServerLevel) level(),position(),Sabers.SURGE.get(),.62f,1.45f);
+                    return;
+                }
+            }
+            if (visible && dist < 9 && delay == 0 && step == 0 && hurtTime == 0 && tickCount >= nextFlank
+                    && target.isBlocking() && tickCount > feintUntil) {
+                nextFlank = tickCount + 48;
+                if (feet.flank(SaberDuelist.this, target)) {
+                    delay = 4;
                     return;
                 }
             }

@@ -34,13 +34,13 @@ final class DuelistForce {
     boolean casting() { return remaining > 0; }
     void cancel() { remaining = 0; }
 
-    boolean begin(SaberDuelist mob, LivingEntity target, double distanceSq) {
+    boolean begin(SaberDuelist mob, LivingEntity target, double distanceSq, DuelFootwork feet) {
         if (mob.tickCount < nextCast || distanceSq > 169 || distanceSq < 4) return false;
         if (mob.knight()) move = distanceSq > 36 ? Move.PULL : Move.PUSH;
         else if (mob.master()) move = distanceSq > 49 ? Move.EMERALD : Move.RESTRAIN;
         else if (mob.lord()) move = distanceSq > 36 ? Move.LIGHTNING : Move.CHOKE;
         else return false;
-        aim = target.position();
+        aim = feet.aim(target.position(), move.ticks * .75);
         remaining = move.ticks;
         nextCast = mob.tickCount + (mob.knight() ? 132 : 108);
         mob.getNavigation().stop();

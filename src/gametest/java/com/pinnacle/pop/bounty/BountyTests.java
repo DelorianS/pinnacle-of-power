@@ -292,14 +292,43 @@ public class BountyTests {
         var actor=mark(p,KIVA,2);
         try {
             actor.setYRot(0);
-            h.assertTrue(actor.getMaxHealth()==80 && com.pinnacle.pop.item.SaberItem.lit(actor.getMainHandItem()),
+            h.assertTrue(actor.getMaxHealth()==92 && com.pinnacle.pop.item.SaberItem.lit(actor.getMainHandItem()),
                     "Duelist carries a lit saber");
             var shot=new net.minecraft.world.entity.projectile.Snowball(p.level(),p);
             var source=p.damageSources().thrown(shot,p);
             h.assertFalse(actor.hurt(source,8),"First frontal shot parried");
-            h.assertTrue(actor.hurt(source,8) && actor.getHealth()<80,"Follow-up breaks through");
+            h.assertTrue(actor.hurt(source,8) && actor.getHealth()<actor.getMaxHealth(),"Follow-up breaks through");
             actor.react(p,true,false);
             h.assertTrue(p.getHealth()<p.getMaxHealth() && p.isOnFire(),"Kiva strikes with Ember Oath");
+        } finally { actor.discard(); p.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="binder_hunts")
+    public static void saiFollowsCleanHits(GameTestHelper h) {
+        var p=hunter(h.getLevel(),h.absolutePos(new BlockPos(5,8,5)));
+        for (int t=0;t<61;t++) p.tick();
+        var actor=mark(p,SAI,2);
+        try {
+            h.assertTrue(actor.getMaxHealth()==92,"Sai gets the saber bounty health pool");
+            var start=p.position();
+            for (boolean disengage:new boolean[]{true,false}) {
+                actor.tickCount+=50;
+                p.setHealth(p.getMaxHealth());
+                p.invulnerableTime=0;
+                actor.react(p,true,false);
+                h.assertTrue(p.getHealth()<p.getMaxHealth(),"Opening cut connects");
+                if (disengage) {
+                    p.setPos(start.add(0,0,4));
+                    actor.react(p,true,false);
+                    p.setPos(start);
+                }
+                p.setHealth(p.getMaxHealth());
+                p.invulnerableTime=0;
+                actor.tickCount+=14;
+                actor.react(p,true,false);
+                h.assertTrue((p.getHealth()==p.getMaxHealth())==disengage,"Only staying close allows the quick second cut");
+            }
         } finally { actor.discard(); p.discard(); }
         h.succeed();
     }

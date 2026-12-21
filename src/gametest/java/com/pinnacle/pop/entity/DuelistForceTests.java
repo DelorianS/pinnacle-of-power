@@ -13,13 +13,50 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(PinnacleOfPower.MODID)
 @PrefixGameTestTemplate(false)
 public class DuelistForceTests {
+    @GameTest(template="arena",batch="force_duelists")
+    public static void leadAndReverse(GameTestHelper h) {
+        var lord = h.spawnWithNoFreeWill(ModEntities.SITH_LORD.get(), 2, 5, 4);
+        var foe = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 8, 5, 4);
+        var feet = new DuelFootwork();
+        for (int i=0;i<=6;i++) {
+            foe.setPos(lord.position().add(7,0,i*.12));
+            feet.observe(foe);
+        }
+        var hit = new DuelistForce();
+        var dodge = new DuelistForce();
+        for (var cast : new DuelistForce[]{hit,dodge})
+            h.assertTrue(cast.begin(lord,foe,lord.distanceToSqr(foe),feet),"Lightning starts");
+        var start = foe.position();
+        foe.setPos(start.add(0,0,-.6));
+        for (int i=0;i<20;i++) dodge.tick(lord,foe);
+        h.assertTrue(foe.getHealth()==foe.getMaxHealth(),"Reversing beats predicted strike");
+        foe.setPos(start.add(0,0,2.4));
+        for (int i=0;i<20;i++) hit.tick(lord,foe);
+        h.assertTrue(foe.getHealth()<foe.getMaxHealth(),"Continuing straight runs into lightning");
+        feet.observe(null);
+        h.assertTrue(feet.aim(start,20).equals(start),"Cover clears movement history");
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="force_duelists")
+    public static void roster(GameTestHelper h) {
+        for (var type : ModEntities.duelists()) {
+            var mob = type.create(h.getLevel());
+            double damage = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).getBaseValue();
+            float hp = mob.scout() ? 28 : mob.lord() ? 64 : mob.heavy() ? 62 : mob.master() ? 58 : 46;
+            h.assertTrue(mob.getHealth()==hp && damage==(mob.scout()?1:2),"Spawn attributes for "+type);
+        }
+        h.succeed();
+    }
+
     private static void cast(GameTestHelper h, SaberDuelist mob, LivingEntity target, int range, boolean dodge) {
         target.moveTo(mob.position().add(range, 0, 0));
         var force = new DuelistForce();
-        h.assertTrue(force.begin(mob, target, mob.distanceToSqr(target)), "Cast failed to start");
+        var feet = new DuelFootwork();
+        h.assertTrue(force.begin(mob, target, mob.distanceToSqr(target), feet), "Cast failed to start");
         if (dodge) target.moveTo(target.position().add(0, 0, 2));
         for (int i = 0; i < 20 && force.casting(); ++i) force.tick(mob, target);
-        h.assertTrue(!force.casting() && !force.begin(mob, target, mob.distanceToSqr(target)), "Missing recovery");
+        h.assertTrue(!force.casting() && !force.begin(mob, target, mob.distanceToSqr(target), feet), "Missing recovery");
     }
 
     @GameTest(template="arena",batch="force_duelists")

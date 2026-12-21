@@ -1,5 +1,6 @@
 package com.pinnacle.pop.bounty;
 
+import com.pinnacle.pop.entity.DuelFootwork;
 import com.pinnacle.pop.entity.PlasmaBolt;
 import com.pinnacle.pop.life.Species;
 import com.pinnacle.pop.registry.Arsenal;
@@ -36,6 +37,9 @@ public class BountyActor extends PathfinderMob {
     public static final int GINGAR=-1, JABBA=-2;
     private UUID owner;
     private int nextFire, nextPath, nextParry, nextRush, burst;
+    private final DuelFootwork feet = new DuelFootwork();
+    private int nextFlank;
+    private boolean followUp;
     private Vec3 sightLine;
     private Vec3 post, lastSeen;
 
@@ -81,7 +85,7 @@ public class BountyActor extends PathfinderMob {
             return;
         }
         owner=hunter.getUUID();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(job().legendary() ? 80 : job().hard ? 44 : 22);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(job().jedi() ? 92 : job().legendary() ? 80 : job().hard ? 44 : 22);
         getAttribute(Attributes.ARMOR).setBaseValue(job().heavy() ? 16 : job().legendary() ? 10 : job().hard ? 6 : 1);
         setHealth(health>0 ? health : getMaxHealth());
         if (job().armed) {
@@ -146,6 +150,10 @@ public class BountyActor extends PathfinderMob {
 
     void react(ServerPlayer p,boolean alert,boolean restrained) {
         entityData.set(RESTRAINED,restrained);
+        if (restrained || !alert) {
+            feet.observe(null);
+            followUp=false;
+        }
         if (restrained) {
             sightLine=null;
             burst=0;
@@ -196,6 +204,8 @@ public class BountyActor extends PathfinderMob {
     }
 
     private void duel(ServerPlayer hunter,double distance,boolean visible) {
+        feet.observe(visible ? hunter : null);
+        if (!visible || distance>16) followUp=false;
         getLookControl().setLookAt(lastSeen.x,lastSeen.y+hunter.getEyeHeight(),lastSeen.z,60,40);
         if (tickCount>=nextPath) {
             nextPath=tickCount+7;
@@ -204,16 +214,29 @@ public class BountyActor extends PathfinderMob {
         }
         if (!visible) return;
         if (distance>16 && distance<12*12 && onGround() && tickCount>=nextRush) {
-            nextRush=tickCount+65;
-            Vec3 step=hunter.position().subtract(position()).multiply(1,0,1).normalize();
+            Vec3 step=feet.aim(hunter.position(),6).subtract(position()).multiply(1,0,1).normalize();
+            nextRush=tickCount+8;
+            if (!DuelFootwork.clearRun(this,step,5)) return;
+            nextRush=tickCount+55;
             push(step.x*.86,.24,step.z*.86);
             playSound(Sabers.SURGE.get(),.75f,1);
         }
-        if (distance<=3*3 && tickCount>=nextFire) {
-            nextFire=tickCount+21;
+        // A clean opener lets the second cut start seven ticks early until contact breaks.
+        boolean second=followUp && tickCount<nextFire;
+        if (distance<=3*3 && tickCount>=nextFire-(second ? 7 : 0)) {
+            if (hunter.isBlocking() && tickCount>=nextFlank && feet.flank(this,hunter)) {
+                nextFlank=tickCount+50;
+                followUp=false;
+                nextPath=nextFire=tickCount+5;
+                playSound(Sabers.SURGE.get(),.65f,1.3f);
+                return;
+            }
+            followUp=false;
+            nextFire=tickCount+(second ? 25 : 21);
             swing(InteractionHand.MAIN_HAND);
             playSound(Sabers.CLASH.get(),.7f,1);
-            if (hunter.hurt(damageSources().mobAttack(this),9)) {
+            if (hunter.hurt(damageSources().mobAttack(this),10)) {
+                followUp=!second;
                 if (job()==Contract.KIVA) hunter.setSecondsOnFire(2);
                 else hunter.knockback(.65,getX()-hunter.getX(),getZ()-hunter.getZ());
             }

@@ -151,12 +151,12 @@ public class ModEntities {
         event.put(CORUSCANT_GUARD.get(),Constable.attributes().build());
         event.put(FIELD_CLONE.get(), FieldClone.attributes().build());
         event.put(CLONE_CREW.get(), CloneCrew.attributes().build());
-        event.put(SCOUT.get(), SaberDuelist.attributes(false).add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 28).build());
-        event.put(ASH.get(), SaberDuelist.attributes(true).build());
-        event.put(JEDI_KNIGHT.get(), SaberDuelist.attributes(false).build());
-        event.put(JEDI_MASTER.get(), SaberDuelist.attributes(false).add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 50).build());
-        event.put(SITH_LORD.get(), SaberDuelist.attributes(true).build());
-        event.put(TIDE.get(), SaberDuelist.attributes(false).build());
+        event.put(SCOUT.get(), SaberDuelist.attributes(false, 28, 1).build());
+        event.put(ASH.get(), SaberDuelist.attributes(true, 62, 2).build());
+        event.put(JEDI_KNIGHT.get(), SaberDuelist.attributes(false, 46, 2).build());
+        event.put(JEDI_MASTER.get(), SaberDuelist.attributes(false, 58, 2).build());
+        event.put(SITH_LORD.get(), SaberDuelist.attributes(true, 64, 2).build());
+        event.put(TIDE.get(), SaberDuelist.attributes(false, 46, 2).build());
         event.put(B1.get(), com.pinnacle.pop.entity.BattleDroid.attributes().build());
         event.put(DROIDEKA.get(), com.pinnacle.pop.entity.Droideka.attributes().build());
         event.put(CANTINA_MUSICIAN.get(), com.pinnacle.pop.entity.CantinaMusician.attributes().build());

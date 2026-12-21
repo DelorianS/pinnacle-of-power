@@ -2,6 +2,7 @@ package com.pinnacle.pop.story;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.Droideka;
+import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.trials.Gathering;
 import net.minecraft.core.particles.ParticleTypes;
@@ -89,6 +90,7 @@ public final class StarlightDuel {
         mob.getPersistentData().putUUID(OWNER,player.getUUID());
         mob.setCustomName(Component.literal(name));
         mob.setCustomNameVisible(true);
+        if (mob instanceof SaberDuelist duelist && !duelist.scout()) hp = Math.round(hp * 1.15f);
         mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(hp);
         mob.setHealth(hp);
         mob.setPersistenceRequired();
