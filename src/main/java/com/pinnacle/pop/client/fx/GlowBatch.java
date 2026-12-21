@@ -87,6 +87,12 @@ final class GlowBatch {
         quad(cx - dx, cy - dy, cz - dz, cx + dx, cy + dy, cz + dz, vx, vy, vz, rgb, alpha);
     }
 
+    void spray(Vec3 center, int rgb, float alpha) {
+        double x = center.x - camX, y = center.y - camY, z = center.z - camZ;
+        // World-space tangent perpendicular to the main swell's (.238, .128) direction.
+        quad(x - 15.6, y, z + 29, x + 15.6, y, z - 29, 0, 8, 0, rgb, alpha);
+    }
+
     // Camera-relative endpoints. Interpolate opacity both along and up the ribbon.
     void curtain(double x,double y,double z,double u,double v,double w,double height,float a,float b) {
         vertex(x,y-height*.14,z,0,1,0x46C8D9,0);

@@ -100,7 +100,8 @@ public final class KaminoStorm {
     }
 
     @SubscribeEvent public static void storm(RenderLevelStageEvent event) {
-        if (event.getStage()==RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS && visible(event.getCamera())) {
+        // Draw after water using the world view pose, outside the shader pack's terrain pass.
+        if (event.getStage()==RenderLevelStageEvent.Stage.AFTER_PARTICLES && visible(event.getCamera())) {
             KaminoSurf.render(event,Minecraft.getInstance().level);
             return;
         }
@@ -124,7 +125,8 @@ public final class KaminoStorm {
             Vec3 center = new Vec3(32*x + 14*Mth.sin(phase), 73+3*Mth.cos(phase), 32*z + 6*Mth.sin(phase*2));
             double distance = center.distanceToSqr(eye);
             if (distance < 20*20 || distance > 110*110) continue;
-            batch.halo(center, 33, 8, 0xAACAD9, .18f);
+            // Keep spray parallel to the wave fronts even when the camera pitches up.
+            batch.spray(center, 0xAACAD9, .18f);
         }
         batch.end();
     }
