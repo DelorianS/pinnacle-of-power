@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "pinnacleofpower:plasma_bolt",
+    { "id": "swplanets:laser", "required": false },
+    { "id": "star_wars_expansion:laser_projectile", "required": false },
+    { "id": "star_wars_expansion:enemy_laser_projectile", "required": false }
+  ]
+}

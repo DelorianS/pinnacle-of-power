@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "D D",
+    "D D"
+  ],
+  "key": {
+    "D": {
+      "item": "pinnacleofpower:durasteel"
+    }
+  },
+  "result": {
+    "item": "pinnacleofpower:durasteel_boots",
+    "count": 1
+  }
+}

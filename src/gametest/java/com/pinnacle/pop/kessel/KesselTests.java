@@ -2,6 +2,9 @@ package com.pinnacle.pop.kessel;
 
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.armor.Armory;
+import com.pinnacle.pop.armor.Plating;
+import com.pinnacle.pop.space.Exchange;
 import com.pinnacle.pop.entity.PlasmaBolt;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.quest.Quest;
@@ -192,6 +195,93 @@ public class KesselTests {
                 p.setItemSlot(((net.minecraft.world.item.ArmorItem)armor.getItem()).getEquipmentSlot(),menu.getSlot(2).getItem().copy());
             }
             check(h,p,level.damageSources().thrown(bolt,enemy),68);
+        } finally {
+            level.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
+        }
+        h.succeed();
+    }
+
+    private static ItemStack layer(AnvilMenu menu, ItemStack armor, net.minecraft.world.item.Item material) {
+        menu.getSlot(0).set(armor.copy());
+        menu.getSlot(1).set(new ItemStack(material));
+        menu.createResult();
+        return menu.getSlot(2).getItem().copy();
+    }
+
+    @GameTest(template="arena", batch="kessel")
+    public static void mixedPlating(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = player(level,"Armorer");
+        try {
+            var menu = new AnvilMenu(0,p.getInventory());
+            var old = new ItemStack(Items.IRON_CHESTPLATE);
+            old.getOrCreateTag().putBoolean("PinnaclePhrik",true);
+            var two = layer(menu,old,Armory.PLASTOID.get());
+            h.assertTrue(Plating.count(old)==1 && Plating.count(two)==2,"Keep legacy Phrik in the first slot");
+            h.assertTrue(layer(menu,two,Armory.PLASTOID.get()).isEmpty(),"No duplicate types");
+            var full = layer(menu,two,Armory.BESKAR.get());
+            h.assertTrue(Plating.count(full)==3 && menu.getCost()==3,"Beskar takes one slot and three levels");
+            h.assertTrue(layer(menu,full,Armory.DURASTEEL.get()).isEmpty(),"No fourth type");
+            h.assertTrue(layer(menu,new ItemStack(Items.IRON_SWORD),Armory.PLASTOID.get()).isEmpty(),"Armor only");
+            p.setItemSlot(EquipmentSlot.CHEST,full);
+            var damage = level.damageSources();
+            var enemy = ModEntities.ASH.get().create(level);
+            check(h,p,damage.thrown(ModEntities.BOLT.get().create(level),enemy),100*.92f*.95f*.93f);
+            check(h,p,damage.inFire(),93);
+            check(h,p,damage.magic(),100);
+            check(h,p,damage.fall(),100);
+            var boots = layer(menu,new ItemStack(Items.CHAINMAIL_BOOTS),Armory.CARBON_COTTON.get());
+            p.setItemSlot(EquipmentSlot.FEET,layer(menu,boots,Armory.DURASTEEL.get()));
+            check(h,p,damage.fall(),88);
+            check(h,p,damage.freeze(),88);
+            check(h,p,damage.explosion(enemy,enemy),100*.94f*.93f);
+            enemy.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.IRON_SWORD));
+            check(h,p,damage.mobAttack(enemy),100*.94f*.93f);
+        } finally {
+            level.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="armor_market")
+    public static void optionalMaterials(GameTestHelper h) {
+        var registry=net.minecraftforge.registries.ForgeRegistries.ITEMS;
+        for (var entry:java.util.Map.of("swplanets:plastic_plate",Plating.PLASTOID,
+                "star_wars_expansion:plastoid",Plating.PLASTOID,"swplanets:beskar",Plating.BESKAR,
+                "star_wars_expansion:beskar_ingot",Plating.BESKAR).entrySet()) {
+            var id=net.minecraft.resources.ResourceLocation.parse(entry.getKey());
+            if (net.minecraftforge.fml.ModList.get().isLoaded(id.getNamespace()))
+                h.assertTrue(registry.containsKey(id) && Plating.material(new ItemStack(registry.getValue(id)))==entry.getValue(),
+                        "Plating alias "+id);
+        }
+        for (String key : java.util.List.of("star_wars_expansion:laser_projectile",
+                "star_wars_expansion:enemy_laser_projectile", "swplanets:laser")) {
+            var id=net.minecraft.resources.ResourceLocation.parse(key);
+            if (!net.minecraftforge.fml.ModList.get().isLoaded(id.getNamespace())) continue;
+            var type=net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(id);
+            var tag=net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE,
+                    net.minecraft.resources.ResourceLocation.parse("pinnacleofpower:blaster_bolts"));
+            h.assertTrue(type!=null && type.is(tag),"Blaster compatibility "+key);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="armor_market")
+    public static void durasteelStock(GameTestHelper h) {
+        var level=Galaxy.level(h.getLevel().getServer(),Kessel.WORLD);
+        var p=player(level,"Outfitter");
+        try {
+            h.assertTrue(Exchange.offers(p).stream().noneMatch(o->o.item()==Armory.DURASTEEL.get()),"No early stock");
+            com.pinnacle.pop.mmo.GalacticLevel.award(p,500);
+            var offers=Exchange.offers(p);
+            h.assertTrue(offers.stream().anyMatch(o->o.buying() && o.item()==Armory.DURASTEEL.get()),"Level five stock");
+            var suit=offers.stream().map(Exchange.Offer::item).filter(i->i instanceof net.minecraft.world.item.ArmorItem a
+                    && a.getMaterial().getName().equals("pinnacleofpower:durasteel")).toList();
+            h.assertTrue(suit.size()==4,"All four armor slots");
+            for (var item:suit) {
+                var key=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(item);
+                h.assertTrue(level.getRecipeManager().byKey(key).isPresent(),"Craftable "+key);
+            }
         } finally {
             level.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
         }

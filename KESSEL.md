@@ -20,7 +20,7 @@ You have three minutes. If you get more than 22 blocks ahead, the crew waits for
 
 Your first rescue pays **four Phrik** alongside the journal’s holocrons. Put an armor piece in the left slot of an **anvil** and Phrik in the right. Taking the result costs one Phrik and one level. The armor keeps its name, wear, trim and enchantments. Look for the purple plating line in its tooltip.
 
-Each equipped plated piece reduces damage from lit lightsabers, returning sabers and blaster bolts by **8%**, up to **32%** for a full set. Each piece takes one plate. Other damage types keep their normal behavior.
+Each equipped plated piece reduces damage from lit lightsabers, returning sabers and blaster bolts by **8%**, up to **32%** for a full set. Each piece can carry up to [three different plating types](ARMOR.md), including Phrik. Other plates reduce the damage remaining after each material takes effect.
 
 ## Raw spice
 

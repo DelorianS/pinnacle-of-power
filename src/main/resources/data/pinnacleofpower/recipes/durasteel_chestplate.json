@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "D D",
+    "DDD",
+    "DDD"
+  ],
+  "key": {
+    "D": {
+      "item": "pinnacleofpower:durasteel"
+    }
+  },
+  "result": {
+    "item": "pinnacleofpower:durasteel_chestplate",
+    "count": 1
+  }
+}

@@ -42,7 +42,7 @@ public final class Exchange {
     public static List<Offer> offers(Player player) {
         var offers=offers();
         var base=List.copyOf(offers);
-        PortMarkets.stock(player.level().dimension().location(),offers);
+        PortMarkets.stock(player,offers);
         PortMarkets.shop(NightLine.shop(player),offers);
         if (player instanceof ServerPlayer p && PortMarkets.port(p.level().dimension().location())!=null)
             com.pinnacle.pop.holonet.Reputation.price(p,offers,base);

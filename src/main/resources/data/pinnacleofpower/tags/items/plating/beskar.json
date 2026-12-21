@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "pinnacleofpower:beskar",
+    {
+      "id": "swplanets:beskar",
+      "required": false
+    },
+    {
+      "id": "star_wars_expansion:beskar_ingot",
+      "required": false
+    }
+  ]
+}

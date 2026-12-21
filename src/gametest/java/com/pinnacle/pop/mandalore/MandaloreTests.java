@@ -122,6 +122,8 @@ public class MandaloreTests {
                 var pos = BlockPos.containing(Mandalore.seal(i).point()).below();
                 h.assertTrue(level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.OCHRE_FROGLIGHT),"Missing seal "+i);
             }
+            var beskar=com.pinnacle.pop.armor.Armory.BESKAR.get();
+            h.assertTrue(com.pinnacle.pop.space.Exchange.offers(p).stream().noneMatch(o->o.item()==beskar),"Beskar starts locked");
             h.assertTrue(!Mandalore.challenge(p),"Uninitiated challenge");
             kneel(p,1,40);
             kneel(p,0,25);
@@ -138,6 +140,15 @@ public class MandaloreTests {
             spirit.setHealth(1);
             spirit.hurt(p.damageSources().playerAttack(p),12);
             h.assertTrue(Mandalore.wins(p)==1 && Quests.status(p,Quest.ULTIMATE_DUEL)==Quests.Status.READY,"First victory");
+            h.assertTrue(p.getInventory().countItem(beskar)==1
+                    && com.pinnacle.pop.space.Exchange.offers(p).stream().anyMatch(o->o.item()==beskar && o.buying())
+                    && com.pinnacle.pop.space.Exchange.offers(other).stream().noneMatch(o->o.item()==beskar),
+                    "Duel winner alone earns Beskar and unlocks the quartermaster");
+            var mods=net.minecraftforge.fml.ModList.get();
+            int expected=(mods.isLoaded("swplanets") ? 4 : 0)+(mods.isLoaded("star_wars_expansion") ? 3 : 0);
+            long sets=com.pinnacle.pop.space.Exchange.offers(p).stream().filter(o->o.buying()
+                    && net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(o.item()).getPath().startsWith("beskar_armor_")).count();
+            h.assertTrue(sets==expected,"Installed Beskar suit pieces, expected "+expected+" got "+sets);
             h.assertTrue(Quests.claim(p,Quest.ULTIMATE_DUEL) && !Quests.claim(p,Quest.ULTIMATE_DUEL),"One-time prize");
             Mandalore.copy(new PlayerEvent.Clone(other,p,true));
             h.assertTrue(Mandalore.awake(other) && Mandalore.wins(other)==1,"Ritual and victory persist across death");

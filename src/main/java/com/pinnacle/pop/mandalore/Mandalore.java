@@ -181,7 +181,9 @@ public final class Mandalore {
 
     static void victory(ServerPlayer p) {
         save(p,"wins",wins(p)+1);
-        Reward.VICTORY.send(p,"Mandalore the Ultimate","“You would have had a place in my line.”  •  Wins " + wins(p));
+        net.minecraftforge.items.ItemHandlerHelper.giveItemToPlayer(p, com.pinnacle.pop.armor.Armory.BESKAR.get().getDefaultInstance());
+        Reward.VICTORY.send(p,"Mandalore the Ultimate","+1 Beskar  •  Wins " + wins(p));
+        if (wins(p)==1) p.sendSystemMessage(Component.literal("§6Clan Quartermaster  •  Beskar stock unlocked at the port."));
         guide(p);
     }
 

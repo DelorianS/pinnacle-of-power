@@ -122,6 +122,15 @@ public final class ExchangeScreen extends Screen {
             lines.add(product(hovered));
             if (!product(hovered).equals(hovered.item().getDescription()))
                 lines.add(hovered.item().getDescription().copy().withStyle(ChatFormatting.GRAY));
+            var plate = com.pinnacle.pop.armor.Plating.material(hovered.item().getDefaultInstance());
+            if (plate!=null) lines.add(plate.effect());
+            if (hovered.item() instanceof net.minecraft.world.item.ArmorItem armor) {
+                lines.add(Component.translatable("plating.pinnacleofpower.armor",armor.getDefense(),armor.getToughness())
+                        .withStyle(ChatFormatting.AQUA));
+                var id=ForgeRegistries.ITEMS.getKey(armor);
+                if (id!=null && id.getNamespace().equals("swplanets")) lines.add(Component.literal("SW Planets").withStyle(ChatFormatting.GRAY));
+                if (id!=null && id.getNamespace().equals("star_wars_expansion")) lines.add(Component.literal("Star Wars Expansion").withStyle(ChatFormatting.GRAY));
+            }
             if (hovered.item() == SpaceRegistry.NUTRITION_BAR.get())
                 lines.add(Component.translatable(hovered.item().getDescriptionId() + ".hint").withStyle(ChatFormatting.GRAY));
             int owned = hovered.buying() ? 0 : held(hovered.item()), count = quantity(hovered, owned);

@@ -1,6 +1,7 @@
 package com.pinnacle.pop.space;
 
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.armor.Armory;
 import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.city.NightLine;
@@ -9,9 +10,11 @@ import com.pinnacle.pop.kessel.Kessel;
 import com.pinnacle.pop.life.Inhabitant;
 import com.pinnacle.pop.life.Species;
 import com.pinnacle.pop.mandalore.Mandalore;
+import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.naboo.Naboo;
 import com.pinnacle.pop.planet.TatooineTowns;
 import com.pinnacle.pop.registry.SpaceRegistry;
+import com.pinnacle.pop.story.Campaign;
 import com.pinnacle.pop.trials.TrialGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,12 +23,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -49,7 +55,8 @@ public final class PortMarkets {
 
     public static Port port(ResourceLocation id) { return PORTS.get(id); }
 
-    static void stock(ResourceLocation id,List<Exchange.Offer> offers) {
+    static void stock(Player player,List<Exchange.Offer> offers) {
+        var id=player.level().dimension().location();
         Port port=port(id);
         if (port==null) return;
         var local=new ArrayList<Exchange.Offer>();
@@ -59,7 +66,58 @@ public final class PortMarkets {
         add(local,offers,Items.TORCH,2);
         add(local,offers,Items.REDSTONE,5);
         add(local,offers,Items.MILK_BUCKET,26);
+        if (player instanceof ServerPlayer p) armory(p,id,local,offers);
         offers.addAll(0,local);
+    }
+
+    // Rebuilt by Exchange.find on every purchase, including requests from an old market screen.
+    private static void armory(ServerPlayer p, ResourceLocation id, List<Exchange.Offer> local, List<Exchange.Offer> offers) {
+        int level=GalacticLevel.at(GalacticLevel.total(p)).level();
+        if (id.equals(TatooineTowns.WORLD)) {
+            add(local,offers,Armory.CARBON_COTTON.get(),24);
+            suit(local,offers,"star_wars_expansion:skiff_armor",75);
+        } else if (id.equals(Naboo.WORLD)) {
+            add(local,offers,Armory.PLASTOID.get(),55);
+            if (level>=3) suit(local,offers,"star_wars_expansion:naboo_royal_guard_armor",120);
+        } else if (id.equals(Coruscant.CITY)) {
+            add(local,offers,Armory.PLASTOID.get(),55);
+            if (level>=3) suit(local,offers,"star_wars_expansion:clone_armor",125);
+            if (Campaign.defended(p)) suit(local,offers,"star_wars_expansion:clone_armor_501",240);
+            if (Campaign.sith(p)) suit(local,offers,"star_wars_expansion:fallen_sith_armor",360);
+        } else if (id.equals(Bespin.WORLD)) {
+            if (level>=4) suit(local,offers,"swplanets:stormtrooper",145);
+        } else if (id.equals(Geonosis.WORLD) || id.equals(Kessel.WORLD)) {
+            if (level>=5) {
+                add(local,offers,Armory.DURASTEEL.get(),110);
+                suit(local,offers,"pinnacleofpower:durasteel",245);
+            }
+            if (id.equals(Geonosis.WORLD) && Campaign.defended(p))
+                suit(local,offers,"star_wars_expansion:clone_armor_212",240);
+            if (id.equals(Kessel.WORLD) && level>=8) suit(local,offers,"star_wars_expansion:heavy_combat_armor",290);
+        } else if (id.equals(TrialGenerator.ILUM)) {
+            add(local,offers,Armory.CARBON_COTTON.get(),24);
+            if (Campaign.jediKnight(p)) suit(local,offers,"star_wars_expansion:jedi_temple_guard_armor",340);
+        } else if (id.equals(Mandalore.WORLD) && Mandalore.wins(p)>0) {
+            add(local,offers,Armory.BESKAR.get(),650);
+            suit(local,offers,"swplanets:beskar_armor",650);
+            suit(local,offers,"star_wars_expansion:beskar_armor",720);
+        }
+    }
+
+    // Expansion sets often omit boots. SW Planets calls its trooper helmet a mask.
+    private static void suit(List<Exchange.Offer> local, List<Exchange.Offer> offers, String prefix, int price) {
+        for (var type : ArmorItem.Type.values()) {
+            String part=type==ArmorItem.Type.HELMET && prefix.equals("swplanets:stormtrooper") ? "mask" : type.getName();
+            var key=ResourceLocation.parse(prefix+"_"+part);
+            if (!ForgeRegistries.ITEMS.containsKey(key)) continue;
+            Item item=ForgeRegistries.ITEMS.getValue(key);
+            if (item instanceof ArmorItem armor && armor.getType()==type)
+                add(local,offers,item,switch (type) {
+                    case CHESTPLATE -> price*2;
+                    case LEGGINGS -> price*3/2;
+                    default -> price;
+                });
+        }
     }
 
     static void shop(NightLine.Stop stop,List<Exchange.Offer> offers) {

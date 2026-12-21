@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "pinnacleofpower:plastoid",
+    {
+      "id": "swplanets:plastic_plate",
+      "required": false
+    },
+    {
+      "id": "star_wars_expansion:plastoid",
+      "required": false
+    }
+  ]
+}
