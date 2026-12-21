@@ -39,25 +39,29 @@ public final class SpaceRegistry {
     private static Item shipItem(Starship.Hull hull) {
         return new Hinted(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()) {
             @Override public InteractionResult useOn(UseOnContext c) {
-                var pos = c.getClickedPos().relative(c.getClickedFace());
-                if (c.getLevel().isClientSide) return InteractionResult.SUCCESS;
-                Starship ship = ModEntities.STARSHIP.get().create(c.getLevel());
-                if (ship == null) return InteractionResult.FAIL;
-                ship.setHull(hull);
-                ship.restoreHull(c.getItemInHand());
-                ship.moveTo(pos.getX() + .5, pos.getY() + .02, pos.getZ() + .5, c.getRotation(), 0);
-                if (!c.getLevel().noCollision(ship, ship.getBoundingBox())) {
-                    if (c.getPlayer() != null) c.getPlayer().displayClientMessage(
-                            Component.translatable("starship.pinnacleofpower.no_room").withStyle(ChatFormatting.RED), true);
-                    return InteractionResult.FAIL;
-                }
-                if (c.getItemInHand().hasCustomHoverName()) ship.setCustomName(c.getItemInHand().getHoverName());
-                if (!c.getLevel().addFreshEntity(ship)) return InteractionResult.FAIL;
-                if (c.getPlayer() instanceof ServerPlayer sp) ship.claim(sp);
-                if (c.getPlayer() == null || !c.getPlayer().getAbilities().instabuild) c.getItemInHand().shrink(1);
-                return InteractionResult.CONSUME;
+                return deploy(c,hull);
             }
         };
+    }
+
+    public static InteractionResult deploy(UseOnContext c, Starship.Hull hull) {
+        var pos = c.getClickedPos().relative(c.getClickedFace());
+        if (c.getLevel().isClientSide) return InteractionResult.SUCCESS;
+        Starship ship = ModEntities.STARSHIP.get().create(c.getLevel());
+        if (ship == null) return InteractionResult.FAIL;
+        ship.setHull(hull);
+        ship.restoreHull(c.getItemInHand());
+        ship.moveTo(pos.getX() + .5, pos.getY() + .02, pos.getZ() + .5, c.getRotation(), 0);
+        if (!c.getLevel().noCollision(ship, ship.getBoundingBox())) {
+            if (c.getPlayer() != null) c.getPlayer().displayClientMessage(
+                    Component.translatable("starship.pinnacleofpower.no_room").withStyle(ChatFormatting.RED), true);
+            return InteractionResult.FAIL;
+        }
+        if (c.getItemInHand().hasCustomHoverName()) ship.setCustomName(c.getItemInHand().getHoverName());
+        if (!c.getLevel().addFreshEntity(ship)) return InteractionResult.FAIL;
+        if (c.getPlayer() instanceof ServerPlayer sp) ship.claim(sp);
+        if (c.getPlayer() == null || !c.getPlayer().getAbilities().instabuild) c.getItemInHand().shrink(1);
+        return InteractionResult.CONSUME;
     }
 
     public static final RegistryObject<Item> DATAPAD = ITEMS.register("trade_datapad", () ->

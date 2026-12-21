@@ -125,6 +125,9 @@ public final class VaultWire {
                 case "tern" -> SpaceRegistry.TERN.get();
                 default -> SpaceRegistry.STARSHIP.get();
             });
+            for (var hull:Starship.Hull.values())
+                if (hull.item!=null && hull.item.toString().equals(tag.getString("model")) && hull.available())
+                    icon=new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(hull.item));
             icon.setHoverName(Component.literal(tag.getString("name")));
             ships.add(new Contact(new UUID(0,0),icon,tag.getInt("hull"),255,
                     BlockPos.of(tag.getLong("position")),tag.getString("dimension"),tag.contains("position")));

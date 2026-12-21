@@ -59,7 +59,33 @@ import java.util.UUID;
 public final class Starship extends Entity {
     public static final int JUMP_TICKS = 70;
     private static final float HULL = 50;
-    public enum Hull { WAYFARER, FALCON, TERN }
+    public enum Hull {
+        WAYFARER, FALCON, TERN,
+        XWING("x_wing_item","X-Wing",4.2f,2.8f,1.7,1.05),
+        TIE("tie_fighter_item","TIE-Fighter",4.7f,5.7f,2.85,.3),
+        SNOWSPEEDER("snowspeeder_item","Snowspeeder",3.6f,1.7f,1.28,.45);
+
+        public final net.minecraft.resources.ResourceLocation item;
+        public final String label;
+        final EntityDimensions size;
+        final Vec3[] seats;
+        final double center;
+
+        Hull() { item=null; label=null; size=null; seats=null; center=0; }
+        Hull(String path,String label,float width,float height,double center,double z) {
+            this.item=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("star_wars_expansion",path);
+            this.label=label;
+            this.size=EntityDimensions.fixed(width,height);
+            this.center=center;
+            this.seats=new Vec3[]{new Vec3(0,center-EYE,z)};
+        }
+        public boolean available() {
+            return item==null || net.minecraftforge.registries.ForgeRegistries.ITEMS.containsKey(item);
+        }
+    }
+    private static final Hull[] MODELS=Hull.values();
+    public Hull model() { return MODELS[entityData.get(MODEL)]; }
+    public boolean fighter() { return model().item!=null; }
     private static final EntityDataAccessor<Integer> MODEL = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Quaternionf> ATTITUDE = SynchedEntityData.defineId(Starship.class, EntityDataSerializers.QUATERNION);
@@ -89,6 +115,7 @@ public final class Starship extends Entity {
     /** Client sound instances, owned by ShipControls. Typed loosely so the server never loads client classes. */
     public Object engineSound, chargeSound;
     private int airborne, grounded;
+    private CompoundTag fighterItem;
 
     public Starship(EntityType<? extends Starship> type, Level level) {
         super(type, level);
@@ -109,6 +136,10 @@ public final class Starship extends Entity {
 
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
         drive.save(tag);
+        if (fighter()) {
+            tag.putString("Fighter",model().name());
+            if (fighterItem!=null) tag.put("FighterItem",fighterItem.copy());
+        }
         tag.putBoolean("Falcon",isFalcon());
         tag.putBoolean("Tern",isShuttle());
         tag.putFloat("HullDamage", damage());
@@ -120,6 +151,8 @@ public final class Starship extends Entity {
         drive.load(tag);
         entityData.set(DRIVE,drive.status());
         setHull(tag.getBoolean("Falcon") ? Hull.FALCON : tag.getBoolean("Tern") ? Hull.TERN : Hull.WAYFARER);
+        for (Hull hull:MODELS) if (hull.item!=null && hull.name().equals(tag.getString("Fighter"))) setHull(hull);
+        fighterItem=fighter() && tag.contains("FighterItem") ? tag.getCompound("FighterItem").copy() : null;
         entityData.set(DAMAGE, tag.getFloat("HullDamage"));
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         vesselId = tag.hasUUID("VesselId") ? tag.getUUID("VesselId") : null;
@@ -136,21 +169,29 @@ public final class Starship extends Entity {
     }
 
     @Override public EntityDimensions getDimensions(Pose pose) {
+        if (fighter()) return model().size;
         return isFalcon() ? FREIGHTER : isShuttle() ? SHUTTLE : super.getDimensions(pose);
     }
 
     @Override protected Component getTypeName() {
+        if (fighter()) return Component.literal(model().label);
         return isShuttle() ? SpaceRegistry.TERN.get().getDescription() : isFalcon() ? SpaceRegistry.FALCON.get().getDescription() : super.getTypeName();
     }
 
     private ItemStack hullItem() {
-        var item = new ItemStack(isShuttle() ? SpaceRegistry.TERN.get() : isFalcon() ? SpaceRegistry.FALCON.get() : SpaceRegistry.STARSHIP.get());
+        if (fighter() && !model().available()) return ItemStack.EMPTY;
+        var item = new ItemStack(fighter() ? net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(model().item) : isShuttle() ? SpaceRegistry.TERN.get() : isFalcon() ? SpaceRegistry.FALCON.get() : SpaceRegistry.STARSHIP.get());
+        if (fighter() && fighterItem!=null) {
+            var original=ItemStack.of(fighterItem);
+            if (original.is(item.getItem())) item=original.copyWithCount(1);
+        }
         if (hasCustomName()) item.setHoverName(getCustomName());
         return item;
     }
 
     public ItemStack packedHull() {
         var item = hullItem();
+        if (item.isEmpty()) return item;
         var state = item.getOrCreateTagElement("Docked");
         drive.save(state);
         state.putFloat("HullDamage",damage());
@@ -158,6 +199,11 @@ public final class Starship extends Entity {
     }
 
     public void restoreHull(ItemStack item) {
+        if (fighter()) {
+            var original=item.copyWithCount(1);
+            original.removeTagKey("Docked");
+            fighterItem=original.save(new CompoundTag());
+        }
         var state = item.getTagElement("Docked");
         if (state == null) return;
         drive.load(state);
@@ -182,6 +228,10 @@ public final class Starship extends Entity {
     // ------------------------------------------------------------------ crew
 
     @Override public InteractionResult interact(Player p, InteractionHand hand) {
+        if (fighter() && !model().available()) {
+            p.displayClientMessage(Component.literal("Install Star Wars Expansion to pilot this ship."),true);
+            return InteractionResult.FAIL;
+        }
         if (isFalcon() && p.isSecondaryUseActive()) {
             if (p instanceof ServerPlayer sp) FalconCabin.enter(sp,this);
             return InteractionResult.sidedSuccess(level().isClientSide);
@@ -210,7 +260,7 @@ public final class Starship extends Entity {
             FALCON_SEATS = {new Vec3(-6.8, 2.2, 4.75), new Vec3(-6.3, 2.2, 3.35), new Vec3(-7.3, 2.2, 3.35)};
     private static final Vec3[] TERN_SEATS = {new Vec3(0,.6,2.52),
             new Vec3(1.12,.6,.12), new Vec3(-1.12,.6,.12), new Vec3(1.12,.6,-1.55), new Vec3(-1.12,.6,-1.55)};
-    private Vec3[] seats() { return isShuttle() ? TERN_SEATS : isFalcon() ? FALCON_SEATS : WAYFARER_SEATS; }
+    private Vec3[] seats() { return fighter() ? model().seats : isShuttle() ? TERN_SEATS : isFalcon() ? FALCON_SEATS : WAYFARER_SEATS; }
     private static final double EYE = 1.62;
 
     @Override protected void positionRider(Entity rider, MoveFunction move) {
@@ -223,7 +273,7 @@ public final class Starship extends Entity {
         move.accept(rider, eye.x, feet + rider.getMyRidingOffset() + .35, eye.z);
     }
 
-    public double pivot() { return isFalcon() ? 2.8 : isShuttle() ? 1.85 : 1.5; }
+    public double pivot() { return fighter() ? model().center : isFalcon() ? 2.8 : isShuttle() ? 1.85 : 1.5; }
 
     public Vec3 seatEye(Entity rider, float partial) {
         int index = getPassengers().indexOf(rider);
@@ -324,7 +374,7 @@ public final class Starship extends Entity {
     }
 
     @Override public Vec3 getDismountLocationForPassenger(LivingEntity e) {
-        double exit = isFalcon() ? 10.6 : isShuttle() ? 4.3 : 2.4;
+        double exit = fighter() ? model().size.width/2+1 : isFalcon() ? 10.6 : isShuttle() ? 4.3 : 2.4;
         for (double side : new double[]{exit, -exit}) {
             Vec3 at = position().add(new Vec3(side, .1, 0).yRot(-getYRot() * Mth.DEG_TO_RAD));
             if (level().noCollision(e, e.getDimensions(Pose.STANDING).makeBoundingBox(at))) return at;
@@ -566,13 +616,22 @@ public final class Starship extends Entity {
         return null;
     }
 
+    public Vec3 exhaust(int side) {
+        return switch (model()) {
+            case XWING -> new Vec3(side*1.9,1.48,-3.8);
+            case TIE -> new Vec3(side*.37,2.85,-1);
+            case SNOWSPEEDER -> new Vec3(side*1.4,.67,-2.7);
+            default -> new Vec3(side*.62,.75,-3.35);
+        };
+    }
+
     private void charge(ServerLevel level) {
         if (course == null || !(getControllingPassenger() instanceof ServerPlayer pilot)) {
             abort();
             return;
         }
         int left = jumpTicks() - 1;
-        Vec3 tail = local(isShuttle() ? new Vec3(0,1.35,-5.2) : isFalcon() ? new Vec3(0,2.8,-10.9) : new Vec3(0, .8, -3.3));
+        Vec3 tail = local(fighter() ? exhaust(0) : isShuttle() ? new Vec3(0,1.35,-5.2) : isFalcon() ? new Vec3(0,2.8,-10.9) : new Vec3(0, .8, -3.3));
         level.sendParticles(ParticleTypes.END_ROD, tail.x, tail.y, tail.z, 4, .5, .4, .5, .06);
         entityData.set(JUMP, left);
         if (left > 0) return;
@@ -658,8 +717,7 @@ public final class Starship extends Entity {
             x=pad.getX()+.5;
             z=pad.getZ()+.5;
         }
-        if (isFalcon()) next.setFalcon();
-        if (isShuttle()) next.setHull(Hull.TERN);
+        next.setHull(model());
         target.getChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4);
         int surface = target.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
         double y = Math.min(Math.max(surface, target.getMinBuildHeight() + 64) + 56, Math.max(surface + 4, target.getMaxBuildHeight() - 8));
@@ -729,6 +787,7 @@ public final class Starship extends Entity {
     @Override public boolean hurt(DamageSource source, float amount) {
         if (level().dimension().location().equals(FleetCommand.DECK) || isInvulnerableTo(source) || source.getEntity() != null && hasPassenger(source.getEntity())) return false;
         if (level().isClientSide || isRemoved()) return true;
+        if (fighter() && !model().available()) return false;
         boolean creative = source.getEntity() instanceof Player p && p.getAbilities().instabuild;
         entityData.set(DAMAGE, damage() + amount * 2);
         markHurt();

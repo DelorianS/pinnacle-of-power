@@ -187,7 +187,7 @@ public final class PlayerIdentity {
         CompoundTag entry = new CompoundTag();
         entry.putString("name", shipName(ship));
         entry.putString("dimension", ship.level().dimension().location().toString());
-        entry.putString("model",ship.isFalcon() ? "falcon" : ship.isShuttle() ? "tern" : "wayfarer");
+        entry.putString("model",ship.fighter() ? ship.model().item.toString() : ship.isFalcon() ? "falcon" : ship.isShuttle() ? "tern" : "wayfarer");
         entry.putLong("position",ship.blockPosition().asLong());
         entry.putInt("hull",Math.round(ship.hull()*100));
         deployed.put(ship.vesselId().toString(), entry);
@@ -283,7 +283,7 @@ public final class PlayerIdentity {
     }
 
     private static String shipName(Starship ship) {
-        return ship.hasCustomName() ? ship.getCustomName().getString() : ship.isShuttle() ? "Tern Shuttle" : ship.isFalcon() ? "Fillennium Falcon" : "Wayfarer";
+        return ship.hasCustomName() ? ship.getCustomName().getString() : ship.fighter() ? ship.model().label : ship.isShuttle() ? "Tern Shuttle" : ship.isFalcon() ? "Fillennium Falcon" : "Wayfarer";
     }
 
     private static void collectStowed(List<ItemStack> stacks, Map<String, Integer> counts) {
@@ -295,8 +295,9 @@ public final class PlayerIdentity {
     }
 
     private static void countStack(ItemStack stack, Map<String, Integer> counts) {
-        if (stack.isEmpty() || !(stack.is(SpaceRegistry.STARSHIP.get()) || stack.is(SpaceRegistry.FALCON.get()) || stack.is(SpaceRegistry.TERN.get()))) return;
-        String label = stack.hasCustomHoverName() ? stack.getHoverName().getString() : stack.is(SpaceRegistry.TERN.get()) ? "Tern Shuttle" : stack.is(SpaceRegistry.FALCON.get()) ? "Fillennium Falcon" : "Wayfarer";
+        if (stack.isEmpty() || !com.pinnacle.pop.storage.Vault.ship(stack)) return;
+        var fighter=com.pinnacle.pop.compat.ExpansionShips.hull(stack);
+        String label = stack.hasCustomHoverName() ? stack.getHoverName().getString() : fighter!=null ? fighter.label : stack.is(SpaceRegistry.TERN.get()) ? "Tern Shuttle" : stack.is(SpaceRegistry.FALCON.get()) ? "Fillennium Falcon" : "Wayfarer";
         counts.merge(label, stack.getCount(), Integer::sum);
     }
 

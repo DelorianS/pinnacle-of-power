@@ -47,7 +47,7 @@ public final class ShipControls {
         if (ship.power < .25f || !active && ship.tickCount % 2 != 0) return;
         Vec3 back = FlightAttitude.rotate(ship.rotation(1), new Vec3(0,0,1)).scale(-.12 - ship.power * .2 - ship.burn * .56);
         for (int side : new int[]{-1, 1}) {
-            Vec3 at = ship.local(ship.isShuttle() ? new Vec3(side*2.52,1.22,-4.95) : ship.isFalcon() ? new Vec3(side*2.5,2.8,-10.54) : new Vec3(side * .62, .75, -3.35));
+            Vec3 at = ship.local(ship.fighter() ? ship.exhaust(side) : ship.isShuttle() ? new Vec3(side*2.52,1.22,-4.95) : ship.isFalcon() ? new Vec3(side*2.5,2.8,-10.54) : new Vec3(side * .62, .75, -3.35));
             ship.level().addParticle(active ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.END_ROD, at.x, at.y, at.z, back.x, back.y, back.z);
         }
     }

@@ -38,7 +38,7 @@ public final class Vault {
     }
 
     public static boolean ship(ItemStack s) {
-        return s.is(SpaceRegistry.STARSHIP.get()) || s.is(SpaceRegistry.TERN.get()) || s.is(SpaceRegistry.FALCON.get());
+        return com.pinnacle.pop.compat.ExpansionShips.hull(s)!=null || s.is(SpaceRegistry.STARSHIP.get()) || s.is(SpaceRegistry.TERN.get()) || s.is(SpaceRegistry.FALCON.get());
     }
 
     public static void ships(Player p, BiConsumer<ItemStack,Integer> receiver) {

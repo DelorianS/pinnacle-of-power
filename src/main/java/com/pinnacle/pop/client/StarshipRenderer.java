@@ -352,7 +352,9 @@ public final class StarshipRenderer extends EntityRenderer<Starship> {
         float power = Mth.lerp(partial, ship.powerO, ship.power);
         float wear = .55f + .45f * ship.hull();
         float pulse = power * (.85f + .15f * Mth.sin((ship.tickCount + partial) * .6f));
-        if (ship.isShuttle()) TernModel.draw(ship,pose,buffers,light,wear,pulse,inside);
+        if (ship.fighter() && ExpansionHull.draw(ship,pose,buffers,light,power,wear)) {
+            shadowRadius=ship.model()==Starship.Hull.XWING ? 3.8f : 2.6f;
+        } else if (ship.isShuttle()) TernModel.draw(ship,pose,buffers,light,wear,pulse,inside);
         else if (falcon) FalconModel.draw(ship,pose,buffers,light,wear,pulse,inside);
         else {
             var solid = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));

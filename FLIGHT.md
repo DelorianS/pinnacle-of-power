@@ -10,6 +10,20 @@ In survival, upgrade a Wayfarer at a crafting table. The recipe consumes the Way
 | Iron block | Wayfarer Starship | Iron block |
 | Blast furnace | Sea lantern | Blast furnace |
 
+## Star Wars Expansion fighters
+
+Install [Star Wars Expansion](https://www.curseforge.com/minecraft/mc-mods/star-wars-expansion) on client and server for three optional single-pilot craft. The integration targets Forge 1.20.1 and Expansion 4.3.0. The ships use the installed mod’s items, rigs and textures.
+
+| Craft | Port market | Base credits | Expansion item |
+| --- | --- | ---: | --- |
+| X-wing | Coruscant • Skyport Exchange | 3,800 | `star_wars_expansion:x_wing_item` |
+| TIE fighter | Bespin • Cloud City Outfitters | 3,200 | `star_wars_expansion:tie_fighter_item` |
+| Snowspeeder | Ilum • Glacier Outpost | 2,100 | `star_wars_expansion:snowspeeder_item` |
+
+Place the item on a clear pad, then right-click the ship to pilot it. Use the flight controls below, including boost, manual flight, aerobatics and galaxy travel. The X-wing opens its foils under thrust. All three appear in **Vault + Hangar → Fleet**. Dock them there to keep the ship’s finish, name, damage and capacitor state.
+
+Sneak while placing to use Expansion’s own vehicle and controls instead. Existing Expansion entities and spawn eggs keep their original behavior. Only ships placed in Pinnacle mode use the Pinnacle hangar.
+
 ## Vault and hangar
 
 Open **Vault + Hangar** above your survival inventory or press **U → 7** on the datapad. The vault follows you between planets and survives death. It holds up to 540 distinct entries and 9,999 copies per entry. Unusually large item data can reach the save limit sooner. Only matching items with identical data share an entry.
@@ -33,7 +47,7 @@ Use **Dock** within 32 blocks of your own empty, stationary ship. Its name, hull
 
 ## Flying
 
-The Wayfarer, Tern and Fillennium Falcon share these controls. Change the keys under Controls → Key Binds → Pinnacle of Power.
+The Wayfarer, Tern, Fillennium Falcon and compatible Expansion fighters share these controls. Change the keys under Controls → Key Binds → Pinnacle of Power.
 
 | Default | Action |
 | --- | --- |

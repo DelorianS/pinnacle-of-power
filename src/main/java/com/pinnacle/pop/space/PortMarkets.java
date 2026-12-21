@@ -66,6 +66,11 @@ public final class PortMarkets {
         add(local,offers,Items.TORCH,2);
         add(local,offers,Items.REDSTONE,5);
         add(local,offers,Items.MILK_BUCKET,26);
+        var fighter=id.equals(Coruscant.CITY) ? com.pinnacle.pop.entity.Starship.Hull.XWING :
+                id.equals(Bespin.WORLD) ? com.pinnacle.pop.entity.Starship.Hull.TIE :
+                id.equals(TrialGenerator.ILUM) ? com.pinnacle.pop.entity.Starship.Hull.SNOWSPEEDER : null;
+        if (fighter!=null && fighter.available()) add(local,offers,ForgeRegistries.ITEMS.getValue(fighter.item),
+                switch (fighter) { case XWING -> 3800; case TIE -> 3200; default -> 2100; });
         if (player instanceof ServerPlayer p) armory(p,id,local,offers);
         offers.addAll(0,local);
     }

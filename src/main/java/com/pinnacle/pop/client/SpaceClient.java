@@ -147,7 +147,7 @@ public final class SpaceClient {
         @SubscribeEvent public static void crew(net.minecraftforge.client.event.RenderPlayerEvent.Pre e) {
             var rider = e.getEntity();
             if (!(rider.getVehicle() instanceof Starship ship)) return;
-            if (ship.isShuttle() && !StarshipRenderer.aboard(ship)) {
+            if (ship.fighter() || ship.isShuttle() && !StarshipRenderer.aboard(ship)) {
                 // The outside glass is opaque. Don't let armour or capes protrude through the roof.
                 e.setCanceled(true);
                 return;
@@ -190,12 +190,12 @@ public final class SpaceClient {
                     e.setPitch(e.getPitch() + (mirrored ? -loop : loop));
                     ROTATE.invoke(camera, e.getYaw(), e.getPitch());
                 }
-                double height = ship.isFalcon() ? 4.2 : ship.isShuttle() ? 2.7 : 1.9;
+                double height = ship.fighter() ? ship.pivot()+1.8 : ship.isFalcon() ? 4.2 : ship.isShuttle() ? 2.7 : 1.9;
                 Vec3 middle = ship.getPosition(partial).add(0, ship.pivot(), 0);
                 Vec3 offset = new Vec3(0, height - ship.pivot(), 0);
                 middle = middle.add(ship.manualFlight() ? FlightAttitude.rotate(ship.rotation(partial), offset) : offset);
                 SET_POSITION.invoke(camera, middle);
-                double distance = ship.isFalcon() ? 23 : ship.isShuttle() ? 14 : 10;
+                double distance = ship.fighter() ? 14 : ship.isFalcon() ? 23 : ship.isShuttle() ? 14 : 10;
                 MOVE.invoke(camera, -(double) ZOOM.invoke(camera, distance), 0d, 0d);
             } catch (ReflectiveOperationException ex) {
                 throw new IllegalStateException("Camera access", ex);
