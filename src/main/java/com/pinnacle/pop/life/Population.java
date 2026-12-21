@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -51,13 +51,18 @@ public final class Population {
         return world!=null && world.oxygen() && world.temperature()>=-5 && world.temperature()<=45;
     }
 
-    private static final ResourceLocation BANTHA = ResourceLocation.fromNamespaceAndPath("swplanets","bantha");
+    public static boolean blockAmbient(Level level,MobSpawnType reason) {
+        return level.dimension()!=Level.OVERWORLD && (reason==MobSpawnType.NATURAL
+                || reason==MobSpawnType.CHUNK_GENERATION || reason==MobSpawnType.PATROL);
+    }
 
-    // The planet pack also spawns its own herds, including on top of market canopies.
-    @SubscribeEvent public static void bantha(MobSpawnEvent.SpawnPlacementCheck event) {
-        if (event.getSpawnType() != MobSpawnType.NATURAL && event.getSpawnType() != MobSpawnType.CHUNK_GENERATION) return;
-        if (TatooineTowns.inTown(event.getPos()) && TatooineTowns.WORLD.equals(event.getLevel().getLevel().dimension().location())
-                && BANTHA.equals(ForgeRegistries.ENTITY_TYPES.getKey(event.getEntityType()))) event.setResult(Event.Result.DENY);
+    @SubscribeEvent public static void placement(MobSpawnEvent.SpawnPlacementCheck e) {
+        if (blockAmbient(e.getLevel().getLevel(),e.getSpawnType())) e.setResult(Event.Result.DENY);
+    }
+
+    // Special spawners such as phantoms may skip the placement check.
+    @SubscribeEvent public static void finalizeSpawn(MobSpawnEvent.FinalizeSpawn e) {
+        if (blockAmbient(e.getLevel().getLevel(),e.getSpawnType())) e.setSpawnCancelled(true);
     }
 
     @SubscribeEvent public static void tick(TickEvent.LevelTickEvent event) {
@@ -177,7 +182,7 @@ public final class Population {
         var mob = kind.type().create(level);
         if (mob == null) return null;
         mob.moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,level.random.nextFloat()*360,0);
-        mob.finalizeSpawn(level,level.getCurrentDifficultyAt(at),MobSpawnType.NATURAL,null,null);
+        mob.finalizeSpawn(level,level.getCurrentDifficultyAt(at),MobSpawnType.EVENT,null,null);
         return level.addFreshEntity(mob) ? mob : null;
     }
 

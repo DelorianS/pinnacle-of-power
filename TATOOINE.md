@@ -15,6 +15,8 @@ Right-click a Veli guide with an empty hand for directions. Orri brokers offer t
 
 ## Tusken camps
 
+At night, hunting parties of two (three on Hard) can appear in the open desert away from towns, the spaceport and established camps. Listen for the rally. Raiders chase faster, call allies from farther away and lunge during the windup. Dodge sideways once they commit. A patrol has a three-minute cooldown per player and will not form near other raiders.
+
 Travel east from Mos Eisley toward Mos Espa. Halfway there, look for a high smoke column at **X -1784, Z 1032**. Two more camps stand at **-2296, 904** and **-1400, 744**. The lanterns between the livestock pens mark the south entrance.
 
 Each camp gets five guards when its chunks first generate with mob spawning enabled outside Peaceful. They stay near home. A scout raising its staff can alert the others. When a raider winds up for a blow, sidestep or back out of reach before the staff comes down.

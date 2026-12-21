@@ -2,6 +2,12 @@
 
 Right-click a resident with an empty hand to hear them speak and read their dialogue. Ask again for another line. Orri brokers open the exchange. The freight counters, Tatooine guides and Ilum mentors retain their own interactions.
 
+## Wildlife and patrols
+
+Only the Overworld uses ordinary natural mob spawns, chunk-generation spawns and vanilla patrols. This includes passive animals as well as monsters. The Nether, End and other worlds keep their existing mobs. Spawner blocks, breeding, commands, spawn eggs, scripted encounters and the mod’s own settlements and wildlife still work.
+
+A low howl beyond the ritual approach on Moraband signals an Ash Hound. On Tatooine, [Tusken hunting parties](TATOOINE.md#tusken-camps) move through the dunes after dark. Both encounters use already loaded terrain near exposed Survival or Adventure players. Peaceful difficulty or disabling `doMobSpawning` prevents new hunts.
+
 ## Galactic HoloNet
 
 Open **HoloNet** on the datapad or use `/holonet`. At ports, Night Line platforms and the Mos Eisley cantina, aim at the floating blue bulletin and sneak-right-click. Scroll or use the arrow keys to change channels. Read **Across the galaxy** before you travel. The local channel lists the next change in local time.

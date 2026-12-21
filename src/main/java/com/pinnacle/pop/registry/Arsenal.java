@@ -35,6 +35,8 @@ public final class Arsenal {
             new ForgeSpawnEggItem(ModEntities.B1, 0xC9B68A, 0x6E5B3A, new Item.Properties()));
     private static final RegistryObject<Item> DROIDEKA_EGG = ITEMS.register("droideka_spawn_egg", () ->
             new ForgeSpawnEggItem(ModEntities.DROIDEKA, 0x8E542B, 0x42B8FF, new Item.Properties()));
+    private static final RegistryObject<Item> HOUND_EGG = ITEMS.register("ash_hound_spawn_egg", () ->
+            new ForgeSpawnEggItem(ModEntities.ASH_HOUND, 0x382630, 0xFF942D, new Item.Properties()));
     private static final RegistryObject<Item> TUSKEN_EGG = ITEMS.register("tusken_raider_spawn_egg", () ->
             new ForgeSpawnEggItem(ModEntities.TUSKEN, 0xD9BF99, 0x883F26, new Item.Properties()));
     private static final RegistryObject<Item> CANTINA_BAND_EGG = ITEMS.register("cantina_musician_spawn_egg", () ->

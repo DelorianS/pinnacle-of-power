@@ -86,6 +86,8 @@ Your first assignment as a Knight begins in **Story**. Use **U → Quests → Je
 2. **Red Sand** starts at the Geonosis port. Follow the road north. Look up and hold Sneak under the west lamp at X −3 Z 126, then the east lamp at X 3 Z 108. Destroy the two sentries or aim at each up close and hold Sneak to jam it. On Peaceful, aim at the sparks. Reboot Vex at X 0 Z 82, before the arena. Head back south. Duck at Z 99, jump at Z 117 and duck at Z 135. Reach the landing pad at Z 152.
 3. **The Shatterpoint** brings you back to Ilum. In the north rotunda, hear Dova, Seli and Irin in order. Right-click each witness or open Story beside their seat. Open Story at the central seal to reconstruct the rescue order. You can replay the evidence. Decide who gets the recording. This affects the voices in the valley. The Jedi or Sith oath comes later.
 
+Beyond Moraband’s ritual approach, a low howl warns of an **Ash Hound**. Each five-by-ten chunk region has one possible den. A den needs open ground and can produce one hound per Minecraft day. Keep your distance from the tusks and dodge the leap. For testing, use the Ash Hound spawn egg or `/summon pinnacleofpower:ash_hound`.
+
 Existing characters who have already heard an echo, or who saved as Knights in the valley, can continue from Moraband. Characters who have already sworn their final oath keep it. Knights who have yet to start the valley follow Sera’s transmission.
 
 ## The night crew

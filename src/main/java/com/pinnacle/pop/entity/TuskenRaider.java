@@ -75,6 +75,10 @@ public final class TuskenRaider extends Monster implements GeoEntity {
 
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
 
+    private boolean hunting() {
+        return level().isNight() && level().dimension().location().equals(com.pinnacle.pop.planet.TatooineTowns.WORLD);
+    }
+
     private final class StaffFight extends Goal {
         private LivingEntity quarry;
         private int cry, swing;
@@ -94,7 +98,7 @@ public final class TuskenRaider extends Monster implements GeoEntity {
                 cry = 22;
                 nextCry = tickCount + 200;
                 triggerAnim("staff", "rally");
-                for (var ally : level().getEntitiesOfClass(TuskenRaider.class, getBoundingBox().inflate(16))) {
+                for (var ally : level().getEntitiesOfClass(TuskenRaider.class, getBoundingBox().inflate(hunting()?26:16))) {
                     if (ally.getTarget() == null && ally.canAttack(quarry) && ally.isWithinRestriction(quarry.blockPosition())) {
                         ally.nextCry = ally.tickCount + 200;
                         ally.setTarget(quarry);
@@ -117,18 +121,20 @@ public final class TuskenRaider extends Monster implements GeoEntity {
                 return;
             }
             if (swing > 0) {
-                if (--swing == 10) impact();
+                if (--swing==15 && hunting() && onGround() && distanceToSqr(quarry)>5 && hasLineOfSight(quarry))
+                    setDeltaMovement(aim.scale(.42).add(0,.16,0));
+                if (swing == 10) impact();
                 return;
             }
-            if (distanceToSqr(quarry) > 5.76 || !hasLineOfSight(quarry)) {
-                if (tickCount % 5 == 0) getNavigation().moveTo(quarry, 1.1);
+            if (distanceToSqr(quarry) > (hunting()?12.25:5.76) || !hasLineOfSight(quarry)) {
+                if (tickCount % 5 == 0) getNavigation().moveTo(quarry, hunting()?1.28:1.1);
                 return;
             }
             getNavigation().stop();
             if (tickCount >= nextAttack) {
                 aim = direction();
                 swing = 20;
-                nextAttack = tickCount + 32;
+                nextAttack = tickCount + (hunting()?24:32);
                 triggerAnim("staff", "smash");
                 playSound(SoundEvents.TRIDENT_THROW, .65f, .7f);
             }
