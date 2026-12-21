@@ -2,6 +2,7 @@ package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.pinnacle.pop.city.NightTrain;
 import com.pinnacle.pop.life.Inhabitant;
 import com.pinnacle.pop.life.Species;
 import net.minecraft.client.model.EntityModel;
@@ -530,7 +531,8 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
         }
         int seed=e.getUUID().hashCode() & 1023;
         float t=age+(seed*37%997);
-        float motion=Mth.clamp(amount*1.45f,0,1);
+        boolean aboard=e.getVehicle() instanceof NightTrain;
+        float motion=aboard ? 0 : Mth.clamp(amount*1.45f,0,1);
         float cycle=stride*(guide?.65f:broker?.61f:.76f);
         float swing=Mth.cos(cycle)*motion;
         float breathe=Mth.sin(t*.105f);
@@ -549,6 +551,16 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
         hips.yRot=.115f*swing;
         chest.xRot=tilt+.012f*breathe+.10f*motion+.07f*greet-.24f*injury;
         chest.zRot=.034f*shift-.036f*motion*Mth.sin(cycle);
+        if (aboard) {
+            // A small shared sway at speed, with the feet planted and a delayed response to braking.
+            var train=(NightTrain)e.getVehicle();
+            var run=train.current();
+            if (!run.boarding()) {
+                float phase=(run.tick()-NightTrain.DWELL+age-e.tickCount)/(NightTrain.LEG-NightTrain.DWELL);
+                float lean=.08f*Mth.sin(phase*2*Mth.PI)*(run.from()<run.to() ? 1 : -1);
+                chest.zRot+=lean*Mth.cos(e.getYRot()*Mth.DEG_TO_RAD);
+            }
+        }
         chest.yRot=look*.24f-.27f*swing-.18f*greet+.04f*shift;
         head.yRot=look*.76f+.12f*swing+.18f*greet;
         head.xRot=nod*.84f-chest.xRot+.023f*breathe+.032f*swing

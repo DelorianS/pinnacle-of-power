@@ -1,0 +1,29 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        " ": 7
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "pinnacleofpower:font/metro.png",
+      "ascent": 8,
+      "height": 9,
+      "chars": [
+        "ABCDEFGH",
+        "IJKLMNOP",
+        "QRSTUVWX",
+        "YZ012345",
+        "6789'&.:",
+        "-/!?\ue100\ue101\ue102\ue103",
+        "\ue104\ue105\ue106\ue107\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

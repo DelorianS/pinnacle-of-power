@@ -7,6 +7,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import java.util.Comparator;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -17,8 +19,15 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid="pinnacleofpower")
 public final class NightLife {
     public static final String COUNTER="pop_night_counter", LOCAL="pop_night_commuter";
+    public static final String RIDER="pop_night_rider";
     private static final Species[] CROWD={Species.DUROS_PILOT,Species.KESH_COURIER,Species.VELI_GUIDE,
-            Species.AQUALISH_STEVEDORE,Species.RODIAN_MECHANIC,Species.SELN_SURVEYOR};
+            Species.AQUALISH_STEVEDORE,Species.RODIAN_MECHANIC,Species.SELN_SURVEYOR,
+            Species.VEYR_NAVIGATOR,Species.ITHORIAN_BOTANIST};
+    // Leave the centre doors, lift and service counter clear. Mirror pitches across each hall.
+    private static final int[][] PITCHES={{3,12},{3,26},{6,20},{4,19},{6,26},{2,15},{4,26}};
+    private static final Species[] RIDERS={Species.RODIAN_MECHANIC,Species.SELN_SURVEYOR,
+            Species.KESH_COURIER,Species.AQUALISH_STEVEDORE,Species.DUROS_PILOT};
+
 
     @SubscribeEvent public static void shift(TickEvent.LevelTickEvent event) {
         if (event.phase!=TickEvent.Phase.END || !(event.level instanceof ServerLevel level)
@@ -26,8 +35,10 @@ public final class NightLife {
         for (var stop:NightLine.STOPS) {
             if (!level.hasNearbyAlivePlayer(stop.x(),-57,16,40)) continue;
             if (stop.vendor!=null) staff(level,stop,-1,stop.vendor,0,7);
-            for (int i=0;i<4;i++) staff(level,stop,i,CROWD[(stop.ordinal()+i)%CROWD.length],
-                    i%2==0 ? -3 : 3,i<2 ? 12 : 26);
+            for (int i=0;i<2*PITCHES.length;i++) {
+                var pitch=PITCHES[i/2];
+                staff(level,stop,i,CROWD[(stop.ordinal()+i)%CROWD.length],i%2==0 ? -pitch[0] : pitch[0],pitch[1]);
+            }
             if (stop==NightLine.Stop.DINER && level.getBlockState(new BlockPos(stop.x(),-57,8)).isSolid())
                 level.sendParticles(ParticleTypes.POOF,stop.x()+3.5,-55.7,5.5,1,.1,.02,.1,.004);
         }
@@ -42,7 +53,7 @@ public final class NightLife {
         var guest=species.type().create(level);
         if (guest==null) return;
         guest.setUUID(id);
-        guest.moveTo(pos.getX()+.5,-57,z+.5,role<0 ? 0 : 180,0);
+        guest.moveTo(pos.getX()+.5,-57,z+.5,role<0 ? 0 : (z>21 ? 180 : 0)+level.random.nextInt(81)-40,0);
         if (!level.noCollision(guest)) return;
         guest.setPersistenceRequired();
         if (role<0) {
@@ -58,12 +69,67 @@ public final class NightLife {
         level.addFreshEntity(guest);
     }
 
+    /** Populate a train when it enters the simulation, even between stations. */
+    static void populate(ServerLevel level,NightTrain train) {
+        for (int i=0;i<NightTrain.CAPACITY;i++) {
+            var kind=RIDERS[(i+train.getId())%RIDERS.length];
+            var local=kind.type().create(level);
+            if (local==null) continue;
+            local.moveTo(train.getX()+NightTrain.place(i),train.getY()+.4,train.getZ(),i%4<2 ? 0 : 180,0);
+            if (level.addFreshEntity(local) && !board(train,local)) local.discard();
+        }
+    }
+
+    private static boolean board(NightTrain train,Inhabitant local) {
+        if (!local.startRiding(train,true)) return false;
+        local.getNavigation().stop();
+        local.setNoAi(true);
+        local.addTag(RIDER);
+        local.setPersistenceRequired();
+        return true;
+    }
+
+    /** The last pair of places face the two sliding doors. Unload before collecting the queue. */
+    static void interchange(ServerLevel level,NightTrain train,NightTrain.Run run) {
+        int phase=run.tick();
+        if (phase==13 || phase==20) {
+            var riders=train.getPassengers().stream().filter(Inhabitant.class::isInstance).toList();
+            if (riders.size()<=NightTrain.CAPACITY-2) return;
+            var local=(Inhabitant)riders.get(riders.size()-1);
+            local.stopRiding();
+            local.removeTag(RIDER);
+            local.setNoAi(false);
+            local.addTag(LOCAL);
+            local.getPersistentData().putLong("platform",local.blockPosition().asLong());
+            local.getPersistentData().putLong("arrived",level.getGameTime());
+            local.getNavigation().moveTo(train.getX()+Math.signum(local.getX()-train.getX()),-57,15.5,1.04);
+        }
+        if (phase!=28 && phase!=52 && phase!=61) return;
+        double z=train.getZ()<23 ? 20 : 26;
+        for (int side:new int[]{1,-1}) {
+            if (phase==52 && side<0 || phase==61 && side>0) continue;
+            var door=new Vec3(train.getX()+3.6*side,-57,z+.5);
+            var queue=level.getEntitiesOfClass(Inhabitant.class,new AABB(door,door).inflate(3.2,1,1.6),
+                    e->e.getTags().contains(LOCAL) && !e.isPassenger() && e.isAlive() && !e.isLeashed()
+                            && !e.getPersistentData().contains("arrived"));
+            var local=queue.stream().min(Comparator.comparingDouble(e->e.distanceToSqr(door))).orElse(null);
+            if (local==null) continue;
+            if (phase==28) local.getNavigation().moveTo(door.x,door.y,door.z,1.05);
+            else if (local.distanceToSqr(door)<4 && train.hasRoom()) board(train,local);
+        }
+    }
+
     /** Commuters circulate between the hall and platform. Retire strays rather than repopulating the city. */
     public static Vec3 walk(Inhabitant local) {
         var origin=BlockPos.of(local.getPersistentData().getLong("platform"));
         int x=48*Math.floorDiv(origin.getX()+24,48);
         int side=origin.getX()<x ? -1 : 1;
         boolean outside=local.getZ()>18;
+        if (origin.getZ()>=19 && local.getRandom().nextInt(5)!=0) {
+            // Mill along the waiting strip instead of all crossing the tracks together.
+            int lane=origin.getZ()>=25 ? 26 : 20;
+            return Vec3.atBottomCenterOf(new BlockPos(x+side*(3+local.getRandom().nextInt(4)),-57,lane));
+        }
         if (local.getRandom().nextBoolean()) return Vec3.atBottomCenterOf(new BlockPos(x+side, -57, outside ? 13 : 19));
         return Vec3.atBottomCenterOf(new BlockPos(x+side*(2+local.getRandom().nextInt(3)),-57,outside ? 26 : 12));
     }

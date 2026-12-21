@@ -2,7 +2,9 @@
 
 At the skyport, follow the south concourse to the lift at **96, 84, 26**. Use it twice, first to the service deck and then to Skyport Central. The next ride up returns you to the skyport.
 
-The train is free. Stand on the cyan marks, watch the destination above the open center car, and right-click that car while **BOARD** is lit. Three players can ride together. Sneak at your stop to step onto the platform. Stay aboard at either end to ride back.
+The train is free. Stand on the cyan marks and check the platform countdown. The train and station signs use Aurebesh. The HUD gives you the destinations in English.
+
+When **BOARD** lights up, right-click the open center car. Three players can ride together even at rush hour. The four other cars carry local commuters. Watch the sliding doors beside the center car for passengers changing trains. Sneak at your stop to step onto the platform. Stay aboard at either end to ride back.
 
 | West to east | X | Bring to the counter | Look for |
 |---|---:|---|---|

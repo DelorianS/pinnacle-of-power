@@ -1,6 +1,7 @@
 package com.pinnacle.pop.city;
 
 import com.pinnacle.pop.registry.ModEntities;
+import com.pinnacle.pop.life.Inhabitant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -33,6 +34,11 @@ public final class NightTrain extends Entity {
     public static final int DWELL=90, LEG=190, PERIOD=LEG*8;
     private static final EntityDataAccessor<Integer> SLOT=SynchedEntityData.defineId(NightTrain.class, EntityDataSerializers.INT);
     public static final int TRAINS=5, INTERVAL=PERIOD/TRAINS;
+    // Mirrored pairs, with the two nearest the sliding doors last. Player seats are independent.
+    private static final double[] PLACES={6.24,7.2,8.16,4.6,2.6,3.6};
+    static final int CAPACITY=PLACES.length*2;
+    static double place(int i) { return PLACES[i/2]*(i%2==0 ? 1 : -1); }
+
     private static final UUID[] IDS = new UUID[TRAINS];
     static {
         for (int i=0;i<IDS.length;i++)
@@ -71,8 +77,11 @@ public final class NightTrain extends Entity {
         return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
     }
     @Override public boolean isPickable() { return true; }
-    @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size()<3; }
-    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(5,1,0); }
+    @Override protected boolean canAddPassenger(Entity e) {
+        return e instanceof Player && getPassengers().stream().filter(Player.class::isInstance).count()<3;
+    }
+    boolean hasRoom() { return getPassengers().stream().filter(Inhabitant.class::isInstance).count()<CAPACITY; }
+    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(9,1,0); }
 
     public Run current() { return run(level().getGameTime(),entityData.get(SLOT)); }
 
@@ -85,13 +94,25 @@ public final class NightTrain extends Entity {
     }
 
     @Override protected void positionRider(Entity e,MoveFunction move) {
-        int seat=getPassengers().indexOf(e);
-        if (seat>=0) move.accept(e,getX()+(seat==2 ? -1 : seat),getY()+.42,getZ());
+        boolean player=e instanceof Player;
+        int seat=0;
+        for (var other:getPassengers()) {
+            if (other==e) break;
+            if ((other instanceof Player)==player) seat++;
+        }
+        if (player) move.accept(e,getX()+(seat==2 ? -1 : seat),getY()+.42,getZ());
+        else if (seat<CAPACITY) {
+            move.accept(e,getX()+place(seat),getY()+.4,getZ());
+            float facing=(seat%4<2 ? 0 : 180);
+            e.setYRot(facing);
+            e.setYBodyRot(facing);
+            e.setYHeadRot(facing+18*(float)Math.sin((tickCount+seat*17)*.045));
+        }
     }
 
     @Override public Vec3 getDismountLocationForPassenger(LivingEntity rider) {
         for (int z:new int[]{getZ()<23 ? 20 : 26,19,25,22}) {
-            var at=new Vec3(getX(),-57,z+.5);
+            var at=new Vec3(rider instanceof Player ? getX() : rider.getX(),-57,z+.5);
             if (level().noCollision(rider,rider.getDimensions(Pose.STANDING).makeBoundingBox(at))
                     && level().getBlockState(BlockPos.containing(at).below()).isSolid()) return at;
         }
@@ -106,6 +127,9 @@ public final class NightTrain extends Entity {
                 discard();
                 return;
             }
+            if (run.boarding()) NightLife.interchange(server,this,run);
+            if (run.tick==2)
+                server.playSound(null,blockPosition(),SoundEvents.PISTON_EXTEND,SoundSource.BLOCKS,.29f,1.25f);
             if (run.tick==DWELL)
                 server.playSound(null,blockPosition(),SoundEvents.PISTON_CONTRACT,SoundSource.BLOCKS,.34f,.65f);
             if (run.tick==0 || run.tick==DWELL-15)
@@ -116,7 +140,7 @@ public final class NightTrain extends Entity {
                 for (var e:getPassengers()) if (e instanceof Player p) p.displayClientMessage(Component.literal(text),true);
             }
         } else if (!run.boarding() && tickCount%2==0) {
-            level().addParticle(ParticleTypes.ELECTRIC_SPARK,getX()+(run.from<run.to ? -5 : 5),-56.7,getZ(),0,.01,0);
+            level().addParticle(ParticleTypes.ELECTRIC_SPARK,getX()+(run.from<run.to ? -8.9 : 8.9),-56.7,getZ(),0,.01,0);
         }
         setPos(run.at);
     }
@@ -151,7 +175,7 @@ public final class NightTrain extends Entity {
             train.entityData.set(SLOT,slot);
             train.setUUID(IDS[slot]);
             train.moveTo(at.x,at.y,at.z,0,0);
-            level.addFreshEntity(train);
+            if (level.addFreshEntity(train)) NightLife.populate(level,train);
         }
     }
 }

@@ -1,6 +1,9 @@
 package com.pinnacle.pop.city;
 
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.life.Inhabitant;
+import com.pinnacle.pop.life.Species;
+import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.space.Galaxy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -27,7 +30,7 @@ public class NightLineTests {
                 for (int i=1;i<=3;i++) h.assertTrue(counter[floor+i].isAir(),"No room for "+stop.vendor);
             }
         }
-        for (int x=-6;x<=198;x++) for (int z=21;z<=24;z++) {
+        for (int x=-9;x<=201;x++) for (int z=20;z<=25;z++) {
             var row=city.build(x,z);
             for (int y=1;y<=3;y++) h.assertTrue(row[floor+y].isAir(),"Obstruction at "+x+","+z);
         }
@@ -40,10 +43,49 @@ public class NightLineTests {
             if (run.boarding()) h.assertTrue(run.at().equals(next.at()),"Train moved during boarding");
             for (int other=0;other<slot;other++) {
                 var at=NightTrain.run(t,other).at();
-                h.assertTrue(Math.abs(at.x-run.at().x)>11.6 || Math.abs(at.z-run.at().z)>2,"Overlapping trains");
+                h.assertTrue(Math.abs(at.x-run.at().x)>18.8 || Math.abs(at.z-run.at().z)>2.1,"Overlapping trains");
             }
         }
         for (int count:visits) h.assertTrue(count>=NightTrain.TRAINS,"Missing stop");
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="night_line")
+    public static void rushHour(GameTestHelper h) {
+        var level=Galaxy.level(h.getLevel().getServer(),Coruscant.CITY);
+        level.getChunk(9,1);
+        level.getChunk(8,1);
+        var train=ModEntities.NIGHT_TRAIN.get().create(level);
+        train.moveTo(144.5,-57,21.5,0,0);
+        var origin=train.position();
+        var guests=new java.util.ArrayList<Inhabitant>();
+        try {
+            NightLife.populate(level,train);
+            for (var e:train.getPassengers()) guests.add((Inhabitant)e);
+            h.assertTrue(guests.size()==12 && !train.hasRoom(),"Unfilled passenger cars");
+            for (int i=0;i<guests.size();i++) {
+                h.assertTrue(Math.abs(NightTrain.place(i))>2,"Passenger in player car");
+                for (int k=0;k<i;k++)
+                    h.assertTrue(Math.abs(NightTrain.place(i)-NightTrain.place(k))>.85,"Crowded seat");
+            }
+            for (int tick:new int[]{13,20})
+                NightLife.interchange(level,train,new NightTrain.Run(3,4,tick,origin));
+            h.assertTrue(train.getPassengers().size()==10,"Both doors should release a rider");
+            for (int i:new int[]{-1,1}) {
+                var local=Species.KESH_COURIER.type().create(level);
+                local.addTag(NightLife.LOCAL);
+                local.moveTo(origin.x+3.6*i,-57,20.5,0,0);
+                level.addFreshEntity(local);
+                guests.add(local);
+            }
+            for (int tick:new int[]{28,52,61})
+                NightLife.interchange(level,train,new NightTrain.Run(3,4,tick,origin));
+            h.assertTrue(guests.get(12).getVehicle()==train && guests.get(13).getVehicle()==train,"Waiting passengers missed the train");
+            h.assertTrue(!guests.get(10).isPassenger() && !guests.get(11).isPassenger(),"Departing riders reboarded");
+        } finally {
+            for (var guest:guests) guest.discard();
+            train.discard();
+        }
         h.succeed();
     }
 

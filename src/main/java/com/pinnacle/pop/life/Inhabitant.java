@@ -96,8 +96,13 @@ public final class Inhabitant extends PathfinderMob {
             discard();
             return;
         }
-        if (!level().isClientSide && tickCount%60==0 && getTags().contains(NightLife.LOCAL)
-                && (!level().hasNearbyAlivePlayer(getX(),getY(),getZ(),60)
+        if (!level().isClientSide && !isPassenger() && getTags().contains(NightLife.RIDER)) {
+            discard(); // A transient train was unloaded or removed between stops.
+            return;
+        }
+        if (!level().isClientSide && !isPassenger() && tickCount%60==0 && getTags().contains(NightLife.LOCAL)
+                && (getPersistentData().contains("arrived") && level().getGameTime()-getPersistentData().getLong("arrived")>240
+                    || !level().hasNearbyAlivePlayer(getX(),getY(),getZ(),60)
                     || !BlockPos.of(getPersistentData().getLong("platform")).closerToCenterThan(position(),22))) {
             discard();
             return;
@@ -193,7 +198,9 @@ public final class Inhabitant extends PathfinderMob {
         level().broadcastEntityEvent(this,(byte)(TALK+phrase));
     }
 
-    @Override public boolean shouldBeSaved() { return post==null && super.shouldBeSaved(); }
+    @Override public boolean shouldBeSaved() {
+        return post==null && !getTags().contains(NightLife.LOCAL) && !getTags().contains(NightLife.RIDER) && super.shouldBeSaved();
+    }
     @Override public boolean canChangeDimensions() { return post==null && super.canChangeDimensions(); }
     @Override protected boolean shouldDropLoot() { return post==null && super.shouldDropLoot(); }
     @Override public boolean removeWhenFarAway(double distance) { return post==null; }
@@ -253,7 +260,8 @@ public final class Inhabitant extends PathfinderMob {
     public float greetingEnvelope(float age) { return envelope(age-greetedAt,31); }
 
     @Override public boolean isPushable() {
-        return !getTags().contains("pop_port_market") && super.isPushable();
+        return !getTags().contains("pop_port_market") && !getTags().contains(NightLife.COUNTER)
+                && !getTags().contains(NightLife.LOCAL) && super.isPushable();
     }
 
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
