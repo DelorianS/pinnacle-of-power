@@ -44,6 +44,7 @@ public final class SpaceRegistry {
                 Starship ship = ModEntities.STARSHIP.get().create(c.getLevel());
                 if (ship == null) return InteractionResult.FAIL;
                 ship.setHull(hull);
+                ship.restoreHull(c.getItemInHand());
                 ship.moveTo(pos.getX() + .5, pos.getY() + .02, pos.getZ() + .5, c.getRotation(), 0);
                 if (!c.getLevel().noCollision(ship, ship.getBoundingBox())) {
                     if (c.getPlayer() != null) c.getPlayer().displayClientMessage(

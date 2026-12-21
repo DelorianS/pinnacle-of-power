@@ -64,6 +64,10 @@ public final class FalconCabin extends SavedData {
         return p.level().dimension().location();
     }
 
+    public static boolean hasDeck(Starship ship) {
+        return ship.vesselId()!=null && get(ship.level().getServer()).rooms.contains(ship.vesselId().toString());
+    }
+
     public static void track(Starship ship) {
         if(!(ship.level() instanceof ServerLevel level) || ship.vesselId()==null) return;
         var book=get(level.getServer());

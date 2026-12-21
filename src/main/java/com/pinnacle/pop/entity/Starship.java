@@ -149,6 +149,22 @@ public final class Starship extends Entity {
         return item;
     }
 
+    public ItemStack packedHull() {
+        var item = hullItem();
+        var state = item.getOrCreateTagElement("Docked");
+        drive.save(state);
+        state.putFloat("HullDamage",damage());
+        return item;
+    }
+
+    public void restoreHull(ItemStack item) {
+        var state = item.getTagElement("Docked");
+        if (state == null) return;
+        drive.load(state);
+        entityData.set(DRIVE,drive.status());
+        entityData.set(DAMAGE,Mth.clamp(state.getFloat("HullDamage"),0,HULL));
+    }
+
     public UUID owner() { return owner; }
     public UUID vesselId() { return vesselId; }
 
@@ -447,6 +463,7 @@ public final class Starship extends Entity {
             drive.tick(tickCount < boostUntil);
             int status = drive.status() | (Galaxy.isOrbit(server) ? IonDrive.ORBIT : 0);
             if (tickCount%4==0 || ((driveStatus()^status)&~127)!=0) entityData.set(DRIVE,status);
+            if (owner!=null && tickCount%100==0) PlayerIdentity.updateShipLocation(server.getServer(),this);
             if (isFalcon() && tickCount%20==0) FalconCabin.track(this);
             if (damage() > 0 && tickCount % 40 == 0) entityData.set(DAMAGE, Math.max(0, damage() - 1));
             touchdown();

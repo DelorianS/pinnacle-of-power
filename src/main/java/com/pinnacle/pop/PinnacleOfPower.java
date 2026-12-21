@@ -64,6 +64,7 @@ public class PinnacleOfPower {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
             Network.register();
+            com.pinnacle.pop.storage.VaultWire.register();
             com.pinnacle.pop.compat.AdAstraCompat.register();
             if (net.minecraftforge.fml.ModList.get().isLoaded("distanthorizons")) {
                 try {

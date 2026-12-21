@@ -10,6 +10,27 @@ In survival, upgrade a Wayfarer at a crafting table. The recipe consumes the Way
 | Iron block | Wayfarer Starship | Iron block |
 | Blast furnace | Sea lantern | Blast furnace |
 
+## Vault and hangar
+
+Open **Vault + Hangar** above your survival inventory or press **U → 7** on the datapad. The vault follows you between planets and survives death. It holds up to 540 distinct entries and 9,999 copies per entry. Unusually large item data can reach the save limit sooner. Only matching items with identical data share an entry.
+
+| Control | Result |
+| --- | --- |
+| Click a pack slot | Store the stack |
+| Right-click a pack slot | Pin or unpin the slot to protect it from deposits |
+| Click a vault entry | Take up to a stack, limited by free space |
+| Right-click a vault entry | Take one |
+| Tidy | Store plain stackable supplies and ships, leaving food, tagged non-ship items and unstackable equipment in place |
+| Quick stack | Store items matching existing entries |
+| Restock | Refill partial stacks in place, including the hotbar and pinned slots |
+| Overflow | Route ground pickups into storage when the pack has no room |
+
+Tidy and Quick stack skip your hotbar and pinned slots. Keep supplies needed for quests, crafting and trading in your field pack. Use the search box, quantity sort and scroll wheel to browse.
+
+**Fleet** shows deployed ships. Select one to track its last known position. A ship in another dimension shows its destination world first. Tracking ends on arrival or when you select **Stop tracking**. Reopen Fleet to refresh signals. Older ships acquire coordinates once loaded with the owner online.
+
+Use **Dock** within 32 blocks of your own empty, stationary ship. Its name, hull damage and drive charge stay with it. Capital ship deck craft and Falcons with linked private cabins stay deployed. Choose **Hangar → Take**, then use the ship item on an open pad to redeploy.
+
 ## Flying
 
 The Wayfarer, Tern and Fillennium Falcon share these controls. Change the keys under Controls → Key Binds → Pinnacle of Power.

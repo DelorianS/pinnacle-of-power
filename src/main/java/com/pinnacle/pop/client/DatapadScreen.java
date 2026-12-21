@@ -16,7 +16,7 @@ final class DatapadScreen extends Screen {
     private static final int GOLD = 0xFFFFCE80, ICE = 0xFF8CE8F5;
     private final PlayerIdentity.Snapshot id;
     private final ResourceLocation skin;
-    private final Entry[] entries = new Entry[6];
+    private final Entry[] entries = new Entry[7];
     private int left, top, span, panel, row, selection;
 
     DatapadScreen(PlayerIdentity.Snapshot id) {
@@ -38,6 +38,7 @@ final class DatapadScreen extends Screen {
         entry(3, WING, "Standing", "Factions & reputation", StandingClient::requestOpen);
         entry(4, ECLIPSE, "Relics", "Collection & rewards", () -> SpoilsWire.request(0));
         entry(5, LEAF, "Player ID", "Chain code & ship registry", () -> minecraft.setScreen(new PlayerIdScreen(id)));
+        entry(6, WING, "Vault + Hangar", "Loot, supplies & ships", VaultScreen::open);
         addRenderableWidget(Button.builder(Component.literal("Esc  Close"), b -> onClose())
                 .bounds(left + span - 59, top + row * entries.length + 5, 59, 15).build(HoloButton::new));
         select(selection);
@@ -61,7 +62,7 @@ final class DatapadScreen extends Screen {
         if (PlayerIdClient.OPEN_ID.matches(key, scan) || minecraft.options.keyInventory.matches(key, scan)) onClose();
         else if (key == GLFW.GLFW_KEY_UP) select(selection - 1);
         else if (key == GLFW.GLFW_KEY_DOWN) select(selection + 1);
-        else if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_6) {
+        else if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_7) {
             select(key - GLFW.GLFW_KEY_1);
             entries[selection].playDownSound(minecraft.getSoundManager());
             entries[selection].onPress();
@@ -98,7 +99,7 @@ final class DatapadScreen extends Screen {
         LevelMeter.bar(g, left + 10, bottom - 28, panel - 20, ICE);
         center(g, SpaceClient.credits(SpaceClient.balance()).getString(), mid, bottom - 17, GOLD);
         g.fill(left, bottom + 4, right, bottom + 5, 0xFF316479);
-        g.drawString(font, "1–6  Open    ↑ ↓  Select    Enter  Confirm", left, bottom + 11, 0xFFA5BDD0);
+        g.drawString(font, "1–7  Open    ↑ ↓  Select    Enter  Confirm", left, bottom + 11, 0xFFA5BDD0);
         super.render(g, mx, my, partial);
     }
 

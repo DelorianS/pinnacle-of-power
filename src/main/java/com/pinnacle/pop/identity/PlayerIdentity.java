@@ -187,8 +187,16 @@ public final class PlayerIdentity {
         CompoundTag entry = new CompoundTag();
         entry.putString("name", shipName(ship));
         entry.putString("dimension", ship.level().dimension().location().toString());
+        entry.putString("model",ship.isFalcon() ? "falcon" : ship.isShuttle() ? "tern" : "wayfarer");
+        entry.putLong("position",ship.blockPosition().asLong());
+        entry.putInt("hull",Math.round(ship.hull()*100));
         deployed.put(ship.vesselId().toString(), entry);
         tag.put(SHIPS_KEY, deployed);
+    }
+
+    /** Private navigation data is never included in public ID cards. */
+    public static CompoundTag deployedShips(ServerPlayer owner) {
+        return data(owner).getCompound(SHIPS_KEY).copy();
     }
 
     private static ServerPlayer findOwner(MinecraftServer server, UUID ownerId) {
@@ -208,6 +216,7 @@ public final class PlayerIdentity {
         collectStowed(p.getInventory().items, stowed);
         collectStowed(p.getInventory().offhand, stowed);
         collectContainer(p.getEnderChestInventory(), stowed);
+        com.pinnacle.pop.storage.Vault.ships(p, (stack,n) -> countStack(stack.copyWithCount(n),stowed));
         return !stowed.isEmpty();
     }
 
@@ -254,6 +263,7 @@ public final class PlayerIdentity {
         collectStowed(target.getInventory().items, stowed);
         collectStowed(target.getInventory().offhand, stowed);
         collectContainer(target.getEnderChestInventory(), stowed);
+        com.pinnacle.pop.storage.Vault.ships(target, (stack,n) -> countStack(stack.copyWithCount(n),stowed));
         for (var entry : stowed.entrySet()) {
             if (ships.size() >= MAX_LIST) break;
             ships.add(new ShipEntry(entry.getKey(), "", entry.getValue()));
