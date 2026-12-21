@@ -43,10 +43,10 @@ public final class ForceRelicScreen extends DatapadPage {
         h=Math.min(320,height-8);
         x=(width-w)/2;
         y=(height-h)/2;
-        pitch=Math.min((w-30)/11,(h-132)/4);
+        pitch=Math.min((w-30)/11,(h-132)/5);
         top=y+38;
         grid=x+w-8-6*pitch;
-        detail=top+4*pitch+6;
+        detail=top+5*pitch+6;
         equip=button(x+8,86,()->change(Action.EQUIP));
         imprint=button(x+99,109,()->change(Action.IMPRINT));
         button(x+w-68,60,this::onClose).setMessage(Component.literal(fromDatapad()?"Back":"Close"));
@@ -84,7 +84,7 @@ public final class ForceRelicScreen extends DatapadPage {
         return mx>=x && my>=y && mx<x+w && my<y+h;
     }
     private ForceRelic at(double mx,double my) {
-        if (inside(mx,my,grid,top,pitch*6,pitch*4))
+        if (inside(mx,my,grid,top,pitch*6,pitch*5))
             return ALL[(int)(mx-grid)/pitch+6*((int)(my-top)/pitch)];
         if (inside(mx,my,rack(),top,pitch*5,pitch*3))
             return slot((int)(mx-rack())/pitch+5*((int)(my-top)/pitch));
@@ -114,7 +114,7 @@ public final class ForceRelicScreen extends DatapadPage {
         return super.keyPressed(key,scan,mods);
     }
 
-    // Six emblems in four different settings. Small facets stay snapped to the GUI pixel grid.
+    // Six emblems in five different settings. Small facets stay snapped to the GUI pixel grid.
     private static void seal(GuiGraphics g,ForceRelic r,int cx,int cy,int color,int size) {
         int style=r.ordinal()/6;
         int unit=size>=34?2:1;
@@ -124,6 +124,7 @@ public final class ForceRelicScreen extends DatapadPage {
                 case 0 -> d==7;
                 case 1 -> a==6 && b<=3 || b==6 && a<=3 || d==9 && a<=6 && b<=6;
                 case 2 -> a==6 && b<=5 || b==6 && a<=2 || d==7 && a<=2;
+                case 4 -> a*a+b*b>=35 && a*a+b*b<=48 || d==7 && a*b==0;
                 default -> (d==7 || d==6) && a!=0 && b!=0 || a==0 && b==7;
             };
             boolean core=switch(r.ordinal()%6) {
@@ -187,7 +188,7 @@ public final class ForceRelicScreen extends DatapadPage {
         int cap=focus(page.level()),bar=5*pitch/cap;
         for (int i=0;i<cap;i++) g.fill(rack()+bar*i,fy+11,rack()+bar*(i+1)-1,fy+14,
                 i<spent(page.imprints())?FOCUS:LINE);
-        if (pitch>=28 && count<15) g.drawString(font,"Next slot   •   Lv. "+(count==14?50:(count-2)*4),rack(),fy+17,DIM);
+        if (count<15) g.drawString(font,"Next slot   •   Lv. "+(count==14?50:(count-2)*4),rack(),fy+17,DIM);
         g.fill(x+7,detail-2,x+w-7,detail-1,LINE);
         int left=x+10;
         g.drawString(font,selected.title,left,detail+4,selected.stat.color);

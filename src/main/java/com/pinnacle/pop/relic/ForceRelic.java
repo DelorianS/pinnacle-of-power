@@ -34,7 +34,14 @@ public enum ForceRelic {
     MARK("Guild Cipher",Quest.FIRST_CONTRACT,AGILITY,2,"Hits on hostiles below 30% health deal 25% more damage."),
     CARAPACE("Amber Carapace",Quest.CHITIN_GUARD,ARMOR,2,"Taking a hostile hit grants 2 absorption hearts for 6s. Recharges in 30s."),
     MANDATE("Mandalore’s Oath",Quest.ULTIMATE_DUEL,POWER,3,"A perfect guard primes your next blaster hit for +50% damage within 5s."),
-    VAULT("Starlight Prism",Quest.MASTER_OF_DAWN,VITALITY,4,"Three hostile defeats within 12s restore 3 hearts and 25 mana. Then the count resets.");
+    VAULT("Starlight Prism",Quest.MASTER_OF_DAWN,VITALITY,4,"Three hostile defeats within 12s restore 3 hearts and 25 mana. Then the count resets."),
+
+    WATCH("Sentinel Stone",0,ARMOR,2,"At less than half health, take 15% less damage from hostiles."),
+    DAWN("Dawn Shard",0,POWER,2,"At full health, deal 12% more damage to hostiles."),
+    WIND("Wind Pearl",0,AGILITY,1,"A perfect guard grants Speed II for 4s."),
+    BANE("Bane’s Hunger",0,VITALITY,4,"Below half health, defeating a hostile restores 2 hearts and 10 mana."),
+    MANDO("Taung War Drum",0,POWER,4,"A blaster kill primes your next lit saber hit for +60% damage within 8s."),
+    ACKLAY("Petranaki Spine",0,STABILITY,3,"A hostile melee hit primes your next strike against that attacker for +40% damage within 5s.");
 
     public enum Stat {
         VITALITY(Attributes.MAX_HEALTH,2,"+1 heart",0xFFFF958F),
@@ -65,7 +72,14 @@ public enum ForceRelic {
     ForceRelic(String title,int level,Quest quest,Stat stat,int cost,String effect) {
         this.title=title;this.level=level;this.quest=quest;this.stat=stat;this.cost=cost;this.effect=effect;
     }
+    public boolean bossDrop() { return level==0 && quest==null; }
     public String source() {
+        if (bossDrop()) return switch(this) {
+            case BANE -> "Darth Bane  •  7% signature drop";
+            case MANDO -> "Mandalore the Ultimate  •  7% signature drop";
+            case ACKLAY -> "Acklay  •  7% signature drop";
+            default -> "Boss loot  •  60% for one ordinary relic";
+        };
         if (this==VAULT) return "Complete Master of the Dawn or Lord of the Ash";
         return quest==null?"Galactic level "+level:"Complete "+quest.title;
     }

@@ -68,6 +68,7 @@ public final class Attunement {
         return Quests.progress(p,quest)>=quest.need || Quests.status(p,quest)==Quests.Status.CLAIMED;
     }
     private boolean owned(ServerPlayer p,ForceRelic r) {
+        if (r.bossDrop()) return testing || data.getCompound("drops").getBoolean(r.name());
         return testing || (r.quest==null ? level>=r.level :
                 complete(p,r.quest) || r==VAULT && complete(p,Quest.LORD_OF_ASH));
     }

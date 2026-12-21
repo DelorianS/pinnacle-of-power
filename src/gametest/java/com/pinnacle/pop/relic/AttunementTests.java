@@ -1,6 +1,9 @@
 package com.pinnacle.pop.relic;
 
 import com.mojang.authlib.GameProfile;
+import com.pinnacle.pop.registry.ModEntities;
+import com.pinnacle.pop.space.Credits;
+import net.minecraft.util.RandomSource;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.quest.Quest;
@@ -82,6 +85,42 @@ public class AttunementTests {
         var end=Attunement.get(max);
         for (var r:ALL) end.change(max,EQUIP,r,end.revision);
         h.assertTrue(Integer.bitCount(end.gear)==15 && end.level==50,"Veteran slots");
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="attunement")
+    public static void bossPools(GameTestHelper h) {
+        var l=h.getLevel();
+        var bosses=java.util.List.of(ModEntities.BANE_SPIRIT.get().create(l),
+                ModEntities.MANDALORE_SPIRIT.get().create(l),ModEntities.ACKLAY.get().create(l));
+        var expected=new ForceRelic[]{BANE,MANDO,ACKLAY};
+        var random=RandomSource.create(4567);
+        int common=WATCH.bit()|DAWN.bit()|WIND.bit();
+        for (int index=0;index<3;index++) {
+            var boss=bosses.get(index);
+            var special=BossRelics.signature(boss);
+            h.assertTrue(special==expected[index],"Wrong boss signature");
+            int ordinary=0,rare=0,both=0;
+            for (int i=0;i<100000;i++) {
+                int drop=BossRelics.draw(random,special,0);
+                h.assertTrue((drop&~(common|special.bit()))==0 && Integer.bitCount(drop&common)<=1,"Invalid pool");
+                if ((drop&common)!=0) ordinary++;
+                if (special.in(drop)) rare++;
+                if (Integer.bitCount(drop)==2) both++;
+            }
+            h.assertTrue(Math.abs(ordinary-60000)<800 && Math.abs(rare-7000)<400 && Math.abs(both-4200)<350,
+                    "Independent rolls "+ordinary+" / "+rare+" / "+both);
+            var p=actor(h,true);
+            var s=Attunement.get(p);
+            h.assertTrue(!s.change(p,EQUIP,special,0).isEmpty(),"Level bypassed drop");
+            for (int i=0;i<200;i++) BossRelics.roll(p,boss,random);
+            int mask=s.page(p,"",true).owned();
+            h.assertTrue((mask&common)==common && special.in(mask) && Credits.get(p)>0,"Unlock and duplicate credits");
+            for (var other:expected) if (other!=special) h.assertTrue(!other.in(mask),"Wrong signature unlock");
+            var copy=actor(h,true);
+            Attunement.clone(new PlayerEvent.Clone(copy,p,true));
+            h.assertTrue(Attunement.get(copy).change(copy,EQUIP,special,0).isEmpty(),"Lost boss drop after death");
+        }
         h.succeed();
     }
 

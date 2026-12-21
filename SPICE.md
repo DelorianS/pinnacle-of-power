@@ -33,4 +33,4 @@ A seizure forfeits the cargo and puts a spice charge on your chain code. This bl
 
 ## Existing worlds
 
-Use the same mod build on the server and clients (network protocol 64). New port chunks generate staffed counters. Previously explored ports get a console only where the original floor and clear space remain intact. Existing structures stay in place.
+Use the same mod build on the server and clients (network protocol 65). New port chunks generate staffed counters. Previously explored ports get a console only where the original floor and clear space remain intact. Existing structures stay in place.

@@ -71,6 +71,8 @@ public final class Spoils {
         if (!(boss instanceof BaneSpirit || boss instanceof MandaloreSpirit || boss instanceof Acklay)
                 || !(event.getSource().getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer
                 || p.isSpectator() || p.level()!=boss.level()) return;
+        if (boss.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT))
+            BossRelics.roll(p,boss,boss.getRandom());
         var page=seal(p,boss,event.getDrops());
         if (page!=null) {
             page.send(p);

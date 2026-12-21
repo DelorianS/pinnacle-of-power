@@ -31,10 +31,11 @@ public final class RelicCombat {
     private RelicCombat() {}
 
     static final class Combo {
-        int target=-1,weapon,hits,kills,still;
-        long last,swap,blade,bolt,firstKill;
+        int retaliation=-1,target=-1,weapon,hits,kills,still;
+        long drum,spine,last,swap,blade,bolt,firstKill;
         void reset() {
-            target=-1;
+            retaliation=target=-1;
+            drum=spine=0;
             weapon=hits=kills=still=0;
             last=swap=blade=bolt=firstKill=0;
         }
@@ -47,6 +48,7 @@ public final class RelicCombat {
         var s=Attunement.get(p);
         long now=p.level().getGameTime();
         s.lockUntil=now+100;
+        if (s.has(WIND)) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,80,1));
         if (s.has(CHIME)) PowerData.addMana(p,12);
         if (s.has(REPLY)) s.combo.blade=now+80;
         if (s.has(MANDATE)) s.combo.bolt=now+100;
@@ -74,6 +76,11 @@ public final class RelicCombat {
             if (source.getEntity() instanceof LivingEntity foe && hostile(defender,foe)
                     && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 float scale=1;
+                if (s.has(ACKLAY) && source.getDirectEntity()==foe) {
+                    s.combo.retaliation=foe.getId();
+                    s.combo.spine=defender.level().getGameTime()+100;
+                }
+                if (s.has(WATCH) && defender.getHealth()<defender.getMaxHealth()*.5f) scale-=.15f;
                 if (s.has(IRON)) scale-=.08f;
                 if (s.has(BULWARK) && source.getDirectEntity() instanceof PlasmaBolt) scale-=.25f;
                 if (s.has(VEIL) && defender.getHealth()>=defender.getMaxHealth()) scale-=.30f;
@@ -91,6 +98,9 @@ public final class RelicCombat {
         boolean shot=source.getDirectEntity() instanceof PlasmaBolt;
         boolean saber=source.getDirectEntity()==p && SaberItem.lit(p.getMainHandItem());
         float scale=1;
+        if (s.has(DAWN) && p.getHealth()>=p.getMaxHealth()) scale+=.12f;
+        if (c.spine>now && c.retaliation==foe.getId()) { scale+=.40f;c.spine=0;flash(p,ACKLAY); }
+        if (saber && c.drum>now) { scale+=.60f;c.drum=0;flash(p,MANDO); }
         if (shot && s.has(HAWK)) scale+=.1f;
         if (shot && s.has(HORIZON) && p.distanceToSqr(foe)>=256) scale+=.2f;
         if (saber && s.has(EDGE)) scale+=.1f;
@@ -153,6 +163,13 @@ public final class RelicCombat {
                 || event.getEntity() instanceof Mob m && m.getSpawnType()==MobSpawnType.SPAWNER) return;
         var s=Attunement.get(p);
         s.win(p);
+        if (s.has(MANDO) && event.getSource().getDirectEntity() instanceof PlasmaBolt)
+            s.combo.drum=p.level().getGameTime()+160;
+        if (s.has(BANE) && p.getHealth()<p.getMaxHealth()*.5f) {
+            p.heal(4);
+            PowerData.addMana(p,10);
+            flash(p,BANE);
+        }
         if (s.has(TIDE)) PowerData.addMana(p,5);
         if (s.has(HUNGER)) p.heal(1);
         if (s.has(COMET)) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,80,1));

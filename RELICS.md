@@ -9,6 +9,21 @@ Open **Datapad → Force Relics** or enter `/forcerelics`. Choose a relic with t
 
 Try **Crosscurrent** with **Storm Relay**. Shoot a hostile, close with a lit saber and fire again within four seconds. The third hit gets both bonuses. After Prison Break, **Broken Collar** clears weakness and slowness on a kill. Either Starlight Vault finale unlocks **Starlight Prism**, which restores three hearts and 25 mana for three kills in twelve seconds.
 
+## Boss Force Relics
+
+Darth Bane, Mandalore the Ultimate and the Acklay each make two independent rolls per player kill. You can receive both in one fight. The killing player automatically collects the results under **Force Relics**, even with a full inventory. Mob loot must be enabled. Unrestricted playtesting previews everything and skips these permanent rolls.
+
+- **60% for one ordinary relic** from the shared pool. Sentinel Stone reduces damage at low health, Dawn Shard boosts damage at full health, and Wind Pearl grants speed on a perfect guard. Missing relics have priority. Once you own all three, duplicates yield 50 credits.
+- **7% for the defeated boss’s signature relic**. Duplicates yield 250 credits.
+
+| Boss | Signature relic | Passive |
+| --- | --- | --- |
+| Darth Bane | Bane’s Hunger | Below half health, a hostile kill restores two hearts and 10 mana. |
+| Mandalore the Ultimate | Taung War Drum | After a blaster kill, land a lit saber strike within eight seconds for 60% more damage. |
+| Acklay | Petranaki Spine | After taking a melee hit, strike that attacker within five seconds for 40% more damage. |
+
+The separate trophy rolls below keep their original odds.
+
 # Boss spoils
 
 Press **Comma** or enter `/spoils`. With no outstanding rewards, this opens the relic collection. Inspect any of the five cards to see the boss, location, ability and standard drop chance. A first discovery is recorded when you claim a drop. You can use older items and traded gear without having discovered them yourself.
@@ -41,4 +56,4 @@ Each dropped helmet and pistol has its own world serial and the name of the orig
 * **Veil Step** — After studying a Sith Holocron, aim at a visible hostile within twelve blocks and sneak-use Dark Essence. You step behind it in a burst of ash. A blocked path or unsafe landing leaves the essence untouched. Both uses of Dark Essence share a ten-second cooldown.
 * **Chitin Guard** — Use three scales together for two permanent armor points. Then shed one at a time to clear poison and slowness, knock back nearby hostiles and gain Resistance I for fifteen seconds. The molt has a thirty-second cooldown.
 
-Install the same build on client and server. This version uses protocol 64.
+Install the same build on client and server. This version uses protocol 65.
