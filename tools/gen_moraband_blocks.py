@@ -5,7 +5,7 @@ from random import Random
 
 from PIL import Image, ImageDraw
 
-from gen_metal_pbr import METAL, maps
+from gen_metal_pbr import covered, maps
 
 ROOT = Path(__file__).resolve().parents[1] / "src/main/resources"
 ART = ROOT / "assets/pinnacleofpower"
@@ -24,7 +24,7 @@ def write(path, obj):
 def texture(name, image):
     folder = ART / "textures/block"
     image.save(folder / (name + ".png"))
-    if name in METAL:
+    if covered(name):
         for suffix, pixels in zip("sn", maps(name)):
             Image.fromarray(pixels).save(folder / f"{name}_{suffix}.png", optimize=True)
 
