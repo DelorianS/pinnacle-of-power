@@ -102,7 +102,12 @@ public final class SaberItem extends SwordItem {
             @Override public boolean applyForgeHandTransform(com.mojang.blaze3d.vertex.PoseStack pose,
                     net.minecraft.client.player.LocalPlayer player, net.minecraft.world.entity.HumanoidArm arm,
                     ItemStack held, float partial, float equip, float swing) {
-                // The renderer animates the entire grip, including draw and attack motion.
+                // Match the end of the draw, including the mirrored left-hand grip.
+                float side=arm==net.minecraft.world.entity.HumanoidArm.RIGHT?1:-1;
+                float cut=net.minecraft.util.Mth.sin(net.minecraft.util.Mth.sqrt(swing)*net.minecraft.util.Mth.PI);
+                pose.translate(side*(.34-.24*cut),-.32+.08*cut,-.67-.10*cut);
+                pose.mulPose(com.mojang.math.Axis.ZP.rotation(side*.85f*cut));
+                pose.mulPose(com.mojang.math.Axis.XP.rotation(-.64f*cut));
                 return true;
             }
 

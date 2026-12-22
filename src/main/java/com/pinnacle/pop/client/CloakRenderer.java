@@ -101,7 +101,7 @@ public final class CloakRenderer {
         Vec3 at(double x,double y,double z) { return neck.add(across.scale(x)).add(up.scale(y)).add(back.scale(z)); }
     }
 
-    private record Body(Frame chest, Frame head, Frame waist, Frame[] arms, Frame[] cuffs, Frame[] legs, Frame[] shins) {}
+    private record Body(Frame chest, Frame head, Frame waist, Frame[] arms, Frame[] cuffs, Frame[] legs, Frame[] shins, Frame grip) {}
 
     private static final class Epic {
         static Body body(Player p,float f,Vec3 origin) {
@@ -123,11 +123,13 @@ public final class CloakRenderer {
             };
             Frame chest=joint.apply("Chest"),head=joint.apply("Head"),hip=joint.apply("Root");
             if(chest==null || head==null || hip==null) return null;
+            var draw=SaberDraw.pose(p,f);
+            var grip=draw==null?null:joint.apply(draw.side()>0?"Tool_R":"Tool_L");
             return new Body(new Frame(head.neck,chest.across,chest.back,chest.up),head,hip,
                     new Frame[]{joint.apply("Arm_L"),joint.apply("Arm_R")},
                     new Frame[]{joint.apply("Hand_L"),joint.apply("Hand_R")},
                     new Frame[]{joint.apply("Thigh_L"),joint.apply("Thigh_R")},
-                    new Frame[]{joint.apply("Leg_L"),joint.apply("Leg_R")});
+                    new Frame[]{joint.apply("Leg_L"),joint.apply("Leg_R")},grip);
         }
     }
 
@@ -144,12 +146,18 @@ public final class CloakRenderer {
             int sign=i*2-1;
             float stride=sign*Mth.cos(p.walkAnimation.position(f)*.6662f)*p.walkAnimation.speed(f);
             Vec3 down=up.scale(-Mth.cos(stride)).add(z.scale(Mth.sin(stride)));
+            var draw=SaberDraw.pose(p,f);
+            if(draw!=null && (draw.side()==sign || draw.pass()>0)) {
+                double a=draw.pitch(),b=draw.roll();
+                down=down.lerp(up.scale(-Math.cos(a)*Math.cos(b)).add(z.scale(Math.sin(a)))
+                        .add(x.scale(sign*Math.sin(b)*Math.cos(a))),draw.weight()*(draw.side()==sign?1:draw.pass())).normalize();
+            }
             arms[i]=new Frame(chest.at(sign*.375,-.12,0),x,down.cross(x),down);
             cuffs[i]=new Frame(arms[i].at(0,.3,0),x,down.cross(x),down);
             down=up.scale(-Mth.cos(stride)).subtract(z.scale(Mth.sin(stride)));
             legs[i]=new Frame(waist.at(sign*.125,0,0),x,down.cross(x),down);
         }
-        return new Body(chest,head,waist,arms,cuffs,legs,null);
+        return new Body(chest,head,waist,arms,cuffs,legs,null,null);
     }
 
     @SubscribeEvent public static void draw(RenderLevelStageEvent e) {
@@ -167,18 +175,23 @@ public final class CloakRenderer {
                     || p==mc.getCameraEntity() && !e.getCamera().isDetached()
                     || com.pinnacle.pop.client.fx.VoxelSwarms.isPlayerHidden(p.getId())) continue;
             var belt=RobeScreen.belt(p);
-            if((cloth==null || style==null) && belt.empty()) continue;
+            var draw=SaberDraw.replacesHand(p)?SaberDraw.pose(p,f):null;
+            if(draw!=null) belt=SaberDraw.visibleBelt(p,belt);
+            if((cloth==null || style==null) && belt.empty() && draw==null) continue;
             Vec3 origin=p.getPosition(f).subtract(e.getCamera().getPosition());
             var matrix=WallFlip.robeMatrix(p,f,origin,view);
             Body body=Compat.epicFight()?Epic.body(p,f,origin):null;
             if(body==null) body=vanilla(p,f,origin);
-            if(!belt.empty() && !p.isSwimming() && !p.isFallFlying()) {
+            if((!belt.empty() || draw!=null) && !p.isSwimming() && !p.isFallFlying()) {
                 int light=LevelRenderer.getLightColor(mc.level,p.blockPosition().above());
-                int side=p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?-1:1;
+                int side=SaberDraw.dominant(p);
                 boolean bulky=!p.getItemBySlot(EquipmentSlot.LEGS).isEmpty() || !p.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
                 double radius=(style!=null && style.cut()!=2?.345:.295)+(bulky?.045:0);
-                if(belt.first()!=null) hang(matrix,body.waist,p,f,side,radius,belt.first(),light);
-                if(belt.second()!=null) hang(matrix,body.waist,p,f,-side,radius,belt.second(),light);
+                if(draw!=null) hang(matrix,body,p,f,draw.side(),radius,draw.hilt(),light,draw);
+                if(belt.first()!=null && (draw==null || draw.second()))
+                    hang(matrix,body,p,f,side,radius,belt.first(),light,null);
+                if(belt.second()!=null && (draw==null || !draw.second()))
+                    hang(matrix,body,p,f,-side,radius,belt.second(),light,null);
                 buffers.endBatch(SaberRenderer.Layers.HILT);
             }
             if(cloth==null || style==null) continue;
@@ -212,10 +225,17 @@ public final class CloakRenderer {
         }
     }
 
-    private static void hang(Matrix4f view,Frame waist,Player player,float partial,int side,double radius,
-                             com.pinnacle.pop.item.SaberBelt.Hilt hilt,int light) {
+    private static void hang(Matrix4f view,Body body,Player player,float partial,int side,double radius,
+                             com.pinnacle.pop.item.SaberBelt.Hilt hilt,int light,SaberDraw.Pose draw) {
         var ps=new com.mojang.blaze3d.vertex.PoseStack();
+        var waist=body.waist;
         var anchor=waist.at(side*radius,.08,-.115);
+        float lift=draw==null?0:draw.lift();
+        if(lift>0) {
+            // The tool socket is at the pommel. Match SaberSockets' palm pivot.
+            Vec3 palm=body.grip==null?waist.at(draw.x(),draw.y(),draw.z()):body.grip.at(0,0,-.13);
+            anchor=anchor.lerp(palm,SaberDraw.ease(lift*4));
+        }
         var x=waist.across;
         var y=waist.up;
         var z=x.cross(y).normalize();
@@ -225,14 +245,20 @@ public final class CloakRenderer {
         ps.last().pose().set(view).mul(basis);
         ps.last().normal().set(ps.last().pose());
         float swing=Mth.sin(player.walkAnimation.position(partial)*.6662f)*player.walkAnimation.speed(partial);
-        ps.mulPose(com.mojang.math.Axis.XP.rotation(-.27f+side*.16f*swing));
+        ps.mulPose(com.mojang.math.Axis.XP.rotation(Mth.lerp(lift,-.27f+side*.16f*swing,-.39f)));
         ps.mulPose(com.mojang.math.Axis.ZP.rotation(side*.09f));
         boolean staff=hilt.design()==com.pinnacle.pop.registry.Sabers.Design.VESPER;
-        float size=staff?.68f:.84f;
+        float size=Mth.lerp(lift,staff?.68f:.84f,1);
         ps.scale(size,size,size);
-        ps.translate(0,staff?-.36:hilt.design()==com.pinnacle.pop.registry.Sabers.Design.CINDERWAKE?-.25:-.18,0);
+        ps.translate(0,-.13*lift+(1-lift)*(staff?-.36:hilt.design()==com.pinnacle.pop.registry.Sabers.Design.CINDERWAKE?-.25:-.18),0);
+        float blade=draw==null?0:draw.blade();
         SaberRenderer.renderSaber(ps,Minecraft.getInstance().renderBuffers().bufferSource(),hilt.design(),hilt.style(),
-                player.tickCount+partial,1,0,0,hilt.meridian(),light);
+                player.tickCount+partial,1,blade,0,hilt.meridian(),light);
+        if(blade>0) {
+            var buffers=Minecraft.getInstance().renderBuffers().bufferSource();
+            buffers.endBatch(SaberRenderer.Layers.SOLID);
+            buffers.endBatch(SaberRenderer.Layers.GLOW);
+        }
     }
 
     private record Tailor(VertexConsumer out, Matrix4f m, int light) {

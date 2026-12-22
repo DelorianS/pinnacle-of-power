@@ -66,6 +66,22 @@ public final class EpicWeaponPose {
         var m = WeaponMotion.get(p);
         if (!p.isAlive() || p.isSwimming() || p.isFallFlying() || p.isSleeping()
                 || patch.getEntityState().hurt() || patch.getEntityState().inaction()) return;
+        var draw=SaberDraw.pose(p,partial);
+        if(draw!=null && patch.isEpicFightMode() && patch.getArmature().hasJoint("Root")) {
+            var rig=patch.getArmature();
+            Pose pose=(Pose)composed;
+            var hip=rig.getBoundTransformFor(pose,rig.searchJointByName("Root"));
+            var chest=rig.getBoundTransformFor(pose,rig.searchJointByName("Chest"));
+
+            var target=new Vector3f(draw.x(),draw.y(),draw.z()).rotate(hip.toQuaternion().normalize())
+                    .add(hip.m30-chest.m30,hip.m31-chest.m31-.29f,hip.m32-chest.m32);
+            var axis=new Quaternionf().rotateX(1.18f);
+            arm(rig,pose,draw.side(),target,axis,draw.weight());
+            if(draw.pass()>0)
+                arm(rig,pose,-draw.side(),new Vector3f(target).add(-draw.side()*.09f,.04f,0),
+                        axis,draw.weight()*draw.pass());
+            return;
+        }
         var main = p.getMainHandItem();
         boolean off = !(main.getItem() instanceof BlasterItem) && p.getOffhandItem().getItem() instanceof BlasterItem;
         var item = off ? p.getOffhandItem().getItem() : main.getItem();

@@ -1,6 +1,7 @@
 package com.pinnacle.pop.client.fx;
 
 import com.pinnacle.pop.compat.Compat;
+import com.pinnacle.pop.client.SaberDraw;
 import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.item.SaberItem;
@@ -124,6 +125,7 @@ public final class SaberFx {
         var mc = Minecraft.getInstance();
         active.forEach((hand, draw) -> {
             var p = hand.player;
+            if (hand.slot==InteractionHand.MAIN_HAND && p instanceof Player owner && SaberDraw.replacesHand(owner)) return;
             if (ReturningSaber.away(p.getItemInHand(hand.slot)) || p.isInvisible() || p.isRemoved() || p == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return;
             var style = draw.hum.style;
             float extension = draw.progress(partial);
@@ -250,7 +252,8 @@ public final class SaberFx {
                         design.swing.get(), SoundSource.PLAYERS, 0.72f, style.pitch(design) * range(0.95f, 1.05f), false);
             }
 
-            if (!Compat.epicFight() || player.isInvisible() || VoxelSwarms.isPlayerHidden(player.getId())
+            if (hand.slot==InteractionHand.MAIN_HAND && player instanceof Player owner && SaberDraw.replacesHand(owner)
+                    || !Compat.epicFight() || player.isInvisible() || VoxelSwarms.isPlayerHidden(player.getId())
                     || (player == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson())) {
                 last = null;
                 float rate = targetSpeed > hum.speed ? 0.45f : 0.18f;

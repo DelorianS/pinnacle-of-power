@@ -19,6 +19,8 @@ abstract class HumanoidChokeMixin {
     private void pinnacle$chokePose(LivingEntity entity, float limbSwing, float limbSwingAmount,
                                     float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
         HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
+        if(entity instanceof net.minecraft.world.entity.player.Player player)
+            com.pinnacle.pop.client.SaberDraw.vanilla(player,model,ageInTicks-player.tickCount);
         ChokePose.applyHumanoid(entity, ageInTicks, model.head, model.hat,
                 model.rightArm, model.leftArm, model.rightLeg, model.leftLeg);
     }
