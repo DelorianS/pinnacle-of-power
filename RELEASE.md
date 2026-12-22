@@ -7,13 +7,17 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
-## 1.2.0
+## 1.3.0
 
 Jedi Masters and Sith can use [Force Hurl](LIGHTSABERS.md#force-hurl) to lift and throw up to three boulders. Install matching builds on the client and server for protocol 71.
 
 [Blaster combat](BLASTERS.md) adds weapon-specific recoil, aimed bursts, precision hits and timed cooling.
 
 [Force Relics](RELICS.md#force-relics) adds 30 relics, level-based equipment slots and passive imprints to the datapad.
+
+[Starship flight](FLIGHT.md) adds orbital terrain and advance loading for landings. Explore the rebuilt Jedi Temple and Mos Eisley cantina, launch [Clone Wars campaigns](CAMPAIGNS.md), upgrade [armor](ARMOR.md) and unlock Saber Triad. See the [full release notes](https://github.com/DelorianS/pinnacle-of-power/releases/tag/v1.3.0).
+
+## 1.2.0
 
 [Five Tusken guards](TATOOINE.md#tusken-camps) defend each new desert camp. The update also adds the Night Line, apartment tours, courier work, street performances, new residents, flight maneuvers, the Tern shuttle and expanded bounty contracts. Install the same 1.2.0 JAR on both sides.
 
