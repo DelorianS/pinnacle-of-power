@@ -30,6 +30,7 @@ public final class TransitView {
 
     public static void begin(FlightTransit packet) {
         clear();
+        if(packet.kind()==FlightTransit.Kind.ORBIT) PlanetView.depart();
         runway=null;
         var mc=Minecraft.getInstance();
         if(mc.level==null || mc.player==null || mc.screen!=null || mc.getOverlay()!=null) return;
@@ -78,7 +79,7 @@ public final class TransitView {
             var ground=runway.threshold().below(47);
             boolean aboard=mc.player!=null && mc.player.getVehicle() instanceof Starship;
             if(mc.level==null || !mc.level.dimension().location().equals(runway.destination())
-                    || Util.getMillis()-start>8000 || aboard && !ground.closerToCenterThan(e.getCamera().getPosition(),100)
+                    || Util.getMillis()-start>30000 || aboard && !ground.closerToCenterThan(e.getCamera().getPosition(),100)
                     || mc.level.hasChunkAt(ground) && !mc.level.isEmptyBlock(ground) && mc.levelRenderer.isChunkCompiled(ground))
                 runway=null;
             else if(aboard) LandingScene.pier(e,runway);
@@ -98,7 +99,7 @@ public final class TransitView {
                 entered && !mc.level.dimension().location().equals(transit.destination())) {clear();return;}
         if(projected) return;
         if(transit.kind()!=FlightTransit.Kind.RAMP && entered) {
-            // Orbit has no mesh. On the ground wait for terrain as well as the passenger link,
+            // A projected surface can take over once the passenger link is ready,
             // with a hard limit for empty dimensions, slow servers and alternate renderers.
             if(fade==0 && (elapsed>=1150 || ready(mc))) fade=Util.getMillis();
             if(fade!=0) {
@@ -130,10 +131,13 @@ public final class TransitView {
             return mc.player!=null && feet.closerToCenterThan(mc.player.position(),12)
                     && mc.level.hasChunkAt(feet) && mc.levelRenderer.isChunkCompiled(feet.below());
         }
-        return mc.player!=null && mc.player.getVehicle() instanceof Starship ship
-                && transit.threshold().closerToCenterThan(ship.position(),64)
-                && mc.level.hasChunkAt(ship.blockPosition())
-                && (transit.kind()==FlightTransit.Kind.ORBIT || runway!=null || mc.levelRenderer.countRenderedChunks()>=8);
+        if(mc.player==null || !(mc.player.getVehicle() instanceof Starship ship)
+                || !transit.threshold().closerToCenterThan(ship.position(),64)) return false;
+        if(PlanetView.visible(transit.destination())) return true;
+        if(!mc.level.hasChunkAt(ship.blockPosition())) return false;
+        if(transit.kind()==FlightTransit.Kind.ORBIT)
+            return com.pinnacle.pop.space.OrbitalTerrain.of(transit.destination())==null || Util.getMillis()-start>=380;
+        return runway!=null || mc.levelRenderer.countRenderedChunks()>=8;
     }
 
     private static void dissolve(Minecraft mc,float opacity) {

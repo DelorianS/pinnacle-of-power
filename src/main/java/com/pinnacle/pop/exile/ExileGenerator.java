@@ -28,7 +28,7 @@ import java.util.concurrent.Executor;
 import static net.minecraft.world.level.block.Blocks.*;
 
 /** Read-only shrine columns shared by terrain generation, height queries and distant scenery. */
-final class ExileGenerator extends FlatLevelSource {
+public final class ExileGenerator extends FlatLevelSource {
     static final Codec<ExileGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             FlatLevelGeneratorSettings.CODEC.fieldOf("settings").forGetter(ExileGenerator::settings),
             Codec.BOOL.fieldOf("forest").forGetter(g -> g.forest),
@@ -98,7 +98,7 @@ final class ExileGenerator extends FlatLevelSource {
         return Math.max(Math.abs(x) - 24, Math.abs(z - 12) - 36);
     }
 
-    private int surface(int x, int z, int margin) {
+    private static int surface(int x, int z, int margin, boolean forest) {
         double weathering = 3 * noise(x,z,8) + noise(x,z,3);
         double ridge = noise(x+700,z,41);
         double bed = forest ? 11 * noise(x,z,32) + 27 * Math.max(0, ridge)
@@ -106,7 +106,7 @@ final class ExileGenerator extends FlatLevelSource {
         return FLOOR + (int) ((bed + weathering) * Mth.clamp(margin / 31.0, 0, 1));
     }
 
-    private void wilds(BlockState[] column, int x, int z, int top, int margin) {
+    private static void wilds(BlockState[] column, int x, int z, int top, int margin, boolean mandalore) {
         if (mandalore) {
             int strata = (int) (noise(x,z,29)*4);
             for (int y = top - 16; y <= top; y++) {
@@ -129,7 +129,7 @@ final class ExileGenerator extends FlatLevelSource {
         int dx = Math.abs(x-cx), dz = Math.abs(z-cz);
         int dist = dx*dx + dz*dz;
         if (dist > 25 || edge(cx,cz) <= 6) return;
-        int base = surface(cx,cz,edge(cx,cz));
+        int base = surface(cx,cz,edge(cx,cz),true);
         int cap = base + 9 + seed % 15;
         if (dist <= 1 && top < cap) Arrays.fill(column,top,cap,CRIMSON_STEM.defaultBlockState());
         int y = cap - dist / 10;
@@ -140,12 +140,20 @@ final class ExileGenerator extends FlatLevelSource {
     }
 
     private BlockState[] column(BlockState[] out, int x, int z) {
+        return column(out, x, z, forest, mandalore);
+    }
+
+    public static BlockState[] mandalore(BlockState[] out, int x, int z) {
+        return column(out, x, z, false, true);
+    }
+
+    private static BlockState[] column(BlockState[] out, int x, int z, boolean forest, boolean mandalore) {
         if (!forest && !mandalore) {
             var gate = Math.abs(x) <= 24 && z >= -40 && z <= 48 ? Plans.GATE[(z + 40) * 49 + x + 24] : null;
             return MorabandTerrain.column(out, x, z, FLOOR, gate);
         }
         int margin = edge(x, z);
-        int top = margin <= 0 ? FLOOR : surface(x, z, margin);
+        int top = margin <= 0 ? FLOOR : surface(x, z, margin, forest);
         out[0] = BEDROCK.defaultBlockState();
         Arrays.fill(out, 1, top+1, (mandalore ? STONE : BLACKSTONE).defaultBlockState());
         Arrays.fill(out, top+1, HEIGHT, AIR.defaultBlockState());
@@ -153,7 +161,7 @@ final class ExileGenerator extends FlatLevelSource {
             var plan = mandalore ? Plans.COURT : Plans.TREE;
             var shrine = plan[(z + 24) * 49 + x + 24];
             System.arraycopy(shrine, 0, out, FLOOR, shrine.length);
-        } else wilds(out, x, z, top, margin);
+        } else wilds(out, x, z, top, margin, mandalore);
         return out;
     }
 

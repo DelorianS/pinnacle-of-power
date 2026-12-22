@@ -1,7 +1,7 @@
 package com.pinnacle.pop.client;
 
 import com.pinnacle.pop.bespin.Bespin;
-import com.pinnacle.pop.trials.TrialGenerator;
+import com.pinnacle.pop.space.OrbitalTerrain;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -35,10 +35,6 @@ import org.joml.Vector3f;
 public final class CapitalSky {
     private static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(
             PinnacleOfPower.MODID,"textures/fx/white.png");
-    private static final ResourceLocation PLANET = ResourceLocation.fromNamespaceAndPath(
-            PinnacleOfPower.MODID,"textures/environment/coruscant.png");
-    private static final ResourceLocation NABOO_PLANET = ResourceLocation.fromNamespaceAndPath(
-            PinnacleOfPower.MODID,"textures/environment/naboo.png");
     private static final ResourceLocation CLOUDS = Bespin.WORLD.withPath("textures/environment/bespin_clouds.png");
     private static final ResourceLocation MIST = Bespin.WORLD.withPath("textures/environment/bespin_mist.png");
     private static final int[] PAINT = {0xB8BCC2,0xAF4737,0xC49436,0x51778B,0x8F9290,0xE3D5BB};
@@ -68,9 +64,12 @@ public final class CapitalSky {
             else DeckView.render(event,mc.renderBuffers().bufferSource());
             return;
         }
-        boolean orbit = world.equals(Coruscant.ORBIT) || world.equals(Naboo.ORBIT) || world.equals(com.pinnacle.pop.geonosis.Geonosis.ORBIT)
-                || world.equals(com.pinnacle.pop.kessel.Kessel.ORBIT)
-                || world.equals(com.pinnacle.pop.mandalore.Mandalore.ORBIT) || TrialGenerator.ORBITS.containsValue(world);
+        var planet=OrbitalTerrain.of(world);
+        boolean orbit=planet!=null && planet.orbit.equals(world);
+        if (planet!=null && !orbit && event.getStage()==RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            PlanetView.render(event,planet,false);
+            return;
+        }
         boolean bespin = world.equals(Bespin.WORLD);
         if (!orbit && !bespin && !world.equals(Coruscant.CITY)) return;
         // Complementary treats custom worlds like the Overworld. Composite the orbital sky
@@ -82,7 +81,8 @@ public final class CapitalSky {
             try {
                 RenderSystem.setShaderFogStart(Float.MAX_VALUE);
                 RenderSystem.setShaderFogEnd(Float.MAX_VALUE);
-                orbit(event, buffers, mc.gameRenderer.getDepthFar());
+                if(planet!=OrbitalTerrain.DUNES || !net.minecraftforge.fml.ModList.get().isLoaded("swplanets")) orbit(event, buffers, mc.gameRenderer.getDepthFar());
+                PlanetView.render(event,planet,true);
             } finally {
                 RenderSystem.setShaderFogStart(fogStart);
                 RenderSystem.setShaderFogEnd(fogEnd);
@@ -212,24 +212,6 @@ public final class CapitalSky {
         starfield(event, ps.last().pose(), buffers.getBuffer(stars), distance*.90f);
         buffers.endBatch(stars);
 
-        ResourceLocation dim = Minecraft.getInstance().level.dimension().location();
-        var texture = dim.equals(Naboo.ORBIT) ? NABOO_PLANET : PLANET;
-        if (TrialGenerator.ORBITS.containsValue(dim) || dim.equals(com.pinnacle.pop.geonosis.Geonosis.ORBIT)
-                || dim.equals(com.pinnacle.pop.kessel.Kessel.ORBIT)
-                || dim.equals(com.pinnacle.pop.mandalore.Mandalore.ORBIT))
-            texture = dim.withPath("textures/environment/" + dim.getPath().replace("_orbit", "") + ".png");
-        var type = RenderType.entityTranslucentEmissive(texture);
-        if(type==null) return;
-        var out = buffers.getBuffer(type);
-        // A sky object follows the observer. Grow the disc during atmospheric descent.
-        float depth = far * .40f;
-        float radius = depth*Mth.clamp(1.05f - ((float)event.getCamera().getPosition().y-48)/270, .35f,1.35f);
-        var mat = ps.last().pose();
-        vertex(out,mat,-radius,-depth,-radius,0,0,0xFFFFFF);
-        vertex(out,mat,-radius,-depth,radius,0,1,0xFFFFFF);
-        vertex(out,mat,radius,-depth,radius,1,1,0xFFFFFF);
-        vertex(out,mat,radius,-depth,-radius,1,0,0xFFFFFF);
-        buffers.endBatch(type);
     }
 
     private static void starfield(RenderLevelStageEvent event, Matrix4f mat, VertexConsumer out, float depth) {

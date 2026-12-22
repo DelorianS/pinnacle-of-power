@@ -1,5 +1,6 @@
 {
   "dimension": "swplanets:tatooine",
+  "orbit": "swplanets:tatooine_orbit",
   "gravity": 9.8,
   "oxygen": true,
   "solar_power": 22,

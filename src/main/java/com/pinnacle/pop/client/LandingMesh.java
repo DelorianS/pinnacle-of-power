@@ -85,6 +85,10 @@ final class LandingMesh {
     }
 
     static void draw(boolean hull,Matrix4f matrix,float day,ResourceLocation world,boolean providence) {
+        draw(hull,matrix,day,world,providence,1);
+    }
+
+    static void draw(boolean hull,Matrix4f matrix,float day,ResourceLocation world,boolean providence,float opacity) {
         var current=sprite(Blocks.STONE.defaultBlockState());
         if(current!=atlas) { close(); atlas=current; }
         if(hull && (ship==null || dreadnaught!=providence)) {
@@ -99,7 +103,7 @@ final class LandingMesh {
         }
         var buffer=hull?ship:pier;
         RenderSystem.setShaderTexture(0,TextureAtlas.LOCATION_BLOCKS);
-        RenderSystem.setShaderColor(.39f+.61f*day,.46f+.54f*day,.62f+.38f*day,1);
+        RenderSystem.setShaderColor(.39f+.61f*day,.46f+.54f*day,.62f+.38f*day,opacity);
         buffer.bind();
         buffer.drawWithShader(matrix,RenderSystem.getProjectionMatrix(),GameRenderer.getPositionTexColorShader());
         VertexBuffer.unbind();

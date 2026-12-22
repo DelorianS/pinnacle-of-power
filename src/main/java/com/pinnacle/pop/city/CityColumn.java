@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.Arrays;
 
 /** Cross sections of Galactic City. All distances are in blocks, with Y 84 as the civic datum. */
-final class CityColumn implements TemplePlan.Column {
+public final class CityColumn implements TemplePlan.Column {
     static final int MIN = -64, DEPTH = 384;
     static final int PORTAL_X = 96;
     static final int PORTAL_Z = -240;
@@ -41,7 +41,7 @@ final class CityColumn implements TemplePlan.Column {
     private static final BlockState COPPER = Blocks.WAXED_CUT_COPPER.defaultBlockState();
     private final boolean legacy, homes, previousTemple;
 
-    CityColumn() { this(false); }
+    public CityColumn() { this(false); }
     CityColumn(boolean legacy) { this(legacy,!legacy); }
     /** {@code homes} adds the apartments. Upgrades compare against the towers as they were without them. */
     CityColumn(boolean legacy, boolean homes) { this(legacy, homes, false); }
@@ -83,7 +83,7 @@ final class CityColumn implements TemplePlan.Column {
 
     private static int radius(int a, int b) { return (int)Math.sqrt(a*a+b*b); }
 
-    BlockState[] build(int wx, int wz) { return build(wx,wz,true); }
+    public BlockState[] build(int wx, int wz) { return build(wx,wz,true); }
 
     BlockState[] build(int wx, int wz, boolean market) { return build(wx,wz,market,true); }
 

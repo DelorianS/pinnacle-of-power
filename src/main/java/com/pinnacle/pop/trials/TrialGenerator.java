@@ -43,6 +43,10 @@ public final class TrialGenerator extends FlatLevelSource {
     }
 
     BlockState[] fill(BlockState[] states, int x, int z) {
+        return column(states, x, z, ocean);
+    }
+
+    public static BlockState[] column(BlockState[] states, int x, int z, boolean ocean) {
         java.util.Arrays.fill(states, Blocks.AIR.defaultBlockState());
         if (ocean) Kamino.fill(states, x, z);
         else if (!Sanctuary.fill(states, x, z)) Ilum.fill(states, x, z);

@@ -128,11 +128,15 @@ public final class Starport extends SavedData {
         }
     }
 
-    boolean request() {
+    private boolean fits() {
         int margin=desert ? TatooineTowns.STRIP_BLEND : 0;
-        if (!level.getWorldBorder().isWithinBounds(origin.offset(-37-margin,0,-81-margin))
-                || !level.getWorldBorder().isWithinBounds(origin.offset(95+margin,0,81+margin))
-                || origin.getY()+37 >= level.getMaxBuildHeight()) return false;
+        return level.getWorldBorder().isWithinBounds(origin.offset(-37-margin,0,-81-margin))
+                && level.getWorldBorder().isWithinBounds(origin.offset(95+margin,0,81+margin))
+                && origin.getY()+37 < level.getMaxBuildHeight();
+    }
+
+    boolean request() {
+        if(!fits()) return false;
         requested = true;
         return true;
     }
@@ -237,9 +241,24 @@ public final class Starport extends SavedData {
         return 0;
     }
 
+    private static final int[] ORDER={1,2,0,3,5,6,4,7};
+
+    /** Forecast a berth without requesting construction, loading a chunk or reserving anything. */
+    public BlockPos preview(Starship ship) {
+        if(!fits()) return null;
+        for(int i:ORDER) {
+            var at=pad(i);
+            for(int x=(at.getX()-12)>>4;x<=(at.getX()+12)>>4;x++)
+                for(int z=(at.getZ()-12)>>4;z<=(at.getZ()+12)>>4;z++)
+                    if(level.getChunkSource().getChunkNow(x,z)==null) return at;
+            if(clear(ship,at)) return at;
+        }
+        return null;
+    }
+
     public BlockPos assign(Starship ship) {
         if (!request()) return null;
-        for (int i : new int[]{1,2,0,3,5,6,4,7}) {
+        for (int i : ORDER) {
             var at = pad(i);
             // Restore saved vehicles before checking a previously unattended pad.
             for (int x : new int[]{-12,0,12}) for (int z : new int[]{-12,0,12})

@@ -154,7 +154,17 @@ public final class GeonosisColumn {
 
     // ------------------------------------------------------------------ the column
 
-    public BlockState[] build(int x, int z) {
+    public BlockState[] build(int x, int z) { return build(x,z,false); }
+
+    /** Far samples retain every mesa, crater and canyon without resolving small outcrops. */
+    public static BlockState ridge(int x,int z,int top) {
+        return surface(x,z,top,top>GROUND_Y+5 ? 2 : 0);
+    }
+
+    /** Same features and top blocks, skipping buried strata outside the excavated arena. */
+    public BlockState[] skyline(int x,int z) { return build(x,z,!ARENA.built(x,z)); }
+
+    private BlockState[] build(int x,int z,boolean skyline) {
         Arrays.fill(col, AIR);
         col[0] = BEDROCK;
         int top = height(x, z);
@@ -164,7 +174,8 @@ public final class GeonosisColumn {
         slope = Math.max(slope, Math.abs(height(x, z + 1) - top));
         slope = Math.max(slope, Math.abs(height(x, z - 1) - top));
         BlockState skin = surface(x, z, top, slope);
-        for (int y = MIN + 1; y <= top; y++) col[y - MIN] = below(x, y, z, top, slope, skin);
+        if (skyline) col[top-MIN]=skin;
+        else for (int y = MIN + 1; y <= top; y++) col[y - MIN] = below(x, y, z, top, slope, skin);
         boolean wild = wild(x, z) > 0;
         if (wild) features(x, z, top);
         ARENA.apply(col, x, z, GROUND_Y - MIN);
@@ -173,6 +184,7 @@ public final class GeonosisColumn {
             way(x, z);
             if (col[top + 1 - MIN].isAir()) scatter(x, z, top, skin);
         }
+        if(skyline && col[top-MIN].isAir()) return build(x,z);
         return col;
     }
 

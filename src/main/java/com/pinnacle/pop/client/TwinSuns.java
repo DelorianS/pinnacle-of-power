@@ -34,7 +34,15 @@ public final class TwinSuns {
         var fix = SKIES.get(id);
         if (fix == null) return source;
         var known = CACHE.get(id);
-        if (known == null || known.source != source) CACHE.put(id,known = new Result(source,apply(fix,source)));
+        if (known == null || known.source != source) {
+            var sky=apply(fix,source);
+            if(id.equals(world("tatooine_orbit"))) {
+                // PlanetView supplies the globe. Leave both suns and custom sky objects in place.
+                var planetTexture=world("textures/sky/tatooine.png");
+                sky=sky.stream().filter(s->!planetTexture.equals(s.texture())).toList();
+            }
+            CACHE.put(id,known = new Result(source,sky));
+        }
         return known.sky;
     }
 

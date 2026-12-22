@@ -25,7 +25,7 @@ import java.util.concurrent.Executor;
 import static net.minecraft.world.level.block.Blocks.*;
 
 /** The port and the pit share a level shelf. Folded shale ridges rise around it. */
-final class KesselGenerator extends FlatLevelSource {
+public final class KesselGenerator extends FlatLevelSource {
     public static final Codec<KesselGenerator> CODEC = FlatLevelGeneratorSettings.CODEC.fieldOf("settings")
             .xmap(KesselGenerator::new, KesselGenerator::settings).codec();
 
@@ -37,7 +37,7 @@ final class KesselGenerator extends FlatLevelSource {
         static final ColumnPlan PLAN = new ColumnPlan("kessel", 96);
     }
 
-    private static BlockState[] column(BlockState[] out, int x, int z) {
+    public static BlockState[] column(BlockState[] out, int x, int z) {
         double edge = Math.min(Math.hypot(x,z)-61, Math.hypot(x,z-79)-18);
         double rough = Mth.clamp(edge/36, 0, 1);
         double fold = WARP.getValue(x/65., z/70.);

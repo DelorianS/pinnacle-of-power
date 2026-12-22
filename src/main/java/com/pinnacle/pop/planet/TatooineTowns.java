@@ -7,6 +7,7 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -128,6 +129,34 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
                 throw new java.io.UncheckedIOException(ex);
             }
         }
+    }
+
+    /** The standalone Twin Suns flat layers end at Y=100. Reuse the town feature's roof plans. */
+    public static BlockState[] skyline(BlockState[] out,int x,int z) {
+        java.util.Arrays.fill(out,Blocks.AIR.defaultBlockState());
+        int floor=100+64;
+        out[floor]=Blocks.SAND.defaultBlockState();
+        int dx=x-EISLEY,dz=z-LATITUDE;
+        TownPlan.Column column=null;
+        if(Math.abs(dx)<=COURT_X_RADIUS && Math.abs(z-COURT_Z)<=COURT_Z_RADIUS)
+            column=Plans.COURT[dx+COURT_X_RADIUS][z-COURT_Z+COURT_Z_RADIUS];
+        else if(Math.abs(dz)<=EDGE) {
+            boolean eisley=x<(EISLEY+ESPA)/2;
+            dx=x-(eisley?EISLEY:ESPA);
+            if(Math.hypot(Math.max(0,Math.abs(dx)-48),Math.max(0,Math.abs(dz)-48))<=EDGE-48)
+                column=(eisley?TownPlan.Eisley.PLAN:TownPlan.Espa.PLAN).column(dx,dz);
+        }
+        if(column==null) for(var camp:CAMPS) {
+            int a=x-camp.getX(),b=z-camp.getZ();
+            if(Math.abs(a)<=CAMP_RADIUS && Math.abs(b)<=CAMP_RADIUS)
+                column=Plans.CAMP[a+CAMP_RADIUS][b+CAMP_RADIUS];
+        }
+        if(column!=null) {
+            out[floor+column.bottom-1]=Blocks.SANDSTONE.defaultBlockState();
+            for(int y=column.bottom;y<=column.top;y++)
+                out[floor+y]=column.get(y,y<0 ? Blocks.SANDSTONE.defaultBlockState() : out[floor+y]);
+        }
+        return out;
     }
 
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> c) {

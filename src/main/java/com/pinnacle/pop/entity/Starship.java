@@ -20,6 +20,8 @@ import com.pinnacle.pop.space.FlightAttitude;
 import com.pinnacle.pop.space.Galaxy;
 import com.pinnacle.pop.space.ArrivalChunks;
 import com.pinnacle.pop.net.FlightTransit;
+import com.pinnacle.pop.net.SurfaceScan;
+import com.pinnacle.pop.space.OrbitalTerrain;
 import com.pinnacle.pop.space.IonDrive;
 import com.pinnacle.pop.fleet.FleetCommand;
 import com.pinnacle.pop.fleet.Starport;
@@ -111,6 +113,7 @@ public final class Starship extends Entity {
     private UUID owner, vesselId;
     private boolean jumping;
     private double sampledAltitude=Double.NaN;
+    private int nextScan;
     private int lerpSteps;
     private double lerpX, lerpY, lerpZ, lerpYaw, lerpPitch;
     /** Client visuals: bank angle and engine output. */
@@ -533,6 +536,10 @@ public final class Starship extends Entity {
                     }
                     sampledAltitude=getY();
                 }
+                if (Galaxy.isOrbit(server) && tickCount>=nextScan && getY()>48) {
+                    SurfaceScan.survey(this,server);
+                    nextScan=tickCount+(getY()>180 ? 100 : tickCount<=4 || getY()<90 ? 16 : 40);
+                }
                 var destination = Galaxy.boundary(server, getY());
                 if (destination != null && destination != server) {
                     travel(destination);
@@ -725,7 +732,11 @@ public final class Starship extends Entity {
         } else if (port!=null && captain instanceof ServerPlayer pilot) {
             pilot.sendSystemMessage(Component.literal("No free bay. Manual approach. Retry with /dock."));
         }
-        next.moveTo(x, y, z, arriveYaw, 0);
+        var terrain=OrbitalTerrain.of(id);
+        boolean reentry=terrain!=null && terrain.world.equals(id) && terrain.orbit.equals(level().dimension().location());
+        // Do not snap back to a level, north-facing camera on atmospheric entry.
+        if(reentry) arriveYaw=getYRot();
+        next.moveTo(x, y, z, arriveYaw, reentry ? getXRot() : 0);
         setRemoved(RemovalReason.CHANGED_DIMENSION);
         target.addDuringTeleport(next);
         if (next.isFalcon()) FalconCabin.track(next);
@@ -733,7 +744,8 @@ public final class Starship extends Entity {
         for (Entity e : crew) {
             if (!(e instanceof ServerPlayer p)) continue;
             FlightTransit.aboard(p,target,next.blockPosition(),pad==null ? null : port.origin());
-            p.teleportTo(target, x, y, z, pad!=null || capital || faceNorth ? arriveYaw : p.getYRot(), arrivePitch);
+            p.teleportTo(target, x, y, z, !reentry && (pad!=null || capital || faceNorth) ? arriveYaw : p.getYRot(),
+                    reentry ? p.getXRot() : arrivePitch);
             if (p.level() != target) continue;
             p.startRiding(next, true);
             p.resetFallDistance();
@@ -745,6 +757,11 @@ public final class Starship extends Entity {
             else if (naboo) p.displayClientMessage(Component.translatable("naboo.pinnacleofpower.arrive"), false);
             else if (tatooine) p.displayClientMessage(Component.translatable("tatooine.pinnacleofpower.arrive",
                     TatooineTowns.ESPA, TatooineTowns.LATITUDE), false);
+        }
+        if(terrain!=null && terrain.orbit.equals(id) && next.isVehicle()) {
+            // The first detailed mesh should be centred on the destination, even on a cold jump.
+            SurfaceScan.survey(next,target);
+            next.nextScan=16;
         }
         target.playSound(null, next, ShipSounds.HYPERSPACE_ARRIVE.get(), next.getSoundSource(), 2.5f, isFalcon() ? .82f : 1);
         return next;

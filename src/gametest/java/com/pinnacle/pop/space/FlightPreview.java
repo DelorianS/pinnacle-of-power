@@ -24,12 +24,13 @@ import net.minecraftforge.fml.common.Mod;
 /** Integrated server test. Only takes control in its own fresh survey world. */
 @Mod.EventBusSubscriber(modid="pinnacleofpower",value=Dist.CLIENT)
 public final class FlightPreview {
-    private static final boolean ENABLED="1".equals(System.getenv("POP_FLIGHT_TEST"));
+    private static final boolean ORBITS="1".equals(System.getenv("POP_ORBIT_TEST"));
+    private static final boolean ENABLED=ORBITS || "1".equals(System.getenv("POP_FLIGHT_TEST"));
     private static final String WORLD="Approach "+System.currentTimeMillis();
     private static int stage, age, wait, screens;
     private static long start;
     @SubscribeEvent public static void screen(ScreenEvent.Opening e) {
-        if (stage>=2 && stage<=6 && (e.getNewScreen() instanceof ReceivingLevelScreen || e.getNewScreen() instanceof ProgressScreen)) {
+        if (stage>=2 && stage<=(ORBITS?ROUTE.length*2+1:6) && (e.getNewScreen() instanceof ReceivingLevelScreen || e.getNewScreen() instanceof ProgressScreen)) {
             screens++;
             System.out.println("APPROACH visible "+e.getNewScreen());
         }
@@ -51,7 +52,7 @@ public final class FlightPreview {
                             .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
             return;
         }
-        if (++age>1700) {System.out.println("APPROACH timeout "+stage); mc.stop(); return;}
+        if (++age>(ORBITS?5200:1700)) {System.out.println("APPROACH timeout "+stage); mc.stop(); return;}
         var server=mc.getSingleplayerServer();
         var p=mc.player;
         if(server==null || p==null || mc.level==null || !WORLD.equals(server.getWorldData().getLevelName())) return;
@@ -69,8 +70,13 @@ public final class FlightPreview {
                 ship.moveTo(pilot.getX(),156,pilot.getZ(),0,0);
                 pilot.serverLevel().addFreshEntity(ship);
                 pilot.startRiding(ship,true);
-                System.out.println("APPROACH plot "+ship.plot(pilot,Coruscant.CITY));
+                if(ORBITS) ship.travel(Galaxy.level(server,ROUTE[0].orbit));
+                else System.out.println("APPROACH plot "+ship.plot(pilot,Coruscant.CITY));
             });
+            return;
+        }
+        if(ORBITS) {
+            flight(mc);
             return;
         }
         var expected=switch(stage) {
@@ -111,5 +117,60 @@ public final class FlightPreview {
             ship.travel(level);
             System.out.println("APPROACH transfer "+dest+" ms "+(Util.getMillis()-begin));
         });
+    }
+
+    private static final OrbitalTerrain[] ROUTE={OrbitalTerrain.CITY,OrbitalTerrain.DESERT,OrbitalTerrain.LAKES,
+            OrbitalTerrain.ICE,OrbitalTerrain.CLOUDS,OrbitalTerrain.HIGHLANDS,OrbitalTerrain.MINES,
+            OrbitalTerrain.SEA,OrbitalTerrain.DUNES};
+    private static int band;
+
+    private static void flight(Minecraft mc) {
+        if(stage>ROUTE.length*2+1) return;
+        var planet=ROUTE[(stage-2)/2];
+        boolean orbit=stage%2==0;
+        var p=mc.player;
+        var here=mc.level.dimension().location();
+        if(orbit && here.equals(planet.world)) {
+            stage++; wait=0; band=0;
+            orbit=false;
+        }
+        if(!here.equals(orbit?planet.orbit:planet.world) || !(p.getVehicle() instanceof Starship ship)) return;
+        wait++;
+        mc.options.hideGui=true;
+        if(orbit) {
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            p.setYRot(180);
+            p.setXRot((float)Math.min(87,32+(ship.getY()-48)*.54));
+            if(wait>70) ship.setDeltaMovement(0,-1.4,0);
+            int[] levels={161,143,125,105,86,70,58,51};
+            if(wait>=65 && band<levels.length && ship.getY()<=levels[band]) {
+                photo(mc,planet+"-orbit-"+band++,ship);
+            }
+            return;
+        }
+        if(wait==3 || wait==10 || wait==24 || wait==62 || wait==104 || wait==154 || wait==205)
+            photo(mc,planet+"-surface-"+wait,ship);
+        boolean port=planet==OrbitalTerrain.CITY || planet==OrbitalTerrain.LAKES || planet==OrbitalTerrain.DUNES;
+        if(wait>35 && !port && !ship.onGround() && ship.getY()>65) ship.setDeltaMovement(0,-1.5,0);
+        if(wait==78) mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        if(wait<128 || wait<(port?500:230) && !ship.onGround() && !ship.verticalCollisionBelow) return;
+        photo(mc,planet+"-landing",ship);
+        if(stage==ROUTE.length*2+1) {
+            System.out.println("APPROACH completed with "+screens+" loading screens");
+            mc.stop(); stage++; return;
+        }
+        var server=mc.getSingleplayerServer();
+        var id=p.getUUID();
+        var next=ROUTE[(stage-1)/2];
+        stage++; wait=0; band=0;
+        server.execute(()->{
+            var pilot=server.getPlayerList().getPlayer(id);
+            ((Starship)pilot.getVehicle()).travel(Galaxy.level(server,next.orbit));
+        });
+    }
+
+    private static void photo(Minecraft mc,String name,Starship ship) {
+        Screenshot.grab(mc.gameDirectory,name+".png",mc.getMainRenderTarget(),c->{});
+        System.out.println("APPROACH "+name+" "+ship.position()+" pitch "+mc.player.getXRot()+" screen "+mc.screen);
     }
 }
