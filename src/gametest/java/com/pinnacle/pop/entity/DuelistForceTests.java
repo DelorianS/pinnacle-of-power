@@ -2,6 +2,8 @@ package com.pinnacle.pop.entity;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.registry.ModEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.effect.MobEffects;
@@ -94,5 +96,40 @@ public class DuelistForceTests {
         cast(h, lord, other, 8, false);
         h.assertTrue(other.getHealth() < other.getMaxHealth(), "No lightning damage");
         h.succeed();
+    }
+
+    @GameTest(template="arena",batch="force_duelists")
+    public static void templeHurl(GameTestHelper h) {
+        var master = h.spawnWithNoFreeWill(ModEntities.JEDI_MASTER.get(), 0, 3, 4);
+        var foe = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 10, 3, 4);
+        for (int x=0; x<=10; x++) for (int z=2; z<=6; z++)
+            h.setBlock(new BlockPos(x,2,z), Blocks.STONE);
+        var cast = new DuelistForce();
+        h.assertTrue(cast.begin(master,foe,master.distanceToSqr(foe),new DuelFootwork()), "Cast started");
+        for (int i=0;i<20;i++) cast.tick(master,foe);
+        h.assertTrue(foe.getHealth() == foe.getMaxHealth(), "No instant lightning hit");
+        h.runAfterDelay(12, () -> {
+            h.assertTrue(foe.getHealth() == foe.getMaxHealth()-12, "Three flying stones hit, health " + foe.getHealth());
+            h.assertBlockPresent(Blocks.STONE, new BlockPos(2,2,6));
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="arena",batch="force_duelists")
+    public static void sithHurlInterrupted(GameTestHelper h) {
+        var lord = h.spawnWithNoFreeWill(ModEntities.SITH_LORD.get(), 0, 3, 4);
+        var foe = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 10, 3, 4);
+        for (int x=0; x<=10; x++) for (int z=2; z<=6; z++)
+            h.setBlock(new BlockPos(x,2,z), Blocks.SANDSTONE);
+        var cast = new DuelistForce();
+        var feet = new DuelFootwork();
+        h.assertTrue(cast.begin(lord,foe,lord.distanceToSqr(foe),feet), "Sith cast started");
+        for (int i=0;i<12;i++) cast.tick(lord,foe);
+        cast.cancel();
+        h.assertFalse(cast.casting() || cast.begin(lord,foe,lord.distanceToSqr(foe),feet), "Interrupt retains cooldown");
+        h.runAfterDelay(22, () -> {
+            h.assertTrue(foe.getHealth() == foe.getMaxHealth(), "Interrupted rocks never hit");
+            h.succeed();
+        });
     }
 }

@@ -27,7 +27,7 @@ public class Config {
                 .define("skillTree", true);
         SKILL_POINTS_PER_LEVEL = b.comment("Skill points per new Galactic level and per new highest Minecraft XP level")
                 .defineInRange("skillPointsPerLevel", 1, 0, 100);
-        CATACLYSM_TERRAIN = b.comment("Cosmic and God tier spells (Starfall Lance, Event Horizon) destroy terrain.",
+        CATACLYSM_TERRAIN = b.comment("Cosmic and God tier spells (Starfall Lance, Event Horizon, Force Hurl) destroy terrain.",
                         "Blocks with block entities (chests, furnaces...) and unbreakable blocks are always spared.")
                 .define("cataclysmTerrain", true);
         FORCE_PUSH_TERRAIN = b.comment("Allow enemies launched by Force Push to break common wall blocks.")

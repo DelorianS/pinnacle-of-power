@@ -52,7 +52,7 @@ public final class PowerFx {
             }
             case FxKind.BLASTER_CONTACT -> com.pinnacle.pop.client.BlasterSight.contact(d[0]>0,d[1]>0);
             case FxKind.GUARD_POSE -> com.pinnacle.pop.client.WeaponMotion.guard(level, d);
-            case FxKind.SLING -> SlingFx.receive(level, d);
+            case FxKind.SLING, FxKind.HURL -> SlingFx.receive(level, d, kind == FxKind.HURL);
             case FxKind.BLADE_CLASH -> ForceVisuals.clash(level, d, v(d, 5), v(d, 8));
             case FxKind.RESTRAIN -> ForceVisuals.restrain(level, (int)d[0], (int)d[1], (int)d[2]);
             case FxKind.EMERALD_RELEASE -> ForceVisuals.mend(level, (int)d[0], (int)d[1]);

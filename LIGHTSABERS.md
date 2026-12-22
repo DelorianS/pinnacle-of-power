@@ -172,9 +172,9 @@ In third person, turn quickly, sprint and jump to see the cloth trail and settle
 
 ## Force and Sorcery
 
-Press **O** and choose **Force** or **Sorcery**. Click a power to learn or equip it. **V** and **C** cycle within the equipped discipline. Use **B** to cast with Epic Fight installed. Both tabs share skill points. All nine Force powers work without a saber.
+Press **O** and choose **Force** or **Sorcery**. Click a power to learn or equip it. **V** and **C** cycle within the equipped discipline. Use **B** to cast with Epic Fight installed. Both tabs share skill points. You can cast Force powers without a saber.
 
-The [campaign](CHRONICLE.md) grants techniques by rank. Jedi Masters learn Force Aegis, Force Restrain and Emerald Lightning. Sith Lords learn Force Crush, Force Choke and Force Lightning. The skill point prices below apply to free study characters. In free study, learn Force Sling, then Force Restrain, then Emerald Lightning.
+The [campaign](CHRONICLE.md) grants techniques by rank. Jedi Masters learn Force Aegis, Force Restrain and Emerald Lightning. Sith Lords learn Force Crush, Force Choke and Force Lightning. Both paths grant Force Hurl. The skill point prices below apply to free study characters. In free study, learn Force Sling, then Force Restrain, then Emerald Lightning.
 
 | Power | Skill points | Mana | Base cooldown | Effect |
 | --- | ---: | ---: | ---: | --- |
@@ -184,6 +184,7 @@ The [campaign](CHRONICLE.md) grants techniques by rank. Jedi Masters learn Force
 | Force Aegis | 12 | 45 | 16s | Four orbiting shields reflect hostile arrows and plasma bolts as energy shots for six seconds. |
 | Force Choke | 20 | 18 + 13/s | 10s | Hold a target within 18 blocks aloft for up to four seconds. Release to drop it. |
 | Force Sling | 6 | 16 | 1.2s | Tap to throw one object or hold to gather a volley. |
+| Force Hurl | Master or Sith | 40 | 10s | Tear up to three boulders from the ground and fling them at a visible enemy. |
 | Force Lightning | 12 | 8 + 17/s | 0.9s | Hold to channel lightning. |
 | Force Restrain | 12 | 24 | 10s | Pin a visible foe within 18 blocks and stop melee attacks. |
 | Emerald Lightning | 20 | 10 + 17/s | 8s | Shock up to three foes within 16 blocks. Release a charged hit to heal. |
@@ -195,6 +196,14 @@ The [campaign](CHRONICLE.md) grants techniques by rank. Jedi Masters learn Force
 **Emerald Lightning** channels from your hand or saber. Hold **B** with Epic Fight or **R** without it. Land a hit and channel for at least one second. Listen for a chime and watch for **Release to heal**. Release once to restore health to yourself and visible teammates within six blocks. Switching powers cancels the pulse. The arcs skip bystanders, pets and teammates.
 
 Both techniques respect the server's PvP setting. Restrain lasts half as long against players.
+
+### Force Hurl
+
+Equip **Force Hurl** on the Force page with **O**. Face an enemy within 28 blocks and tap **B** with Epic Fight or **R** without it. Leave room in front of you for the rocks to rise. The volley locks onto the enemy's position after 0.7 seconds. Each boulder deals 10 base damage at rank 1, halved in PvP. A failed cast costs nothing.
+
+Hurl can leave up to three shallow holes in exposed natural ground, including stone, soil and sand. The blocks shatter without dropping items. Protected ground stays intact. Set **cataclysmTerrain** to false to keep all terrain intact during Hurl.
+
+Jedi Masters and Sith Lords can use Hurl at long range without digging up the battlefield. Interrupt their lift with a hit, step out of the marked area or duck behind cover.
 
 ### Force Sling
 
@@ -213,6 +222,7 @@ Right-click an unlocked Force power in **O** to buy the next rank. The gold pip 
 | Crush | 6 direct and 2 shockwave damage | 58 direct, 21 splash |
 | Aegis | 1 extra reflection | 8 shots |
 | Sling | 1 more object and 2 blocks of targeting range | 7 objects, 32 blocks |
+| Hurl | 1 damage per boulder | 14 per hit, up to 42 base damage |
 | Choke | 1 damage per pulse | 8 to 15 damage per pulse |
 | Force Lightning | 0.2 seconds faster buildup | Full power in 1.2 seconds |
 | Restrain | 0.5 seconds longer | 5 seconds against mobs, 2.5 seconds in PvP |

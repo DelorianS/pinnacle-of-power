@@ -9,6 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
@@ -28,15 +30,19 @@ import static com.pinnacle.pop.client.fx.Lode.*;
 public final class SlingFx {
     private static final int MINT = 0x59FFE1;
     private static final Color AQUA = new Color(MINT), BLUE = new Color(0x496BFF);
-    private static final Map<Integer, Fan> fans = new HashMap<>();
+    private static final Color AMBER = new Color(0xFFB46B);
+    private record Source(int caster, boolean heavy) {}
+    private static final Map<Source, Fan> fans = new HashMap<>();
     private static final Vec3 UP = new Vec3(0,1,0);
 
     private static class Fan {
         final long start;
+        final boolean heavy;
         final Stone[] slots;
         int target, stale;
         boolean holding;
-        Fan(long start, int capacity) {
+        Fan(long start, int capacity, boolean heavy) {
+            this.heavy = heavy;
             this.start = start;
             slots = new Stone[capacity];
         }
@@ -49,18 +55,20 @@ public final class SlingFx {
         Vec3 at(float partial) { return prev.lerp(pos, stale > 1 ? 1 : partial); }
     }
 
-    static void receive(ClientLevel level, double[] data) {
+    static void receive(ClientLevel level, double[] data, boolean heavy) {
         int id = (int)data[0];
-        Fan fan = fans.get(id);
+        Source key = new Source(id, heavy);
+        Fan fan = fans.get(key);
         if (fan == null || fan.start != (long)data[1]) {
-            fan = new Fan((long)data[1], (int)data[2]);
-            fans.put(id, fan);
+            fan = new Fan((long)data[1], (int)data[2], heavy);
+            fans.put(key, fan);
         }
         fan.stale = 0;
         fan.target = (int)data[3];
         boolean holding = data[4] > 0;
         if (fan.holding && !holding && Compat.epicFight()) ChannelPose.lift(level.getEntity(id), false);
         fan.holding = holding;
+        Color tint = heavy ? AMBER : AQUA;
         boolean punched = false;
         for (int i = 5; i + 5 < data.length; i += 6) {
             int slot = (int)data[i];
@@ -77,20 +85,20 @@ public final class SlingFx {
             switch (stone.phase) {
                 case ForceSling.LIFT -> {
                     if ((stone.age & 1) == 0) {
-                        Vec3 dust = randomHorizontal().scale(.27);
-                        spark(level, pos.add(dust), dust.scale(-.17).add(0,.045,0), AQUA, BLUE, .16f, .013f, 6, 0);
+                        Vec3 dust = randomHorizontal().scale(heavy ? .73 : .27);
+                        spark(level, pos.add(dust), dust.scale(-.17).add(0,.045,0), tint, BLUE, .16f, .013f, 6, 0);
                     }
                 }
-                case ForceSling.FLIGHT -> glow(level, pos, Vec3.ZERO, AQUA, BLUE, .48f, 5, .44f);
+                case ForceSling.FLIGHT -> glow(level, pos, Vec3.ZERO, tint, BLUE, heavy ? .84f : .48f, 5, .44f);
                 case ForceSling.IMPACT -> {
                     if (!punched) {
                         PowerFx.shake(pos, .105f, 4, .012f);
                         punched = true;
                     }
-                    glow(level, pos, Vec3.ZERO, Color.WHITE, AQUA, .9f, 5, .83f);
+                    glow(level, pos, Vec3.ZERO, Color.WHITE, tint, .9f, 5, .83f);
                     for (int j = 0; j < 12; j++)
-                        spark(level, pos, randomUnit().scale(range(.14f,.4f)), Color.WHITE, AQUA, .43f, .024f, 8, .75f);
-                    Debris.burst(level, pos, 6, .23, .21, stone.state < 0 ? null : Block.stateById(stone.state));
+                        spark(level, pos, randomUnit().scale(range(.14f,.4f)), Color.WHITE, tint, .43f, .024f, 8, .75f);
+                    Debris.burst(level, pos, heavy ? 14 : 6, heavy ? .39 : .23, .21, stone.state < 0 ? null : Block.stateById(stone.state));
                 }
             }
         }
@@ -99,7 +107,7 @@ public final class SlingFx {
     static void tick(ClientLevel level) {
         fans.entrySet().removeIf(entry -> {
             var fan = entry.getValue();
-            var caster = level.getEntity(entry.getKey());
+            var caster = level.getEntity(entry.getKey().caster);
             boolean stale = ++fan.stale > 4 || caster == null || !caster.isAlive();
             if (fan.holding && Compat.epicFight()) ChannelPose.lift(caster, !stale);
             for (int i = 0; i < fan.slots.length; i++) {
@@ -121,16 +129,25 @@ public final class SlingFx {
             if (stone == null || stone.state < 0 || stone.phase == ForceSling.DROP) continue;
             Vec3 at = stone.at(partial).subtract(cam);
             float t = stone.age + partial;
-            float s = (.47f + .08f * (i % 3)) * Mth.clamp(t/3, 0, 1)
+            float s = (fan.heavy ? 1 : (.47f + .08f * (i % 3)) * Mth.clamp(t/3, 0, 1))
                     * Mth.clamp(((float)at.length() - .46f)*2, 0, 1);
             if (s < .01f) continue;
             ps.pushPose();
             ps.translate(at.x, at.y, at.z);
-            ps.mulPose(Axis.YP.rotationDegrees(t * (i%2 == 0 ? 4 : -4) + i*72));
-            ps.mulPose(Axis.XP.rotationDegrees(t*2.2f + i*47));
-            ps.scale(s, s*.8f, s*.9f);
+            if (fan.heavy) {
+                float spin = (t-1) * 1.6f;
+                ps.mulPose(Axis.YP.rotationDegrees(i == 0 ? -spin : spin));
+                ps.mulPose(Axis.XP.rotationDegrees(spin * .67f));
+                ps.scale(s, s, s);
+            } else {
+                ps.mulPose(Axis.YP.rotationDegrees(t * (i%2 == 0 ? 4 : -4) + i*72));
+                ps.mulPose(Axis.XP.rotationDegrees(t*2.2f + i*47));
+                ps.scale(s, s*.8f, s*.9f);
+            }
             ps.translate(-.5,-.5,-.5);
-            renderer.renderSingleBlock(Block.stateById(stone.state), ps, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            int light = fan.heavy ? LevelRenderer.getLightColor(Minecraft.getInstance().level,
+                    BlockPos.containing(stone.pos.add(0, .6, 0))) : LightTexture.FULL_BRIGHT;
+            renderer.renderSingleBlock(Block.stateById(stone.state), ps, buffers, light, OverlayTexture.NO_OVERLAY);
             ps.popPose();
         }
         buffers.endBatch();
@@ -141,10 +158,10 @@ public final class SlingFx {
         var mc = Minecraft.getInstance();
         var type = LodestoneRenderTypeRegistry.ADDITIVE_TEXTURE.applyAndCache(RenderTypeToken.createCachedToken(InstinctLight.WHITE));
         var beam = VFXBuilders.createWorld().replaceBufferSource(buffers).setRenderType(type).setLight(LightTexture.FULL_BRIGHT);
-        var pen = new ForceVisuals.Pen(beam, ps.last().pose(), MINT, .88f);
         for (var entry : fans.entrySet()) {
             var fan = entry.getValue();
-            if (fan.holding && mc.player != null && mc.player.getId() == entry.getKey()
+            var pen = new ForceVisuals.Pen(beam, ps.last().pose(), fan.heavy ? AMBER.getRGB() : MINT, .88f);
+            if (fan.holding && mc.player != null && mc.player.getId() == entry.getKey().caster
                     && mc.level.getEntity(fan.target) instanceof net.minecraft.world.entity.LivingEntity target) {
                 Vec3 center = target.getPosition(partial).add(0, target.getBbHeight()*.52, 0);
                 Vec3 axis = mc.player.getEyePosition(partial).subtract(center).normalize();
@@ -163,7 +180,7 @@ public final class SlingFx {
                     }
                     double phase = (stone.age + partial)*.19 + i*2.4;
                     Vec3 axis = new Vec3(.63*Math.sin(phase*.55), 1, .63*Math.cos(phase*.55)).normalize();
-                    double radius = stone.state < 0 ? .27 : .44 + .04*(i%3);
+                    double radius = fan.heavy ? .78 : stone.state < 0 ? .27 : .44 + .04*(i%3);
                     pen.ring(at, axis, radius, phase, 3.9, .019f);
                     pen.ring(at, UP, radius*1.09, -phase, 2.15, .012f);
                 } else {
@@ -176,7 +193,7 @@ public final class SlingFx {
     }
 
     public static boolean hud(Minecraft mc, GuiGraphics g, int w, int h) {
-        Fan fan = fans.get(mc.player.getId());
+        Fan fan = fans.get(new Source(mc.player.getId(), false));
         if (fan == null || !fan.holding) return false;
         int x = w/2 - (fan.slots.length*8-2)/2, y = h/2+13;
         for (int i = 0; i < fan.slots.length; i++, x+=8) {

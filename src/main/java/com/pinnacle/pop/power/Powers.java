@@ -22,6 +22,7 @@ public class Powers {
     public static final ForceLightning EMERALD_LIGHTNING = ForceLightning.emerald();
 
     public static final SaberTriad SABER_TRIAD = new SaberTriad();
+    public static final ForceHurl FORCE_HURL = new ForceHurl();
 
     static {
         // Selection is saved by index. Append new powers to preserve existing saves.
@@ -48,6 +49,7 @@ public class Powers {
         add(FORCE_RESTRAIN, Tier.COSMIC, 4, "force_sling");
         add(EMERALD_LIGHTNING, Tier.GOD, 4, "force_restrain");
         add(SABER_TRIAD, Tier.GOD, 2);
+        add(FORCE_HURL, Tier.COSMIC, 2);
     }
 
     private static Power add(Power p, Tier tier, int row, String... requires) {

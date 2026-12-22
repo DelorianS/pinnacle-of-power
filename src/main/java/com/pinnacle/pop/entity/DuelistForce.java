@@ -1,6 +1,7 @@
 package com.pinnacle.pop.entity;
 
 import com.pinnacle.pop.net.FxKind;
+import com.pinnacle.pop.power.impl.ForceHurl;
 import com.pinnacle.pop.registry.ForceSounds;
 import com.pinnacle.pop.util.Fx;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -17,7 +18,7 @@ final class DuelistForce {
     private enum Move {
         PUSH(12, .2f, .75f, 1), PULL(16, .2f, .75f, 1),
         RESTRAIN(16, 1, .78f, .2f), EMERALD(20, .1f, 1, .45f),
-        CHOKE(16, 1, .08f, .15f), LIGHTNING(20, .65f, .38f, 1);
+        HURL(20, 1, .67f, .3f), CHOKE(16, 1, .08f, .15f), LIGHTNING(20, .65f, .38f, 1);
 
         final int ticks;
         final DustParticleOptions dust;
@@ -27,12 +28,17 @@ final class DuelistForce {
         }
     }
 
+    private ForceHurl.Volley volley;
     private Move move;
     private Vec3 aim;
     private int remaining, nextCast;
 
     boolean casting() { return remaining > 0; }
-    void cancel() { remaining = 0; }
+    void cancel() {
+        if (volley != null) volley.shatter();
+        volley = null;
+        remaining = 0;
+    }
 
     boolean begin(SaberDuelist mob, LivingEntity target, double distanceSq, DuelFootwork feet) {
         if (mob.tickCount < nextCast || distanceSq > 169 || distanceSq < 4) return false;
@@ -40,6 +46,10 @@ final class DuelistForce {
         else if (mob.master()) move = distanceSq > 49 ? Move.EMERALD : Move.RESTRAIN;
         else if (mob.lord()) move = distanceSq > 36 ? Move.LIGHTNING : Move.CHOKE;
         else return false;
+        if (distanceSq >= 100 && (mob.master() || mob.lord())) {
+            volley = ForceHurl.prepare(mob, target);
+            if (volley != null) move = Move.HURL;
+        }
         aim = feet.aim(target.position(), move.ticks * .75);
         remaining = move.ticks;
         nextCast = mob.tickCount + (mob.knight() ? 132 : 108);
@@ -55,8 +65,14 @@ final class DuelistForce {
             Fx.ring(level, move.dust, aim, 1.25, 14, .08);
             Fx.ring(level, move.dust, hand, .32 * remaining / move.ticks, 7, 0);
         }
+        if (volley != null) volley.lift(move.ticks);
         if (--remaining > 0) return;
         mob.swing(InteractionHand.OFF_HAND);
+        if (volley != null) {
+            volley.throwAt(aim.add(0, target.getBbHeight() * .5, 0));
+            volley = null;
+            return;
+        }
         if (target.position().distanceToSqr(aim) > 1.25 * 1.25 || mob.distanceToSqr(target) > 196
                 || target.isBlocking() && target.getLookAngle().dot(mob.position().subtract(target.position())) > 0) {
             Fx.soundVar(level, aim, ForceSounds.HISS.get(), .45f, 1.5f);

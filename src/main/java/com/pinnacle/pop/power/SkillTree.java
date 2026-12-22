@@ -33,13 +33,13 @@ public final class SkillTree {
         if (power == Powers.SABER_TRIAD)
             return path == ForcePath.TEST || path.grants(power) && Powers.SABER_TRIAD.meetsLevel(p);
         // Apply story gates before starter flags, config and admin-granted purchases.
-        if (power.isForce() && path != ForcePath.LEGACY) return path.grants(power);
+        if (power.isForce() && (path != ForcePath.LEGACY || ForcePath.requiresTraining(power))) return path.grants(power);
         if (!power.isForce() && !sorcery) return false;
         return !enabled() || power.starter || PowerData.hasUnlocked(p, power);
     }
 
     private static boolean storyGate(Player p, Power power) {
-        if (power == Powers.SABER_TRIAD) return true;
+        if (ForcePath.requiresTraining(power)) return true;
         return power.isForce() ? ForcePath.current(p) != ForcePath.LEGACY : !Campaign.sorcery(p);
     }
 

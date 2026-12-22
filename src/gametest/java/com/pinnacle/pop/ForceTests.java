@@ -82,10 +82,11 @@ public class ForceTests {
                     case "INITIATE" -> 1;
                     case "PADAWAN" -> 2;
                     case "KNIGHT", "LIGHT" -> 3;
-                    case "MASTER", "SITH" -> 6;
+                    case "MASTER", "SITH" -> 7;
                     default -> 0;
                 };
                 h.assertTrue(count == expected, stage + " granted " + count + " powers");
+                h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_HURL) == (stage.equals("MASTER") || stage.equals("SITH")), "Hurl for Masters and Sith");
                 h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_AEGIS) == stage.equals("MASTER"), "Aegis for Masters");
                 h.assertTrue(SkillTree.isUnlocked(p, Powers.EMERALD_LIGHTNING) == stage.equals("MASTER"), "Emerald for Masters");
                 h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_RESTRAIN) == stage.equals("MASTER"), "Restrain for Masters");
@@ -178,6 +179,8 @@ public class ForceTests {
         var player = caster(h);
         try {
             h.assertTrue(Powers.get(12).id.equals("event_horizon"), "Keep saved power indices");
+            SkillTree.grant(player, Powers.FORCE_HURL);
+            h.assertFalse(SkillTree.isUnlocked(player, Powers.FORCE_HURL), "Free study cannot bypass Hurl training");
             PowerData.setSkillPoints(player, 48);
             if (SkillTree.enabled()) {
                 h.assertTrue(SkillTree.tryUnlock(player, Powers.FORCE_PULL) == SkillTree.Result.PREREQUISITES, "Push required");
@@ -469,6 +472,93 @@ public class ForceTests {
         h.succeed();
     }
 
+    private static void hurlFloor(GameTestHelper h) {
+        for (int x = 3; x <= 7; x++) for (int z = 3; z <= 4; z++)
+            h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+    }
+
+    @GameTest(template="arena", batch="hurl")
+    public static void hurlImpact(GameTestHelper h) {
+        var p = master(h, Powers.FORCE_HURL);
+        hurlFloor(h);
+        var foe = h.spawnWithNoFreeWill(EntityType.RAVAGER, 5, 3, 8);
+        var claim = new Claim(p, h.absolutePos(new BlockPos(3,2,3)));
+        var bus = net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+        bus.register(claim);
+        try {
+            PowerManager.cast(p);
+            PowerManager.cast(p);
+        } finally { bus.unregister(claim); }
+        h.assertTrue(PowerData.mana(p) == 60 && PowerData.cooldownLeft(p, Powers.FORCE_HURL) > 0, "One committed cast");
+        h.assertTrue(claim.vetoed, "Claim hook consulted");
+        h.assertBlockPresent(Blocks.STONE, new BlockPos(3,2,3));
+        h.assertBlockPresent(Blocks.AIR, new BlockPos(7,2,3));
+        h.assertBlockPresent(Blocks.AIR, new BlockPos(5,2,4));
+        h.runAfterDelay(12, () -> h.assertTrue(foe.getHealth() == foe.getMaxHealth(), "No damage during lift"));
+        h.runAfterDelay(26, () -> {
+            remove(p);
+            float loss = foe.getMaxHealth() - foe.getHealth();
+            h.assertTrue(loss > 20 && loss <= 30, "Three heavy hits after armor, got " + loss);
+            h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    foe.getBoundingBox().inflate(8)).isEmpty(), "No duplicated drops");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="arena", batch="hurl")
+    public static void hurlCover(GameTestHelper h) {
+        var p = master(h, Powers.FORCE_HURL);
+        PowerData.root(p).getCompound("chronicle").putString("stage","SITH");
+        PowerManager.cast(p);
+        h.assertTrue(PowerData.mana(p) == 100, "No target, no charge");
+        var foe = h.spawnWithNoFreeWill(EntityType.HUSK, 5, 3, 8);
+        PowerManager.cast(p);
+        h.assertTrue(PowerData.mana(p) == 60, "Sith can cast");
+        h.runAfterDelay(15, () -> {
+            for (int x=3; x<=7; x++) for (int y=3; y<=7; y++)
+                h.setBlock(new BlockPos(x,y,7),Blocks.BRICKS);
+        });
+        h.runAfterDelay(26, () -> {
+            remove(p);
+            h.assertTrue(foe.getHealth() == foe.getMaxHealth(), "Cover blocks flight");
+            h.assertBlockPresent(Blocks.BRICKS, new BlockPos(5,4,7));
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="arena", batch="hurl")
+    public static void hurlRejectsUnsafeGround(GameTestHelper h) {
+        var p = master(h, Powers.FORCE_HURL);
+        try {
+            h.spawnWithNoFreeWill(EntityType.HUSK, 5, 3, 8);
+            h.setBlock(new BlockPos(3,2,3), Blocks.BEDROCK);
+            h.setBlock(new BlockPos(7,2,3), Blocks.BARREL);
+            h.setBlock(new BlockPos(5,2,4), Blocks.DIAMOND_ORE);
+            PowerManager.cast(p);
+            h.assertTrue(PowerData.mana(p) == 100 && PowerData.cooldownLeft(p, Powers.FORCE_HURL) == 0,
+                    "No suitable material, no cost");
+            h.assertBlockPresent(Blocks.BARREL, new BlockPos(7,2,3));
+            h.assertBlockPresent(Blocks.DIAMOND_ORE, new BlockPos(5,2,4));
+        } finally { remove(p); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena", batch="hurl")
+    public static void hurlSparesBystanders(GameTestHelper h) {
+        var p = master(h, Powers.FORCE_HURL);
+        var civilian = h.spawnWithNoFreeWill(EntityType.VILLAGER, 5, 3, 6);
+        PowerManager.cast(p);
+        h.assertTrue(PowerData.mana(p) == 100, "Cannot target a civilian");
+        var foe = h.spawnWithNoFreeWill(EntityType.RAVAGER, 5, 3, 8);
+        PowerManager.cast(p);
+        h.runAfterDelay(26, () -> {
+            remove(p);
+            h.assertTrue(civilian.getHealth() == civilian.getMaxHealth(), "No collateral damage");
+            h.assertTrue(foe.getHealth() < foe.getMaxHealth(), "Enemy behind civilian hit");
+            h.succeed();
+        });
+    }
+
     private static ServerPlayer slinger(GameTestHelper h) {
         var p = caster(h);
         SkillTree.grant(p, Powers.FORCE_SLING);
@@ -717,7 +807,7 @@ public class ForceTests {
             SkillTree.grant(p, Powers.FORCE_PUSH);
             PowerData.setSkillPoints(p, 0);
             h.assertFalse(SkillTree.upgrade(p, push, 1), "No points");
-            PowerData.setSkillPoints(p, 100);
+            PowerData.setSkillPoints(p, 110);
             h.assertFalse(SkillTree.upgrade(p, 0, 1), "Non-Force skill");
             for (Power power : Powers.all()) {
                 if (!SkillTree.canRank(power)) continue;
@@ -736,7 +826,7 @@ public class ForceTests {
                 }
                 h.assertTrue(SkillTree.rank(p, power) == 5 && !SkillTree.upgrade(p, index, 5), "Rank cap");
             }
-            h.assertTrue(PowerData.skillPoints(p) == 0, "Ten powers cost 100 SP in total");
+            h.assertTrue(PowerData.skillPoints(p) == 0, "Eleven powers cost 110 SP in total");
             var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 7);
             Powers.FORCE_AEGIS.cast(p, h.getLevel());
             for (int shot = 1; shot <= 9; shot++) {

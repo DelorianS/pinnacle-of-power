@@ -33,13 +33,19 @@ public enum ForcePath {
     // A lesson can belong to both paths without introducing a new saved player rank.
     public enum Lesson {
         INITIATE("Initiate"), PADAWAN("Padawan"), KNIGHT("Knight"), MASTER("Master"), SITH("Sith"),
-        TRIAD("Master or Sith  ·  Galactic Lv. 25");
+        HURL("Master or Sith"), TRIAD("Master or Sith  ·  Galactic Lv. 25");
 
         public final String title;
         Lesson(String title) { this.title=title; }
     }
 
+    /** Shared high-rank techniques cannot be bought through free study. */
+    public static boolean requiresTraining(Power power) {
+        return power == Powers.FORCE_HURL || power == Powers.SABER_TRIAD;
+    }
+
     public static Lesson requirement(Power power) {
+        if (power == Powers.FORCE_HURL) return Lesson.HURL;
         if (power == Powers.SABER_TRIAD) return Lesson.TRIAD;
         if (power == Powers.FORCE_PUSH) return Lesson.INITIATE;
         if (power == Powers.FORCE_PULL) return Lesson.PADAWAN;
@@ -60,7 +66,7 @@ public enum ForcePath {
             case KNIGHT -> this == KNIGHT || this == MASTER || this == SITH;
             case MASTER -> this == MASTER;
             case SITH -> this == SITH;
-            case TRIAD -> this == MASTER || this == SITH;
+            case HURL, TRIAD -> this == MASTER || this == SITH;
         };
     }
 
@@ -72,6 +78,7 @@ public enum ForcePath {
             case KNIGHT -> "Take the oath of a Jedi Knight.";
             case MASTER -> "Remain with the Jedi and become a Master.";
             case SITH -> "Answer the Sith spirits on Moraband as a Knight.";
+            case HURL -> "Become a Jedi Master or join the Sith.";
             case TRIAD -> "Reach Galactic Level 25 as a Jedi Master or Sith.";
         };
     }
