@@ -72,8 +72,8 @@ final class StarlightPages {
                     : "They gave me thirty men and a ridge. We still hold the ridge. Do you know how many men I have?");
             case WARBLADE -> new Line("Daren Vos",trusted(p) ? "Vaelis said the Vault could stop the war. I saw what he meant when I held the blade. A whole city reaching for the Force and finding nothing. I can’t go back to my command. Can I come with you?"
                     : "You win. Tell them the deserter died here. For once, leave something in the snow.");
-            case BOARDERS -> new Line("Commander Rook",chose(p,MEDICS) ? "The hospitals are lit again. We captured Vaelis’s flagship, the Eclipse, above Coruscant. His men want it back. I can hear cutters through the hangar doors."
-                    : "We captured the Eclipse above Coruscant. Your hospital pilots pulled my second watch out alive. They sealed one airlock. Take the other before Vaelis gets the ship back.");
+            case BOARDERS -> new Line("Commander Rook",chose(p,MEDICS) ? "The hospitals are lit again. We took the Eclipse above Coruscant. Praxis is boarding with Separatist droids. Their captain just read the names of my pilots over the hangar speakers."
+                    : "We took the Eclipse above Coruscant. Your pilots sealed one airlock. The captain of Praxis is cutting through the other with a squad of Separatist droids. Keep them off the bridge.");
             case BULKHEAD -> new Line("Master Irin","Put your hands against the door. Feel it bend? Just like the engine at home. Hold between surges. Jump when the ring closes.");
             case BREACH -> new Line("Master Irin",doubt ? "You told the dead you’d save the chart. Now I’m the one under the engine. Seal me in and give the gun crews a way out."
                     : "The tractor can pull me out or catch the gun deck. I chose for your family once. I won’t choose for theirs. The chart is in Rook’s hands.");
@@ -81,7 +81,7 @@ final class StarlightPages {
             case APPRENTICE -> new Line("Ryn","I know which furnaces feed his flagship. Let me show you. Or take what’s left of my strength and go alone.");
             case CALL -> new Line("Sera Korr",publicLog ? "You trusted a whole galaxy with that recording. Trust me with ten seconds. Come in. I’ve kept a lane open past the patrols."
                     : "I haven’t put your name on the surrender order. There’s still time. Say something. Please.");
-            case PATROL -> new Line("Vex","Transmission blocked. Our fleet is invisible. Unfortunately, so was the Shadow Guard. South bridge, closing fast.");
+            case PATROL -> new Line("Vex","We slipped past the fleet. Praxis still has your flight log. Their guard on the south bridge just asked Vaelis what your head is worth.");
             case WEST_FURNACE -> new Line("Vex",chose(p,TRACE) ? "I used Sera’s own code. We slipped through. She’ll know who did it. Vent the west furnace first."
                     : "The bridge is clear. Vent the west furnace on gold. I’m reading a second set of orders buried under the steel quotas.");
             case EAST_FURNACE -> new Line("Vex","East valve! Cross before the pressure returns. If it locks, restart at the west light.");

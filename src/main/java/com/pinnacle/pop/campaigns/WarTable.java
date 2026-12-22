@@ -19,7 +19,7 @@ import static com.pinnacle.pop.campaigns.Briefing.*;
 /** Read-only snapshots. Every action goes through the same server command as the chat shortcut. */
 public final class WarTable {
     private static final net.minecraftforge.network.simple.SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID,"campaigns"),()->"1","1"::equals,"1"::equals);
+            ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID,"campaigns"),()->"2","2"::equals,"2"::equals);
     public enum Mode { BRIEF, JOIN, ACTIVE }
     public record Menu(Mode mode, Contract contract, int wins, int best, long seed, Side side, Tier tier, String info) {
         void write(FriendlyByteBuf b) {

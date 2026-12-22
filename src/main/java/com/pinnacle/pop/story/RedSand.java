@@ -3,6 +3,7 @@ package com.pinnacle.pop.story;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.BattleDroid;
 import com.pinnacle.pop.entity.PlasmaBolt;
+import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.geonosis.Geonosis;
 import com.pinnacle.pop.registry.Arsenal;
 import com.pinnacle.pop.registry.ModEntities;
@@ -37,6 +38,11 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID)
 public final class RedSand {
     private static final String STEP="redSand", LINK="vexLink", WATCH="pinnacle_red_sand";
+    private static final String ALARM="praxisAlert", CLEARED="praxisCleared";
+    private static boolean challenged(ServerPlayer p) {
+        var data=Campaign.data(p);
+        return !quiet(p) && data.getBoolean(ALARM) && !data.getBoolean(CLEARED);
+    }
     private static final BlockPos[] SITES={
             new BlockPos(-3,73,126), new BlockPos(3,73,108), // beside two existing road lamps
             new BlockPos(-2,73,98), new BlockPos(2,73,90), new BlockPos(0,73,82), Geonosis.PORT
@@ -62,7 +68,7 @@ public final class RedSand {
         return switch (progress(p)) {
             case 0,1 -> "Aim at the "+(at.getX()<0?"west":"east")+" lamp and hold Sneak"+where;
             case 2,3 -> (quiet(p) ? "Aim at the jammer and hold Sneak" : "Destroy or jam the sentry")+where;
-            case 4 -> "Face Vex and hold Sneak to reboot"+where;
+            case 4 -> (challenged(p) ? "Defeat Kesh of Praxis" : "Face Vex and hold Sneak to reboot")+where;
             case 5 -> links(p)<SCANS.length ? (links(p)==1 ? "Jump over" : "Sneak under")
                     +" beam "+(links(p)+1)+"/3  •  X 0 Z "+at.getZ()
                     : "Bring Vex to the landing pad"+where;
@@ -72,11 +78,13 @@ public final class RedSand {
 
     static String dialogue(ServerPlayer p) {
         return switch (progress(p)) {
-            case 0 -> "Sera’s chart led us to a wreck outside the arena. Vex is still broadcasting. Follow the road north. Get under the west lamp, look up at it and hold Sneak.";
-            case 1 -> "That’s one bearing. Take the second from the east lamp up the road. I can hear something counting down under his signal.";
+            case 0 -> "A ship came out of the Unknown Regions with no running lights. Vex recorded its landing. Follow the road north. Get under the west lamp, look up and hold Sneak.";
+            case 1 -> "I hear a voice on the droid channel. “Praxis to Separatist command. We’ll give you a blade for every battalion. Send the charts.” Get a second bearing at the east lamp.";
             case 2,3 -> quiet(p) ? "Two jammers are erasing Vex. Move within five blocks of each spark, aim at it and hold Sneak to shut it down."
-                    : "They sent a cleanup detail. Deflect their fire or get within five blocks, aim at a sentry and hold Sneak to scramble it. Watch for the charge.";
-            case 4 -> "There he is, just outside the arch. Face him and hold Sneak. If he asks, I never called him scrap.";
+                    : "Praxis sent two sentries to wipe Vex. Breaking either one calls their duelist. For a quiet approach, aim at each from within five blocks and hold Sneak.";
+            case 4 -> challenged(p)
+                    ? "Kesh cut through the hatch with two red blades. He’s after the names of the pilots in Vex’s log. Draw him away from the wreck and take him down."
+                    : "There’s Vex, just outside the arch. Face him and hold Sneak. If he asks, I never called him scrap.";
             case 5 -> "Vex is riding in your comm. Go south down the road. Duck under the first beam, jump the second and duck under the last. Double back if you miss one.";
             default -> "The recording starts at berth seven. Irin can read the rest on Ilum.";
         };
@@ -85,6 +93,7 @@ public final class RedSand {
     // A disabled Vex is a private projection. The sentries are real, deflectable targets.
     private static final Map<ServerPlayer,RedSand> runs=new HashMap<>();
     private BattleDroid guard;
+    private SaberDuelist kesh;
     private int vex, focus, charge, seen;
 
     public static void tick(ServerPlayer p) {
@@ -108,8 +117,10 @@ public final class RedSand {
             case 1 -> "Rook  /  Second bearing. East lamp, farther north.";
             case 2 -> quiet(p) ? "Rook  /  Two jammers. Aim at each spark and hold Sneak."
                     : "Rook  /  Contact! Fight or sneak within five blocks and aim to jam.";
-            case 3 -> "Rook  /  One down. One more before the arch.";
-            case 4 -> "Rook  /  Find Vex just south of the arch. Stay out of the arena.";
+            case 3 -> challenged(p) ? "Rook  /  Kesh heard that. One more sentry before the arch."
+                    : "Rook  /  Quiet so far. Jam the other one to slip past Praxis.";
+            case 4 -> challenged(p) ? "Kesh  /  Leave the droid, Knight. Praxis needs those flight logs."
+                    : "Rook  /  Find Vex just south of the arch. Stay out of the arena.";
             case 5 -> "Vex  /  Splendid. I’m a passenger in a wrist radio. South, please. Duck under that beam!";
             default -> "Vex  /  I found an order from berth seven. Take me to Ilum.   /story";
         });
@@ -122,6 +133,11 @@ public final class RedSand {
             if (quiet(p)) clearGuard();
             else if (at.closerToCenterThan(p.position(),22)) watch(p,at);
         }
+        if (step==4 && challenged(p)) {
+            intercept(p,at);
+            return;
+        }
+        clearDuel();
         if (step==4 && vex==0 && at.closerToCenterThan(p.position(),24)) project(p,at);
 
         Vec3 point=lamp ? Vec3.atCenterOf(at.offset(step==0?-2:2,2,0))
@@ -147,6 +163,21 @@ public final class RedSand {
             p.playNotifySound(SoundEvents.NOTE_BLOCK_BIT.value(),SoundSource.PLAYERS,.45f,.72f+.1f*bars);
         }
         if (focus>=duration) complete(p);
+    }
+
+    private void intercept(ServerPlayer p,BlockPos at) {
+        if (kesh!=null && (!kesh.isAlive() || !at.closerToCenterThan(kesh.position(),28))) clearDuel();
+        if (kesh!=null || !at.closerToCenterThan(p.position(),20) || p.tickCount%10!=0) return;
+        // Stay on the road even if another Knight is already fighting here.
+        for (int dz=2;dz<=10;dz+=2) for (int dx : new int[]{0,-2,2}) {
+            kesh=Praxis.deploy(p.serverLevel(),at.offset(dx,0,dz),Praxis.Blade.RUNNER,"Kesh",36,other->other==p,p);
+            if (kesh!=null) return;
+        }
+    }
+
+    private void clearDuel() {
+        if (kesh!=null) kesh.discard();
+        kesh=null;
     }
 
     private void project(ServerPlayer p, BlockPos at) {
@@ -177,7 +208,7 @@ public final class RedSand {
             d.getPersistentData().putUUID(WATCH,p.getUUID());
             d.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Arsenal.KESTREL.get()));
             d.setDropChance(EquipmentSlot.MAINHAND,0);
-            d.setCustomName(Component.literal("§cAshen Hand  /  Sentry"));
+            d.setCustomName(Component.literal("§cPraxis  /  Sentry"));
             if (!level.addFreshEntity(d)) return;
             guard=d;
             charge=0;
@@ -226,10 +257,20 @@ public final class RedSand {
     }
 
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void death(LivingDeathEvent e) {
+        if (e.getEntity() instanceof SaberDuelist fighter && e.getSource().getEntity() instanceof ServerPlayer p) {
+            var run=runs.get(p);
+            if (run!=null && run.kesh==fighter) {
+                run.kesh=null;
+                Campaign.data(p).putBoolean(CLEARED,true);
+                Campaign.hint(p,"Rook  /  Kesh is down. Face Vex and hold Sneak to reboot.");
+            }
+            return;
+        }
         if (!(e.getEntity() instanceof BattleDroid d) || !d.getPersistentData().hasUUID(WATCH)) return;
         if (d.level().getPlayerByUUID(d.getPersistentData().getUUID(WATCH)) instanceof ServerPlayer p) {
             var run=runs.get(p);
             if (run!=null && run.guard==d) {
+                Campaign.data(p).putBoolean(ALARM,true);
                 run.guard=null; // let the normal death animation play
                 run.complete(p);
             }
@@ -248,6 +289,7 @@ public final class RedSand {
 
     private void clear(ServerPlayer p) {
         clearGuard();
+        clearDuel();
         if (vex!=0 && p.connection!=null) p.connection.send(new ClientboundRemoveEntitiesPacket(vex));
         vex=focus=0;
     }

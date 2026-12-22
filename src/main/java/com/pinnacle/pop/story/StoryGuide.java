@@ -91,7 +91,7 @@ public record StoryGuide(String title, String task) {
             case SITH -> {
                 Quest next=sithLesson(p);
                 yield next==null ? NONE : new StoryGuide(next.title, next==Quest.NO_MASTERS
-                        ? "Defeat an Ash Knight or Tide Duelist in the Overworld"
+                        ? "Hunt a duelist or take one post in /campaigns separatists"
                         : next.objective+(next.need>1 ? "   "+Quests.progress(p,next)+"/"+next.need : ""));
             }
             case MASTER -> finished(p,Quest.LINE_OF_BATTLE) ? NONE :

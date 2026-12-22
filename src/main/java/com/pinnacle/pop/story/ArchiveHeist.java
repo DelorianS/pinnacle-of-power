@@ -229,7 +229,7 @@ public final class ArchiveHeist {
         else s.ticks=Math.max(0,s.ticks-1);
         if (s.ticks==duration) {
             if (crystal) advance(p,"I saw three flashes. "+order(p)+". Replay them in the east aisle.");
-            else advance(p,"That’s Vex, a tactical droid stranded near Geonosis port. He recorded the tug’s reply. Open /story for Commander Rook.");
+            else advance(p,"Vex recorded the tug’s reply. His last words were “Praxis knows the route.” Open /story for Commander Rook.");
             return;
         }
         if (lock && s.ticks>0 && s.ticks%9==0) chime(p,.6f+.9f*s.ticks/duration);

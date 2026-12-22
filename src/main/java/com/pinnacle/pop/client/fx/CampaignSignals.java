@@ -28,7 +28,8 @@ public final class CampaignSignals {
         for (var m:live.marks()) {
             int hue=CampaignScreen.tint(m.order());
             var center=Vec3.atBottomCenterOf(m.at()).add(0,.15,0);
-            boolean unit=m.order()==Order.COMMAND || m.order()==Order.BATTERY;
+            boolean unit=m.order()==Order.COMMAND || m.order()==Order.BATTERY
+                    || m.order()==Order.PRAXIS || m.order()==Order.JEDI;
             double radius=unit ? 1 : m.order()==Order.INTEL ? 2.8 : 4.8;
             if (center.distanceToSqr(eye)<32*32) ring(batch,center,radius,hue,.63f);
             Vec3 pivot=center.add(0,3.35+.16*Math.sin(time*.08),0);

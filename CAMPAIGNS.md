@@ -6,8 +6,8 @@ The board previews the next operation's name, field condition and three orders. 
 
 | Career | Available contracts |
 |---|---|
-| Jedi Initiate through Master | Republic against B1 battle droids |
-| Sith or Bounty Hunter | Separatists against clone troopers |
+| Jedi Initiate through Master | Republic against B1 battle droids and Praxis |
+| Sith or Bounty Hunter | Separatists against clone troopers and a Jedi |
 | Smuggler | Pick either side for each run |
 
 Story careers take priority over pledges. Choose a career in **/story** first. In legacy free play, Jedi Order and Galactic Authority pledges serve the Republic. The Sith Covenant and Bounty Guild serve the Separatists. The Crimson Syndicate can take either contract. A trained legacy Jedi without a pledge serves the Republic.
@@ -20,9 +20,17 @@ During a battle, open **/campaigns** to see a north-up tactical display. The fie
 
 Return within 78 blocks of HQ if you receive a warning. Leaving the area for ten seconds, death, disconnecting, switching dimensions, changing to an incompatible career or using **/campaigns leave** takes you out for the rest of that operation. The rest of the squad can finish. Runs end on server shutdown.
 
-## Take two posts, then defeat command
+## Take two posts and defeat both leaders
 
-Each deployment selects three different orders. Complete them in any order. At two, the enemy commander and escort enter the field. Decide whether to rush command or secure the last post for its tactical benefit and extra pay.
+Each deployment selects three different orders. Complete them in any order. The **first capture** draws a saber fighter to that post. Track their position and remaining health on the HUD.
+
+| Difficulty | Republic squads face | Separatist squads face |
+| --- | --- | --- |
+| Patrol | Praxis Twin Fang with two crimson sabers | Jedi Pathfinder |
+| Assault | Praxis Linebreaker with a heavy blade | Jedi Vanguard |
+| Siege | Praxis Prefect with dark side powers | Jedi Battlemaster |
+
+The second capture exposes the commander and escort. Defeat both the officer and the duelist to win, in either order. Killing the officer first stops orbital fire. The third post still grants its tactical benefit and extra pay. Damage to the duelist counts toward field pay.
 
 | Order | Action | Result |
 |---|---|---|
@@ -42,6 +50,6 @@ Watch for a violet cipher signal within 15 blocks. Sneak within three blocks to 
 | Assault | 1 | 8 min | 225 | 160 | Durasteel |
 | Siege | 3 | 7 min | 360 | 230 | Durasteel |
 
-Stay in bounds and deal at least eight damage to hostile troops to earn the victory. The team starts with 60 points for defeating command. Add 15 for the third objective, 15 for intel and 10 for finishing with half the clock left. B starts at 60, A at 75, S at 90 and S+ at 100. Credits and XP scale by score divided by 60. Each eligible player receives one [plating material](ARMOR.md), another for the cipher and a third for S+. Victories and best score persist across deaths. Use **Next operation** to roll another briefing.
+Stay in bounds and deal at least eight damage to hostile troops to earn the victory. The team starts with 60 points for defeating both leaders. Add 15 for the third objective, 15 for intel and 10 for finishing with half the clock left. B starts at 60, A at 75, S at 90 and S+ at 100. Credits and XP scale by score divided by 60. Each eligible player receives one [plating material](ARMOR.md), another for the cipher and a third for S+. Victories and best score persist across deaths. Use **Next operation** to roll another briefing.
 
 The direct commands are **/campaigns republic 1** and **/campaigns separatists 1**. Substitute 2 or 3 for higher difficulties.

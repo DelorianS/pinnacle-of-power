@@ -105,8 +105,12 @@ public final class CampaignScreen extends DatapadPage {
                     t==tier,unlocked && (briefing || t==tier),mx,my);
         }
         var live=menu.mode()==ACTIVE ? current() : null;
-        label(g,live!=null && live.secured()>=2 ? "COMMAND EXPOSED    /    DEFEAT THE OFFICER" :
-                "TAKE ANY TWO    /    THEN DEFEAT COMMAND",175,88,282,GOLD);
+        String blade=side==Side.REPUBLIC ? "PRAXIS" : "JEDI";
+        boolean duel=live==null || live.secured()==0 || live.marks().stream().anyMatch(m->m.order()==Order.PRAXIS || m.order()==Order.JEDI);
+        String goal=live==null || live.secured()<2 ? "TAKE TWO POSTS  /  " + (duel ? "FACE "+blade : "EXPOSE COMMAND")
+                : live.marks().stream().noneMatch(m->m.order()==Order.COMMAND) ? "OFFICER DOWN  /  DEFEAT "+blade
+                : "DEFEAT THE OFFICER"+(duel ? " AND "+blade : "");
+        label(g,goal,175,88,282,GOLD);
         int i=0;
         for (var order:plan.orders()) {
             int y=102+i*24;
@@ -212,6 +216,8 @@ public final class CampaignScreen extends DatapadPage {
         return switch(order) {
             case INTEL -> 0xFFC396FF;
             case COMMAND -> 0xFFFF6854;
+            case PRAXIS -> 0xFFFF4978;
+            case JEDI -> 0xFF70CBFF;
             case HQ -> ICE;
             default -> GOLD;
         };
@@ -250,10 +256,13 @@ public final class CampaignScreen extends DatapadPage {
         String stats=(live.contribution()<8 ? live.contribution()+"/8 damage" : live.kills()+" kills • "+live.squad()+"/4")
                 +"  /  "+(live.intel()?"Intel OK":"Find intel");
         g.drawString(f,f.plainSubstrByWidth(stats,w-9),x+6,line,MUTED,false);
-        String hint=nearest==null ? "" : nearest.order().task;
-        if (live.danger().stream().anyMatch(pos->pos.closerToCenterThan(mc.player.position(),4)))
-            hint="ORBITAL STRIKE   /   MOVE";
-        else if (best>9) return;
-        g.drawCenteredString(f,hint,event.getWindow().getGuiScaledWidth()/2,event.getWindow().getGuiScaledHeight()/2+34,WHITE);
+        boolean danger=live.danger().stream().anyMatch(pos->pos.closerToCenterThan(mc.player.position(),4));
+        if (!danger && (nearest==null || best>9)) return;
+        String hint=danger ? "ORBITAL STRIKE   /   MOVE" : nearest.order().task;
+        // Keep objectives clear of the Force meter and the opponent's attack tells at high GUI scales.
+        int top=line+13;
+        var rows=f.split(Component.literal(hint),w-10);
+        g.fill(x,top,x+w,top+5+rows.size()*f.lineHeight,danger ? 0xEF831E24 : 0xDE051523);
+        for (int i=0;i<rows.size();i++) g.drawString(f,rows.get(i),x+6,top+3+i*f.lineHeight,WHITE,false);
     }
 }

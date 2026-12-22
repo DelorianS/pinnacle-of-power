@@ -73,6 +73,7 @@ public abstract class Power {
         if (!(e instanceof LivingEntity le) || e == p || !le.isAlive() || le.isSpectator()) return false;
         if (e instanceof ArmorStand) return false;
         if (e instanceof com.pinnacle.pop.campaigns.FrontTrooper unit) return unit.opposes(p);
+        if (e instanceof com.pinnacle.pop.entity.SaberDuelist fighter && !fighter.acceptsOpponent(p)) return false;
         if (p.isAlliedTo(e)) return false;
         if (e instanceof OwnableEntity o && p.getUUID().equals(o.getOwnerUUID())) return false;
         if (e instanceof Player other && !p.canHarmPlayer(other)) return false;

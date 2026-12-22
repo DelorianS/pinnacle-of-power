@@ -275,7 +275,7 @@ final class Chapters {
             return scene(0,"jedi",safe?"X   The empty chair":"IX   Hold the storm line","Master Irin",
                     safe ? "The people you saved sent us a list of names. There's a space at the bottom for the one who came back for them. Come to the council seal, and bring that old token." :
                     rescue ? "You left the spirits behind. The garrison has gone quiet. Three emergency lights still burn on the landing platform. Kneel at each beacon to bring the evacuation signal back online." :
-                            "You answered the living. The sea has taken the lower levels. The last transport needs ninety seconds unless you can get the relays back online. Answer the south font on Kamino and hold the platform.",
+                            "Praxis followed a pilot home to Kamino. A red blade just cut the evacuation line. Answer the south font and hold the platform for ninety seconds. The relays can buy us time.",
                     safe ? "Republic Army General  /  One Venator. Kneel at 160, 96, -26 on Ilum for fleet command." :
                     rescue ? (onSea ? Visions.directions(p) : "Kamino  /  Restore the three beacons in Peaceful.") :
                     "Kamino  /  Defeat eight droids. Run through the blue relays to launch up to 30 seconds early.",
@@ -293,7 +293,7 @@ final class Chapters {
                 case SILENCE -> "You chose to hold on. Far away, a cup splits down the middle. Veyr wants to know how little pressure it takes to stop a breath.";
                 case IRON_GRIP -> "You took a breath away. Now remember the weight of the engine. Turn those hands inward. Bend the iron.";
                 case STORM_CALLER -> "The iron buckled. The storm that broke over this valley is in your hands now. Let it out.";
-                default -> "The lightning fades. An Ash Knight and a Tide Duelist hunt the Overworld. Take one blade out of the fight without our help.";
+                default -> "Praxis sells its blades to the Separatists. They can draw a Jedi into the open for you. Take a Separatist contract in /campaigns and defeat a duelist.";
             };
             return scene(0,"sith",lesson==Quest.SILENCE?"A throne of ash":lesson.title,"Ossar",line,
                     lesson.objective+". Train for an advantage, or follow Vaelis to Moraband now.",chart,TASKS,home);

@@ -1,4 +1,4 @@
-# Twin Suns · Pinnacle of Power 1.2
+# Twin Suns · Pinnacle of Power
 
 A freighter engine falls in the yard at Mos Eisley. Everyone walks away. A Jedi wants to know who held it up.
 
@@ -78,12 +78,20 @@ Hold Sneak at a pulse and let go on gold. At the bulkhead, hold between surges a
 
 The three seals in Wild Space lead to a different encounter on each path. Evade the marked ground during the storm. In the paired duel, attack the glowing fighter. Kneel at the core, then open Story there to choose one of two permanent endings for your path. The ending grants a title and three skill points. The book keeps your epilogue and return passage.
 
+## Praxis and the stolen chart
+
+Praxis has crossed out of the Unknown Regions. This dark side order lends saber fighters to Separatist battalions in exchange for flight logs. Vex has a recording that could tell the Order which pilots they are hunting.
+
+On Kamino, Nera boards with the second wave. If the pad is clear of duelists, Vorr follows on wave four. You still need eight droid kills to activate the evacuation relays. Later, Captain Orra leads the boarding party on the Eclipse. On the Sith route, a Praxis guard can intercept you on the south bridge of the foundry.
+
+For repeatable saber encounters, open [Campaigns](CAMPAIGNS.md) on open ground. Capture one post to draw out a duelist. This works for existing characters who have already finished the story.
+
 ## The Stolen Chart
 
 Your first assignment as a Knight begins in **Story**. Use **U → Quests → Jedi** to pin a destination. The next mission opens as soon as you complete the previous one. You can claim journal rewards later.
 
 1. **The Archive Heist** takes you to Coruscant. At X 180 Z 0, look east and up at the Temple crystal and hold Sneak. Continue east around the crystal to X 225 Z 0. Face east and tap Sneak once on each light in the order Sera gives you. Return to X 170 Z 0. Walk west on blue, slow down on amber and stand still on red. The scanner at X 151 saves your progress. At X 132 head back to the skyport at X 96. Face west and track the moving signal while holding Sneak.
-2. **Red Sand** starts at the Geonosis port. Follow the road north. Look up and hold Sneak under the west lamp at X −3 Z 126, then the east lamp at X 3 Z 108. Destroy the two sentries or aim at each up close and hold Sneak to jam it. On Peaceful, aim at the sparks. Reboot Vex at X 0 Z 82, before the arena. Head back south. Duck at Z 99, jump at Z 117 and duck at Z 135. Reach the landing pad at Z 152.
+2. **Red Sand** starts at the Geonosis port. Follow the road north. Look up and hold Sneak under the west lamp at X −3 Z 126, then the east lamp at X 3 Z 108. Destroy either sentry to face Kesh of Praxis before the reboot. To avoid his twin blades, jam both sentries by aiming at each up close and holding Sneak. On Peaceful, aim at the sparks. Reboot Vex at X 0 Z 82, before the arena. Head back south. Duck at Z 99, jump at Z 117 and duck at Z 135. Reach the landing pad at Z 152.
 3. **The Shatterpoint** brings you back to Ilum. In the north rotunda, hear Dova, Seli and Irin in order. Right-click each witness or open Story beside their seat. Open Story at the central seal to reconstruct the rescue order. You can replay the evidence. Decide who gets the recording. This affects the voices in the valley. The Jedi or Sith oath comes later.
 
 Beyond Moraband’s ritual approach, a low howl warns of an **Ash Hound**. Each five-by-ten chunk region has one possible den. A den needs open ground and can produce one hound per Minecraft day. Keep your distance from the tusks and dodge the leap. For testing, use the Ash Hound spawn egg or `/summon pinnacleofpower:ash_hound`.

@@ -1,6 +1,8 @@
 package com.pinnacle.pop.trials;
 
 import com.pinnacle.pop.entity.BattleDroid;
+import com.pinnacle.pop.entity.SaberDuelist;
+import com.pinnacle.pop.story.Praxis;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.space.Galaxy;
 import net.minecraft.core.BlockPos;
@@ -30,6 +32,7 @@ final class StormSiege {
     private static final int[][] PADS={{-12,-12},{12,-12},{0,-17},{17,0},{-17,0},{12,12},{-12,12},{0,17}};
     private static final Set<ServerPlayer> crew=new HashSet<>();
     private static final Set<BattleDroid> units=new HashSet<>();
+    private static SaberDuelist blade;
     private static int time, kills, wave, next, pad;
     private static final Relays relays=new Relays();
 
@@ -119,13 +122,36 @@ final class StormSiege {
     private static void clear() {
         for (var d:units) if (d.isAlive()) d.discard();
         units.clear();
+        if (blade!=null) blade.discard();
+        blade=null;
         crew.clear();
         time=0;
     }
 
+    // Keep the eight-droid quota independent of the saber fights. Never stack two duelists.
+    private static void board(ServerLevel level) {
+        if (blade!=null || (wave!=2 && wave!=4)) return;
+        for (int i=0;i<PADS.length;i++) {
+            int[] xz=PADS[(pad+i)%PADS.length];
+            var at=new BlockPos(xz[0],96,xz[1]);
+            var target=crew.stream().filter(p->!p.isCreative())
+                    .min(Comparator.comparingDouble(p->p.distanceToSqr(Vec3.atBottomCenterOf(at)))).orElse(null);
+            if (target!=null && at.closerToCenterThan(target.position(),4)) continue;
+            blade=Praxis.deploy(level,at,wave==2 ? Praxis.Blade.RUNNER : Praxis.Blade.BREAKER,
+                    wave==2 ? "Nera" : "Vorr",wave==2 ? 30 : 38,crew::contains,target);
+            if (blade==null) continue;
+            pad+=i+1; // Start the droids on the next pad, clear of the duelist.
+            for (var member:crew) member.sendSystemMessage(Component.literal(wave==2
+                    ? "§cRook  /  Praxis on the pad! Two red blades. Keep Nera away from the pilots."
+                    : "§cRook  /  Vorr is through the line. Watch his heavy swing!"));
+            return;
+        }
+    }
+
     private static void deploy(ServerLevel level) {
         wave++;
-        int size=Math.min(10-units.size(), 2+Math.min(4,wave)+crew.size()-1);
+        board(level);
+        int size=Math.min(10-units.size(), 2+Math.min(4,wave)+crew.size()-1) - (blade==null ? 0 : 1);
         for (int i=0; i<size; i++) {
             int[] xz=PADS[pad++ % PADS.length];
             var d=ModEntities.B1.get().create(level);
@@ -170,7 +196,12 @@ final class StormSiege {
                 if (d.getY()<90 || d.distanceToSqr(.5,96,.5)>39*39) { d.discard(); return true; }
                 return false;
             });
-            if (units.isEmpty() && wave>0) next=Math.min(next,45);
+            if (blade!=null && (!blade.isAlive() || blade.level()!=level || blade.getY()<90
+                    || blade.distanceToSqr(.5,96,.5)>39*39)) {
+                if (blade.isAlive()) blade.discard();
+                blade=null;
+            }
+            if (units.isEmpty() && blade==null && wave>0) next=Math.min(next,45);
         }
         if (--next<=0 && units.size()<9 && time>80) deploy(level);
     }

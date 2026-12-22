@@ -2,6 +2,8 @@ package com.pinnacle.pop.trials;
 
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.entity.SaberDuelist;
+import net.minecraftforge.event.TickEvent;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.registry.Sabers;
@@ -156,5 +158,40 @@ public class TrialProgressTests {
                     "Save up to 30 seconds, preserve the final survival check");
         }
         h.succeed();
+    }
+
+    @GameTest(template="arena",batch="praxis_storm")
+    public static void praxisBoardsKamino(GameTestHelper h) {
+        var level=com.pinnacle.pop.space.Galaxy.level(h.getLevel().getServer(),TrialGenerator.KAMINO);
+        // The shuttles land on both sides of the chunk boundaries. Wait for live entities on every pad.
+        var chunks=new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
+        for (int x=-2;x<=1;x++) for (int z=-2;z<=1;z++)
+            if (level.setChunkForced(x,z,true)) chunks.add(new net.minecraft.world.level.ChunkPos(x,z));
+        h.startSequence().thenWaitUntil(()->{
+            for (int x=-2;x<=1;x++) for (int z=-2;z<=1;z++)
+                h.assertTrue(level.isPositionEntityTicking(new net.minecraft.core.BlockPos(x*16,96,z*16)),"Kamino loading");
+        }).thenExecute(()->{
+            try { checkBoarding(h,level); }
+            finally { for (var chunk:chunks) level.setChunkForced(chunk.x,chunk.z,false); }
+        }).thenSucceed();
+    }
+
+    private static void checkBoarding(GameTestHelper h,net.minecraft.server.level.ServerLevel level) {
+        var p=apprentice(level,"Storm");
+        p.moveTo(.5,96,.5);
+        var event=new TickEvent.ServerTickEvent(TickEvent.Phase.END,()->true,level.getServer());
+        var siege=new StormSiege();
+        StormSiege.join(p);
+        try {
+            for (int i=0;i<321;i++) siege.tick(event);
+            var blades=level.getEntitiesOfClass(SaberDuelist.class,p.getBoundingBox().inflate(36));
+            h.assertTrue(blades.size()==1 && blades.get(0).getTarget()==p,"Wave two brings a Praxis runner");
+            var runner=blades.get(0);
+            for (int i=0;i<520;i++) siege.tick(event);
+            h.assertTrue(level.getEntitiesOfClass(SaberDuelist.class,p.getBoundingBox().inflate(36)).size()==1,
+                    "Never stack duelists");
+            StormSiege.leave(p);
+            h.assertTrue(runner.isRemoved(),"Evacuation clears the opponent");
+        } finally { StormSiege.leave(p); }
     }
 }

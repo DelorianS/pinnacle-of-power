@@ -166,7 +166,12 @@ public class CampaignFieldTests {
                         h.assertTrue(point.secured,"Can complete "+point.order);
                         if (op.secured()>=2) h.assertTrue(op.commander!=null,"Two posts expose command");
                     }
+                    h.assertTrue(op.duelist!=null && op.duelist.paired() && op.duelist.getName().getString().contains("Praxis"),
+                            "Each patrol deploys a Praxis twin blade");
                     h.assertTrue(op.commander.hurt(level.damageSources().playerAttack(p),1000),"Commander vulnerable");
+                    op.tick();
+                    h.assertTrue(!op.closed,"Must defeat the saber guard too");
+                    op.duelist.hurt(level.damageSources().playerAttack(p),500);
                     op.tick();
                     int credits=Credits.get(p);
                     op.tick();
@@ -182,6 +187,17 @@ public class CampaignFieldTests {
     @GameTest(template="arena",batch="campaign_combat")
     public static void blasterAndEvacuation(GameTestHelper h) {
         var level=ground(h);
+        // A loaded terrain chunk need not have a live entity index for projectile collision yet.
+        var pad=new net.minecraft.world.level.ChunkPos(Geonosis.PORT);
+        boolean added=level.setChunkForced(pad.x,pad.z,true);
+        h.startSequence().thenWaitUntil(()->h.assertTrue(level.isPositionEntityTicking(Geonosis.PORT),"Port loading"))
+                .thenExecute(()->{
+                    try { checkBlaster(h,level); }
+                    finally { if (added) level.setChunkForced(pad.x,pad.z,false); }
+                }).thenSucceed();
+    }
+
+    private static void checkBlaster(GameTestHelper h,ServerLevel level) {
         var p=soldier(level,SMUGGLER);
         try {
             stand(p,Geonosis.PORT);
@@ -203,6 +219,44 @@ public class CampaignFieldTests {
             h.assertTrue(op.closed && Campaigns.wins(p)==0 && op.units.stream().allMatch(Entity::isRemoved),
                     "Leaving the area aborts the operation without rewards");
         } finally { drop(p); }
+    }
+
+    @GameTest(template="arena",batch="praxis_deployment")
+    public static void saberCounterattack(GameTestHelper h) {
+        var level=ground(h);
+        var p=soldier(level,SITH);
+        var stranger=soldier(level,KNIGHT);
+        try {
+            stand(p,Geonosis.PORT);
+            stand(stranger,Geonosis.PORT.west(2));
+            Campaigns.history(p).putInt("wins",3);
+            h.assertTrue(Campaigns.start(p,Side.SEPARATISTS,Tier.SIEGE)==1,"Sith contract");
+            var op=Campaigns.active(p);
+            h.assertTrue(op.duelist==null,"Time to assemble the squad");
+            // Complete a real capture to trigger the response.
+            var point=op.objectives.get(1);
+            stand(p,point.post.at());
+            p.setShiftKeyDown(true);
+            switch (point.order) {
+                case BUNKER, BATTERY -> point.guard.forEach(u->u.hurt(level.damageSources().playerAttack(p),200));
+                case CELL -> { op.tick(); stand(p,op.field.rally()); }
+                case RELAY, BEACON -> point.progress=295;
+                default -> throw new AssertionError(point.order);
+            }
+            op.tick();
+            var blade=op.duelist;
+            h.assertTrue(blade!=null && blade.master() && blade.getTarget()==p,"Jedi Master intercepts the Sith");
+            h.assertTrue(!blade.canAttack(stranger) && !blade.hurt(level.damageSources().playerAttack(stranger),100),
+                    "Outsiders neither targeted nor credited");
+            h.assertTrue(blade.canAttack(p),"Assigned opponent");
+            h.assertFalse(stranger.hurt(level.damageSources().mobAttack(blade),4),"Sweep spares outsiders");
+            float before=op.members.get(p).damage;
+            blade.hurt(level.damageSources().playerAttack(p),12);
+            op.tick();
+            h.assertTrue(op.duelist==blade && op.members.get(p).damage>before,"One duel with field credit");
+            Campaigns.leave(p,"Withdraw");
+            h.assertTrue(blade.isRemoved(),"Duelist leaves with the operation");
+        } finally { drop(stranger); drop(p); }
         h.succeed();
     }
 }

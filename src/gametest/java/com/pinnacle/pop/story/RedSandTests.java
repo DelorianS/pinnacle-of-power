@@ -3,6 +3,7 @@ package com.pinnacle.pop.story;
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.BattleDroid;
+import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.geonosis.Geonosis;
 import com.pinnacle.pop.space.Galaxy;
 import net.minecraft.core.BlockPos;
@@ -79,6 +80,16 @@ public class RedSandTests {
             lock(p,second.south(3),Vec3.atBottomCenterOf(second).add(0,1,0),28);
             h.assertTrue(RedSand.progress(p)==4,"Unarmed override works on the second sentry");
             var vex=RedSand.target(p);
+            if (world.getDifficulty()!=Difficulty.PEACEFUL) {
+                lock(p,vex.south(3),Vec3.atBottomCenterOf(vex).add(0,1.3,0),44);
+                var blades=world.getEntitiesOfClass(SaberDuelist.class,new AABB(vex).inflate(14));
+                h.assertTrue(RedSand.progress(p)==4 && blades.size()==1,"Alarm blocks reboot with exactly one opponent");
+                var kesh=blades.get(0);
+                h.assertTrue(kesh.paired() && kesh.getTarget()==p && !kesh.shouldBeSaved(),"Kesh is assigned to the pilot");
+                h.assertTrue(kesh.hurt(p.damageSources().playerAttack(p),200),"Defeat Kesh");
+                kesh.discard();
+                h.assertFalse(RedSand.task(p).contains("Kesh"),"Duel completion persists");
+            }
             lock(p,vex.south(3),Vec3.atBottomCenterOf(vex).add(0,1.3,0),40);
             h.assertTrue(RedSand.progress(p)==5,"Reboot Vex");
             p.moveTo(Vec3.atBottomCenterOf(Geonosis.PORT));
@@ -105,6 +116,24 @@ public class RedSandTests {
         } finally {
             world.removePlayerImmediately(p,Entity.RemovalReason.DISCARDED);
         }
+        h.succeed();
+    }
+
+    @GameTest(template="arena", batch="praxis_stealth")
+    public static void jamBothSentries(GameTestHelper h) {
+        var world=Galaxy.level(h.getLevel().getServer(),Geonosis.WORLD);
+        var p=CampaignTests.actor(world,Campaign.Stage.KNIGHT);
+        try {
+            Campaign.data(p).putInt("redSand",2);
+            for (int i=0;i<2;i++) {
+                var at=RedSand.target(p);
+                world.getChunkAt(at);
+                lock(p,at.south(3),Vec3.atBottomCenterOf(at).add(0,1,0),28);
+            }
+            var vex=RedSand.target(p);
+            lock(p,vex.south(3),Vec3.atBottomCenterOf(vex).add(0,1.3,0),40);
+            h.assertTrue(RedSand.progress(p)==5,"Two quiet overrides let Vex escape without a duel");
+        } finally { CampaignTests.discard(p); }
         h.succeed();
     }
 }

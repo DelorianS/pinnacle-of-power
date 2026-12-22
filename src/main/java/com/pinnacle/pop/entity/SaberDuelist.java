@@ -18,6 +18,7 @@ import com.pinnacle.pop.registry.Arsenal;
 import com.pinnacle.pop.registry.Sabers;
 import com.pinnacle.pop.util.Fx;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -31,10 +32,31 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import java.util.EnumSet;
+import java.util.function.Predicate;
 
 public final class SaberDuelist extends Monster {
     private static final DustParticleOptions EMBERS = new DustParticleOptions(new Vector3f(1, .16f, .035f), .8f);
     private static final DustParticleOptions SPRAY = new DustParticleOptions(new Vector3f(.12f, .8f, 1), .8f);
+    // A mission owns its opponents and removes them on exit. Ordinary roaming duelists have no roster.
+    private Predicate<ServerPlayer> opponents;
+
+    public void assignOpponents(Predicate<ServerPlayer> opponents) { this.opponents = opponents; }
+
+    public boolean acceptsOpponent(Entity other) {
+        return opponents == null || other instanceof ServerPlayer player && opponents.test(player);
+    }
+
+    @Override public boolean canAttack(LivingEntity other) {
+        return acceptsOpponent(other) && super.canAttack(other);
+    }
+
+    @Override public boolean isAlliedTo(Entity other) {
+        return !acceptsOpponent(other) || super.isAlliedTo(other);
+    }
+
+    @Override public boolean shouldBeSaved() { return opponents == null && super.shouldBeSaved(); }
+    @Override protected boolean shouldDropLoot() { return opponents == null && super.shouldDropLoot(); }
+
     private int guardUntil;
     private boolean counter, parried;
     private int lastCut = -31, braceUntil = -1, nextBrace;
@@ -134,6 +156,7 @@ public final class SaberDuelist extends Monster {
 
     // One frontal catch during the blue guard ring.
     @Override public boolean hurt(DamageSource source, float amount) {
+        if (!acceptsOpponent(source.getEntity())) return false;
         if (!(level() instanceof ServerLevel level) || heavy() || scout() || amount <= 0 || isNoAi()
                 || !source.is(DamageTypes.PLAYER_ATTACK) || !(source.getDirectEntity() instanceof Player attacker)
                 || attacker.position().subtract(position()).dot(getLookAngle()) <= 0)

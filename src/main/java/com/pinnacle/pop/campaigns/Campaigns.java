@@ -16,6 +16,7 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -149,8 +150,19 @@ public final class Campaigns {
     @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) leave(p,"Left the battlefield.");
     }
+    @SubscribeEvent(priority=EventPriority.LOWEST) public static void duelDamage(LivingDamageEvent e) {
+        if (!(e.getEntity() instanceof com.pinnacle.pop.entity.SaberDuelist)
+                || !(e.getSource().getEntity() instanceof ServerPlayer p)) return;
+        var op=active(p);
+        if (op!=null && op.duelist==e.getEntity()) op.record(p,Math.min(e.getAmount(),e.getEntity().getHealth()),false);
+    }
+
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void death(LivingDeathEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) leave(p,"Lost in action.");
+        else if (e.getEntity() instanceof com.pinnacle.pop.entity.SaberDuelist && e.getSource().getEntity() instanceof ServerPlayer p) {
+            var op=active(p);
+            if (op!=null && op.duelist==e.getEntity()) op.record(p,0,true);
+        }
     }
     @SubscribeEvent public static void clone(PlayerEvent.Clone e) {
         var root=PowerData.root(e.getOriginal());

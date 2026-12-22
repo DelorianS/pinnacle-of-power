@@ -1,6 +1,8 @@
 package com.pinnacle.pop.campaigns;
 
 import com.pinnacle.pop.armor.Armory;
+import com.pinnacle.pop.entity.SaberDuelist;
+import com.pinnacle.pop.story.Praxis;
 import com.pinnacle.pop.fleet.TroopTransport;
 import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.mmo.GalacticLevel;
@@ -45,6 +47,9 @@ final class Operation {
     private TroopTransport transport;
     private ServerPlayer carrier;
     FrontTrooper commander;
+    SaberDuelist duelist;
+    private Battlefield.Post firstPost;
+    private boolean duelWon;
     private int elapsed, impact, nextStrike=300;
     private boolean reserve;
     boolean intel, closed;
@@ -90,8 +95,10 @@ final class Operation {
         }
         if (side==Side.REPUBLIC) transport=TroopTransport.dispatch(level,field.rally());
         if (transport==null) relief(field.rally(),2);
-        tell("Take two posts to expose command. Sneak at the violet signal for intel.");
-        tell("Squadmates can use /campaigns join until the first capture.");
+        tell(side==Side.REPUBLIC
+                ? "Praxis, a dark side order from the Unknown Regions, fights for the Separatists. Take a post to draw out their blade."
+                : "Praxis liaison  /  We sent the Jedi a false flight log. Take a post and they’ll come looking for it.");
+        tell("Squadmates can use /campaigns join until the first capture. Sneak at the violet signal for intel.");
         cue(Arsenal.LAUNCH.get(),.92f);
         broadcast();
         return true;
@@ -241,6 +248,7 @@ final class Operation {
             }
             if (!complete) return;
             secured=true;
+            if (firstPost==null) firstPost=post;
             if (order==Order.CELL) carrier=null;
             if (order==Order.BATTERY) relief(at,2);
             if (order==Order.BEACON) {
@@ -267,6 +275,54 @@ final class Operation {
         }
     }
 
+    private void challenge() {
+        if (duelWon || firstPost==null) return;
+        if (duelist!=null) {
+            if (duelist.getHealth()<=0) {
+                duelWon=true;
+                tell(side==Side.REPUBLIC ? "Praxis blade down. Their flight log points to a Separatist command ship."
+                        : "Praxis liaison  /  Jedi down. We’ve burned the decoy log. The convoy routes are ours.");
+                return;
+            }
+            if (duelist.isRemoved() || duelist.level()!=level || !field.rally().closerToCenterThan(duelist.position(),88)) {
+                finish(false,"Duelist lost beyond the front. Regroup on open ground.");
+                return;
+            }
+            if (!(duelist.getTarget() instanceof ServerPlayer target) || !contains(target) || !duelist.canAttack(target))
+                duelist.setTarget(closestFighter(duelist.position()));
+            return;
+        }
+        boolean republic=side==Side.REPUBLIC;
+        var blade=switch (tier) {
+            case PATROL -> republic ? Praxis.Blade.RUNNER : Praxis.Blade.KNIGHT;
+            case ASSAULT -> republic ? Praxis.Blade.BREAKER : Praxis.Blade.KNIGHT;
+            case SIEGE -> republic ? Praxis.Blade.PREFECT : Praxis.Blade.MASTER;
+        };
+        String name=switch (tier) {
+            case PATROL -> republic ? "Twin Fang" : "Pathfinder";
+            case ASSAULT -> republic ? "Linebreaker" : "Vanguard";
+            case SIEGE -> republic ? "Prefect" : "Battlemaster";
+        };
+        int hp=32+12*tier.ordinal()+8*(members.size()-1);
+        // Prefer the captured post, then use another surveyed approach if the squad built over it.
+        for (var post:List.of(firstPost,field.posts().get(3))) for (var pad:post.pads()) {
+            if (!Battlefield.clear(level,pad)) continue;
+            var target=closestFighter(Vec3.atBottomCenterOf(pad));
+            if (target!=null && pad.closerToCenterThan(target.position(),3)) continue;
+            duelist=Praxis.deploy(level,pad,blade,name,hp,this::contains,target);
+            if (duelist==null) continue;
+            tell(duelist.getName().getString()+" has entered the field. Defeat the duelist and the officer to win.");
+            cue(Arsenal.READY.get(),.68f);
+            return;
+        }
+        finish(false,"No clear ground for the duel. Regroup in the open.");
+    }
+
+    private ServerPlayer closestFighter(Vec3 at) {
+        return members.keySet().stream().filter(p->p.isAlive() && !p.isCreative() && !p.isSpectator() && p.level()==level)
+                .min(Comparator.comparingDouble(p->p.distanceToSqr(at))).orElse(null);
+    }
+
     private void command() {
         var position=field.posts().get(3);
         if (commander==null) {
@@ -278,7 +334,10 @@ final class Operation {
             cue(Arsenal.SALVO.get(),.82f);
             nextStrike=elapsed+100;
         }
-        if (commander.getHealth()<=0) { finish(true,""); return; }
+        if (commander.getHealth()<=0) {
+            if (duelWon) finish(true,"");
+            return;
+        }
         if (!reserve && commander.getHealth()<=commander.getMaxHealth()*.5f) {
             reserve=true;
             if (!taken(Order.CELL)) {
@@ -326,20 +385,27 @@ final class Operation {
         if (transport!=null && elapsed==TroopTransport.DEPLOY) relief(field.rally(),2);
         if (!intel && members.keySet().stream().anyMatch(p->p.isShiftKeyDown() && field.intel().closerToCenterThan(p.position(),3))) {
             intel=true;
-            tell("Cipher recovered. Bonus salvage secured on victory.");
+            tell(side==Side.REPUBLIC
+                    ? "Cipher decoded  /  A payment to Praxis. Every pilot on the evacuation run is listed by name. Bonus salvage on victory."
+                    : "Praxis cipher  /  Keep the cargo. Send us the names of the pilots who flew the chart out. Bonus salvage on victory.");
             cue(Arsenal.READY.get(),1.5f);
         }
         for (var point:objectives) point.update();
+        challenge();
+        if (closed) return;
         if (secured()>=2) command();
         if (closed) return;
-        bombard();
+        if (commander==null || commander.isAlive()) bombard();
+        else strikes.clear();
         if (!closed) broadcast();
     }
 
     private void broadcast() {
         var signals=new ArrayList<WarTable.Mark>();
         for (var point:objectives) if (!point.secured) signals.add(point.mark());
-        if (commander!=null) signals.add(new WarTable.Mark(Order.COMMAND,commander.blockPosition(),
+        if (duelist!=null && !duelWon) signals.add(new WarTable.Mark(side==Side.REPUBLIC ? Order.PRAXIS : Order.JEDI,
+                duelist.blockPosition(),Math.round(duelist.getHealth()*100/duelist.getMaxHealth())));
+        if (commander!=null && commander.isAlive()) signals.add(new WarTable.Mark(Order.COMMAND,commander.blockPosition(),
                 Math.round(commander.getHealth()*100/commander.getMaxHealth())));
         for (var p:members.keySet()) {
             var marks=new ArrayList<>(signals);
@@ -382,6 +448,7 @@ final class Operation {
         if (closed) return;
         closed=true;
         for (var unit:units) if (!unit.isRemoved()) unit.discard();
+        if (duelist!=null && !duelist.isRemoved()) duelist.discard();
         if (transport!=null) transport.discard();
         for (var entry:members.entrySet()) {
             var p=entry.getKey();

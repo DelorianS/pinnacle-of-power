@@ -126,6 +126,7 @@ public final class PlasmaBolt extends ThrowableProjectile {
                     || owner instanceof Player && target instanceof FrontTrooper enemy && enemy.opposes(owner));
         }
         if (target instanceof FrontTrooper unit && !unit.opposes(owner)) return false;
+        if (target instanceof SaberDuelist fighter && !fighter.acceptsOpponent(owner)) return false;
         if (getPersistentData().getBoolean("HunterShot")) {
             return super.canHitEntity(target) && (owner instanceof Assassin hunter && hunter.getTarget()==target
                     || owner instanceof Player && target instanceof Assassin);

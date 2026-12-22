@@ -74,7 +74,9 @@ public record Briefing(String name, Condition condition, List<Order> orders) {
         CELL("Power cell","Sneak to take it, return to HQ","Disable command reinforcements"),
         COMMAND("Command","Defeat the commander",""),
         INTEL("Intel","Sneak to recover the cipher",""),
-        HQ("Rally","Return the cell here","");
+        HQ("Rally","Return the cell here",""),
+        PRAXIS("Praxis","Defeat the Praxis duelist",""),
+        JEDI("Jedi","Defeat the Jedi duelist","");
         public final String title, task, perk;
         Order(String title,String task,String perk) { this.title=title; this.task=task; this.perk=perk; }
     }

@@ -66,10 +66,10 @@ public final class StarlightDuel {
             case BOARDERS -> {
                 add(ModEntities.B1.get(),"Breach team",22,-2);
                 if (chose(player,MEDICS) && !practiced(player)) add(ModEntities.B1.get(),"Breach team",22,2);
-                add(ash,"Ashen Hand  /  Captain",38,0);
+                add(ash,"Praxis  /  Captain Orra",38,0);
             }
             case RYN -> add(ash,"Acolyte Ryn",practiced(player)?32:44,0);
-            case PATROL -> add(ash,"Shadow Guard",chose(player,RYN_ALIVE)?40:30,0);
+            case PATROL -> add(ash,"Praxis  /  Bridge Guard",chose(player,RYN_ALIVE)?40:30,0);
             case LEVIATHAN -> add(ModEntities.DROIDEKA.get(),"Leviathan  /  Siege engine",chose(player,RYN_ALIVE)?68:52,0);
             case MASTER -> add(master,"Master Irin",chose(player,TRACE)?66:52,0);
             case USURPER -> add(lord,"Vaelis  /  The last master",chose(player,LEGION)?84:58,0);

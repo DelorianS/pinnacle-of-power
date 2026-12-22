@@ -80,7 +80,7 @@ public final class Shatterpoint {
         int n=progress(p);
         final String title="VI   The Shatterpoint";
         if (!close(p)) return scene(0,"jedi",title,"K4-VEX",
-                "Two ships called for help at the same minute. One rescue tug. One destination scratched out of my memory. Ilum keeps three copies of every Council order. Let’s ask who got the tug.",
+                "Praxis is a dark side order from the Unknown Regions. The Separatists pay them in flight logs. One is missing from my memory. Two distress calls, one tug. Ilum has the orders. Who got rescued?",
                 cue,!at(p,TrialGenerator.ILUM) || p.getX()<100 ? choice("Return to the Ilum council",ILUM) : CLOSE_BOOK,TASKS,home);
         if (n<3) return scene(0,"jedi",title,VOICES[n],switch(n) {
             case 0 -> "I handled the first call. A fuel line had split in the workshop at berth seven. Your father was still inside. I sent our tug to get him out. Someone countermanded me.";
@@ -95,7 +95,7 @@ public final class Shatterpoint {
                 "Reconstruct the order. A wrong answer replays the evidence.",
                 choice("Jori and his mechanics",REVIEW),choice("The sealed chart",DECODE),choice("The stranded pilot",REVIEW));
         return scene(0,"jedi",title,"Master Irin",
-                "I saved the chart. It showed a way to silence the Force across entire systems. Now the thief has a copy. Your father deserves the truth. So do the families whose names are in that log.",
+                "I saved the chart. It leads to a weapon that can silence the Force across entire systems. Praxis is tracing every pilot who flew that route. Your father deserves the truth. So do those families.",
                 "Jori gets a copy either way. Who else should hear it?",
                 choice("Broadcast the order",BROADCAST),choice("Keep the log in the family",SEAL_LOG));
     }
