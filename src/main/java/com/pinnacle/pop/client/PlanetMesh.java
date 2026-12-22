@@ -74,6 +74,12 @@ final class PlanetMesh {
         for(int step=MAX_STEP;step>0;step/=2) {
             int index=Integer.numberOfTrailingZeros(step);
             int[] old=previous==null ? null : previous.samples[index];
+            // A fresh live scan changes the overlay, never the underlying columns. Reuse the
+            // whole ring, including the empty sky around Cloud City, until the origin moves.
+            if(old!=null && previous.x==x && previous.z==z) {
+                cache[index]=old;
+                continue;
+            }
             int[] grid=cache[index]=new int[SIDE*SIDE];
             for(int j=0;j<SIDE;j++) {
                 if(active!=planet) return null;
