@@ -17,6 +17,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.network.PacketDistributor;
 
@@ -25,11 +28,17 @@ import java.util.WeakHashMap;
 
 /** Transient, per-life combat state. Only the server grants movement and charge. */
 public final class Momentum {
+    private static final int WALL_KICK_COOLDOWN = 2;
     private static final WeakHashMap<ServerPlayer, State> states = new WeakHashMap<>();
 
     private static final class State {
         int kicks, air, charge, quiet, kickDelay, hitDelay;
         Direction last;
+
+        void endChain() {
+            kicks = 0;
+            last = null;
+        }
 
         void sync(ServerPlayer p) {
             Network.CH.send(PacketDistributor.PLAYER.with(() -> p), new FxPacket(FxKind.RESONANCE, charge, air));
@@ -50,10 +59,7 @@ public final class Momentum {
         if (s == null) return;
         if (s.kickDelay > 0) s.kickDelay--;
         if (s.hitDelay > 0) s.hitDelay--;
-        if (p.onGround() || p.isInWaterOrBubble()) {
-            s.kicks = 0;
-            s.last = null;
-        }
+        if (p.onGround() || interrupted(p)) s.endChain();
         if (s.air > 0) s.air--;
         if (s.quiet > 0) s.quiet--;
         else if (s.charge > 0 && p.tickCount % 5 == 0) {
@@ -62,9 +68,33 @@ public final class Momentum {
         }
     }
 
+    private static boolean interrupted(ServerPlayer p) {
+        return p.isInWaterOrBubble() || p.isInLava() || p.isFallFlying() || p.getAbilities().flying
+                || p.onClimbable() || p.isSleeping() || p.isPassenger() || p.isSpectator() || !p.isAlive();
+    }
+
+    @SubscribeEvent public void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) {
+            State s = states.get(p);
+            if (s != null) s.endChain();
+        }
+    }
+
+    // The landing belongs to the kick chain even after Vault Strike consumes its attack window.
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void land(LivingFallEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        State s = states.get(p);
+        if (s == null || s.kicks == 0) return;
+        s.endChain();
+        if (interrupted(p)) return;
+        p.resetFallDistance();
+        event.setDistance(0);
+        event.setCanceled(true);
+    }
+
     public static void kick(ServerPlayer p) {
-        if (p.onGround() || p.isInWaterOrBubble() || p.isInLava() || p.isFallFlying()
-                || p.getAbilities().flying || p.onClimbable() || p.isSleeping()) return;
+        if (p.onGround() || interrupted(p)) return;
         State s = states.computeIfAbsent(p, k -> new State());
         if (s.kickDelay > 0 || s.kicks >= 3 || Compat.epicFight() && !SaberCombat.mobile(p)) return;
         // Probe the sides of the torso, excluding floors, ceilings and passable blocks.
@@ -92,12 +122,12 @@ public final class Momentum {
         Vec3 launch = normal.scale(.56).add(along.scale(.42)).add(0, .68 - .045 * s.kicks, 0);
         s.last = wall;
         s.kicks++;
-        s.kickDelay = 6;
+        s.kickDelay = WALL_KICK_COOLDOWN;
         s.air = 32;
         if (Compat.epicFight()) SaberCombat.kick(p, look.cross(normal).y > 0);
         p.setDeltaMovement(launch);
         p.hurtMarked = true;
-        p.fallDistance = 0;
+        p.resetFallDistance();
         Vec3 pos = p.position().add(0, .48, 0).subtract(normal.scale(.32));
         Fx.send(p.serverLevel(), pos, 40, FxKind.WALL_KICK, pos.x, pos.y, pos.z,
                 launch.x, launch.y, launch.z, p.getId(), color(p));

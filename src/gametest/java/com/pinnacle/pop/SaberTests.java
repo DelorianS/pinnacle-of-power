@@ -28,6 +28,7 @@ import net.minecraft.world.entity.projectile.SmallFireball;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.TickEvent;
 import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.skill.guard.GuardSkill;
 import yesman.epicfight.skill.guard.ParryingSkill;
@@ -467,6 +468,8 @@ public class SaberTests {
         };
         level.addNewPlayer(player);
         try {
+            // A fresh ServerPlayer ignores both falls during vanilla spawn protection.
+            for (int i=0; i<61; i++) player.tick();
             player.setPos(h.absoluteVec(new Vec3(5.5, 3, 4.5)));
             player.setOnGround(false);
             player.setDeltaMovement(Vec3.ZERO);
@@ -480,6 +483,35 @@ public class SaberTests {
             player.setDeltaMovement(Vec3.ZERO);
             Momentum.kick(player);
             h.assertTrue(player.getDeltaMovement().lengthSqr() == 0, "Cannot spam against wall");
+
+            var momentum = new Momentum();
+            var tick = new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player);
+            h.setBlock(new BlockPos(5, 4, 3), Blocks.STONE);
+            momentum.tick(tick);
+            Momentum.kick(player);
+            h.assertTrue(player.getDeltaMovement().lengthSqr() == 0, "One tick is too early");
+            momentum.tick(tick);
+            h.setBlock(new BlockPos(5, 4, 3), Blocks.AIR);
+            Momentum.kick(player);
+            h.assertTrue(player.getDeltaMovement().lengthSqr() == 0, "Cannot repeat the same wall");
+            h.setBlock(new BlockPos(5, 4, 3), Blocks.STONE);
+            Momentum.kick(player);
+            h.assertTrue(player.getDeltaMovement().z > .4, "Opposite wall ready on tick two");
+            momentum.tick(tick);
+            momentum.tick(tick);
+            Momentum.kick(player);
+            h.assertTrue(player.getDeltaMovement().z < -.4, "Third alternating kick");
+            player.setDeltaMovement(Vec3.ZERO);
+            for (int i=0; i<40; i++) momentum.tick(tick);
+            Momentum.kick(player);
+            h.assertTrue(player.getDeltaMovement().lengthSqr() == 0, "Three kicks per chain");
+
+            float health = player.getHealth();
+            player.setOnGround(true);
+            player.causeFallDamage(12, 1, level.damageSources().fall());
+            h.assertTrue(player.getHealth() == health, "Wall jump protects the landing after a long descent");
+            player.causeFallDamage(12, 1, level.damageSources().fall());
+            h.assertTrue(player.getHealth() < health, "Ordinary falls still hurt after landing");
             h.succeed();
         } finally {
             level.removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);

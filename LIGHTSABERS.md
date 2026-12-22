@@ -251,7 +251,7 @@ The workshop preserves durability, enchantments and appearance when you change f
 
 ## Wall jumps and Vault Strike
 
-A wall jump triggers a 12-tick backflip in third person. First person keeps the camera level. Release Jump after takeoff. Tap it again in midair within a third of a block of a wall. Look along the wall to carry more speed down it. Chain up to three kicks by alternating walls. Landing resets the chain. The kick clears the fall distance already accumulated. The descent after the kick still counts.
+A wall jump triggers a 12-tick backflip in third person. First person keeps the camera level. Release Jump after takeoff. Tap it again in midair within a third of a block of a wall. Look along the wall to carry more speed down it. Chain up to three kicks by alternating walls. Tap Jump again at the next wall after two ticks (0.1 seconds). Your first landing after a successful kick is safe, even after a Vault Strike. Landing resets the chain. Swimming, climbing, riding, flying or changing dimensions ends the chain and its fall protection.
 
 With Epic Fight installed, the first saber hit within **1.6 seconds** of a kick becomes a Vault Strike. It hits 65% harder, restores 22% stamina and adds 24 bonus Resonance. A shrinking white line shows the window.
 

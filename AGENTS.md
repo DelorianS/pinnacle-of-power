@@ -13,9 +13,12 @@ This is a Minecraft Forge 1.20.1 mod. Use Java 17 and the Windows Gradle wrapper
 - Run `.\gradlew.bat build` to compile and package. The JAR is under `build/libs`.
 - For changes to Silver Instinct combat, run `.\gradlew.bat -PinstinctTests runGameTestServer`.
 
-## Models, textures and mob animations
+## Models, textures and animation
 
-- Read `.claude/skills/minecraft-models/SKILL.md` before designing or changing 3D item models, GeckoLib `.geo.json` rigs, or mob textures. Run `python tools/modelkit/render_model.py <model> -o <preview.png>` and visually inspect the rendered 4-angle contact sheet (or animation strip) before shipping.
+- Read `.claude/skills/minecraft-models/SKILL.md` before designing or changing 3D item models, GeckoLib `.geo.json` rigs, or mob textures. Apply the same skill to player, weapon, creature, vehicle and procedural animation work, including Java pose changes. Run `python tools/modelkit/render_model.py <model> -o <preview.png>` and visually inspect the rendered 4-angle contact sheet (or animation strip) before shipping.
+
+- For animation changes, follow the skill’s motion and review checklist. Inspect anticipation, contact, follow-through and recovery in motion. Check the relevant first-person and third-person views in a scratch world. Report the preview paths, what was exercised and any views or transitions you could not verify.
+- Preserve server hit timing and movement unless gameplay changes are requested. Keep editable sources or generators in sync with shipped clips.
 
 ## Buildings and interiors
 
