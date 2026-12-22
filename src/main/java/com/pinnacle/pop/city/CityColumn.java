@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.Arrays;
 
 /** Cross sections of Galactic City. All distances are in blocks, with Y 84 as the civic datum. */
-final class CityColumn {
+final class CityColumn implements TemplePlan.Column {
     static final int MIN = -64, DEPTH = 384;
     static final int PORTAL_X = 96;
     static final int PORTAL_Z = -240;
@@ -39,12 +39,21 @@ final class CityColumn {
     private static final BlockState FLUTED = Blocks.QUARTZ_PILLAR.defaultBlockState();
     private static final BlockState CUT = Blocks.CUT_SANDSTONE.defaultBlockState();
     private static final BlockState COPPER = Blocks.WAXED_CUT_COPPER.defaultBlockState();
-    private final boolean legacy, homes;
+    private final boolean legacy, homes, previousTemple;
 
     CityColumn() { this(false); }
     CityColumn(boolean legacy) { this(legacy,!legacy); }
     /** {@code homes} adds the apartments. Upgrades compare against the towers as they were without them. */
-    CityColumn(boolean legacy, boolean homes) { this.legacy = legacy; this.homes = homes; }
+    CityColumn(boolean legacy, boolean homes) { this(legacy, homes, false); }
+    CityColumn(boolean legacy, boolean homes, boolean previousTemple) {
+        this.legacy = legacy;
+        this.homes = homes;
+        this.previousTemple = previousTemple;
+    }
+
+    @Override public void span(int bottom, int top, String material) {
+        if (top >= bottom) fill(bottom, top, Furnishings.state(material));
+    }
 
     private final BlockState[] blocks = new BlockState[DEPTH];
     private int x, z;
@@ -105,7 +114,12 @@ final class CityColumn {
             if (i <= 1) senate();
             else if (i >= 3) {
                 if (legacy) legacyTemple();
-                else temple();
+                else if (previousTemple) expandedTemple();
+                else {
+                    int dx = Math.abs(x-192), dz = Math.abs(z);
+                    plaza(dx, dz, octagon(dx,dz));
+                    TemplePlan.build(this,x-192,z);
+                }
             }
             else {
                 port();
@@ -789,7 +803,8 @@ final class CityColumn {
                 : (dz>0 ? Direction.NORTH : Direction.SOUTH);
     }
 
-    private void temple() {
+    // Preserve the first five-spire version for exact comparisons during save upgrades.
+    private void expandedTemple() {
         int a=Math.abs(x-192), b=Math.abs(z), lane=Math.min(a,b), edge=Math.max(a,b);
         int r=octagon(a,b);
         plaza(a,b,r);

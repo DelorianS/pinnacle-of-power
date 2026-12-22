@@ -104,7 +104,23 @@ public class Render {
         return map(JSONS.get(p));
     }
 
-    static final class Tex { int w, h; float[] rgb; float[] a; boolean solid = true; }
+    static final class Tex {
+        int w, h;
+        float[] rgb, a;
+        int[] specular, normal;
+        boolean solid = true;
+    }
+    static boolean loadMaps, labPbr;
+
+    // Read packed channels without the sRGB conversion used for the colour texture.
+    static int[] companion(String id, String suffix, Tex t) throws IOException {
+        try (var in = open(path("textures",id,suffix+".png"))) {
+            if (in == null) return null;
+            var map = ImageIO.read(in);
+            if (map == null || map.getWidth()!=t.w || map.getHeight()<t.h) return null;
+            return map.getRGB(0,0,t.w,t.h,null,0,t.w);
+        }
+    }
     static final Map<String, Tex> TEX = new HashMap<>();
     static Tex texture(String id) throws IOException {
         var t = TEX.get(id);
@@ -120,6 +136,10 @@ public class Render {
             t.a[k] = (c >>> 24)/255f;
             if (t.a[k] < .99f) t.solid = false;
             for (int i=0; i<3; i++) t.rgb[k*3+i] = (float) linear((c >> 16-8*i & 255)/255.);
+        }
+        if (loadMaps) {
+            t.specular = companion(id,"_s",t);
+            if (t.specular!=null) t.normal = companion(id,"_n",t);
         }
         TEX.put(id,t);
         return t;
@@ -627,9 +647,50 @@ public class Render {
     static double glow(double l) { l = Math.min(15,l)/15; return l*l*(.25+.75*l); }
     static final double[] WARM = {1.75,1.32,.86};
 
+    /** Optional LabPBR preview. Approximate one glossy bounce, without parallax or screen-space effects. */
+    static void reflect(double[] p, Hit h, double[] d, double[] a, double[] out, SplittableRandom rnd) {
+        var q = h.q;
+        int spec = q.tex.specular[h.texel];
+        double rough = 1-(spec>>16 & 255)/255.;
+        int f0 = spec>>8 & 255;
+        if (rough>.66 || f0==0) return;
+        double[] n = h.n.clone();
+        if (q.tex.normal!=null) {
+            int normal = q.tex.normal[h.texel];
+            double tx = ((normal>>16 & 255)-128)/127., ty = ((normal>>8 & 255)-128)/127.;
+            double du = (tx*Math.signum(q.tu[0])-ty*Math.signum(q.tu[1]))/Math.sqrt(q.uu);
+            double dv = (tx*Math.signum(q.tv[0])-ty*Math.signum(q.tv[1]))/Math.sqrt(q.vv);
+            double nz = Math.sqrt(Math.max(0,1-tx*tx-ty*ty));
+            for (int i=0;i<3;i++) n[i] = n[i]*nz+q.u[i]*du+q.v[i]*dv;
+        }
+        for (int i=0;i<3;i++) n[i] += rough*rough*(rnd.nextDouble()-.5);
+        double length = Math.sqrt(dot(n,n));
+        if (length<1e-6) return;
+        double cosine = Math.min(1,-dot(d,n)/length);
+        if (cosine<=0) return;
+        double[] ray = new double[3];
+        for (int i=0;i<3;i++) ray[i] = d[i]+2*n[i]*cosine/length;
+        if (dot(ray,h.n)<=0) return;
+        var b = cast(p,ray,1e-4,false);
+        double[] light = b==null ? sky(ray) : shade(new double[]{p[0]+ray[0]*b.t,p[1]+ray[1]*b.t,
+                p[2]+ray[2]*b.t},b,ray,rnd,0,false);
+        double grazing = Math.pow(1-cosine,5);
+        for (int i=0;i<3;i++) {
+            // Tint the approximate conductor response with the surface colour.
+            double base = f0>=230 ? Math.sqrt(a[i]) : f0/255.;
+            double weight = (base+(1-base)*grazing)*(1-rough*rough);
+            out[i] = out[i]*(1-weight)+light[i]*weight;
+        }
+    }
+
     static double[] shade(double[] w, Hit h, double[] d, SplittableRandom r, int rays, boolean deep) {
         double[] a = albedo(h), n = h.n, out = new double[3], lv = levels(w,n);
         double g = h.plane ? 0 : h.q.glow;
+        boolean mapped = labPbr && !h.plane && h.q.tex.specular!=null;
+        if (mapped) {
+            int emission = h.q.tex.specular[h.texel] >>> 24;
+            g = emission==255 ? 0 : emission/254.;
+        }
         if (plain) {
             double side = h.plane || !h.q.shade ? 1 : n[1]*n[1]*(n[1] > 0 ? 1 : .5)+n[2]*n[2]*.8+n[0]*n[0]*.6;
             double v = Math.max(g >= 1 ? 1 : 0,Math.max(Math.pow(lv[0]/15,1.4),Math.pow(lv[1]/15,1.4)))*.95+.05;
@@ -665,6 +726,7 @@ public class Render {
             out[i] = a[i]*(e[i]+.012);
             if (g > 0) out[i] += a[i]*g*(deep ? 2.2*(.3+a[0]+a[1]) : .6);
         }
+        if (deep && mapped) reflect(p,h,d,a,out,r);
         return out;
     }
 
@@ -702,6 +764,7 @@ public class Render {
         }
         double[] size = vec(root.get("size"));
         nx = (int) size[0]; ny = (int) size[1]; nz = (int) size[2];
+        loadMaps = list(job.get("shots")).stream().anyMatch(s -> "labpbr".equals(map(s).get("light")));
         var states = list(root.containsKey("palette") ? root.get("palette") : list(root.get("palettes")).get(0));
         palette = new Looks[states.size()];
         for (int i=0; i<palette.length; i++) {
@@ -720,6 +783,7 @@ public class Render {
             double[] clip = shot.get("clip") == null ? null : vec(shot.get("clip"));
             if (first || !Arrays.equals(clip,old)) scene = build(clip);
             first = false; old = clip;
+            labPbr = "labpbr".equals(shot.get("light"));
             plain = "vanilla".equals(shot.get("light")); fogDistance = num(shot,"fog",240);
             double az = Math.toRadians(num(shot,"sun_yaw",num(job,"sun_yaw",-35))), el = Math.toRadians(num(shot,"sun_height",num(job,"sun_height",38)));
             sun = new double[]{-Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)};

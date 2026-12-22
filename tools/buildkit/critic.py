@@ -13,7 +13,9 @@ FURNITURE = ("bookshelf", "barrel", "crafting_table", "furnace", "smoker", "loom
 
 
 def name(s): return s.split("[")[0]
-def short_plant(n): return n in ("grass", "azalea", "flowering_azalea", "dead_bush", "seagrass") or any(p in n for p in PLANT) and not n.startswith("potted")
+def short_plant(n):
+    if n.endswith("_chair"): return False  # tulip chairs are furniture
+    return n in ("grass", "azalea", "flowering_azalea", "dead_bush", "seagrass") or any(p in n for p in PLANT) and not n.startswith("potted")
 def soft(n):
     """A body can stand in it."""
     return n in ("air", "vine", "ladder", "light", "cave_air", "glow_lichen", "cave_vines", "cave_vines_plant", "hanging_roots", "spore_blossom", "tripwire") or short_plant(n) \

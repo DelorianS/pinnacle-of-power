@@ -2,6 +2,7 @@ package com.pinnacle.pop.registry;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.NightTrain;
+import com.pinnacle.pop.city.TempleJedi;
 import com.pinnacle.pop.exile.BaneSpirit;
 import com.pinnacle.pop.geonosis.Acklay;
 import com.pinnacle.pop.kessel.WookieeMiner;
@@ -140,6 +141,10 @@ public class ModEntities {
             EntityType.Builder.of(com.pinnacle.pop.entity.CantinaMusician::new, MobCategory.CREATURE)
                     .sized(.64f, 1.95f).clientTrackingRange(10).build("cantina_musician"));
 
+    public static final RegistryObject<EntityType<TempleJedi>> TEMPLE_JEDI = ENTITIES.register("temple_jedi", () ->
+            EntityType.Builder.of(TempleJedi::new, MobCategory.CREATURE).sized(.6f,1.95f)
+                    .clientTrackingRange(7).noSave().noSummon().build("temple_jedi"));
+
     public static final RegistryObject<EntityType<NightTrain>> NIGHT_TRAIN = ENTITIES.register("night_train", () ->
             EntityType.Builder.of(NightTrain::new, MobCategory.MISC).sized(2.1f,2.5f)
                     .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune().build("night_train"));
@@ -178,6 +183,7 @@ public class ModEntities {
         event.put(B2.get(), com.pinnacle.pop.entity.SuperBattleDroid.attributes().build());
         event.put(B1.get(), com.pinnacle.pop.entity.BattleDroid.attributes().build());
         event.put(DROIDEKA.get(), com.pinnacle.pop.entity.Droideka.attributes().build());
+        event.put(TEMPLE_JEDI.get(), TempleJedi.attributes().build());
         event.put(CANTINA_MUSICIAN.get(), com.pinnacle.pop.entity.CantinaMusician.attributes().build());
     }
 

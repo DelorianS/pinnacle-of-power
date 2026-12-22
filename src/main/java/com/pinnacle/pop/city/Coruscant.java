@@ -43,6 +43,14 @@ public final class Coruscant {
     static final RegistryObject<Block> ROSE = panel("pink_sign", MapColor.COLOR_MAGENTA, 14);
     static final RegistryObject<Block> EMBER = panel("orange_sign", MapColor.COLOR_ORANGE, 14);
 
+    static final RegistryObject<Block> SUNSTONE = panel("sunstone_marble", MapColor.TERRACOTTA_YELLOW, 0);
+    static final RegistryObject<Block> MIDNIGHT = panel("midnight_marble", MapColor.COLOR_BLACK, 0);
+    static final RegistryObject<Block> TRAVERTINE = panel("temple_travertine", MapColor.SAND, 0);
+    static final RegistryObject<Block> BRONZE = panel("temple_bronze", MapColor.TERRACOTTA_ORANGE, 0);
+    static final RegistryObject<Block> FLUTE = panel("temple_flute", MapColor.TERRACOTTA_ORANGE, 0);
+    static final RegistryObject<Block> TEMPLE_LIGHT = panel("temple_light", MapColor.GOLD, 14);
+    static final RegistryObject<Block> ARCHIVE = panel("archive_light", MapColor.COLOR_CYAN, 9);
+
     static final RegistryObject<Block> BRIDGE_RIB = BLOCKS.register("bridge_rib", com.pinnacle.pop.fleet.BridgeRib::new);
     static final RegistryObject<Block> TITANIUM_SLOPE = slope("titanium_slope", MapColor.METAL, SoundType.METAL);
     static final RegistryObject<Block> CARBON_SLOPE = slope("carbon_slope", MapColor.COLOR_GRAY, SoundType.METAL);
@@ -94,6 +102,8 @@ public final class Coruscant {
                 event.accept(TITANIUM_SLOPE.get());
                 event.accept(CARBON_SLOPE.get());
                 event.accept(TEMPLE_SLOPE.get());
+                for (var finish : java.util.List.of(SUNSTONE, MIDNIGHT, TRAVERTINE, BRONZE, FLUTE, TEMPLE_LIGHT, ARCHIVE))
+                    event.accept(finish.get());
                 event.accept(HOLOTABLE_CONSOLE.get());
                 event.accept(HOLOTABLE_EMITTER.get());
                 event.accept(HOLOTABLE_DECK.get());

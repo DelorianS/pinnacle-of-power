@@ -130,6 +130,10 @@ From the pilot seat press **M** and select **Coruscant** in **Core Worlds**. A j
 | North or south | Visit the market arcades. Right-click the cyan turbolift pad at **96, 84, ±26** to cycle between the promenade, service deck and undercity. |
 | Up | Fly to Y 352 to enter Coruscant orbit. Look down to see the lights of Galactic City. Descend to Y 48 to re-enter over your current coordinates. |
 
+At the **Jedi Temple**, use the suspended crystal as a landmark. The archive is northeast, the council chamber southeast, the garden northwest and the practice court southwest. Right-click a passing Jedi to talk. Eight named residents walk their own routes while mob spawning is enabled.
+
+For reflections on the marble, fluted bronze and archive glass, enable LabPBR materials and reflections in a compatible shader pack. On existing saves, untouched temple chunks update as you visit. Edited chunks keep their old layout.
+
 The office towers have public walkways at Y 85. Most upper floors are sealed. The air lanes are scenery, so you can fly through passing traffic.
 
 Distant Horizons is optional. With its version 7 API installed on the world host, Coruscant supplies the distant skyline directly from the city generator. Leave distant generation enabled and give the skyline time to fill in on your first visit. This integration leaves your global settings and other dimensions alone.

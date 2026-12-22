@@ -85,6 +85,7 @@ public class ClientEvents {
             e.registerEntityRenderer(ModEntities.MINER.get(), WookieeMinerRenderer::new);
             e.registerEntityRenderer(ModEntities.ACKLAY.get(), AcklayRenderer::new);
             e.registerEntityRenderer(ModEntities.DROIDEKA.get(), DroidekaRenderer::new);
+            e.registerEntityRenderer(ModEntities.TEMPLE_JEDI.get(), TempleJediRenderer::new);
             e.registerEntityRenderer(ModEntities.CANTINA_MUSICIAN.get(), CantinaMusicianRenderer::new);
         }
 

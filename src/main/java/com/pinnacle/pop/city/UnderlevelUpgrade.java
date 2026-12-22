@@ -25,6 +25,12 @@ public final class UnderlevelUpgrade extends SavedData {
 
     private final LongOpenHashSet stations = new LongOpenHashSet();
 
+    private final LongOpenHashSet temple = new LongOpenHashSet();
+
+    private static boolean temple(long pos) {
+        return ChunkPos.getX(pos)>=7 && ChunkPos.getX(pos)<=16 && ChunkPos.getZ(pos)>=-5 && ChunkPos.getZ(pos)<=4;
+    }
+
     private static boolean rail(long pos) {
         return ChunkPos.getX(pos)>=-1 && ChunkPos.getX(pos)<=12 && ChunkPos.getZ(pos)>=0 && ChunkPos.getZ(pos)<=1;
     }
@@ -37,6 +43,7 @@ public final class UnderlevelUpgrade extends SavedData {
     private static UnderlevelUpgrade load(CompoundTag tag) {
         var data = new UnderlevelUpgrade();
         for (long pos : tag.getLongArray("Visited")) data.visited.add(pos);
+        for (long pos : tag.getLongArray("Temple")) data.temple.add(pos);
         for (long pos : tag.getLongArray("Civic")) data.civic.add(pos);
         for (long pos : tag.getLongArray("Stations")) data.stations.add(pos);
         return data;
@@ -44,6 +51,7 @@ public final class UnderlevelUpgrade extends SavedData {
 
     @Override public CompoundTag save(CompoundTag tag) {
         tag.putLongArray("Visited",visited.toLongArray());
+        tag.putLongArray("Temple",temple.toLongArray());
         tag.putLongArray("Civic",civic.toLongArray());
         tag.putLongArray("Stations",stations.toLongArray());
         return tag;
@@ -68,9 +76,11 @@ public final class UnderlevelUpgrade extends SavedData {
             var data = data(level);
             if (!fresh) {
                 if (!data.visited.contains(pos) || precinct(pos) && !data.civic.contains(pos)
+                        || temple(pos) && !data.temple.contains(pos)
                         || rail(pos) && !data.stations.contains(pos)) QUEUE.add(pos);
             } else {
                 if (data.visited.add(pos)) data.setDirty();
+                if (temple(pos) && data.temple.add(pos)) data.setDirty();
                 if (precinct(pos) && data.civic.add(pos)) data.setDirty();
                 if (rail(pos) && data.stations.add(pos)) data.setDirty();
             }
@@ -100,7 +110,8 @@ public final class UnderlevelUpgrade extends SavedData {
                 data.stations.add(pos);
                 data.setDirty();
             }
-            if (precinct(pos) && !data.civic.contains(pos)) {
+            boolean renewTemple = temple(pos) && !data.temple.contains(pos);
+            if (renewTemple || (precinct(pos) && !data.civic.contains(pos))) {
                 // Defer construction around a player returning to a save inside a building.
                 if (level.players().stream().anyMatch(p -> p.getBoundingBox().intersects(
                         chunk.getPos().getMinBlockX(),82,chunk.getPos().getMinBlockZ(),
@@ -108,9 +119,11 @@ public final class UnderlevelUpgrade extends SavedData {
                     QUEUE.add(pos);
                     return;
                 }
+                boolean expanded = data.civic.contains(pos);
+                if (renewTemple) data.temple.add(pos);
                 data.civic.add(pos);
                 data.setDirty();
-                retrofit(level,chunk,true);
+                retrofit(level,chunk,true,expanded);
             }
             return;
         }
@@ -146,11 +159,15 @@ public final class UnderlevelUpgrade extends SavedData {
     }
 
     static void retrofit(ServerLevel level, LevelChunk chunk, boolean civic) {
+        retrofit(level,chunk,civic,false);
+    }
+
+    static void retrofit(ServerLevel level, LevelChunk chunk, boolean civic, boolean expanded) {
         ChunkPos pos = chunk.getPos();
         // Old civic chunks use the previous temple and roof shapes. For streets only
         // the lower-level furnishing flag differs, independent of the buildings above.
         // ApartmentUpgrade adds the homes once this pass has settled.
-        var before = new CityColumn(civic,false);
+        var before = new CityColumn(civic && !expanded,false,expanded);
         var after = new CityColumn(false,false);
         var cursor = new BlockPos.MutableBlockPos();
         // Check the whole chunk first. Any mined or placed block on these levels vetoes the upgrade.
