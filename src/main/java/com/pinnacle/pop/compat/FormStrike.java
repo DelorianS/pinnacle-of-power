@@ -153,6 +153,17 @@ final class FormStrike extends BasicAttackAnimation {
         rotate(pose, "Chest", bend, turn, roll);
         rotate(pose, "Head", -bend * .66f, -turn * .8f, -roll * .75f);
         if (!(patch.getOriginal().getMainHandItem().getItem() instanceof SaberItem saber)) return;
+        // After blade contact, the hips brake first and the shoulders travel
+        // through the arc. Both offsets settle before the next attack phase.
+        if (time > phase.contact && time < end) {
+            float progress = (time-phase.contact)/(end-phase.contact);
+            float brake = Mth.sin(Mth.PI * smooth(progress,0,.72f));
+            float drag = Mth.sin(Mth.PI * smooth(progress,.08f,1));
+            float torque = side * (heavy ? .24f : .13f) * (finisher ? 1.25f : 1);
+            rotate(pose,"Torso",.055f*brake,torque*brake,0);
+            rotate(pose,"Chest",-.04f*drag,-torque*drag,0);
+            rotate(pose,"Head",0,torque*(drag-brake),0);
+        }
         // Rotate the staff into the windup and roll the rear emitter through recovery.
         // The contact interval stays on the source clip's axis.
         float recover = Mth.sin(Mth.PI * reset);

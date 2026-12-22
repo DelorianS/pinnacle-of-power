@@ -58,6 +58,7 @@ import java.util.EnumSet;
 public final class Droideka extends Monster implements GeoEntity {
     public static final int DEPLOY_TICKS = 14;
     private static final RawAnimation DEPLOYED_ANIM = RawAnimation.begin().thenLoop("animation.droideka.deployed");
+    private static final RawAnimation LOCK_ANIM = RawAnimation.begin().thenLoop("animation.droideka.lock");
     private static final RawAnimation ROLL_ANIM = RawAnimation.begin().thenLoop("animation.droideka.roll");
 
     private static final EntityDataAccessor<Boolean> ROLLING = SynchedEntityData.defineId(Droideka.class, EntityDataSerializers.BOOLEAN);
@@ -292,7 +293,7 @@ public final class Droideka extends Monster implements GeoEntity {
 
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "state", 6, state ->
-                state.setAndContinue(isRolling() ? ROLL_ANIM : DEPLOYED_ANIM)));
+                state.setAndContinue(isRolling() ? ROLL_ANIM : isAggressive() ? LOCK_ANIM : DEPLOYED_ANIM)));
     }
 
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }

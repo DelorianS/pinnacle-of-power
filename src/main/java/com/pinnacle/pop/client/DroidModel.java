@@ -2,6 +2,7 @@ package com.pinnacle.pop.client;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.util.Mth;
 import net.minecraft.client.model.AnimationUtils;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -63,8 +64,17 @@ public final class DroidModel<T extends PathfinderMob> extends HumanoidModel<T> 
             rightArm.yRot = -.25f;
             leftArm.yRot = .55f;
         }
+        // Let the gun kick before the long neck settles. The item follows its hand.
+        float phase = Mth.clamp(droid.attackAnim, 0, 1);
+        float kick = droid.isAggressive() ? Mth.sin(Mth.PI * phase) * (1 - phase) : 0;
+        float scan = droid.isAggressive() ? 0 : Mth.sin(age * .085f + droid.getId()) * .16f;
+        head.yRot += scan;
+        head.xRot -= .12f * kick;
+        rightArm.xRot -= .25f * kick;
+        leftArm.xRot -= .22f * kick;
+        body.yRot += .09f * kick;
         // Stiff gait and a slight forward hunch.
-        body.xRot = .06f;
+        body.xRot = .06f - .10f * kick;
         head.z = -.4f;
         ChokePose.applyHumanoid(droid, age, head, hat, rightArm, leftArm, rightLeg, leftLeg);
     }

@@ -194,18 +194,18 @@ public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRen
 
         @Override public void setupAnim(T trooper, float stride, float amount, float age, float yaw, float pitch) {
             if(trooper instanceof com.pinnacle.pop.law.Constable guard) {
-                patrol(age,guard.getId(),stride,amount,yaw,pitch,guard.isAggressive(),
+                patrol(guard,age,guard.getId(),stride,amount,yaw,pitch,guard.isAggressive(),
                         guard.isAggressive() ? Mth.sin(guard.attackAnim*Mth.PI) : 0);
                 return;
             }
             if(trooper instanceof com.pinnacle.pop.campaigns.FrontTrooper soldier) {
-                patrol(age,soldier.getId(),stride,amount,yaw,pitch,soldier.isAggressive(),
+                patrol(soldier,age,soldier.getId(),stride,amount,yaw,pitch,soldier.isAggressive(),
                         soldier.isAggressive() ? Mth.sin(soldier.attackAnim*Mth.PI) : 0);
                 return;
             }
             if(trooper instanceof FieldClone field) {
                 float recoil=field.isAggressive() ? Mth.sin(field.attackAnim*Mth.PI) : 0;
-                patrol(age,field.slot(),stride,amount,yaw,pitch,field.isAggressive(),recoil);
+                patrol(field,age,field.slot(),stride,amount,yaw,pitch,field.isAggressive(),recoil);
                 return;
             }
             CloneCrew crew=(CloneCrew)trooper;
@@ -265,10 +265,26 @@ public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRen
         }
 
         public void ride(float age,int seat) {
-            patrol(age,seat,0,0,0,0,false,0);
+            patrol(null,age,seat,0,0,0,0,false,0);
         }
 
-        private void patrol(float age,int slot,float stride,float amount,float yaw,float pitch,
+        // Feet and leg segments use double-resolution model units. Probe the near
+        // surface at the actual stride offset and ignore drops beyond knee reach.
+        private float ground(PathfinderMob actor,int side,float forward) {
+            if (actor == null || !actor.onGround() || actor.isPassenger()) return 0;
+            float yaw = actor.yBodyRot * Mth.DEG_TO_RAD;
+            float lateral = side * .18f;
+            var foot = actor.position().add(-lateral*Mth.cos(yaw)-forward*Mth.sin(yaw), 0,
+                    -lateral*Mth.sin(yaw)+forward*Mth.cos(yaw));
+            var hit = actor.level().clip(new net.minecraft.world.level.ClipContext(
+                    foot.add(0,.53,0), foot.add(0,-.4,0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE,actor));
+            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return 0;
+            return Mth.clamp((float)(hit.getLocation().y-foot.y)*32,-4,11);
+        }
+
+        private void patrol(PathfinderMob actor,float age,int slot,float stride,float amount,float yaw,float pitch,
                             boolean aiming,float recoil) {
             float beat=age+slot*43;
             float gait=Mth.cos(stride*.72f)*Math.min(1,amount*1.4f);
@@ -277,7 +293,11 @@ public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRen
             float tilt=Mth.clamp(pitch*Mth.DEG_TO_RAD,-.6f,.6f);
             pack.visible=carbine.visible=true;
             collar.visible=comms.visible=slot%2==0;
-            pelvis.y=25.4f+gait*gait+breath*2;
+            float step = 6.4f*gait + 1.6f;
+            float right = ground(actor,-1,step/32);
+            float left = ground(actor,1,-step/32);
+            float stance = aiming ? 1.65f : 0;
+            pelvis.y = 25.5f + stance + gait*gait + breath*2 - Math.min(right,left);
             pelvis.yRot=.08f*gait;
             torso.yRot=turn*.65f-pelvis.yRot;
             torso.xRot=.11f+breath+(aiming ? tilt*.7f : 0)-recoil*.06f;
@@ -287,9 +307,14 @@ public final class CloneCrewRenderer extends MobRenderer<CloneCrew, CloneCrewRen
                 var limb=limbs[i];
                 int side=2*i-1;
                 float lift=Math.max(0,side*Mth.sin(stride*.72f))*amount;
-                limb.thigh.xRot=side*(.61f*gait+.12f)-.16f;
+                // Solve two ten-unit links, keeping the sole level on contact.
+                float heel = i==0 ? right : left;
+                float height = 45 - pelvis.y - heel - 4*lift;
+                float reach = Mth.sqrt(height*height + step*step);
+                float bend = 2*(float)Math.acos(Mth.clamp(reach/20,.22f,1));
+                limb.thigh.xRot=(float)Math.atan2(side*step,height)-bend*.5f;
                 limb.thigh.zRot=-side*.09f;
-                limb.knee.xRot=.32f+.65f*lift;
+                limb.knee.xRot=bend;
                 limb.foot.xRot=-limb.thigh.xRot-limb.knee.xRot+.3f*lift;
                 limb.foot.yRot=-side*.14f;
 

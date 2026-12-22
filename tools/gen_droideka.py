@@ -2,6 +2,7 @@
 Generate the Droideka GeckoLib model (.geo.json), animations (.animation.json),
 and high-detail 128x128 weathered bronze & brushed-steel textures (+ glowmask & LabPBR maps).
 """
+from __future__ import annotations
 from pathlib import Path
 import json
 import numpy as np
@@ -190,6 +191,15 @@ def cube(origin, size, slot, rot=None, pivot=None, overrides=None, inflate=0.0):
     return c
 
 
+def strut(x, z, dx, dz):
+    # Overlapping links keep the hip and knee connected on both mirrored
+    # axes, independent of how the renderer converts cube-local rotations.
+    for i in range(6):
+        r = .94 if i in (0, 5) else .83
+        yield cube([x + i*dx - r, 8.65 - i, z + i*dz - r],
+                   [2*r, 1.84, 2*r], 5 if i in (0, 5) else 3)
+
+
 def generate_geo():
     bones = []
 
@@ -224,7 +234,7 @@ def generate_geo():
         "rotation": [0, -38, 0],
         "cubes": [
             cube([3.2, 9.2, -3.2], [2.2, 2.0, 2.0], 3),  # hip knuckle
-            cube([4.4, 9.3, -2.9], [7.8, 1.6, 1.5], 3, rot=[0, 0, -44], pivot=[4.4, 10.1, -2.2]),
+            *strut(4.8, -2.2, 1, 0),
         ],
     })
     bones.append({
@@ -246,7 +256,7 @@ def generate_geo():
         "rotation": [0, 38, 0],
         "cubes": [
             cube([-5.4, 9.2, -3.2], [2.2, 2.0, 2.0], 3),
-            cube([-12.2, 9.3, -2.9], [7.8, 1.6, 1.5], 3, rot=[0, 0, 44], pivot=[-4.4, 10.1, -2.2]),
+            *strut(-4.8, -2.2, -1, 0),
         ],
     })
     bones.append({
@@ -267,7 +277,7 @@ def generate_geo():
         "pivot": [0, 10.0, 3.8],
         "cubes": [
             cube([-1.0, 9.1, 3.4], [2.0, 2.0, 2.0], 3),
-            cube([-0.8, 9.2, 4.4], [1.6, 1.6, 7.6], 3, rot=[-44, 0, 0], pivot=[0, 10.0, 4.4]),
+            *strut(0, 4.7, 0, 1),
         ],
     })
     bones.append({
@@ -418,22 +428,30 @@ def generate_animations():
         "animations": {
             "animation.droideka.deployed": {
                 "loop": True,
-                "animation_length": 2.0,
+                "animation_length": 4.0,
                 "bones": {
-                    "spine_upper": {
-                        "rotation": {
-                            "0.0": [0, 0, 0],
-                            "1.0": [2.2, 0, 0],
-                            "2.0": [0, 0, 0],
-                        }
-                    },
-                    "head_stalk": {
-                        "rotation": {
-                            "0.0": [0, 0, 0],
-                            "1.0": [-2.5, 0, 0],
-                            "2.0": [0, 0, 0],
-                        }
-                    },
+                    # The optic leads each sweep, then the chassis follows on its swivel.
+                    "head_stalk": {"rotation": {
+                        "0.0": [0, 0, 0], "0.4": [-5, 19, 2], "0.95": [-2, 8, 0],
+                        "1.55": [1, 8, 0], "2.15": [4, -20, -3], "2.8": [2, -7, 0],
+                        "3.4": [0, -7, 0], "3.85": [1, 2, 0], "4.0": [0, 0, 0]}},
+                    "spine_upper": {"rotation": {
+                        "0.0": [0, 0, 0], "0.32": [0, 0, 0], "0.9": [3, 10, 0],
+                        "1.65": [2, 10, 0], "2.75": [-2, -10, 0], "3.4": [-2, -10, 0],
+                        "4.0": [0, 0, 0]}},
+                    **{arm: {"rotation": {
+                        "0.0": [0, 0, 0], "0.6": [6, 0, sign*3], "1.1": [2, 0, 0],
+                        "2.5": [-5, 0, sign*2], "3.3": [-2, 0, 0], "4.0": [0, 0, 0]}}
+                       for arm, sign in [("arm_l", 1), ("arm_r", -1)]},
+                },
+            },
+            "animation.droideka.lock": {
+                "loop": True, "animation_length": 0.8,
+                "bones": {
+                    "spine_upper": {"rotation": {"0.0": [4, 0, 0], "0.4": [5, 0, 0], "0.8": [4, 0, 0]}},
+                    "head_stalk": {"rotation": [-4, 0, 0]},
+                    "arm_l": {"rotation": [-4, 0, 3]},
+                    "arm_r": {"rotation": [-4, 0, -3]},
                 },
             },
             "animation.droideka.roll": {

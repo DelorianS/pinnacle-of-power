@@ -150,6 +150,15 @@ public final class EpicWeaponPose {
         }
     }
 
+    private static void absorb(Armature rig, Pose pose, String joint, int offset, float ticks, float strength, float side) {
+        if (!rig.hasJoint(joint)) return;
+        var transform = pose.orElseEmpty(joint).copy();
+        transform.rotation().rotateXYZ(strength * GuardClip.sample(ticks, offset),
+                strength * side * GuardClip.sample(ticks, offset+1),
+                strength * side * GuardClip.sample(ticks, offset+2));
+        pose.putJointData(joint, transform);
+    }
+
     private static void guard(Armature rig, Pose pose, Player p, Quaternionf view, WeaponMotion.Motion m,
                               float frame, float age) {
         float x=Mth.lerp(frame,m.oldX,m.horizontal), y=Mth.lerp(frame,m.oldY,m.vertical);
@@ -165,6 +174,22 @@ public final class EpicWeaponPose {
         float phase = Mth.clamp((age - m.braceAt) / (m.beat == 3 ? 11 : 8),0,1);
         float brace = Mth.sin(Mth.PI * Mth.sqrt(phase));
         float side = m.beat == 2 ? -1 : 1;
+        // Move the shoulders before solving both grips against the hilt.
+        SaberForm form = ((SaberItem)p.getMainHandItem().getItem()).form;
+        float elapsed = age - Math.max(m.braceAt, m.hitAt);
+        float time = elapsed * (form == SaberForm.STILLWATER ? 1.35f : 1f);
+        float direction = m.precise ? (x < 0 ? -1 : 1) : side;
+        if (time >= 0 && time < 10) {
+            float strength = weight * switch (form) {
+                case DOMINION -> .64f;
+                case STILLWATER -> .84f;
+                case MERIDIAN -> 1.12f;
+                default -> 1f;
+            };
+            absorb(rig,pose,"Torso",0,time,strength,direction);
+            absorb(rig,pose,"Chest",3,time,strength,direction);
+            absorb(rig,pose,"Head",6,time,strength,direction);
+        }
         if (!m.precise) {
             x += side * brace * (m.beat == 3 ? .39f : .62f);
             y += brace * (m.beat == 3 ? .93f : m.beat == 2 ? .24f : .52f);
