@@ -17,6 +17,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.HashMap;
 import java.util.UUID;
+import com.pinnacle.pop.item.SaberBelt;
 
 @Mod.EventBusSubscriber(modid="pinnacleofpower",value=Dist.CLIENT)
 public final class RobeScreen extends Screen {
@@ -30,12 +31,20 @@ public final class RobeScreen extends Screen {
     private Style preview;
     private int top;
 
-    public static void sync(UUID id,int style) {
+    private static final HashMap<UUID,SaberBelt> belts=new HashMap<>();
+
+    static SaberBelt belt(Player p) {
+        return p==Minecraft.getInstance().player ? SaberBelt.of(p) : belts.getOrDefault(p.getUUID(),SaberBelt.EMPTY);
+    }
+
+    public static void sync(UUID id,int style,SaberBelt belt) {
+        if(belt.empty()) belts.remove(id);
+        else belts.put(id,belt);
         if(style<0) outfits.remove(id);
         else outfits.put(id,Style.read(style));
     }
 
-    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e) { outfits.clear(); }
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e) { outfits.clear(); belts.clear(); }
 
     static Style style(Player p) {
         var mc=Minecraft.getInstance();

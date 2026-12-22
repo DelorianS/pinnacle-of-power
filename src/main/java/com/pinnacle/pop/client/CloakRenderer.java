@@ -38,7 +38,7 @@ public final class CloakRenderer {
             x=p.getX(); y=p.getY(); z=p.getZ(); yaw=p.yBodyRot;
             for(int i=0;i<now.length;i++) {
                 int row=i/W;
-                now[i]=new Vector3f((i%W-4)*(.084f+row*.003f),row*DROP,row*.015f);
+                now[i]=new Vector3f((i%W-4)*(.078f+row*.00175f),row*DROP,row*.015f);
                 old[i]=new Vector3f(now[i]);
             }
         }
@@ -55,19 +55,19 @@ public final class CloakRenderer {
                 var q=now[i]; var prev=old[i];
                 float t=(i/W)/12f, u=(i%W-4)*.25f;
                 float breeze=Mth.sin(p.tickCount*.17f-t*5+u*2+p.getId());
-                float vx=(q.x-prev.x)*.8f+(u*(.336f+.14f*t)-q.x)*.24f+t*(side*.16f+turn+.006f*breeze);
-                float vy=(q.y-prev.y)*.8f+.026f+lift*.09f;
-                float vz=(q.z-prev.z)*.8f+.005f+forward*.115f+Math.abs(lift)*.032f+.007f*breeze+turn*u*.32f;
+                float vx=(q.x-prev.x)*.8f+(u*(.312f+.084f*t)-q.x)*.24f+t*(side*.16f+turn+.006f*breeze);
+                float vy=(q.y-prev.y)*.8f+.026f+lift*.036f;
+                float vz=(q.z-prev.z)*.76f+.002f+forward*.054f+Math.abs(lift)*.032f+.003f*t*breeze+turn*u*.32f;
                 prev.set(q);
                 q.add(vx,vy,vz);
             }
             // Alternate length constraints with transverse seams. Top row stays pinned.
             for(int pass=0;pass<5;pass++) for(int i=W;i<now.length;i++) {
                 var q=now[i];
-                if(i%W!=0) constrain(now[i-1],q,.088f+.003f*(i/W),false);
+                if(i%W!=0) constrain(now[i-1],q,.079f+.00175f*(i/W),false);
                 constrain(now[i-W],q,DROP,i<2*W);
                 q.z=Math.max(q.z,.012f*(i/W)+(p.isCrouching()?.13f:0)*Math.min(1,(i/W)*.25f));
-                q.y=Mth.clamp(q.y,0,p.isCrouching()?1.12f:1.35f);
+                q.y=Mth.clamp(q.y,(i/W)*DROP*.46f,p.isCrouching()?1.12f:1.35f);
             }
             // Limit accumulated stretch during a sprint or jump, from the pinned row down.
             for(int i=W;i<now.length;i++) {
@@ -153,7 +153,7 @@ public final class CloakRenderer {
     }
 
     @SubscribeEvent public static void draw(RenderLevelStageEvent e) {
-        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES || worn.isEmpty()) return;
+        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         var mc=Minecraft.getInstance();
         if(mc.level==null) return;
         float f=e.getPartialTick();
@@ -163,13 +163,25 @@ public final class CloakRenderer {
             var cloth=worn.get(p);
             var style=RobeScreen.style(p);
             if(p.getVehicle() instanceof com.pinnacle.pop.entity.Starship ship && (ship.isFalcon() || ship.isShuttle())) continue;
-            if(cloth==null || p.isInvisible() || p.isSpectator() || p.isSleeping()
+            if(mc.player==null || mc.player.distanceToSqr(p)>64*64 || p.isInvisible() || p.isSpectator() || p.isSleeping()
                     || p==mc.getCameraEntity() && !e.getCamera().isDetached()
-                    || style==null || com.pinnacle.pop.client.fx.VoxelSwarms.isPlayerHidden(p.getId())) continue;
+                    || com.pinnacle.pop.client.fx.VoxelSwarms.isPlayerHidden(p.getId())) continue;
+            var belt=RobeScreen.belt(p);
+            if((cloth==null || style==null) && belt.empty()) continue;
             Vec3 origin=p.getPosition(f).subtract(e.getCamera().getPosition());
             var matrix=WallFlip.robeMatrix(p,f,origin,view);
             Body body=Compat.epicFight()?Epic.body(p,f,origin):null;
             if(body==null) body=vanilla(p,f,origin);
+            if(!belt.empty() && !p.isSwimming() && !p.isFallFlying()) {
+                int light=LevelRenderer.getLightColor(mc.level,p.blockPosition().above());
+                int side=p.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?-1:1;
+                boolean bulky=!p.getItemBySlot(EquipmentSlot.LEGS).isEmpty() || !p.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
+                double radius=(style!=null && style.cut()!=2?.345:.295)+(bulky?.045:0);
+                if(belt.first()!=null) hang(matrix,body.waist,p,f,side,radius,belt.first(),light);
+                if(belt.second()!=null) hang(matrix,body.waist,p,f,-side,radius,belt.second(),light);
+                buffers.endBatch(SaberRenderer.Layers.HILT);
+            }
+            if(cloth==null || style==null) continue;
             var frame=body.chest;
             boolean armor=!p.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
             var type=RenderType.entityCutoutNoCull(ResourceLocation.fromNamespaceAndPath("pinnacleofpower",
@@ -181,7 +193,7 @@ public final class CloakRenderer {
                 float x=Mth.lerp(f,a.x,b.x),y=Mth.lerp(f,a.y,b.y),z=Mth.lerp(f,a.z,b.z);
                 float length=style.hem()==0?1:style.hem()==1?.79f:.63f;
                 y*=length; z*=length;
-                double fold=(armor?.075:.018)+.017*Math.cos((i%W)*Math.PI);
+                double fold=(armor?.075:.018)+.011*Math.cos((i%W)*Math.PI+.32*Math.sin((p.tickCount+f)*.13-y*4));
                 // Compress the drape along each seam before the hem reaches the floor.
                 if(!p.isFallFlying() && !p.isSwimming() && frame.up.y>.35) {
                     double clearance=frame.at(x,0,.18+fold+z).y-origin.y-.09;
@@ -198,6 +210,29 @@ public final class CloakRenderer {
             new Tailor(out,matrix,light).sew(body,style,!p.getItemBySlot(EquipmentSlot.HEAD).isEmpty(),armor);
             buffers.endBatch(type);
         }
+    }
+
+    private static void hang(Matrix4f view,Frame waist,Player player,float partial,int side,double radius,
+                             com.pinnacle.pop.item.SaberBelt.Hilt hilt,int light) {
+        var ps=new com.mojang.blaze3d.vertex.PoseStack();
+        var anchor=waist.at(side*radius,.08,-.115);
+        var x=waist.across;
+        var y=waist.up;
+        var z=x.cross(y).normalize();
+        var basis=new Matrix4f((float)x.x,(float)x.y,(float)x.z,0,
+                (float)y.x,(float)y.y,(float)y.z,0,(float)z.x,(float)z.y,(float)z.z,0,
+                (float)anchor.x,(float)anchor.y,(float)anchor.z,1);
+        ps.last().pose().set(view).mul(basis);
+        ps.last().normal().set(ps.last().pose());
+        float swing=Mth.sin(player.walkAnimation.position(partial)*.6662f)*player.walkAnimation.speed(partial);
+        ps.mulPose(com.mojang.math.Axis.XP.rotation(-.27f+side*.16f*swing));
+        ps.mulPose(com.mojang.math.Axis.ZP.rotation(side*.09f));
+        boolean staff=hilt.design()==com.pinnacle.pop.registry.Sabers.Design.VESPER;
+        float size=staff?.68f:.84f;
+        ps.scale(size,size,size);
+        ps.translate(0,staff?-.36:hilt.design()==com.pinnacle.pop.registry.Sabers.Design.CINDERWAKE?-.25:-.18,0);
+        SaberRenderer.renderSaber(ps,Minecraft.getInstance().renderBuffers().bufferSource(),hilt.design(),hilt.style(),
+                player.tickCount+partial,1,0,0,hilt.meridian(),light);
     }
 
     private record Tailor(VertexConsumer out, Matrix4f m, int light) {
@@ -218,7 +253,7 @@ public final class CloakRenderer {
         }
 
         void hood(Frame h,double w) {
-            double top=2*w+.008,front=-w-.074;
+            double top=2*w+.008,front=-w-.042;
             // Open face with a projecting brow, lined side panels and a tapered nape.
             panel(h.at(-w,top,front),h.at(w,top,front),h.at(w,top,w),h.at(-w,top,w),.12f,.1f,.36f,.78f);
             panel(h.at(-w,top,w),h.at(w,top,w),h.at(w+.035,-.08,w+.07),h.at(-w-.035,-.08,w+.07),.13f,.08f,.235f,.91f);
@@ -233,8 +268,8 @@ public final class CloakRenderer {
         void sew(Body body,JediCloak.Style style,boolean helmet,boolean armor) {
             var f=body.chest;
             var belt=body.waist;
-            double width=armor?.329:.283, depth=armor?.205:.16;
-            if(style.hood()) hood(body.head,helmet?.343:.295);
+            double width=armor?.321:.27, depth=armor?.195:.145;
+            if(style.hood()) hood(body.head,helmet?.329:.273);
             else {
                 panel(f.at(-.265,.065,depth+.055),f.at(.265,.065,depth+.055),
                         f.at(.14,-.23,depth+.18),f.at(-.14,-.23,depth+.18),0,.02f,1,.2f);
@@ -251,8 +286,8 @@ public final class CloakRenderer {
                             .12f,.22f,.23f,.82f);
                 }
                 wrap(belt,.36,-.08,width,depth,1.04,.35f,.83f);
-                wrap(belt,.17,.045,width+.036,depth+.046,1,.9f,1);
-                double front=-depth-.053;
+                wrap(belt,.17,.045,width+.023,depth+.03,1,.9f,1);
+                double front=-depth-.035;
                 panel(belt.at(-.072,.18,front),belt.at(.072,.18,front),
                         belt.at(.072,.04,front),belt.at(-.072,.04,front),.36f,.19f,.66f,.5f);
             }
@@ -265,9 +300,9 @@ public final class CloakRenderer {
                         belt.at(s*(width+.022),.1,-depth-.032),belt.at(s*.04,.1,-depth-.032),0,.02f,.32f,.87f);
                 if(style.cut()==2) continue;
                 if(style.cut()==0) {
-                    double a=armor?.198:.154;
+                    double a=armor?.191:.14;
                     wrap(body.arms[i],-.146,.381,a,a,.98,.12f,.68f);
-                    wrap(body.cuffs[i],-.102,.24,a,a,1.08,.59f,1);
+                    wrap(body.cuffs[i],-.102,.24,a,a,.98,.59f,1);
                 }
                 Frame leg=body.legs[i];
                 if(leg==null) continue;
@@ -276,12 +311,12 @@ public final class CloakRenderer {
                 double len=style.hem()==2?.205:.372;
                 boolean longHem=style.hem()==0;
                 // Matching under-robe stays against the leg when a lunge opens the split panels.
-                wrap(leg,-.03,len,.158,.164,1.025,.45f,.82f);
-                if(longHem && shin!=null) wrap(shin,-.045,.213,.16,.164,1.04,.62f,.88f);
+                wrap(leg,-.03,len,.141,.146,1.025,.45f,.82f);
+                if(longHem && shin!=null) wrap(shin,-.045,.213,.144,.148,1.04,.62f,.88f);
                 Vec3 knee=leg.at(0,len,0);
-                Vec3 front=leg.back.scale(.21);
-                if(shin!=null) front=front.lerp(shin.back.scale(.21),.45);
-                Vec3 outer=knee.add(front).add(belt.across.scale(s*.219));
+                Vec3 front=leg.back.scale(.172);
+                if(shin!=null) front=front.lerp(shin.back.scale(.172),.45);
+                Vec3 outer=knee.add(front).add(belt.across.scale(s*.176));
                 Vec3 inner=knee.add(front).add(belt.across.scale(-s*.085));
                 Vec3 rear=outer.subtract(front.scale(1.95));
                 float mid=longHem?.73f:1;
@@ -291,7 +326,7 @@ public final class CloakRenderer {
                         rear,outer,.11f,.38f,.235f,mid);
                 if(longHem) {
                     Vec3 drift=(shin==null?leg:shin).up.scale(.242);
-                    Vec3 tip=outer.add(drift).add(belt.across.scale(s*.038));
+                    Vec3 tip=outer.add(drift).add(belt.across.scale(s*.014));
                     panel(inner,outer,tip,inner.add(drift),0,mid,.235f,1);
                     panel(outer,rear,rear.add(drift),tip,.11f,mid,.235f,1);
                 }

@@ -70,8 +70,21 @@ public final class JediCloak extends Item {
         sync(p);
     }
 
+    private static final java.util.Map<ServerPlayer,SaberBelt> belts = new java.util.WeakHashMap<>();
+
+    @SubscribeEvent public static void watchBelt(TickEvent.PlayerTickEvent e) {
+        if(e.phase!=TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
+        var belt=SaberBelt.of(p);
+        if(!belt.equals(belts.get(p))) sync(p,belt);
+    }
+
     private static void sync(ServerPlayer p) {
-        Network.CH.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->p),new RobePacket.View(p.getUUID(),appearance(p)));
+        sync(p,SaberBelt.of(p));
+    }
+
+    private static void sync(ServerPlayer p,SaberBelt belt) {
+        belts.put(p,belt);
+        Network.CH.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->p),new RobePacket.View(p.getUUID(),appearance(p),belt));
     }
 
     @SubscribeEvent public static void commands(RegisterCommandsEvent e) {
@@ -151,7 +164,7 @@ public final class JediCloak extends Item {
 
     @SubscribeEvent public static void track(PlayerEvent.StartTracking e) {
         if(e.getEntity() instanceof ServerPlayer viewer && e.getTarget() instanceof ServerPlayer subject)
-            Network.CH.send(PacketDistributor.PLAYER.with(()->viewer),new RobePacket.View(subject.getUUID(),appearance(subject)));
+            Network.CH.send(PacketDistributor.PLAYER.with(()->viewer),new RobePacket.View(subject.getUUID(),appearance(subject),SaberBelt.of(subject)));
     }
 
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e) { if(e.getEntity() instanceof ServerPlayer p) sync(p); }
