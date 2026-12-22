@@ -31,6 +31,8 @@ public final class Arsenal {
     public static final RegistryObject<JetpackItem> Z6_JETPACK = ITEMS.register("z6_jetpack", () -> new JetpackItem(JetpackItem.Variant.Z6));
     private static final RegistryObject<Item> SCOUT = ITEMS.register("rift_scout_spawn_egg", () ->
             new ForgeSpawnEggItem(ModEntities.SCOUT, 0x342C44, 0xFF9B40, new Item.Properties()));
+    private static final RegistryObject<Item> B2 = ITEMS.register("b2_super_battle_droid_spawn_egg", () ->
+            new ForgeSpawnEggItem(ModEntities.B2, 0x556579, 0xBD3023, new Item.Properties()));
     private static final RegistryObject<Item> B1 = ITEMS.register("b1_battle_droid_spawn_egg", () ->
             new ForgeSpawnEggItem(ModEntities.B1, 0xC9B68A, 0x6E5B3A, new Item.Properties()));
     private static final RegistryObject<Item> DROIDEKA_EGG = ITEMS.register("droideka_spawn_egg", () ->
@@ -83,6 +85,7 @@ public final class Arsenal {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(SCOUT.get());
             event.accept(B1.get());
+            event.accept(B2.get());
             event.accept(DROIDEKA_EGG.get());
             event.accept(TUSKEN_EGG.get());
             event.accept(CANTINA_BAND_EGG.get());

@@ -35,7 +35,7 @@ import java.util.EnumSet;
  * B1 battle droid: a fragile, cheap ranged trooper that spawns in squads and lays down
  * inaccurate scarlet bolts. Bolts use the shared {@link PlasmaBolt}, so sabers can deflect them.
  */
-public final class BattleDroid extends Monster {
+public class BattleDroid extends Monster {
     public BattleDroid(EntityType<? extends BattleDroid> type, Level level) {
         super(type, level);
         xpReward = 6;
@@ -58,6 +58,7 @@ public final class BattleDroid extends Monster {
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
                                                   SpawnGroupData data, net.minecraft.nbt.CompoundTag tag) {
         var result = super.finalizeSpawn(level, difficulty, reason, data, tag);
+        if (this instanceof SuperBattleDroid) return result;
         setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Arsenal.KESTREL.get()));
         setDropChance(EquipmentSlot.MAINHAND, .04f);
         return result;
@@ -124,7 +125,11 @@ public final class BattleDroid extends Monster {
         @Override public boolean requiresUpdateEveryTick() { return true; }
         @Override public boolean canUse() { return getTarget() != null && getTarget().isAlive() && canAttack(getTarget()); }
         @Override public boolean canContinueToUse() { return canUse(); }
-        @Override public void start() { setAggressive(true); timer = 20 + random.nextInt(20); }
+        @Override public void start() {
+            setAggressive(true);
+            if (BattleDroid.this instanceof SuperBattleDroid) { shots=0; timer=28; }
+            else timer = 20 + random.nextInt(20);
+        }
         @Override public void stop() { setAggressive(false); navigation.stop(); }
 
         @Override public void tick() {
@@ -135,11 +140,19 @@ public final class BattleDroid extends Monster {
             boolean visible = getSensing().hasLineOfSight(target);
             if (!visible || distance > 324) {
                 if (tickCount % 10 == 0) navigation.moveTo(target, 1);
+                if (BattleDroid.this instanceof SuperBattleDroid) shots=0;
                 timer = Math.max(timer, 12);
                 return;
             }
             navigation.stop();
             setYBodyRot(getYHeadRot());
+            if (BattleDroid.this instanceof SuperBattleDroid heavy) {
+                if (--timer>0) return;
+                heavy.discharge(target);
+                if (++shots==3) { shots=0; timer=52; }
+                else timer=6;
+                return;
+            }
             getMoveControl().strafe(distance < 36 ? -.5f : 0, (tickCount / 50) % 2 == 0 ? .4f : -.4f);
             if (--timer > 0) return;
             Vec3 aim = target.getBoundingBox().getCenter().subtract(getEyePosition().add(0, -.14, 0)).normalize()

@@ -28,7 +28,7 @@ public final class CloneOrdersScreen extends Screen {
     private static final int BLUE=0xFF80D6FF, GOLD=0xFFFFCB71, TEXT=0xFFEAF6FF;
     private static final String[] ACTIONS={"follow","hold","move","focus"};
     private static final String[] TITLES={"Follow me","Hold here","Move to mark","Focus fire"};
-    private static final String[] HINTS={"Form two pairs","Guard current posts","Aim at ground • 36 m","Aim at a B1 • 10 s"};
+    private static final String[] HINTS={"Form two pairs","Guard current posts","Aim at ground • 36 m","Aim at a droid • 10 s"};
     private final List<FieldClone> squad;
     private String group;
 

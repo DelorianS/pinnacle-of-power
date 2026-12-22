@@ -138,7 +138,9 @@ final class Incursion {
             var feet = approach(i);
             if (!GroundBattle.safe(level, feet) || bar.getPlayers().stream().anyMatch(p -> p.blockPosition().closerThan(feet,5)))
                 continue;
-            var droid = ModEntities.B1.get().create(level);
+            // The first escort in the final wave is heavy. Keep the named B1 leader and wave size.
+            BattleDroid droid = wave==WAVES && attackers.size()==1
+                    ? ModEntities.B2.get().create(level) : ModEntities.B1.get().create(level);
             if (droid == null) continue;
             droid.moveTo(feet.getX()+.5, feet.getY(), feet.getZ()+.5, 0, 0);
             if (!level.noCollision(droid)) continue;

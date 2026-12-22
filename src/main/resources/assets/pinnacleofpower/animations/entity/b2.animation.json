@@ -1,0 +1,180 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.b2.idle": {
+      "loop": true,
+      "animation_length": 2,
+      "bones": {
+        "arm_r": {
+          "rotation": [
+            -6,
+            0,
+            5
+          ]
+        },
+        "forearm_r": {
+          "rotation": [
+            -13,
+            0,
+            0
+          ]
+        },
+        "arm_l": {
+          "rotation": [
+            5,
+            0,
+            -5
+          ]
+        },
+        "forearm_l": {
+          "rotation": [
+            -22,
+            0,
+            0
+          ]
+        },
+        "torso": {
+          "rotation": {
+            "0": {
+              "vector": [
+                0,
+                -2,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "1": {
+              "vector": [
+                1,
+                2,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "2": {
+              "vector": [
+                0,
+                -2,
+                0
+              ],
+              "easing": "easeInOutSine"
+            }
+          }
+        },
+        "head": {
+          "rotation": {
+            "0": {
+              "vector": [
+                0,
+                8,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.7": {
+              "vector": [
+                0,
+                8,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "1": {
+              "vector": [
+                3,
+                -12,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "1.7": {
+              "vector": [
+                3,
+                -12,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "2": {
+              "vector": [
+                0,
+                8,
+                0
+              ],
+              "easing": "easeInOutSine"
+            }
+          }
+        }
+      }
+    },
+    "animation.b2.brace": {
+      "loop": true,
+      "animation_length": 1,
+      "bones": {
+        "head": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        },
+        "arm_r": {
+          "rotation": [
+            -76,
+            0,
+            0
+          ]
+        },
+        "forearm_r": {
+          "rotation": [
+            -14,
+            0,
+            0
+          ]
+        },
+        "arm_l": {
+          "rotation": [
+            12,
+            0,
+            -8
+          ]
+        },
+        "forearm_l": {
+          "rotation": [
+            -34,
+            0,
+            0
+          ]
+        },
+        "torso": {
+          "rotation": {
+            "0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.5": {
+              "vector": [
+                2,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            },
+            "1": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "easing": "easeInOutSine"
+            }
+          }
+        }
+      }
+    }
+  }
+}

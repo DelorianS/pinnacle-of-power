@@ -73,6 +73,7 @@ public final class PlasmaBolt extends ThrowableProjectile {
         if (handheld) bolt.getPersistentData().putUUID("Gunner",owner.getUUID());
         // A single sight is zeroed to the reticle. Twin muzzles cross at close combat range.
         Vec3 start = handheld?eye:eye.add(0,-.14,0);
+        if (owner instanceof SuperBattleDroid heavy) start=heavy.muzzle(aim);
         if (owner instanceof Player player && handheld && BlasterItem.isDualWielding(player)) {
             Vec3 right = aim.cross(new Vec3(0, 1, 0));
             if (right.lengthSqr() < 1.0E-4) right = new Vec3(1, 0, 0);

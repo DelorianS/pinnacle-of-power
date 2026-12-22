@@ -2,6 +2,7 @@
   "type": "forge:add_spawns",
   "biomes": "#pinnacleofpower:battle_droid_worlds",
   "spawners": [
+    { "type": "pinnacleofpower:b2_super_battle_droid", "weight": 5, "minCount": 1, "maxCount": 1 },
     { "type": "pinnacleofpower:b1_battle_droid", "weight": 40, "minCount": 3, "maxCount": 6 }
   ]
 }

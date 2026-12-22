@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    { "id": "pinnacleofpower:b2_super_battle_droid", "required": false },
     {
       "id": "pinnacleofpower:b1_battle_droid",
       "required": false

@@ -75,6 +75,7 @@ public class ClientEvents {
             e.registerEntityRenderer(ModEntities.BOLT.get(), BoltRenderer::new);
             e.registerEntityRenderer(ModEntities.JETPACK_MISSILE.get(), com.pinnacle.pop.client.jetpack.JetpackMissileRenderer::new);
             for (var type : ModEntities.duelists()) e.registerEntityRenderer(type, DuelistRenderer::new);
+            e.registerEntityRenderer(ModEntities.B2.get(), SuperDroidRenderer::new);
             e.registerEntityRenderer(ModEntities.B1.get(), DroidRenderer::new);
             e.registerEntityRenderer(ModEntities.BANE_SPIRIT.get(), BaneRenderer::new);
             e.registerEntityRenderer(ModEntities.MANDALORE_SPIRIT.get(), MandaloreRenderer::new);

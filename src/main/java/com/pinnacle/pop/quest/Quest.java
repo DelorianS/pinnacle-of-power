@@ -152,7 +152,7 @@ public enum Quest {
     PETRANAKI_SANDS(Line.IRON_HIVE, "The Petranaki Sands", "Stand on the arena floor",
             "Follow the paved road north from the port pad, through the tunnel and out onto the red sand. The stands are empty. Probably.",
             reach(Place.at(Geonosis.WORLD, "Geonosis", "Petranaki arena", 0, 0), 24)),
-    SCRAP_VALUE(Line.IRON_HIVE, "Scrap Value", "Destroy B1 battle droids",
+    SCRAP_VALUE(Line.IRON_HIVE, "Scrap Value", "Destroy B1 or B2 battle droids",
             "The foundries still run, and what they make still shoots. Bring down ten battle droids on any world.",
             deed(Deed.BATTLE_DROID, 10).rep(GALACTIC_AUTHORITY, 40)),
     SHIELD_BREAKER(Line.IRON_HIVE, "Shield Breaker", "Destroy a Droideka",

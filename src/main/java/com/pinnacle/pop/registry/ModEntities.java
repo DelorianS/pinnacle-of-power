@@ -130,6 +130,9 @@ public class ModEntities {
     public static final RegistryObject<EntityType<com.pinnacle.pop.entity.BattleDroid>> B1 = ENTITIES.register("b1_battle_droid", () ->
             EntityType.Builder.of(com.pinnacle.pop.entity.BattleDroid::new, MobCategory.MONSTER)
                     .sized(.6f, 1.95f).clientTrackingRange(10).build("b1_battle_droid"));
+    public static final RegistryObject<EntityType<com.pinnacle.pop.entity.SuperBattleDroid>> B2 = ENTITIES.register("b2_super_battle_droid", () ->
+            EntityType.Builder.of(com.pinnacle.pop.entity.SuperBattleDroid::new, MobCategory.MONSTER)
+                    .sized(1.05f, 2.23f).clientTrackingRange(10).build("b2_super_battle_droid"));
     public static final RegistryObject<EntityType<com.pinnacle.pop.entity.Droideka>> DROIDEKA = ENTITIES.register("droideka", () ->
             EntityType.Builder.of(com.pinnacle.pop.entity.Droideka::new, MobCategory.MONSTER)
                     .sized(1.15f, 1.85f).clientTrackingRange(12).build("droideka"));
@@ -172,6 +175,7 @@ public class ModEntities {
         event.put(JEDI_MASTER.get(), SaberDuelist.attributes(false, 58, 2).build());
         event.put(SITH_LORD.get(), SaberDuelist.attributes(true, 64, 2).build());
         event.put(TIDE.get(), SaberDuelist.attributes(false, 46, 2).build());
+        event.put(B2.get(), com.pinnacle.pop.entity.SuperBattleDroid.attributes().build());
         event.put(B1.get(), com.pinnacle.pop.entity.BattleDroid.attributes().build());
         event.put(DROIDEKA.get(), com.pinnacle.pop.entity.Droideka.attributes().build());
         event.put(CANTINA_MUSICIAN.get(), com.pinnacle.pop.entity.CantinaMusician.attributes().build());
@@ -182,6 +186,8 @@ public class ModEntities {
             event.register(type, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     Monster::checkMonsterSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
         }
+        event.register(B2.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.pinnacle.pop.entity.BattleDroid::canSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(B1.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.pinnacle.pop.entity.BattleDroid::canSpawn, SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(DROIDEKA.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
