@@ -80,6 +80,25 @@ Fly clear of the pad before tapping an arrow. Hold W at cruising speed for a rou
 
 In the Tern, the centre display shows speed, altitude and drive charge. F1 hides the game HUD while the instruments stay live. The aisle camera keeps the pilot seated and the ship flying. Passengers can look around freely from their seats.
 
+## Planet arrivals
+
+Plotting a jump starts loading the destination while the drive charges. Climbing toward orbit or descending toward the surface also gives the server a head start. Traffic control still checks the bays at arrival. The cockpit view blends into the new scene as your ship and the terrain arrive. Open menus, login and unrelated teleports keep their usual screens.
+
+New saves prepare the Mos Eisley story entrance first when Tatooine is installed. The server then works through landing areas, city gates and expedition orbits. Completed locations are recorded per save. Existing worlds can catch up on first load, and an interrupted pass resumes with unfinished locations next time. This uses ordinary terrain generation, so installed structures and player edits stay in place.
+
+Adjust the following settings in the `[flight]` section of `config/pinnacleofpower-common.toml`.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `landingRadius` | 3 | The server prepares a 7×7 chunk square at each fixed surface destination. Expedition orbits use at most 5×5. Set to 0 to skip this pass. |
+| `startupBudgetMs` | 2000 | Spend up to about two seconds of startup on pending locations. Background work slows down when ticks run long. Set to 0 for background work only. |
+| `seamlessFlight` | true | Set to false on the client to use Minecraft’s usual screens for starship and story transfers. |
+| `planetLodRadius` | 384 | Minimum Distant Horizons radius in chunks on supported planets and in orbit. Set to 0 to keep your own radius. |
+
+Distant Horizons is optional. The client uses its version 7 API and respects higher distances and existing API overrides. The extra range applies only to distant terrain. It takes time to populate and can increase CPU, graphics memory and disk use. Vanilla view and simulation distances stay unchanged. On macOS with DH 3.4.1, the mod skips the unsupported distant cloud and beacon pass to keep terrain rendering active.
+
 ## Development
+
+Set `POP_FLIGHT_TEST=1` with `-PinstinctTests runClient` in a disposable client profile to exercise Coruscant, orbit, reentry, Bespin and the return home. Check the `APPROACH` log messages and `screenshots/flight-*.png`. Client and server must use matching builds for the transition packet.
 
 Set `POP_SHIP_PREVIEW=manual` for manual controls or `POP_SHIP_PREVIEW=tern` for the opt-in `-PinstinctTests runClient` flight. Use a separate test profile with initial Minecraft setup complete. The flight creates a fresh world and saves screenshots under `screenshots/ship-*.png`. Run `python tools/gen_tern.py` to regenerate both models and the material maps.

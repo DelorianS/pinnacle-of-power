@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.pinnacle.pop.fleet.FleetCommand;
 import com.pinnacle.pop.net.Approach;
+import com.pinnacle.pop.net.FlightTransit;
 import com.pinnacle.pop.registry.ShipSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -191,7 +192,7 @@ public final class LandingScene {
     }
 
     // Fill gaps in the first surface chunks with the same geometry seen through the hatch.
-    static void pier(RenderLevelStageEvent e,com.pinnacle.pop.net.RampTransit transfer) {
+    static void pier(RenderLevelStageEvent e,FlightTransit transfer) {
         var delta=transfer.pier().getCenter().subtract(e.getCamera().getPosition());
         var view=new Matrix4f().rotateY(Mth.PI).rotate(new Quaternionf(e.getCamera().rotation()).conjugate())
                 .translate((float)delta.x,(float)delta.y-.5f,(float)delta.z);
@@ -202,7 +203,8 @@ public final class LandingScene {
         RenderSystem.disableCull();
         try {
             LandingMesh.draw(false,view,light,transfer.destination(),transfer.providence());
-            LandingMesh.draw(true,view,light,transfer.destination(),transfer.providence());
+            if(transfer.kind()==FlightTransit.Kind.RAMP)
+                LandingMesh.draw(true,view,light,transfer.destination(),transfer.providence());
         } finally {
             RenderSystem.enableCull();
             RenderSystem.polygonOffset(0,0);

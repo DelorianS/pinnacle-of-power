@@ -8,7 +8,7 @@ import com.pinnacle.pop.net.FleetPacket.View;
 import com.pinnacle.pop.net.FleetPacket;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.net.OrbitalTraffic;
-import com.pinnacle.pop.net.RampTransit;
+import com.pinnacle.pop.net.FlightTransit;
 import com.pinnacle.pop.quest.Deed;
 import com.pinnacle.pop.quest.Quests;
 import com.pinnacle.pop.registry.ModEntities;
@@ -376,8 +376,8 @@ public final class FleetCommand extends SavedData {
                 !dest.noCollision(p,p.getBoundingBox().move(at.subtract(p.position())).deflate(.001))) return false;
         var motion=p.getDeltaMovement();
         if(p.server.getPlayerList().getPlayer(p.getUUID())==p)
-            Network.CH.send(PacketDistributor.PLAYER.with(()->p),new RampTransit(dest.dimension().location(),feet,
-                    onDeck(p)?Starport.get(dest).origin:BlockPos.ZERO,providence));
+            Network.CH.send(PacketDistributor.PLAYER.with(()->p),new FlightTransit(dest.dimension().location(),feet,
+                    onDeck(p)?Starport.get(dest).origin:BlockPos.ZERO,FlightTransit.Kind.RAMP,providence));
         p.teleportTo(dest,at.x,at.y,at.z,p.getYRot()+turn,p.getXRot());
         if(p.level()!=dest) return false;
         p.setDeltaMovement(motion.yRot(-turn*net.minecraft.util.Mth.DEG_TO_RAD));

@@ -1,6 +1,8 @@
 package com.pinnacle.pop.fleet;
 
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.space.ArrivalChunks;
+import net.minecraft.world.level.ChunkPos;
 import com.pinnacle.pop.net.Approach;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundSource;
@@ -167,10 +169,28 @@ public final class Starport extends SavedData {
         }
     }
 
+    // Ask for the next two batches in advance. Only write the consecutive, ready prefix,
+    // keeping the persisted construction cursor valid even when chunks complete out of order.
+    private int readyBatch() {
+        int limit=Math.min(size()-built,1600);
+        int count=Math.min(limit,800);
+        boolean field=desert && !legacy;
+        var cells=field ? Desert.FIELD : Plans.PIER;
+        var checked=new HashSet<ChunkPos>();
+        for(int i=0;i<limit;i++) {
+            int index=built+i;
+            var local=index<cells.size() ? cells.get(index).pos : Desert.SHOULDERS.get(index-cells.size());
+            var pos=new ChunkPos(origin.offset(local));
+            if(checked.add(pos) && !ArrivalChunks.available(level,pos)) count=Math.min(count,i);
+        }
+        return count;
+    }
+
     void build() {
         if (!requested || ready()) return;
-        int budget=800;
         long until = System.nanoTime()+5_000_000;
+        int budget=oldPierRemaining>0 ? Math.min(800,oldPierRemaining) : readyBatch();
+        if (budget<=0) return;
         do {
             if (oldPierRemaining>0) {
                 removeOldCell(Plans.PIER.get(--oldPierRemaining));
@@ -209,6 +229,7 @@ public final class Starport extends SavedData {
     }
 
     BlockPos gate() { return origin.offset(37,1,0); }
+    public BlockPos origin() { return origin; }
     public BlockPos pad(int i) { return origin.offset(i<4?53:81,1,(i%4)*28-42); }
 
     public int number(BlockPos target) {

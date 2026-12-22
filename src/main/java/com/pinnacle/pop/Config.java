@@ -13,6 +13,9 @@ public class Config {
 
     public static final ForgeConfigSpec.IntValue HOME_CHEAP, HOME_LUXURY;
 
+    public static final ForgeConfigSpec.IntValue LANDING_RADIUS, STARTUP_BUDGET, PLANET_DISTANCE;
+    public static final ForgeConfigSpec.BooleanValue FLIGHT_TRANSITIONS;
+
     static {
         var b = new ForgeConfigSpec.Builder();
         MAX_ENERGY = b.comment("Maximum Resolve (power energy)").defineInRange("maxEnergy", 100.0, 10.0, 10000.0);
@@ -29,6 +32,16 @@ public class Config {
                 .define("cataclysmTerrain", true);
         FORCE_PUSH_TERRAIN = b.comment("Allow enemies launched by Force Push to break common wall blocks.")
                 .define("forcePushTerrain", true);
+        b.push("flight");
+        LANDING_RADIUS = b.comment("Pregenerate this many chunks around each landing site once per save. 0 disables.")
+                .defineInRange("landingRadius", 3, 0, 6);
+        STARTUP_BUDGET = b.comment("Milliseconds for landing site generation at startup. Remaining work runs in the background.")
+                .defineInRange("startupBudgetMs", 2000, 0, 10000);
+        PLANET_DISTANCE = b.comment("Minimum Distant Horizons radius in chunks on planets and in orbit. 0 leaves DH alone.")
+                .defineInRange("planetLodRadius", 384, 0, 1024);
+        FLIGHT_TRANSITIONS = b.comment("Blend the view during starship and story arrivals on planets.")
+                .define("seamlessFlight", true);
+        b.pop();
         b.push("credits");
         BOUNTY_MULT = b.comment("Credits paid for hostile kills. 0 disables bounties").defineInRange("bountyMultiplier", 1.0, 0.0, 100.0);
         FARE_MULT = b.comment("Starship jump cost. 0 makes travel free").defineInRange("fareMultiplier", 1.0, 0.0, 100.0);

@@ -18,6 +18,8 @@ import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.space.Aerobatics;
 import com.pinnacle.pop.space.FlightAttitude;
 import com.pinnacle.pop.space.Galaxy;
+import com.pinnacle.pop.space.ArrivalChunks;
+import com.pinnacle.pop.net.FlightTransit;
 import com.pinnacle.pop.space.IonDrive;
 import com.pinnacle.pop.fleet.FleetCommand;
 import com.pinnacle.pop.fleet.Starport;
@@ -108,6 +110,7 @@ public final class Starship extends Entity {
     private ResourceLocation course;
     private UUID owner, vesselId;
     private boolean jumping;
+    private double sampledAltitude=Double.NaN;
     private int lerpSteps;
     private double lerpX, lerpY, lerpZ, lerpYaw, lerpPitch;
     /** Client visuals: bank angle and engine output. */
@@ -519,6 +522,17 @@ public final class Starship extends Entity {
             touchdown();
             if (jumpTicks() > 0) charge(server);
             else if (getControllingPassenger() instanceof ServerPlayer pilot && tickCount % 4 == 0) {
+                if (tickCount%20==0 || Double.isNaN(sampledAltitude)) {
+                    // Client-driven vehicles often report zero server velocity. Sample actual height instead.
+                    boolean orbit=Galaxy.isOrbit(server);
+                    if (orbit ? getY()<=160 && (Double.isNaN(sampledAltitude) || getY()<sampledAltitude) :
+                            getY()>=server.getMaxBuildHeight()-68 && getY()>sampledAltitude) {
+                        var ahead=Galaxy.boundary(server,orbit ? 48 : Double.MAX_VALUE);
+                        if (ahead!=null && ahead!=server)
+                            ArrivalChunks.approach(ahead,server.dimension().location(),blockPosition());
+                    }
+                    sampledAltitude=getY();
+                }
                 var destination = Galaxy.boundary(server, getY());
                 if (destination != null && destination != server) {
                     travel(destination);
@@ -611,6 +625,7 @@ public final class Starship extends Entity {
         if (level().getHeight(Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()) > getY() + 2)
             return Component.translatable("starship.pinnacleofpower.roof");
         course = to;
+        ArrivalChunks.approach(Galaxy.level(pilot.server,to),level().dimension().location(),blockPosition());
         // Clients play the charge from the countdown itself, so an aborted jump falls silent.
         entityData.set(JUMP, JUMP_TICKS);
         return null;
@@ -659,57 +674,19 @@ public final class Starship extends Entity {
         var border = target.getWorldBorder();
         double x = Mth.clamp(getX(), border.getMinX() + 32, border.getMaxX() - 32);
         double z = Mth.clamp(getZ(), border.getMinZ() + 32, border.getMaxZ() - 32);
-        boolean capital = target.dimension().location().equals(Coruscant.CITY)
-                && !level().dimension().location().equals(Coruscant.ORBIT);
-        boolean naboo = target.dimension().location().equals(Naboo.WORLD)
-                && !level().dimension().location().equals(Naboo.ORBIT);
-        // Any atmospheric entry needs a safe approach, even from arbitrary orbital coordinates.
-        boolean bespin = target.dimension().location().equals(Bespin.WORLD) && border.isWithinBounds(Bespin.PORT);
-        if (bespin) {
-            x = Bespin.PORT.getX() + .5;
-            z = Bespin.PORT.getZ() + .5;
-        }
-        if (capital && border.isWithinBounds(Coruscant.PORT)) {
-            x = Coruscant.PORT.getX() + .5;
-            z = Coruscant.PORT.getZ() + .5;
-        } else capital = false;
-        if (naboo && border.isWithinBounds(Naboo.PORT)) {
-            x = Naboo.PORT.getX() + .5;
-            z = Naboo.PORT.getZ() + .5;
-        } else naboo = false;
-        boolean mandalore = target.dimension().location().equals(Mandalore.WORLD) && border.isWithinBounds(Mandalore.PORT);
-        if (mandalore) {
-            x = Mandalore.PORT.getX() + .5;
-            z = Mandalore.PORT.getZ() + .5;
-        }
-        boolean kessel = target.dimension().location().equals(Kessel.WORLD)
-                && !level().dimension().location().equals(Kessel.ORBIT) && border.isWithinBounds(Kessel.PORT);
-        if (kessel) {
-            x = Kessel.PORT.getX() + .5;
-            z = Kessel.PORT.getZ() + .5;
-        }
-        // Geonosis: in over the landing ground, with the arena's gorge straight ahead to the north.
-        if (target.dimension().location().equals(com.pinnacle.pop.geonosis.Geonosis.WORLD)
-                && !level().dimension().location().equals(com.pinnacle.pop.geonosis.Geonosis.ORBIT)
-                && border.isWithinBounds(com.pinnacle.pop.geonosis.Geonosis.PORT)) {
-            x = com.pinnacle.pop.geonosis.Geonosis.PORT.getX() + .5;
-            z = com.pinnacle.pop.geonosis.Geonosis.PORT.getZ() + .5;
-        }
-        boolean tatooine = target.dimension().location().equals(TatooineTowns.WORLD)
-                && !level().dimension().location().equals(TatooineTowns.ORBIT)
-                && border.isWithinBounds(TatooineTowns.APPROACH);
-        if (tatooine) {
-            x = TatooineTowns.APPROACH.getX() + .5;
-            z = TatooineTowns.APPROACH.getZ() + .5;
-        }
-        boolean orbitalJump = TrialGenerator.ORBITS.containsValue(target.dimension().location())
-                && !level().dimension().location().equals(Galaxy.surface(target.dimension().location()));
-        boolean expedition = (orbitalJump || TrialGenerator.isSite(target)
-                && !target.dimension().location().equals(Galaxy.surface(level().dimension().location())))
-                && border.isWithinBounds(new net.minecraft.core.BlockPos(0, 96, 64));
-        if (expedition) {
-            x = .5;
-            z = 64.5;
+        var id=target.dimension().location();
+        var destination=ArrivalChunks.fixed(target,level().dimension().location());
+        boolean capital=destination!=null && id.equals(Coruscant.CITY);
+        boolean naboo=destination!=null && id.equals(Naboo.WORLD);
+        boolean bespin=destination!=null && id.equals(Bespin.WORLD);
+        boolean mandalore=destination!=null && id.equals(Mandalore.WORLD);
+        boolean kessel=destination!=null && id.equals(Kessel.WORLD);
+        boolean tatooine=destination!=null && id.equals(TatooineTowns.WORLD);
+        boolean orbitalJump=destination!=null && TrialGenerator.ORBITS.containsValue(id);
+        boolean expedition=orbitalJump || destination!=null && TrialGenerator.isSite(target);
+        if (destination!=null) {
+            x=destination.getX()+.5;
+            z=destination.getZ()+.5;
         }
         var port=Starport.get(target);
         var pad=port!=null && getControllingPassenger() instanceof ServerPlayer ? port.assign(this) : null;
@@ -755,6 +732,7 @@ public final class Starship extends Entity {
         PlayerIdentity.updateShipLocation(target.getServer(), next);
         for (Entity e : crew) {
             if (!(e instanceof ServerPlayer p)) continue;
+            FlightTransit.aboard(p,target,next.blockPosition(),pad==null ? null : port.origin());
             p.teleportTo(target, x, y, z, pad!=null || capital || faceNorth ? arriveYaw : p.getYRot(), arrivePitch);
             if (p.level() != target) continue;
             p.startRiding(next, true);

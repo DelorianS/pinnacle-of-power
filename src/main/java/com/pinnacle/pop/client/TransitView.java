@@ -1,9 +1,12 @@
 package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.pinnacle.pop.Config;
+import com.pinnacle.pop.entity.Starship;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import com.pinnacle.pop.fleet.FleetCommand;
-import com.pinnacle.pop.net.RampTransit;
+import com.pinnacle.pop.net.FlightTransit;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ProgressScreen;
@@ -17,19 +20,23 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.opengl.GL30;
 
-/** Keep the sight line through the door while the new chunk meshes reach the GPU. */
+/** Keep the view through the ramp or cockpit while the new chunk meshes reach the GPU. */
 @Mod.EventBusSubscriber(modid="pinnacleofpower",value=Dist.CLIENT)
-public final class RampView {
-    private static RampTransit transit;
+public final class TransitView {
+    private static FlightTransit transit, runway;
     private static TextureTarget frame;
-    private static long start;
+    private static long start, fade;
     private static boolean entered,projected;
 
-    public static void begin(RampTransit packet) {
+    public static void begin(FlightTransit packet) {
         clear();
+        runway=null;
         var mc=Minecraft.getInstance();
-        if(mc.level==null || mc.player==null || mc.screen!=null ||
-                mc.level.dimension().location().equals(FleetCommand.DECK)==packet.destination().equals(FleetCommand.DECK)) return;
+        if(mc.level==null || mc.player==null || mc.screen!=null || mc.getOverlay()!=null) return;
+        var here=mc.level.dimension().location();
+        if(packet.kind()==FlightTransit.Kind.RAMP) {
+            if(here.equals(FleetCommand.DECK)==packet.destination().equals(FleetCommand.DECK)) return;
+        } else if(!Config.FLIGHT_TRANSITIONS.get() || here.equals(packet.destination())) return;
         var main=mc.getMainRenderTarget();
         if(main.width<=0 || main.height<=0) return;
         int read=GL30.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
@@ -58,14 +65,25 @@ public final class RampView {
         if(e.getNewScreen() instanceof ProgressScreen) e.setCanceled(true);
         else if(e.getNewScreen() instanceof ReceivingLevelScreen && level.dimension().location().equals(transit.destination())) {
             entered=true;
+            if(transit.kind()==FlightTransit.Kind.PAD) runway=transit;
             e.setCanceled(true);
         } else clear();
     }
 
     @SubscribeEvent public static void pier(RenderLevelStageEvent e) {
-        if(!entered || transit==null || transit.destination().equals(FleetCommand.DECK)
-                || e.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
         var mc=Minecraft.getInstance();
+        if(runway!=null) {
+            // On first arrival the pier is still being assembled in batches. It is visual only.
+            var ground=runway.threshold().below(47);
+            boolean aboard=mc.player!=null && mc.player.getVehicle() instanceof Starship;
+            if(mc.level==null || !mc.level.dimension().location().equals(runway.destination())
+                    || Util.getMillis()-start>8000 || aboard && !ground.closerToCenterThan(e.getCamera().getPosition(),100)
+                    || mc.level.hasChunkAt(ground) && !mc.level.isEmptyBlock(ground) && mc.levelRenderer.isChunkCompiled(ground))
+                runway=null;
+            else if(aboard) LandingScene.pier(e,runway);
+        }
+        if(!entered || transit==null || transit.kind()!=FlightTransit.Kind.RAMP || transit.destination().equals(FleetCommand.DECK)) return;
         if(mc.level==null || !mc.level.dimension().location().equals(transit.destination())
                 || !transit.threshold().closerToCenterThan(e.getCamera().getPosition(),16)) return;
         LandingScene.pier(e,transit);
@@ -79,6 +97,17 @@ public final class RampView {
         if(mc.level==null || mc.screen!=null || elapsed>1800 ||
                 entered && !mc.level.dimension().location().equals(transit.destination())) {clear();return;}
         if(projected) return;
+        if(transit.kind()!=FlightTransit.Kind.RAMP && entered) {
+            // Orbit has no mesh. On the ground wait for terrain as well as the passenger link,
+            // with a hard limit for empty dimensions, slow servers and alternate renderers.
+            if(fade==0 && (elapsed>=1150 || ready(mc))) fade=Util.getMillis();
+            if(fade!=0) {
+                float t=(Util.getMillis()-fade)/230f;
+                if(t>=1) clear();
+                else dissolve(mc,1-t*t*(3-2*t));
+                return;
+            }
+        }
         if(entered && transit.destination().equals(FleetCommand.DECK) && deckReady(mc)) {clear();return;}
         // The forced tick can precede the position packet. Reuse the last complete
         // frame without relying on the HUD projection or the framebuffer alpha channel.
@@ -95,6 +124,32 @@ public final class RampView {
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,draw);
         }
     }
+    private static boolean ready(Minecraft mc) {
+        if(transit.kind()==FlightTransit.Kind.PASSAGE) {
+            var feet=transit.threshold();
+            return mc.player!=null && feet.closerToCenterThan(mc.player.position(),12)
+                    && mc.level.hasChunkAt(feet) && mc.levelRenderer.isChunkCompiled(feet.below());
+        }
+        return mc.player!=null && mc.player.getVehicle() instanceof Starship ship
+                && transit.threshold().closerToCenterThan(ship.position(),64)
+                && mc.level.hasChunkAt(ship.blockPosition())
+                && (transit.kind()==FlightTransit.Kind.ORBIT || runway!=null || mc.levelRenderer.countRenderedChunks()>=8);
+    }
+
+    private static void dissolve(Minecraft mc,float opacity) {
+        var target=mc.getMainRenderTarget();
+        RenderSystem.enableBlend();
+        GL30.glBlendColor(0,0,0,opacity);
+        RenderSystem.blendFunc(GL30.GL_CONSTANT_ALPHA,GL30.GL_ONE_MINUS_CONSTANT_ALPHA);
+        try {
+            frame.blitToScreen(target.width,target.height,false);
+        } finally {
+            RenderSystem.defaultBlendFunc();
+            GL30.glBlendColor(0,0,0,0);
+            RenderSystem.disableBlend();
+        }
+    }
+
     private static boolean deckReady(Minecraft mc) {
         var at=transit.threshold();
         if(mc.player==null || !mc.player.blockPosition().closerThan(at,12) || !LandingScene.open()) return false;
@@ -110,9 +165,10 @@ public final class RampView {
     private static void clear() {
         if(frame!=null) frame.destroyBuffers();
         frame=null;
+        fade=0;
         transit=null;
         projected=false;
         entered=false;
     }
-    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {clear();}
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {clear(); runway=null;}
 }

@@ -136,7 +136,7 @@ For reflections on the marble, fluted bronze and archive glass, enable LabPBR ma
 
 The office towers have public walkways at Y 85. Most upper floors are sealed. The air lanes are scenery, so you can fly through passing traffic.
 
-Distant Horizons is optional. With its version 7 API installed on the world host, Coruscant supplies the distant skyline directly from the city generator. Leave distant generation enabled and give the skyline time to fill in on your first visit. This integration leaves your global settings and other dimensions alone.
+Distant Horizons is optional. With its version 7 API installed on the world host, Coruscant supplies the distant skyline directly from the city generator. Leave distant generation enabled and give the skyline time to fill in on your first visit. The client temporarily raises the planetary LOD radius to at least 384 chunks by default. See [planet arrivals](FLIGHT.md#planet-arrivals) for tuning options.
 
 ### Meeting the locals
 

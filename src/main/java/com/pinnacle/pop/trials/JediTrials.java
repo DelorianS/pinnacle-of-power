@@ -239,6 +239,8 @@ public final class JediTrials {
             if (!level.getBlockState(pos.below()).isFaceSturdy(level,pos.below(),net.minecraft.core.Direction.UP)
                     || !level.getFluidState(pos).isEmpty() || !level.getFluidState(pos.above()).isEmpty()
                     || !level.noCollision(new AABB(pos).expandTowards(0,1,0).deflate(.08))) continue;
+            if (com.pinnacle.pop.planet.PlanetProfile.find(world)!=null)
+                com.pinnacle.pop.net.FlightTransit.passage(p,level,pos);
             p.teleportTo(level,pos.getX()+.5,pos.getY(),pos.getZ()+.5,180,-5);
             p.setDeltaMovement(Vec3.ZERO);
             p.resetFallDistance();
