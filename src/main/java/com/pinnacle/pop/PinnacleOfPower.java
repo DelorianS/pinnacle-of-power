@@ -32,6 +32,7 @@ public class PinnacleOfPower {
         com.pinnacle.pop.geonosis.Geonosis.register(modBus);
         com.pinnacle.pop.kessel.Kessel.register(modBus);
         com.pinnacle.pop.armor.Armory.register(modBus);
+        com.pinnacle.pop.construction.NanoDroids.ITEMS.register(modBus);
         com.pinnacle.pop.campaigns.FrontTrooper.register(modBus);
         com.pinnacle.pop.life.Species.register(modBus);
         com.pinnacle.pop.planet.PlanetRegistry.register(modBus);

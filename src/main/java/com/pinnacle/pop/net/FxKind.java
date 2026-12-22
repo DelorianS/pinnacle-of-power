@@ -63,5 +63,6 @@ public final class FxKind {
 
     public static final int BLASTER_CONTACT = 51; // shooter only, precision hit and kill flags
 
+    public static final int NANO_BUILD = 52; // owner id and welding target
     private FxKind() {}
 }

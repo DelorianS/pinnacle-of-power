@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [" D ", "RER", "CGC"],
+  "key": {
+    "D": {"item":"pinnacleofpower:durasteel"},
+    "R": {"item":"minecraft:redstone"},
+    "E": {"item":"minecraft:ender_pearl"},
+    "C": {"item":"minecraft:copper_ingot"},
+    "G": {"item":"minecraft:gold_ingot"}
+  },
+  "result": {"item":"pinnacleofpower:nano_droid"}
+}
