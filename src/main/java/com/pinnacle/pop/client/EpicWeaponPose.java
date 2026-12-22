@@ -71,7 +71,7 @@ public final class EpicWeaponPose {
         var item = off ? p.getOffhandItem().getItem() : main.getItem();
         boolean block = m!=null && SaberItem.lit(main) && m.guard(partial)>0;
         boolean throwing = m!=null && (m.thrown || p.tickCount-m.catchAt<6 && SaberItem.lit(main));
-        boolean brace = item instanceof SaberItem saber && saber.form==SaberForm.MERIDIAN
+        boolean brace = item instanceof SaberItem saber && (saber.form==SaberForm.MERIDIAN || Meridian.dominion(saber))
                 && SaberItem.lit(main) && patch.isEpicFightMode() && p.getOffhandItem().isEmpty()
                 && !p.isUsingItem() && !p.swinging
                 && !(ClientState.channelingSent && p==net.minecraft.client.Minecraft.getInstance().player);
@@ -200,7 +200,7 @@ public final class EpicWeaponPose {
         var hand = view.transform(new Vector3f((paired?.305f:staff?.075f:.17f)+x*.285f,
                 (staff?-.09f:-.24f)+y*.315f+breath,-.40f+recoil*.2f));
         if (design!=Design.SOLSTICE || !paired && p.getOffhandItem().isEmpty()
-                && ((SaberItem)p.getMainHandItem().getItem()).form==com.pinnacle.pop.item.SaberForm.MERIDIAN) {
+                && (form==SaberForm.MERIDIAN || form==SaberForm.DOMINION)) {
             // Fit one rigid hilt into both arms' reach. Clamping the wrists independently
             // makes the support hand float off the pommel during heavy stance twists.
             var spacing = axis.transform(new Vector3f(0,0,staff?-.21f:.19f));

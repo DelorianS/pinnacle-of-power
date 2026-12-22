@@ -370,6 +370,7 @@ public final class SaberFlow {
         if (s == null || s.rollBlade != p.getMainHandItem() || !SaberItem.lit(s.rollBlade)) return false;
         int t = p.tickCount-s.rollStart;
         return t>=1 && t<=5 && (clip==SaberCombat.sweep.get() || clip==SaberCombat.wheel.get()
+                || clip==SaberCombat.hew.get() || clip==SaberCombat.backhand.get()
                 || clip==SaberCombat.scythe.get() || clip==SaberCombat.horizon.get()
                 || clip==SaberCombat.arc.get() || clip==SaberCombat.orbitCut.get()
                 || clip==SaberCombat.spinCut.get() || clip==SaberCombat.sunset.get());

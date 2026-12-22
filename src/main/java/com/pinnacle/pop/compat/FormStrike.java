@@ -33,10 +33,14 @@ final class FormStrike extends BasicAttackAnimation {
         heavy = true;
         twin = false;
         side = 1;
-        finisher = cut == Meridian.Cut.SUNDOWN;
+        finisher = cut == Meridian.Cut.SUNDOWN || cut == Meridian.Cut.SUNDER;
     }
 
-    boolean meridian() { return cut != null; }
+    boolean keyedGrip() { return cut != null; }
+
+    int guardPressure() {
+        return cut != null && cut.pressure() ? (finisher ? 13 : 7) : 0;
+    }
 
     /** Time contact from the authored blade path. The hand and collider still come from the source clip. */
     private static Phase[] phasesFor(AnimationAccessor<? extends AttackAnimation> base, Meridian.Cut cut) {
@@ -97,6 +101,9 @@ final class FormStrike extends BasicAttackAnimation {
         float rate = cut != null && patch instanceof PlayerPatch<?> player
                 ? cut.pace * player.getAttackSpeed(InteractionHand.MAIN_HAND) / Meridian.BASIS
                 : super.getPlaySpeed(patch, animation);
+        // Keep the load readable even on faster hilts, while retaining their speed advantage.
+        if (cut != null && cut.pressure() && patch instanceof PlayerPatch<?>)
+            rate = Math.min(rate,cut.pace*1.48f);
         if (patch instanceof PlayerPatch<?>) {
             // During link construction the outgoing track may be empty (NaN clock) or
             // belong to the preceding move. Start a fresh clock in either case.

@@ -61,6 +61,40 @@ public class TempoTests {
     }
 
     @GameTest(template="arena",batch="saber_tempo")
+    public static void dominionPressure(GameTestHelper h) {
+        var p = fighter(h);
+        try {
+            var foe = h.spawnWithNoFreeWill(ModEntities.ASH.get(),5,3,6);
+            foe.setPos(p.position().add(0,0,1.75));
+            var patch = EpicFightCapabilities.getEntityPatch(foe,DuelistPatch.class);
+            var held = new GuardInput(true,false,0,0,0);
+            var chain = new FormStrike[]{SaberCombat.breaker.get(),SaberCombat.backhand.get(),
+                    SaberCombat.hew.get(),SaberCombat.sunder.get()};
+            for (int i=0;i<chain.length;i++) {
+                var cut = chain[i];
+                var phase = cut.phases[0];
+                h.assertTrue(phase.preDelay < phase.contact && phase.contact < cut.getTotalTime(),"Live contact window");
+                var source = cut.getEpicFightDamageSource(patch,p,phase);
+                BladeGuard.input(p,held);
+                p.tickCount += 8;
+                boolean blocked = MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,source,14));
+                h.assertTrue(blocked == (i<3),"Held guard breaks on fourth cut at 14 damage, beat "+i);
+            }
+            var tick = new TickEvent.PlayerTickEvent(TickEvent.Phase.END,p);
+            for (int i=0;i<40;i++) {
+                p.tickCount++;
+                BladeGuard.tick(tick);
+            }
+            foe.setDeltaMovement(Vec3.ZERO);
+            BladeGuard.input(p,held);
+            var last = chain[3];
+            h.assertTrue(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,
+                    last.getEpicFightDamageSource(patch,p,last.phases[0]),14)) && foe.getDeltaMovement().z > 0,"Perfect parry after rearm");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p,Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena",batch="saber_tempo")
     public static void evasiveWindow(GameTestHelper h) {
         var p=fighter(h);
         try {
@@ -70,6 +104,8 @@ public class TempoTests {
             h.assertTrue(p.getDeltaMovement().x>.8 && patch.getStamina()<stamina,"Paid left roll");
             p.tickCount+=2;
             h.assertTrue(SaberFlow.ducks(p,SaberCombat.sweep.get()),"Evade high sweep");
+            h.assertTrue(SaberFlow.ducks(p,SaberCombat.backhand.get()) && SaberFlow.ducks(p,SaberCombat.hew.get()),"Duck Dominion crosscuts");
+            h.assertFalse(SaberFlow.ducks(p,SaberCombat.sunder.get()),"Downward finisher catches a roll");
             h.assertFalse(SaberFlow.ducks(p,SaberCombat.hammer.get()),"Overhead beats roll");
             p.tickCount+=4;
             h.assertFalse(SaberFlow.ducks(p,SaberCombat.sweep.get()),"Roll expires");

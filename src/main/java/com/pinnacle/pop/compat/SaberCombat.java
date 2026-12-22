@@ -56,6 +56,7 @@ public final class SaberCombat {
     static AnimationAccessor<StaticAnimation> vault, roll, catchBlade;
     static AnimationAccessor<FormStrike> powerCut, spinCut, cinderThrust, cinderEnd;
     static AnimationAccessor<StaticAnimation> dominion, water, fang, halo, meridian;
+    static AnimationAccessor<FormStrike> breaker, backhand, hew, sunder;
     static AnimationAccessor<FormStrike> slope, ascent, horizon, thrust, sundown;
     static AnimationAccessor<FormStrike> hammer, scythe, rupture, draw, spiral, point,
             cleave, rake, crush, flick, wheel, needle;
@@ -111,6 +112,10 @@ public final class SaberCombat {
             fang = builder.nextAccessor("saber/fang", a -> new SaberStance(a, SaberStance.Form.TWIN_FANG));
             halo = builder.nextAccessor("saber/halo", a -> new SaberStance(a, SaberStance.Form.TWIN_HALO));
             meridian = builder.nextAccessor("saber/meridian", a -> new SaberStance(a, SaberStance.Form.MERIDIAN));
+            breaker = builder.nextAccessor("saber/breaker", a -> new FormStrike(a, Animations.LONGSWORD_AUTO1, Meridian.Cut.BREAKER));
+            backhand = builder.nextAccessor("saber/backhand", a -> new FormStrike(a, Animations.TACHI_AUTO2, Meridian.Cut.BACKHAND));
+            hew = builder.nextAccessor("saber/hew", a -> new FormStrike(a, Animations.TACHI_AUTO1, Meridian.Cut.HEW));
+            sunder = builder.nextAccessor("saber/sunder", a -> new FormStrike(a, Animations.TACHI_AUTO3, Meridian.Cut.SUNDER));
             slope = builder.nextAccessor("saber/slope", a -> new FormStrike(a, Animations.LONGSWORD_AUTO1, Meridian.Cut.SLOPE));
             ascent = builder.nextAccessor("saber/ascent", a -> new FormStrike(a, Animations.TACHI_AUTO2, Meridian.Cut.ASCENT));
             horizon = builder.nextAccessor("saber/horizon", a -> new FormStrike(a, Animations.TACHI_AUTO1, Meridian.Cut.HORIZON));
@@ -180,7 +185,8 @@ public final class SaberCombat {
         }
         builder.livingMotionModifier(style, LivingMotions.IDLE, heavy ? dominion : water)
                 .livingMotionModifier(style, LivingMotions.KNEEL, heavy ? dominion : water);
-        if (heavy) builder.newStyleCombo(style, hammer, scythe, tower, rupture, dash, air);
+        if (Meridian.dominion(saber)) builder.newStyleCombo(style, breaker, backhand, hew, sunder, dash, air);
+        else if (heavy) builder.newStyleCombo(style, hammer, scythe, tower, rupture, dash, air);
         else builder.newStyleCombo(style, draw, spiral, reverse, arc, point, dash, air);
         if (design == Design.SOLSTICE) {
             builder.livingMotionModifier(TWO_HAND, LivingMotions.IDLE, heavy ? fang : halo);
@@ -261,6 +267,11 @@ public final class SaberCombat {
         }, -1);
     }
 
+    public static int guardPressure(net.minecraft.world.damagesource.DamageSource source) {
+        return source instanceof EpicFightDamageSource damage && damage.getAnimation() != null
+                && damage.getAnimation().get() instanceof FormStrike strike ? strike.guardPressure() : 0;
+    }
+
     public static boolean canGuard(ServerPlayer player) {
         var patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
         return patch != null && patch.getHoldingSkill() == null && !SaberClash.locked(player)
@@ -338,7 +349,7 @@ public final class SaberCombat {
                     com.pinnacle.pop.registry.ForceSounds.SUNDER.get(),.85f,saber.design.pitch);
         }
         if (animation == powerCut) event.setAmount(event.getAmount() * 1.38f);
-        boolean end = finishing || animation == powerCut || animation == cinderEnd || animation == sundown || animation == zenith || animation == eclipse || animation == rupture || animation == point || animation == crush || animation == needle || switch (saber.design) {
+        boolean end = finishing || animation == powerCut || animation == cinderEnd || animation == sunder || animation == sundown || animation == zenith || animation == eclipse || animation == rupture || animation == point || animation == crush || animation == needle || switch (saber.design) {
             case SOLSTICE -> animation == Animations.TACHI_AUTO3 || animation == Animations.SWORD_DUAL_AUTO3;
             case CINDERWAKE -> animation == Animations.LONGSWORD_AUTO3;
             case VESPER -> animation == Animations.LONGSWORD_LIECHTENAUER_AUTO3;

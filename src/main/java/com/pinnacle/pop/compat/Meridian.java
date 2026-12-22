@@ -36,7 +36,41 @@ public final class Meridian {
     private static final Key EXTENDED = new Key(0, .04f,-.15f,-.50f, -.03f,.10f,.05f);
     private static final Key LOW = new Key(0, .00f,-.42f,-.36f, -.04f,-.76f,-.06f);
 
+    private static final Key SHOULDER = new Key(0,.24f,.01f,-.30f, 1.10f,1.19f,.58f);
+    private static final Key PRESS = new Key(0,-.04f,-.07f,-.52f, -.19f,1.36f,-.11f);
+    private static final Key OUTSIDE = new Key(0,.29f,-.11f,-.26f, 1.49f,.32f,.76f);
+
+    public static boolean dominion(SaberItem item) {
+        return item.form == com.pinnacle.pop.item.SaberForm.DOMINION && item.design != Design.VESPER;
+    }
+
     enum Cut {
+        // Dominion. Keep the blade outside the silhouette until the hands punch through centre.
+        BREAKER(.25f,.36f,.50f,.86f, SHOULDER,PRESS,.25f,
+                new Key(.16f,.24f,.19f,-.29f,1.27f,1.89f,.73f),
+                new Key(.24f,.17f,.11f,-.32f,.94f,1.28f,.56f),
+                new Key(.31f,.01f,-.14f,-.52f,.01f,.21f,.02f),
+                // Catch high with both arms extended before drawing across for the return.
+                new Key(.36f,-.06f,-.09f,-.48f,-.28f,.89f,-.16f),
+                new Key(.42f,-.05f,-.06f,-.53f,-.21f,1.33f,-.12f)),
+        BACKHAND(.19f,.30f,.48f,.96f, PRESS,OUTSIDE,-.14f,
+                new Key(.13f,-.29f,-.17f,-.23f,-1.60f,.24f,-.78f),
+                new Key(.19f,-.21f,-.21f,-.37f,-1.15f,.00f,-.61f),
+                new Key(.245f,.00f,-.14f,-.51f,.00f,.08f,-.02f),
+                new Key(.34f,.26f,-.05f,-.31f,1.33f,.38f,.71f)),
+        HEW(.31f,.43f,.56f,1.08f, OUTSIDE,LEFT,.18f,
+                new Key(.18f,.29f,.02f,-.18f,1.92f,.63f,.91f),
+                new Key(.30f,.23f,-.04f,-.34f,1.16f,.42f,.73f),
+                new Key(.37f,.00f,-.12f,-.54f,.00f,.06f,.01f),
+                new Key(.46f,-.25f,-.21f,-.33f,-1.39f,-.11f,-.76f)),
+        SUNDER(.20f,.32f,.72f,.60f, LEFT,LOW,.32f,
+                new Key(.08f,-.19f,.09f,-.31f,-.91f,1.08f,-.52f),
+                new Key(.16f,-.14f,.27f,-.37f,-.23f,2.23f,-.09f),
+                new Key(.21f,-.06f,.22f,-.41f,-.06f,1.95f,-.06f),
+                new Key(.28f,.00f,-.12f,-.53f,.00f,.12f,.00f),
+                new Key(.38f,.02f,-.33f,-.44f,.04f,-1.46f,.04f),
+                new Key(.51f,.02f,-.36f,-.43f,.05f,-1.34f,.03f)),
+
         /** Right shoulder to left hip. */
         SLOPE(.25f,.36f,.50f, 1, READY, LOW_LEFT, .16f,
                 new Key(.14f, .15f,.08f,-.24f, 1.02f,1.62f,.52f),
@@ -93,12 +127,16 @@ public final class Meridian {
             this.path[path.length+1] = to.at(recovery);
         }
 
+        boolean pressure() {
+            return this == BREAKER || this == BACKHAND || this == HEW || this == SUNDER;
+        }
+
         private Key sample(float time, float total) {
             Key last = path[path.length-1];
             if (time >= last.t) {
                 // Nothing followed. Linger for a moment, then drift back to guard.
                 float hold = last.t + (total-last.t)*.18f;
-                Key rest = this == STAFF_RETURN ? STAFF_CATCH : this == REVERSAL ? CATCH : READY;
+                Key rest = pressure() ? SHOULDER : this == STAFF_RETURN ? STAFF_CATCH : this == REVERSAL ? CATCH : READY;
                 return blend(last,rest,smooth(time,hold,total*.97f));
             }
             int i = 0;
@@ -136,15 +174,17 @@ public final class Meridian {
     }
 
     /** Distance from the lead hand to the support hand along the hilt. */
-    private static float span(Design design) {
-        return switch (design) { case SOLSTICE -> .248f; case CINDERWAKE -> .265f; case VESPER -> .227f; };
+    private static float span(SaberItem item) {
+        return switch (item.design) { case SOLSTICE -> dominion(item) ? .19f : .248f; case CINDERWAKE -> .265f; case VESPER -> .227f; };
     }
 
     /** Attack speed that plays a cut at its authored pace. Keeps the five-cut chain as long as it has always been. */
     static final float BASIS = .785f;
 
     public static void ready(LivingEntityPatch<?> patch, Pose pose, float breath) {
-        hold(patch,pose,new Key(0,READY.x,READY.y+.012f*breath,READY.z,READY.yaw+.05f*breath,READY.pitch,READY.roll));
+        Key rest = patch.getOriginal().getMainHandItem().getItem() instanceof SaberItem item && dominion(item)
+                ? SHOULDER : READY;
+        hold(patch,pose,new Key(0,rest.x,rest.y+.012f*breath,rest.z,rest.yaw+.05f*breath,rest.pitch,rest.roll));
     }
 
     static void strike(LivingEntityPatch<?> patch, Pose pose, Cut cut, float time, float total) {
@@ -158,6 +198,16 @@ public final class Meridian {
     private static void brace(Pose pose, Cut cut, float time) {
         float coil = smooth(time,0,cut.strike)*(1-smooth(time,cut.strike,cut.contact));
         float drive = smooth(time,cut.strike,cut.contact)*(1-smooth(time,cut.contact+.06f,cut.recovery+.22f));
+        if (cut.pressure()) {
+            // Hips unwind first. Shoulders brake after contact while the head stays on target.
+            float side = switch (cut) { case BACKHAND -> -1; case SUNDER -> 0; default -> 1; };
+            float hips = side*.20f*(coil-smooth(time,cut.strike-.09f,cut.contact-.04f)
+                    *(1-smooth(time,cut.contact,cut.recovery)));
+            float chest = side*.17f*(coil-drive);
+            rotate(pose,"Torso",0,hips,0);
+            rotate(pose,"Chest",0,chest,chest*.40f);
+            rotate(pose,"Head",0,-hips-chest,-chest*.40f);
+        }
         float bend = cut.lean*(.45f*coil-drive);
         rotate(pose,"Torso",bend*.55f,0,0);
         rotate(pose,"Chest",bend*.6f,0,0);
@@ -167,7 +217,7 @@ public final class Meridian {
     private static void hold(LivingEntityPatch<?> patch, Pose pose, Key k) {
         var p = patch.getOriginal();
         if (!(p.getMainHandItem().getItem() instanceof SaberItem item)) return;
-        grip(patch.getArmature(),pose,span(item.design),item.design == Design.VESPER,p.getOffhandItem().isEmpty(),k);
+        grip(patch.getArmature(),pose,span(item),item.design == Design.VESPER,p.getOffhandItem().isEmpty(),k);
     }
 
     private static void grip(Armature rig, Pose pose, float span, boolean centred, boolean both, Key k) {
@@ -203,7 +253,7 @@ public final class Meridian {
         if (playing == null) return false;
         var clip = playing.getRealAnimation().get();
         return clip instanceof ReversalCut && !ReversalCut.staff(patch)
-                || clip instanceof FormStrike strike && strike.meridian();
+                || clip instanceof FormStrike strike && strike.keyedGrip();
     }
 
     /** Guard pose for the client. Leaving a cut early eases the hilt back over Epic Fight's own blend. */
@@ -211,7 +261,7 @@ public final class Meridian {
         float weight = 1;
         var player = patch.getAnimator().getPlayerFor(null);
         if (player != null && player.getAnimation().get() instanceof LinkAnimation link
-                && link.getFromAnimation().get() instanceof FormStrike strike && strike.meridian()) {
+                && link.getFromAnimation().get() instanceof FormStrike strike && strike.keyedGrip()) {
             float time = player.getPrevElapsedTime()+(player.getElapsedTime()-player.getPrevElapsedTime())*partial;
             weight = smooth(time,0,Math.max(.01f,link.getTotalTime()));
         }
@@ -231,7 +281,7 @@ public final class Meridian {
     public static void couple(LivingEntityPatch<?> patch, Pose pose) {
         var p = patch.getOriginal();
         if (!p.getOffhandItem().isEmpty() || !(p.getMainHandItem().getItem() instanceof SaberItem item)) return;
-        couple(patch.getArmature(),pose,span(item.design));
+        couple(patch.getArmature(),pose,span(item));
     }
 
     private static void couple(Armature rig, Pose pose, float span) {
