@@ -151,9 +151,13 @@ public final class FlightPreview {
         if(wait==3 || wait==10 || wait==24 || wait==62 || wait==104 || wait==154 || wait==205)
             photo(mc,planet+"-surface-"+wait,ship);
         boolean port=planet==OrbitalTerrain.CITY || planet==OrbitalTerrain.LAKES || planet==OrbitalTerrain.DUNES;
-        if(wait>35 && !port && !ship.onGround() && ship.getY()>65) ship.setDeltaMovement(0,-1.5,0);
+        if(wait>35 && !port && !ship.onGround() && ship.getY()>65) {
+            // Kamino's orbital entry is over water, 64 blocks south of the marked landing circle.
+            double north=planet==OrbitalTerrain.SEA ? Math.max(-.9,Math.min(.9,(.5-ship.getZ())*.12)) : 0;
+            ship.setDeltaMovement(0,-1.5,north);
+        }
         if(wait==78) mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
-        if(wait<128 || wait<(port?500:230) && !ship.onGround() && !ship.verticalCollisionBelow) return;
+        if(wait<128 || wait<500 && !ship.onGround() && !ship.verticalCollisionBelow) return;
         photo(mc,planet+"-landing",ship);
         if(stage==ROUTE.length*2+1) {
             System.out.println("APPROACH completed with "+screens+" loading screens");
