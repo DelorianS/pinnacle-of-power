@@ -57,7 +57,7 @@ public final class SaberDuelist extends Monster {
     @Override public boolean shouldBeSaved() { return opponents == null && super.shouldBeSaved(); }
     @Override protected boolean shouldDropLoot() { return opponents == null && super.shouldDropLoot(); }
 
-    private int guardUntil;
+    private int guardUntil, nextReturn;
     private boolean counter, parried;
     private int lastCut = -31, braceUntil = -1, nextBrace;
 
@@ -65,6 +65,18 @@ public final class SaberDuelist extends Monster {
     private static final int READ_MEMORY = 34, READ_REST = 70, FALL_BACK = 20, FALL_BACK_REST = 180;
     private int catches, lastCatch = -100, nextRead, retreatUntil = -1, nextRetreat, recoilUntil = -1, strings;
     private boolean answer;
+
+    boolean canCover(Entity shooter) {
+        return !scout() && SaberItem.lit(getMainHandItem()) && !isNoAi() && !parried
+                && tickCount >= recoilUntil && BladeDuel.opening(this, shooter) == 0;
+    }
+
+    // Use the bolt trajectory so a bank shot can come around the guard.
+    boolean catchBolt(Vec3 incoming) {
+        if (tickCount < nextReturn || getLookAngle().dot(incoming) > -.35) return false;
+        nextReturn = tickCount + (master() || lord() ? 8 : 12);
+        return true;
+    }
 
     private int patience() { return paired() || master() ? 2 : knight() || lord() ? 3 : 4; }
 

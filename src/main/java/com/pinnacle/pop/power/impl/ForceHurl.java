@@ -205,8 +205,9 @@ public final class ForceHurl extends Power {
                     var victim = (LivingEntity) hit.getEntity();
                     end = victim.getBoundingBox().inflate(.35).clip(rock.pos, end).orElse(rock.pos);
                     var type = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ForceSling.DAMAGE);
-                    boolean pvp = victim instanceof Player && caster instanceof Player;
-                    if (victim.hurt(new DamageSource(type, caster), dmg(damage * (pvp ? .5 : 1))))
+                    float impact = caster instanceof Player ? dmg(damage * (victim instanceof Player ? .5 : 1))
+                            : configuredDamage(damage);
+                    if (victim.hurt(new DamageSource(type, caster), impact))
                         knockFrom(rock.pos, victim, .27, .1);
                 }
                 rock.pos = end;

@@ -286,6 +286,12 @@ public class JetpackTests {
         Arsenal.DLT19X_SNIPER.get().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         h.assertTrue(h.getLevel().getEntitiesOfClass(PlasmaBolt.class, p.getBoundingBox().inflate(12),
                 b -> b.getOwner() == p).isEmpty(), "Using the sniper scopes without firing");
+        // The fixture has no client sending aim ticks. Settle the scope before checking
+        // damage so a randomized airborne hip shot cannot miss the target.
+        p.setOnGround(true);
+        p.setShiftKeyDown(true);
+        var aimTick = new net.minecraftforge.event.TickEvent.PlayerTickEvent(net.minecraftforge.event.TickEvent.Phase.END,p);
+        for (int i=0; i<8; i++) com.pinnacle.pop.combat.BlasterHandling.tick(aimTick);
         BlasterItem.snipe(p);
         var bolts = h.getLevel().getEntitiesOfClass(PlasmaBolt.class, p.getBoundingBox().inflate(12),
                 b -> b.getOwner() == p);

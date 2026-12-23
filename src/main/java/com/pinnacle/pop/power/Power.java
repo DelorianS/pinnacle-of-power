@@ -62,7 +62,11 @@ public abstract class Power {
     public Component displayName() { return Component.translatable("power." + PinnacleOfPower.MODID + "." + id); }
 
     // ---- shared helpers ----
-    protected static float dmg(double base) { return (float) (base * Config.DAMAGE_MULT.get()); }
+    // Scale offensive spells once, before armor and the existing PvP reductions.
+    // Do not scale the underlying weapon hit, healing, movement or control.
+    protected static float dmg(double base) { return configuredDamage(base * .5); }
+
+    protected static float configuredDamage(double base) { return (float) (base * Config.DAMAGE_MULT.get()); }
 
     protected static void hurtMagic(ServerPlayer p, LivingEntity t, double amount) {
         DamageSource src = p.level().damageSources().indirectMagic(p, p);

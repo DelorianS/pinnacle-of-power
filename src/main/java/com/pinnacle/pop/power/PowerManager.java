@@ -299,10 +299,23 @@ public class PowerManager {
         }
     }
 
-    /** Powers like Gravity Slam grant a short window where landing never hurts. */
+    private static boolean jediLanding(net.minecraft.world.entity.LivingEntity actor) {
+        if (actor instanceof com.pinnacle.pop.entity.SaberDuelist duelist) return duelist.knight() || duelist.master();
+        if (!(actor instanceof ServerPlayer p)) return actor instanceof com.pinnacle.pop.city.TempleJedi;
+        return switch (ForcePath.earned(p)) {
+            case INITIATE, PADAWAN, KNIGHT, MASTER -> true;
+            case LEGACY -> Campaign.jediKnight(p) || com.pinnacle.pop.mmo.GalacticProfile.pledged(p)
+                    == com.pinnacle.pop.mmo.GalacticFaction.JEDI_ORDER;
+            default -> false;
+        };
+    }
+
+    /** The passive has a hard cutoff. Timed protection from powers remains independent. */
     @SubscribeEvent
     public void onFall(LivingFallEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && p.level().getGameTime() <= PowerData.noFallUntil(p)) {
+        boolean protectedByPower = e.getEntity() instanceof ServerPlayer p
+                && p.level().getGameTime() <= PowerData.noFallUntil(p);
+        if (protectedByPower || e.getDistance() < 100f && jediLanding(e.getEntity())) {
             e.setDistance(0);
             e.setCanceled(true);
         }

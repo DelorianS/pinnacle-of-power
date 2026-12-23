@@ -212,6 +212,10 @@ In third person, turn quickly, sprint and jump to see the cloth trail and settle
 
 Press **O** and choose **Force** or **Sorcery**. Click a power to learn or equip it. **V** and **C** cycle within the equipped discipline. Use **B** to cast with Epic Fight installed. Both tabs share skill points. You can cast Force powers without a saber.
 
+Jedi from Initiate through Master take no landing damage on falls under 100 blocks. At 100 blocks and above, normal fall rules apply. In free study, take the council oath or pledge to the Jedi Order. Carrying a saber alone does not grant the passive.
+
+Force and sorcery attacks deal half their previous direct damage. Pull, stun and knockdown still set up a saber strike. Standard saber attacks and throws keep their damage.
+
 The [campaign](CHRONICLE.md) grants techniques by rank. Jedi Masters learn Force Aegis, Force Restrain and Emerald Lightning. Sith Lords learn Force Crush, Force Choke and Force Lightning. Both paths grant Force Hurl. The skill point prices below apply to free study characters. In free study, learn Force Sling, then Force Restrain, then Emerald Lightning.
 
 | Power | Skill points | Mana | Base cooldown | Effect |
@@ -237,7 +241,7 @@ Both techniques respect the server's PvP setting. Restrain lasts half as long ag
 
 ### Force Hurl
 
-Equip **Force Hurl** on the Force page with **O**. Face an enemy within 28 blocks and tap **B** with Epic Fight or **R** without it. Leave room in front of you for the rocks to rise. The volley locks onto the enemy's position after 0.7 seconds. Each boulder deals 10 base damage at rank 1, halved in PvP. A failed cast costs nothing.
+Equip **Force Hurl** on the Force page with **O**. Face an enemy within 28 blocks and tap **B** with Epic Fight or **R** without it. Leave room in front of you for the rocks to rise. The volley locks onto the enemy's position after 0.7 seconds. Each boulder deals 5 base damage at rank 1, halved in PvP. A failed cast costs nothing.
 
 Hurl can leave up to three shallow holes in exposed natural ground, including stone, soil and sand. The blocks shatter without dropping items. Protected ground stays intact. Set **cataclysmTerrain** to false to keep all terrain intact during Hurl.
 
@@ -247,7 +251,7 @@ Jedi Masters and Sith Lords can use Hurl at long range without digging up the ba
 
 Unlock Sling after **Force Pull**. Tap **B** with Epic Fight or use the normal cast key (**R** by default). Hold to gather one more object every 0.2 seconds while moving or swinging your saber. The pips under your crosshair turn gold when a visible target is in focus. Release to fire in quick succession, leading the target as it moves. Without a target, the volley travels toward your crosshair. Switch powers to cancel. A four-second hold fires automatically. The cooldown starts when you fire.
 
-Sling first looks for nearby stacks you dropped within five blocks. They land as ordinary items and can be picked up again. Empty slots fill with temporary fragments sampled from the ground, leaving the terrain intact. Walls stop each shot individually. The first hit on each target deals 12 base damage and subsequent hits deal 5 each.
+Sling first looks for nearby stacks you dropped within five blocks. They land as ordinary items and can be picked up again. Empty slots fill with temporary fragments sampled from the ground, leaving the terrain intact. Walls stop each shot individually. The first hit on each target deals 6 base damage and subsequent hits deal 2.5 each.
 
 ### Force ranks
 
@@ -255,13 +259,13 @@ Right-click an unlocked Force power in **O** to buy the next rank. The gold pip 
 
 | Power | Added per rank | Rank 5 |
 | --- | --- | --- |
-| Push | Faster launch, 2 damage, 1 more wall layer | 20 base damage, up to 5 layers |
+| Push | Faster launch, 1 damage, 1 more wall layer | 10 base damage, up to 5 layers |
 | Pull | 1 block of reach and 5 percentage points of stamina | 28 blocks, 38% recovery |
-| Crush | 6 direct and 2 shockwave damage | 58 direct, 21 splash |
+| Crush | 3 direct and 1 shockwave damage | 29 direct, 10.5 splash |
 | Aegis | 1 extra reflection | 8 shots |
 | Sling | 1 more object and 2 blocks of targeting range | 7 objects, 32 blocks |
-| Hurl | 1 damage per boulder | 14 per hit, up to 42 base damage |
-| Choke | 1 damage per pulse | 8 to 15 damage per pulse |
+| Hurl | 0.5 damage per boulder | 7 per hit, up to 21 base damage |
+| Choke | 0.5 damage per pulse | 4 to 7.5 damage per pulse |
 | Force Lightning | 0.2 seconds faster buildup | Full power in 1.2 seconds |
 | Restrain | 0.5 seconds longer | 5 seconds against mobs, 2.5 seconds in PvP |
 | Emerald Lightning | 1 more health point restored | 6 health points (3 hearts) per player |

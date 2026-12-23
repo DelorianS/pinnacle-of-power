@@ -4,6 +4,8 @@ import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.net.FxPacket;
 import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.item.BlasterItem;
+import com.pinnacle.pop.registry.Sabers;
+import com.pinnacle.pop.exile.BaneSpirit;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraft.world.level.ClipContext;
 import com.pinnacle.pop.law.Constable;
@@ -120,6 +122,13 @@ public final class PlasmaBolt extends ThrowableProjectile {
 
     @Override protected boolean canHitEntity(Entity target) {
         Entity owner = getOwner();
+        // A returned bolt can only hit the original shooter, or the fighter on a counter-parry.
+        if (getPersistentData().hasUUID("ReturnTarget")) {
+            return super.canHitEntity(target) && (owner instanceof SaberDuelist fighter
+                    && fighter.acceptsOpponent(target) && target.getUUID().equals(getPersistentData().getUUID("ReturnTarget"))
+                    || owner instanceof Player && target instanceof SaberDuelist fighterBack
+                    && fighterBack.acceptsOpponent(owner) && fighterBack.getUUID().equals(getPersistentData().getUUID("ReturnFrom")));
+        }
         if (getPersistentData().getBoolean("FrontShot")) {
             // A reflected shot belongs to the deflector. Orphaned campaign bolts expire harmlessly.
             return super.canHitEntity(target) && (owner instanceof FrontTrooper unit && unit.opposes(target)
@@ -189,20 +198,37 @@ public final class PlasmaBolt extends ThrowableProjectile {
                 ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS;
     }
 
-    private boolean strike(Entity victim,float damage) {
+    private void returnToShooter(ServerLevel level, SaberDuelist fighter, ServerPlayer shooter, float damage) {
+        Vec3 contact = fighter.getEyePosition().add(0,-.28,0);
+        Vec3 aim = shooter.getBoundingBox().getCenter().subtract(contact).normalize();
+        var returned = new PlasmaBolt(ModEntities.BOLT.get(),level);
+        returned.setOwner(fighter);
+        returned.setPos(contact);
+        returned.entityData.set(COLOR,color());
+        returned.customDamage = Math.min(8, damage * .6f);
+        returned.getPersistentData().putUUID("ReturnTarget",shooter.getUUID());
+        returned.getPersistentData().putUUID("ReturnFrom",fighter.getUUID());
+        returned.shoot(aim.x,aim.y,aim.z,2.6f,0);
+        level.addFreshEntity(returned);
+        Fx.soundVar(level,contact,Sabers.RICOCHET.get(),1f,1.12f);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                contact.x,contact.y,contact.z,10,.1,.1,.1,.12);
+    }
+
+    private boolean strike(Entity victim,float damage,boolean covered) {
         var owner=getOwner();
         var source=damageSources().thrown(this,owner);
         if (!(owner instanceof ServerPlayer player) || !(victim instanceof LivingEntity target)
                 || !getPersistentData().hasUUID("Gunner") || !getPersistentData().getUUID("Gunner").equals(player.getUUID()))
             return victim.hurt(source,damage);
-        boolean precise=headshot(target);
+        boolean precise=!covered && headshot(target);
         if (precise) damage*=target instanceof Player?1.25f:1.5f;
 
         // Allow successive carbine bolts from the same shooter to register on mobs.
         // Preserve immunity from other sources, PvP and blocked hits.
         var last=target.getLastDamageSource();
         int immunity=target.invulnerableTime;
-        boolean followup=immunity>10 && !(target instanceof Player) && last!=null
+        boolean followup=!covered && immunity>10 && !(target instanceof Player) && last!=null
                 && last.getEntity()==player && last.getDirectEntity() instanceof PlasmaBolt;
         if (followup) target.invulnerableTime=0;
         float before=target.getHealth()+target.getAbsorptionAmount();
@@ -225,6 +251,25 @@ public final class PlasmaBolt extends ThrowableProjectile {
                     : color() == SCARLET ? (getOwner() instanceof Player ? 15 : 6)
                     : power() > 0 ? 8 + power() * 21 : 9;
             float push = customDamage > 0 ? customKnockback : (power() > .75 ? .84f : 0f);
+            boolean covered = false;
+            if (getOwner() instanceof ServerPlayer shooter && !getPersistentData().getBoolean("ArtVenom")
+                    && !getPersistentData().hasUUID("ReturnTarget")) {
+                if (victim instanceof SaberDuelist fighter && fighter.acceptsOpponent(shooter) && fighter.canCover(shooter)) {
+                    if (fighter.catchBolt(dir)) {
+                        returnToShooter(level,fighter,shooter,damage);
+                        discard();
+                        return;
+                    }
+                    covered = true;
+                } else if (victim instanceof ExarKun kun && kun.move()!=ExarKun.Move.IDLE
+                        || victim instanceof BaneSpirit bane && bane.action()!=BaneSpirit.Move.EXPOSED) {
+                    covered = true;
+                }
+                if (covered) {
+                    damage *= .35f;
+                    push = 0;
+                }
+            }
             if (getPersistentData().getBoolean("VenomDart") && getOwner() instanceof Assassin hunter
                     && victim instanceof ServerPlayer mark) {
                 if (mark.hurt(damageSources().thrown(this,hunter),damage)) hunter.dartHit(mark);
@@ -234,9 +279,9 @@ public final class PlasmaBolt extends ThrowableProjectile {
                 else if (getOwner() instanceof Player && victim instanceof Constable)
                     victim.hurt(damageSources().thrown(this,getOwner()),6);
             } else if (getPersistentData().getBoolean("ArtVenom")) {
-                if (strike(victim,damage) && victim instanceof LivingEntity living)
+                if (strike(victim,damage,covered) && victim instanceof LivingEntity living)
                     com.pinnacle.pop.power.impl.AssassinArt.envenom(living);
-            } else if (strike(victim,damage) && push > 0) {
+            } else if (strike(victim,damage,covered) && push > 0) {
                 victim.push(dir.x * push, .16 + push * .08, dir.z * push);
                 victim.hurtMarked = true;
             }

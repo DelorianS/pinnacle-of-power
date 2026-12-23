@@ -84,6 +84,46 @@ public class BlasterTests {
     }
 
     @GameTest(template="arena",batch="marksman")
+    public static void bladeCover(GameTestHelper h) {
+        var p=player(h,Arsenal.E11_BLASTER.get());
+        var fighter=h.spawn(ModEntities.JEDI_KNIGHT.get(),5,4,6);
+        fighter.setYRot(180);
+        fighter.setXRot(0);
+        float hp=fighter.getHealth();
+        for(int i=0;i<3;i++) {
+            var bolt=ModEntities.BOLT.get().create(h.getLevel());
+            bolt.setOwner(p);
+            bolt.getPersistentData().putUUID("Gunner",p.getUUID());
+            bolt.setPos(fighter.position().add(0,1.7,-1));
+            bolt.setDeltaMovement(0,0,2);
+            bolt.onHit(new EntityHitResult(fighter));
+            if (i==0) {
+                h.assertTrue(fighter.getHealth()==hp,"Ready saber turns a frontal bolt");
+                var returns=h.getLevel().getEntitiesOfClass(PlasmaBolt.class,fighter.getBoundingBox().inflate(1),
+                        b->b.getOwner()==fighter);
+                h.assertTrue(returns.size()==1 && returns.get(0).getDeltaMovement().z<0,"Return toward shooter");
+                h.assertTrue(returns.get(0).canHitEntity(p),"The return threatens the shooter");
+                var bystander=player(h,Arsenal.KESTREL.get());
+                h.assertFalse(returns.get(0).canHitEntity(bystander),"Bystanders are safe");
+                returns.get(0).discard();
+            }
+        }
+        float loss=hp-fighter.getHealth();
+        h.assertTrue(loss>0 && loss<=3.16f,"No crit or rapid-fire immunity bypass through cover: "+loss);
+        fighter.tickCount+=12;
+        h.assertFalse(fighter.catchBolt(new Vec3(0,0,-1)),"Rear shots cannot be returned");
+        h.assertTrue(fighter.catchBolt(new Vec3(0,0,1)),"Ready for the next frontal shot");
+        fighter.invulnerableTime=0;
+        com.pinnacle.pop.combat.BladeDuel.expose(fighter,p,20);
+        var open=ModEntities.BOLT.get().create(h.getLevel());
+        open.setOwner(p);
+        open.setDeltaMovement(0,0,2);
+        open.onHit(new EntityHitResult(fighter));
+        h.assertTrue(hp-fighter.getHealth()>loss+6,"A broken guard allows full damage");
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="marksman")
     public static void precision(GameTestHelper h) {
         var l=h.getLevel();
         var p=player(h,Arsenal.E11_BLASTER.get());

@@ -14,6 +14,12 @@ Aim ahead of moving enemies. Bolts travel through the world and can still be int
 - **Aurora Lance** — A full 22-tick charge launches a faster bolt with 29 base damage. A short release saves heat.
 - **DLT-19X** — Wait for the scope to settle. The Redline upgrade adds six damage and twelve heat while crouching.
 
+## Facing a saber
+
+An armed duelist can turn a frontal bolt back at the shooter for up to 8 damage. Listen for the ricochet and step aside. A Jedi Master or Sith Lord can return another shot after 0.4 seconds. Other duelists need 0.6 seconds.
+
+Flank to avoid the return. While the blade covers them, shots deal 35% damage and lose the headshot bonus, rapid-fire bypass and knockback. Break their guard or parry them to open a full-damage window. Bane and Exar Kun take full bolt damage during their exposed and guard-down windows. Rifle scouts have no blade cover.
+
 ## Time the vent
 
 Heat falls by one point per tick. At 35 or more heat, release the trigger and let the shot cooldown finish. Tap **Y** to vent the hotter weapon. A manual vent takes 1.3 seconds. Hitting 100 heat forces a 2.2-second vent.

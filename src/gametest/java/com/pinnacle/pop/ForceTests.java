@@ -62,6 +62,33 @@ public class ForceTests {
     }
 
     @GameTest(template = "arena", batch = "chronicle")
+    public static void jediLandings(GameTestHelper h) {
+        var p = caster(h);
+        try {
+            var story = new CompoundTag();
+            PowerData.root(p).put("chronicle",story);
+            for (String stage : new String[]{"INITIATE","PADAWAN","KNIGHT","LIGHT","MASTER","SITH","CALL","WITCH","LEGACY"}) {
+                story.putString("stage",stage);
+                boolean trained = java.util.Set.of("INITIATE","PADAWAN","KNIGHT","LIGHT","MASTER").contains(stage);
+                for (float distance : new float[]{12,99.99f,100,101}) {
+                    var event = new net.minecraftforge.event.entity.living.LivingFallEvent(p,distance,1);
+                    boolean safe = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+                    h.assertTrue(safe == (trained && distance < 100), stage+" at "+distance);
+                    h.assertTrue(event.getDistance() == (safe ? 0 : distance),"Landing distance");
+                }
+            }
+            for (var type : java.util.List.of(ModEntities.JEDI_KNIGHT.get(), ModEntities.JEDI_MASTER.get(),
+                    ModEntities.SITH_LORD.get(), ModEntities.SCOUT.get())) {
+                var npc = type.create(h.getLevel());
+                var fall = new net.minecraftforge.event.entity.living.LivingFallEvent(npc,99,1);
+                boolean safe = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(fall);
+                h.assertTrue(safe == (npc.knight() || npc.master()),"Jedi NPC landing "+type);
+            }
+        } finally { remove(p); }
+        h.succeed();
+    }
+
+    @GameTest(template = "arena", batch = "chronicle")
     public static void campaignLessons(GameTestHelper h) {
         var p = caster(h);
         try {
@@ -502,7 +529,7 @@ public class ForceTests {
         h.runAfterDelay(26, () -> {
             remove(p);
             float loss = foe.getMaxHealth() - foe.getHealth();
-            h.assertTrue(loss > 20 && loss <= 30, "Three heavy hits after armor, got " + loss);
+            h.assertTrue(loss > 10 && loss <= 15, "Three heavy hits after armor, got " + loss);
             h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
                     foe.getBoundingBox().inflate(8)).isEmpty(), "No duplicated drops");
             h.succeed();
@@ -580,7 +607,7 @@ public class ForceTests {
         PowerManager.cast(p);
         h.assertTrue(!Powers.FORCE_SLING.isHolding(p) && PowerData.mana(p) == 84, "Tap launches for one cost");
         h.runAfterDelay(12, () -> {
-            h.assertTrue(enemy.getHealth() == 88, "One fragment hit " + enemy.getHealth());
+            h.assertTrue(enemy.getHealth() == 94, "One fragment hit " + enemy.getHealth());
             h.assertTrue(h.getBlockState(new BlockPos(7,2,2)).is(Blocks.STONE), "Source remains intact");
             remove(p);
             h.succeed();
@@ -604,7 +631,7 @@ public class ForceTests {
             h.assertTrue(PowerData.cooldownLeft(p, Powers.FORCE_SLING) > 0, "Recovery begins at launch");
         });
         h.runAfterDelay(29, () -> {
-            h.assertTrue(enemy.getHealth() == 78, "Three hits on one target " + enemy.getHealth());
+            h.assertTrue(enemy.getHealth() == 89, "Three hits on one target " + enemy.getHealth());
             h.assertTrue(item.isAlive() && item.getItem().getCount() == 3 && item.distanceTo(enemy) < 4,
                     "Recoverable stack arrives intact " + item.position());
             remove(p);
@@ -755,12 +782,12 @@ public class ForceTests {
         for (int tick = 1; tick <= 22; tick++)
             h.runAfterDelay(tick, () -> Powers.FORCE_CHOKE.tick(player));
         h.runAfterDelay(23, () -> {
-            h.assertTrue(enemy.getY() > player.getY() + 1 && enemy.getHealth() <= 91, "Lift and damage pulses " + enemy.position() + " hp " + enemy.getHealth() + " active " + Powers.FORCE_CHOKE.isHolding(player));
+            h.assertTrue(enemy.getY() > player.getY() + 1 && enemy.getHealth() == 95.5f, "Lift and damage pulses " + enemy.position() + " hp " + enemy.getHealth() + " active " + Powers.FORCE_CHOKE.isHolding(player));
             PowerManager.channel(player, false);
             h.assertFalse(Powers.FORCE_CHOKE.isHolding(player), "Key release breaks grip");
         });
         h.runAfterDelay(37, () -> {
-            h.assertTrue(enemy.getY() < player.getY() + .4 && enemy.getHealth() == 91, "No damage after release");
+            h.assertTrue(enemy.getY() < player.getY() + .4 && enemy.getHealth() == 95.5f, "No damage after release");
             var red = PlasmaBolt.fire(player, player.getLookAngle(), 0);
             var green = PlasmaBolt.fire(player, player.getLookAngle(), 1);
             h.assertTrue(red.color() == PlasmaBolt.RED && green.color() == PlasmaBolt.GREEN, "Laser colors");
@@ -878,8 +905,8 @@ public class ForceTests {
         h.runAfterDelay(12, () -> {
             double z = enemy.getZ() - p.getZ();
             remove(p);
-            h.assertTrue(z > 7.5, "Lethal push carries the victim through five layers, delta " + z);
-            h.assertTrue(enemy.getHealth() < 1, "Rank 5 deals 20 base damage");
+            h.assertTrue(z > 7.5, "Ranked push carries the victim through five layers, delta " + z);
+            h.assertTrue(enemy.getHealth() == 10, "Rank 5 deals 10 base damage");
             h.succeed();
         });
     }
@@ -932,7 +959,7 @@ public class ForceTests {
         });
         h.runAfterDelay(30, () -> h.assertTrue(enemy.getY() > player.getY() + 2, "Raised above ground"));
         h.runAfterDelay(49, () -> {
-            h.assertTrue(enemy.getHealth() < 75 && enemy.getY() < player.getY() + 1, "Slammed back down");
+            h.assertTrue(enemy.getHealth() == 83 && enemy.getY() < player.getY() + 1, "Slammed back down");
             Powers.FORCE_PUSH.cast(player, h.getLevel());
         });
         h.runAfterDelay(58, () -> {

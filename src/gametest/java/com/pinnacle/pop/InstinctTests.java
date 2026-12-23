@@ -88,12 +88,12 @@ public class InstinctTests {
         var hostile = h.spawnWithNoFreeWill(EntityType.HUSK, 7, 2, 4);
         h.runAfterDelay(30, () -> {
             victim.hurt(EpicFightDamageSources.playerAttack(player), 4);
-            h.assertTrue(victim.getHealth() <= 90, "Epic Fight melee empowered");
+            h.assertTrue(victim.getHealth() == 91.5f, "Epic Fight melee empowered");
         });
         h.runAfterDelay(44, () -> {
-            h.assertTrue(victim.getHealth() <= 26, "All four echo hits and nova landed");
+            h.assertTrue(victim.getHealth() == 59, "All four echo hits and nova landed");
             h.assertTrue(bystander.getHealth() == bystander.getMaxHealth(), "Nova spared bystander");
-            h.assertFalse(hostile.isAlive(), "Nova hit nearby hostile");
+            h.assertTrue(hostile.isAlive() && hostile.getHealth() <= 5, "Nova wounded nearby hostile");
         });
         h.runAfterDelay(SilverInstinct.DURATION + 1, () -> {
             Powers.SILVER_INSTINCT.tick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
