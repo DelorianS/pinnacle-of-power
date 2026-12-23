@@ -33,11 +33,12 @@ The credit wallet stores whole credits. A droid draws one credit when needed and
 
 ## Protected sites
 
-The protection covers all heights. It blocks direct breaking, placement, tool edits, bucket actions, piston movement and explosion damage to blocks. It applies in creative too. NPC interactions and ordinary travel remain available.
+Protection covers all heights except where indicated. It blocks direct breaking, placement, tool edits, bucket actions, piston movement and explosion damage to blocks. It applies in creative too. NPC interactions and ordinary travel remain available.
 
 - Overworld spawn has a 24-block radius.
 - Each of the eight planetary markets has a 48-block radius around its landing site.
 - Kamino and Ilum have 64-block central reserves. Geonosis and Naboo have 80-block central reserves. The Coruscant portal has a 32-block reserve.
+- The [Republic Prison](PLANET_LIFE.md#republic-prison) has a 60-block reserve around X 96, Z 768 from Y 81 upward in chunks generated with its foundation. The lower streets stay open.
 - Tatooine uses its existing town boundaries in addition to the port radius.
 
 The server enforces these rules through Forge events and the two Axiom placement handlers. Administrative world commands and mods that directly replace world data without firing events are outside this protection.

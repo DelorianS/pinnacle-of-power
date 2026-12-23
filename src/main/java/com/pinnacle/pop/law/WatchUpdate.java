@@ -15,6 +15,9 @@ import java.util.Optional;
 public record WatchUpdate(Phase phase, int rank, int stun, int seconds, boolean identified, boolean capital) {
     public enum Phase { CLEAR, SEARCH, PURSUIT, HIDDEN, HELD }
 
+    /** Field restraints send rank zero. A cell block keeps the sentencing rank on the same wire format. */
+    public boolean inPrison() { return phase==Phase.HELD && rank>0; }
+
     static void show(ServerPlayer p, Phase phase, int rank, int stun, int seconds, boolean identified) {
         if (p.connection!=null) Network.CH.send(PacketDistributor.PLAYER.with(()->p),
                 new WatchUpdate(phase,rank,stun,seconds,identified,Police.capital(p.level())));

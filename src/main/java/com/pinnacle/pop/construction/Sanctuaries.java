@@ -37,7 +37,8 @@ public final class Sanctuaries {
         var port=PortMarkets.port(id);
         if (port!=null && near(at,port.landing(),48)) return true;
         if (id.equals(TrialGenerator.KAMINO) || id.equals(TrialGenerator.ILUM)) return near(at,BlockPos.ZERO,64);
-        if (id.equals(Coruscant.CITY)) return near(at,Coruscant.PORTAL,32);
+        if (id.equals(Coruscant.CITY)) return near(at,Coruscant.PORTAL,32)
+                || at.getY()>=81 && near(at,Coruscant.PRISON,60) && Coruscant.prisonFoundation(level,at);
         if (id.equals(TatooineTowns.WORLD)) return TatooineTowns.inTown(at);
         return (id.equals(Naboo.WORLD) || id.equals(Geonosis.WORLD)) && near(at,BlockPos.ZERO,80);
     }

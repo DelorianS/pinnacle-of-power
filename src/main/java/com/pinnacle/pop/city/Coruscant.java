@@ -5,6 +5,7 @@ import com.pinnacle.pop.PinnacleOfPower;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -24,6 +25,13 @@ public final class Coruscant {
     public static final ResourceLocation ORBIT = ResourceLocation.fromNamespaceAndPath(ID,"coruscant_orbit");
     public static final BlockPos PORT = new BlockPos(96,85,0);
     public static final BlockPos PORTAL = new BlockPos(96,84,-240);
+    public static final BlockPos PRISON = new BlockPos(96,84,768);
+    public static final int UNDERWORLD_CEILING = 27;
+
+    public static boolean prisonFoundation(ServerLevel level,BlockPos pos) {
+        var inset=new BlockPos((pos.getX() & ~15)+8,PRISON.getY()-2,(pos.getZ() & ~15)+8);
+        return level.hasChunkAt(inset) && level.getBlockState(inset).is(FLUTE.get());
+    }
     private static final DeferredRegister<Codec<? extends ChunkGenerator>> GENERATORS =
             DeferredRegister.create(Registries.CHUNK_GENERATOR, ID);
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, ID);
@@ -114,7 +122,7 @@ public final class Coruscant {
 
     public static String districtName(int x, int y, int z) {
         if (Math.hypot(x - PORTAL.getX(), z - PORTAL.getZ()) <= 116) return "portal";
-        if (y < 27) return "depths";
+        if (y < UNDERWORLD_CEILING) return "depths";
         if (Math.abs(z) < 72 && x >= -72 && x < 264)
             return x < 72 ? "senate" : x < 120 ? "port" : "temple";
         return switch (CityColumn.district(x,z)) {

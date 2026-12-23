@@ -3,6 +3,7 @@ package com.pinnacle.pop.life;
 import com.pinnacle.pop.city.NightLife;
 import com.pinnacle.pop.city.NightLine;
 import com.pinnacle.pop.entity.BattleDroid;
+import com.pinnacle.pop.law.PrisonCrew;
 import com.pinnacle.pop.net.ConsolePacket;
 import net.minecraft.core.particles.ParticleTypes;
 import com.pinnacle.pop.planet.TatooineTowns;
@@ -221,7 +222,7 @@ public final class Inhabitant extends PathfinderMob {
     }
 
     @Override public boolean shouldBeSaved() {
-        return post==null && !getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA)
+        return post==null && !PrisonCrew.member(this) && !getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA)
                 && !getTags().contains(NightLife.LOCAL) && !getTags().contains(NightLife.RIDER) && super.shouldBeSaved();
     }
     @Override public boolean canChangeDimensions() { return post==null && super.canChangeDimensions(); }
@@ -283,7 +284,7 @@ public final class Inhabitant extends PathfinderMob {
     public float greetingEnvelope(float age) { return envelope(age-greetedAt,31); }
 
     @Override public boolean isPushable() {
-        return !getTags().contains("pop_port_market") && !getTags().contains(NightLife.COUNTER)
+        return !PrisonCrew.member(this) && !getTags().contains("pop_port_market") && !getTags().contains(NightLife.COUNTER)
                 && !getTags().contains(NightLife.LOCAL) && super.isPushable();
     }
 

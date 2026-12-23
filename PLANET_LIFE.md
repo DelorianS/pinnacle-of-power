@@ -94,11 +94,38 @@ In Survival and Adventure, type `/law` to check your warrant, which disguises th
 Repeated incidents can raise your alert. The top-right display shows the current level, whether guards see you and how much stun has built up. A patrol that loses you goes to your last known position. Time spent offline or away from both planets does not count toward escape.
 
 - **Hide.** Equip a Jedi Cloak or wear a Forged Helmet. Committing a crime identifies every type of disguise worn at the time. Swapping helmets, dyeing a cloak or changing its hood leaves that type flagged for the case. Remove flagged gear before switching to a clean type. Use `/cloak remove` to take off the cloak.
-- **Fight or flee.** Dodge or deflect stun bolts. Four hits in quick succession lead to 22 seconds of on-site detention once you reach safe ground. Stun fades between volleys. Officers can be injured or killed, which raises your alert.
-- **Surrender.** Dismount on safe ground and use `/surrender`, click the surrender link in chat, or right-click an officer with an empty hand. Cooperating cuts detention to 12 seconds. Your inventory stays with you. The countdown pauses offline.
+- **Head underground.** On Coruscant, ride a skyport lift at X 96, Z ±26 down to the Works or [Night Line](NIGHT_LINE.md). Below Y 27, even a level 3 pursuit ends after **four seconds** out of contact. Turn a corner or get more than five blocks from inspectors to shed your stun. Only one guard can pursue you there and reinforcements stay topside. Quick escapes give no pursuit reputation bonus.
+- **Fight or flee.** Dodge or deflect stun bolts. Four hits in quick succession lead to arrest once you reach safe ground. Stun fades between volleys. Injuring or killing an officer raises your alert.
+- **Surrender.** Dismount on safe ground and use `/surrender`, click the surrender link in chat, or right-click an officer with an empty hand. On Naboo, cooperating shortens a 22-second local hold to 12 seconds. On Coruscant, it halves your prison term. You keep your inventory and the countdown pauses offline.
 - **Customs.** A failed spice inspection also opens a warrant. A spoofed ID can hide a customs case. Outrunning a patrol leaves customs charges open until you pay a bribe or serve time. A bribe only settles customs charges. Serving time closes all active warrants and preserves unrelated history on your ID.
 
 The officer textures can be rebuilt with Python and Pillow using `python tools/gen_watch.py`.
+
+## Republic Prison
+
+Look for the tower with a broad landing crown south of the Coruscant skyport. If you have no open warrants, use the blue screen at the **south reception desk, 96, 85, 812**. Visitors can meet the crew, play Eleven and help a friend escape. Type `/law leave` to check out.
+
+When arrested, you arrive in an open cell overlooking the watchtower. At alert levels 1, 2 and 3, forced sentences last **90, 120 and 150 seconds**. Surrender takes **45, 60 or 75 seconds**. Explore both decks and right-click people and lit consoles. Combat, powers, travel and building are restricted. Type `/law` to check your time and next task.
+
+| Activity | Where to go | Time off, once per sentence |
+| --- | --- | --- |
+| Medical run | Take a kit from the west infirmary to the south laundry. Report to Officer Tarn on the west side of the central tower. | 20 seconds |
+| Circuit repair | Use the east workshop screen. Step on the three colored pads in the displayed order. Sneak and use the screen again to turn in the repair. | 30 seconds, consumes the override |
+| Roll call | At the bell, take either staircase to the upper bridge over the yard. Reach its center before the ten-second call ends. | 15 seconds |
+| Eleven | Visit Pell in the southwest cell. Right-click to roll. Sneak and right-click to bank a total of 8 through 11. A higher total busts. | 10 to 25 seconds for your first banked roll |
+
+Serving your time closes active warrants and returns you to the arrest site if it's safe. The skyport and reception are backup exits. If your save already has older buildings on the site, the Watch uses a short local hold when it can't transfer you. Existing chunks are left intact.
+
+### Breaking out
+
+1. Get a spare ration at the north mess. Trade it to Nix in the northeast cell for a wrench.
+2. Solve the east workshop circuit and **keep the override**. If you already turned in a repair, solve a fresh circuit.
+3. Use the south laundry screen. If you're carrying a medkit, deliver it first. With the wrench and override ready, a visitor can sneak and use the same screen near you to jam the scanners for 25 seconds, once per sentence.
+4. Face the screen, turn right behind the dryers and enter the vent. Reach the end and use the exhaust grate within **25 seconds**. Run on green and hold sneak through each red scan. Getting caught sends you back to your cell with the tools to try again.
+
+The chute drops you at Skyport Central on the Night Line. Escape goes on your record and leaves at least a level 2 alert. Stay out of the inspectors’ sight for four seconds to shake pursuit. Customs still wants its bribe or a served sentence.
+
+For previews run `python tools/republic_prison.py`. Append `bake` to validate the routes and rebuild the terrain plan.
 
 ## Watching wildlife
 

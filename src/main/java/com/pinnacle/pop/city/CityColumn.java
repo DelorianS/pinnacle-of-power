@@ -2,6 +2,7 @@ package com.pinnacle.pop.city;
 
 import com.pinnacle.pop.smuggling.Ports;
 import com.pinnacle.pop.smuggling.SmugglingRegistry;
+import com.pinnacle.pop.planet.ColumnPlan;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -150,7 +151,28 @@ public final class CityColumn implements TemplePlan.Column {
             if (bazaar) Underworld.build(blocks,x,z,i,j,u,v,edge,line,lot);
             else NightLine.legacy(blocks,x,z);
         }
+        if (!legacy && Math.abs(x-Coruscant.PRISON.getX())<=71 && Math.abs(z-Coruscant.PRISON.getZ())<=71)
+            prison(x-Coruscant.PRISON.getX(),z-Coruscant.PRISON.getZ(),u,v);
         return blocks;
+    }
+
+    private static final class Prison {
+        static final ColumnPlan PLAN = new ColumnPlan("republic_prison",58);
+    }
+
+    /** Nine lots share a podium. Retain the Works, deep streets and the three public lifts on the east edge. */
+    private void prison(int dx,int dz,int u,int v) {
+        int a=Math.abs(dx), b=Math.abs(dz), edge=Math.max(a,b);
+        int lane=Math.min(Math.abs(u),Math.abs(v));
+        int floor=Coruscant.PRISON.getY();
+        fill(floor+1,MIN+DEPTH-1,AIR);
+        fill(floor-3,floor-1,SILVER);
+        // An inset at the centre of each chunk identifies the reserve without loading an adjacent chunk.
+        if ((x&15)==8 && (z&15)==8) set(floor-2,Coruscant.FLUTE.get().defaultBlockState());
+        set(floor,lane==4 ? DARK : lane==5 ? GOLD : STONE);
+        if (edge==71 && lane>3) set(floor+1,lane%8==0 ? LAMP : SMOKE);
+        if (dx>=67 && Math.abs(v)<=1) lift(Math.abs(dx-68),Math.abs(v));
+        Prison.PLAN.apply(blocks,dx,dz,floor-MIN);
     }
 
     private void apartments(int lot) {

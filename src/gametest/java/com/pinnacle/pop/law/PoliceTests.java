@@ -41,7 +41,7 @@ import java.util.UUID;
 @GameTestHolder(PinnacleOfPower.MODID)
 @PrefixGameTestTemplate(false)
 public class PoliceTests {
-    private static ServerPlayer visitor(ServerLevel level,BlockPos at) {
+    static ServerPlayer visitor(ServerLevel level,BlockPos at) {
         level.getChunkAt(at);
         var p=new ServerPlayer(level.getServer(),level,new GameProfile(UUID.randomUUID(),"Traveller"));
         p.connection=new ServerGamePacketListenerImpl(p.server,new Connection(PacketFlow.SERVERBOUND) {
@@ -148,15 +148,17 @@ public class PoliceTests {
             h.assertTrue(p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(),"surrender")==1,
                     "Player can surrender on safe ground");
             var r=Police.record(p);
-            h.assertTrue(r.getInt("custody")==240,"Shorter voluntary sentence");
+            h.assertTrue(r.getInt("custody")==45*20 && r.contains("prison") && Prison.inside(p.blockPosition()),
+                    "Voluntary intake in the Republic Prison");
             h.assertFalse(Police.identifiable(p),"Guards stand down at once");
             h.assertFalse(p.hurt(p.damageSources().generic(),2),"Protection during detention");
             var resident=Species.SELN_SURVEYOR.type().create(level);
             h.assertFalse(resident.hurt(p.damageSources().playerAttack(p),5),"Cannot attack in custody");
-            for(int i=0;i<239;i++) Custody.hold(p,r);
+            for(int i=0;i<45*20-1;i++) Custody.hold(p,r);
             h.assertTrue(Police.detained(p),"Hold until last tick");
             Custody.hold(p,r);
             h.assertFalse(Police.detained(p) || Police.wanted(p),"Released on time");
+            h.assertTrue(p.blockPosition().equals(Coruscant.PORT),"Returned to booking site");
             h.assertTrue(PlayerIdentity.crimes(p).contains("Historical report")
                     && PlayerIdentity.crimes(p).stream().noneMatch(PlayerIdentity::spiceCharge),"Only active spice charges removed");
         } finally { p.discard(); }
@@ -251,6 +253,47 @@ public class PoliceTests {
             h.assertTrue(!PlayerIdentity.crimes(p).isEmpty(),"History retained");
         } finally { p.discard(); }
         h.succeed();
+    }
+
+    @GameTest(template="arena",batch="underworld_escape",timeoutTicks=240)
+    public static void underworldEscape(GameTestHelper h) {
+        var city=Galaxy.level(h.getLevel().getServer(),Coruscant.CITY);
+        var platform=new BlockPos(96,-57,26);
+        boolean forced=city.setChunkForced(6,1,true);
+        h.startSequence().thenWaitUntil(()->h.assertTrue(city.isPositionEntityTicking(platform),"Platform loading"))
+                .thenExecute(()->{
+                    var p=visitor(city,platform);
+                    var guard=ModEntities.CORUSCANT_GUARD.get().create(city);
+                    try {
+                        guard.moveTo(p.position().add(3,0,0));
+                        city.addFreshEntity(guard);
+                        assault(h,p);
+                        PlayerIdentity.chargeSpice(p,"Coruscant");
+                        var r=Police.record(p);
+                        r.putInt("level",3);
+                        r.remove("dispatch");
+                        Police.pulse(p,r);
+                        h.assertTrue(guard.canStun(p) && r.getInt("lost")==0,"Close inspector can still arrest");
+                        guard.moveTo(p.position().add(7,0,0));
+                        h.assertFalse(guard.canStun(p),"Stun bolts cannot follow out of inspection range");
+                        h.assertTrue(Custody.canHold(p),"Landing on the Night Line platform");
+                        r.putInt("stun",Police.STUN_LIMIT);
+                        r.putLong("decay",Police.clock(p)+85);
+                        Police.pulse(p,r);
+                        h.assertTrue(!Police.detained(p) && r.getInt("stun")==0,"Lost patrol cannot arrest on landing");
+                        for (int i=1;i<7;i++) Police.pulse(p,r);
+                        h.assertTrue(r.getInt("level")==3 && !r.contains("dispatch"),"No reinforcements during search");
+                        Police.pulse(p,r);
+                        h.assertTrue(r.getInt("level")==0 && Police.warrant(p)==1 && r.getBoolean("spice"),
+                                "Four seconds clears even a maximum alert, preserving customs");
+                        PlayerIdentity.clearSpiceCharges(p);
+                        h.assertTrue(!Police.wanted(p) && !PlayerIdentity.crimes(p).isEmpty(),"Assault remains on file");
+                    } finally {
+                        guard.discard();
+                        p.discard();
+                        if (forced) city.setChunkForced(6,1,false);
+                    }
+                }).thenSucceed();
     }
 
     @GameTest(template="arena",batch="police_dispatch",timeoutTicks=240)

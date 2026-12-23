@@ -60,6 +60,7 @@ public final class Constable extends PathfinderMob {
     }
 
     @Override protected boolean shouldDropLoot() { return false; }
+    @Override public boolean isPushable() { return !PrisonCrew.member(this) && super.isPushable(); }
     @Override public boolean removeWhenFarAway(double distance) { return true; }
 
     @Override protected InteractionResult mobInteract(Player player,InteractionHand hand) {
@@ -73,6 +74,11 @@ public final class Constable extends PathfinderMob {
     }
 
     private boolean assigned(ServerPlayer p) { return p.getUUID().equals(warrant); }
+
+    /** In the lower streets an inspector holds the checkpoint instead of giving chase. */
+    private boolean canInspect(ServerPlayer p) {
+        return distanceToSqr(p)<=5*5 && hasLineOfSight(p);
+    }
 
     private void assign(ServerPlayer p) {
         warrant=p.getUUID();
@@ -90,14 +96,14 @@ public final class Constable extends PathfinderMob {
     }
 
     @Override public boolean shouldBeSaved() {
-        return !getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA) && super.shouldBeSaved();
+        return !PrisonCrew.member(this) && !getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA) && super.shouldBeSaved();
     }
 
     @Override public void aiStep() {
         if (warrant==null && getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA)
                 && com.pinnacle.pop.holonet.StreetLife.retire(this)) return;
         super.aiStep();
-        if (!(level() instanceof ServerLevel) || !isAlive()) return;
+        if (!(level() instanceof ServerLevel) || !isAlive() || PrisonCrew.member(this)) return;
         if (warrant!=null && tickCount%5==0) {
             if (!(level().getPlayerByUUID(warrant) instanceof ServerPlayer p) || distanceToSqr(p)>64*64
                     || tickCount>searchUntil) standDown();
@@ -116,7 +122,9 @@ public final class Constable extends PathfinderMob {
             if (warrant==null || !(level().getPlayerByUUID(warrant) instanceof ServerPlayer p)) return;
             if (!Police.identifiable(p)) { standDown(); return; }
             double distance=distanceToSqr(p);
-            boolean sight=distance<=36*36 && getSensing().hasLineOfSight(p);
+            boolean lower=Police.underworld(p);
+            boolean sight=lower ? canInspect(p) : distance<=36*36 && getSensing().hasLineOfSight(p);
+            if (lower && !sight) { standDown(); return; }
             if (sight) {
                 lastSeen=p.position();
                 searchUntil=tickCount+200;
@@ -124,7 +132,7 @@ public final class Constable extends PathfinderMob {
                 getLookControl().setLookAt(p,45,40);
             } else getLookControl().setLookAt(lastSeen.x,lastSeen.y+1.5,lastSeen.z);
             if (getTarget()!=(sight ? p : null)) setTarget(sight ? p : null);
-            if (sight && distance<=5) getNavigation().stop();
+            if (sight && (lower || distance<=5)) getNavigation().stop();
             else if ((tickCount+getId())%12==0)
                 getNavigation().moveTo(lastSeen.x,lastSeen.y,lastSeen.z,1.15);
             setAggressive(sight && distance<=22*22);
@@ -142,7 +150,8 @@ public final class Constable extends PathfinderMob {
     }
 
     public boolean canStun(ServerPlayer p) {
-        return isAlive() && level()==p.level() && assigned(p) && Police.identifiable(p);
+        return isAlive() && level()==p.level() && assigned(p) && Police.identifiable(p)
+                && (!Police.underworld(p) || canInspect(p));
     }
 
     public void hit(ServerPlayer p) {
@@ -151,7 +160,8 @@ public final class Constable extends PathfinderMob {
 
     // The royal escort must stay with its procession. Night Line inspectors are on active duty.
     private boolean availableForDispatch() {
-        return isAlive() && (cloneGuard() || !getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA));
+        return isAlive() && !PrisonCrew.member(this)
+                && (cloneGuard() || !getTags().contains(com.pinnacle.pop.holonet.StreetLife.EXTRA));
     }
 
     static void peacePatrol(ServerPlayer p) {
@@ -167,25 +177,32 @@ public final class Constable extends PathfinderMob {
     static boolean dispatch(ServerPlayer p,int rank,CompoundTag r,long now) {
         var level=p.serverLevel();
         var nearby=level.getEntitiesOfClass(Constable.class,p.getBoundingBox().inflate(64),Constable::availableForDispatch);
+        boolean lower=Police.underworld(p);
+        int cap=lower ? 1 : rank+1;
         int count=0;
         boolean contact=false;
         for (var guard:nearby) {
             if (guard.assigned(p)) {
+                boolean sight=lower ? guard.canInspect(p) : guard.distanceToSqr(p)<=36*36 && guard.hasLineOfSight(p);
+                if (lower && (!sight || count>=cap)) {
+                    guard.standDown();
+                    continue;
+                }
                 count++;
-                if (guard.distanceToSqr(p)<=36*36 && guard.hasLineOfSight(p)) contact=true;
+                if (sight) contact=true;
             }
         }
-        int cap=rank+1;
         for (var guard:nearby) {
             if (count>=cap) break;
-            if (guard.warrant==null && guard.distanceToSqr(p)<24*24 && guard.hasLineOfSight(p)) {
+            if (guard.warrant==null && (lower ? guard.canInspect(p)
+                    : guard.distanceToSqr(p)<24*24 && guard.hasLineOfSight(p))) {
                 guard.assign(p);
                 count++;
                 contact=true;
             }
         }
         if (contact) r.putBoolean("located",true);
-        if (count<cap && nearby.size()<12 && now>=r.getLong("dispatch")
+        if (!lower && count<cap && nearby.size()<12 && now>=r.getLong("dispatch")
                 && (contact || !r.getBoolean("located"))) {
             var unit=spawn(p,true);
             if (unit!=null) {

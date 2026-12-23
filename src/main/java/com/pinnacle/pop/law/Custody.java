@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.CommandEvent;
@@ -28,7 +30,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Vector3f;
 
-/** Short on-site detention. Keep inventory and game mode intact and count only online ticks. */
+/** Shared arrest rules. Keep inventory and game mode intact and count only online ticks. */
 @Mod.EventBusSubscriber(modid=PinnacleOfPower.MODID)
 public final class Custody {
     private static final DustParticleOptions FIELD=new DustParticleOptions(new Vector3f(.14f,.75f,1),.65f);
@@ -60,6 +62,7 @@ public final class Custody {
         p.setSprinting(false);
         PowerManager.stopChannels(p);
         JetpackFlight.applyInput(p,false,false,false);
+        if (Police.capital(p.level()) && Prison.book(p,r,duration==Police.VOLUNTARY)) return;
         p.sendSystemMessage(Component.literal("Detained for "+duration/20+"s. Your belongings stay with you.")
                 .withStyle(ChatFormatting.AQUA));
         p.playNotifySound(SoundEvents.IRON_DOOR_CLOSE,SoundSource.PLAYERS,.7f,.72f);
@@ -69,6 +72,7 @@ public final class Custody {
     static void hold(ServerPlayer p,CompoundTag r) {
         int left=r.getInt("custody")-1;
         if (left<=0) {
+            if (r.contains("prison")) Prison.release(p,r);
             // Resolve open warrants only. Historical crimes and ship registrations are untouched.
             PlayerIdentity.clearSpiceCharges(p);
             Police.clear(p);
@@ -78,6 +82,10 @@ public final class Custody {
             return;
         }
         r.putInt("custody",left);
+        if (r.contains("prison")) {
+            Prison.tick(p,r);
+            return;
+        }
         var pos=r.getCompound("anchor");
         if (!p.level().dimension().location().toString().equals(pos.getString("world"))) {
             anchor(p,r);
@@ -116,7 +124,16 @@ public final class Custody {
 
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public static void interact(PlayerInteractEvent e) {
-        if (e.isCancelable() && Police.detained(e.getEntity())) e.setCanceled(true);
+        if (!e.isCancelable() || !(e.getEntity() instanceof ServerPlayer p)) return;
+        boolean handled=false;
+        if (e instanceof PlayerInteractEvent.RightClickBlock click && Police.capital(p.level()))
+            handled=Prison.use(p,click.getPos(),click.getHand());
+        if (e instanceof PlayerInteractEvent.EntityInteract click && PrisonCrew.member(click.getTarget())) {
+            if (click.getHand()==InteractionHand.MAIN_HAND) PrisonCrew.talk(p,click.getTarget());
+            handled=true;
+        }
+        if (handled) e.setCancellationResult(InteractionResult.SUCCESS);
+        if (handled || Police.detained(p)) e.setCanceled(true);
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public static void attack(AttackEntityEvent e) {

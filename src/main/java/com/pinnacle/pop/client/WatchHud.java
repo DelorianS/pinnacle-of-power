@@ -33,7 +33,7 @@ public final class WatchHud {
     }
 
     @SubscribeEvent public static void restrain(MovementInputUpdateEvent event) {
-        if (!active() || status.phase()!=Phase.HELD) return;
+        if (!active() || status.phase()!=Phase.HELD || status.inPrison()) return;
         var keys=event.getInput();
         keys.forwardImpulse=keys.leftImpulse=0;
         keys.up=keys.down=keys.left=keys.right=keys.jumping=false;
@@ -52,7 +52,7 @@ public final class WatchHud {
             default -> 0xFFFF7469;
         };
         boolean held=status.phase()==Phase.HELD;
-        String title=held ? "IN CUSTODY" : status.capital() ? "CORUSCANT" : "NABOO";
+        String title=status.inPrison() ? "REPUBLIC PRISON" : held ? "IN CUSTODY" : status.capital() ? "CORUSCANT" : "NABOO";
         g.fill(x,y,x+134,y+39,0xDF0C1623);
         g.fill(x,y,x+2,y+39,color);
         g.drawString(font,title,x+7,y+5,0xFFEAF2FB);
@@ -72,7 +72,7 @@ public final class WatchHud {
             g.drawString(font,timer,x+126-font.width(timer),y+16,0xFFF6F7FD);
         }
         if (held) {
-            g.drawString(font,"Movement restricted",x+7,y+27,0xFFA2BBCD);
+            g.drawString(font,status.inPrison() ? "/law  •  Jobs & exits" : "Movement restricted",x+7,y+27,0xFFA2BBCD);
         } else {
             String detail=status.identified() ? "Cover flagged"
                     : status.phase()==Phase.HIDDEN ? "/law" : "/surrender";

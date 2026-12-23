@@ -45,6 +45,8 @@ public final class Police {
 
     static boolean capital(Level level) { return Coruscant.CITY.equals(level.dimension().location()); }
     static boolean jurisdiction(Level level) { return capital(level) || Naboo.WORLD.equals(level.dimension().location()); }
+    // The Works and Night Line share the lower streets, including the public lifts between them.
+    static boolean underworld(ServerPlayer p) { return capital(p.level()) && p.getY()<Coruscant.UNDERWORLD_CEILING; }
 
     static CompoundTag record(Player p) {
         var root=PowerData.root(p);
@@ -85,7 +87,7 @@ public final class Police {
     }
 
     static long clock(ServerPlayer player) { return player.server.overworld().getGameTime(); }
-    private static int escape(int rank) { return 20*(30+15*rank); }
+    private static int escape(ServerPlayer p,int rank) { return underworld(p) ? 4*20 : 20*(30+15*rank); }
 
     private static boolean protectedPerson(LivingEntity victim) {
         return victim instanceof com.pinnacle.pop.bounty.BountyActor || victim instanceof Constable || victim instanceof AbstractVillager || victim instanceof IronGolem
@@ -239,7 +241,13 @@ public final class Police {
     private static int status(ServerPlayer p) {
         var r=PowerData.root(p).getCompound(KEY);
         int active=heat(r);
-        if (detained(p)) return tell(p,"In custody. Release in "+(r.getInt("custody")+19)/20+"s.");
+        if (detained(p)) {
+            if (r.contains("prison")) {
+                Prison.brief(p,r);
+                return 1;
+            }
+            return tell(p,"In custody. Release in "+(r.getInt("custody")+19)/20+"s.");
+        }
         String authority=jurisdiction(p.level()) ? capital(p.level()) ? "Coruscant Guard" : "Royal Naboo Security" : "Outside jurisdiction";
         p.sendSystemMessage(Component.literal(authority+"   "+(active==0 ? "Clear" : "Wanted "+active+"/3"))
                 .withStyle(active==0 ? ChatFormatting.GREEN : ChatFormatting.GOLD));
@@ -249,16 +257,23 @@ public final class Police {
             String state=(bad & item)!=0 ? "identified" : "clean";
             p.sendSystemMessage(Component.literal(name+"   "+state+((worn & item)!=0 ? "   (worn)" : "")));
         }
-        if (r.getInt("level")>0)
-            tell(p,"Lose sight of patrols or wear clean cover for "+Math.max(0,(escape(active)-r.getInt("lost")+19)/20)+"s to escape.");
+        if (r.getInt("level")>0) {
+            tell(p,"Lose sight of patrols or wear clean cover for "+Math.max(0,(escape(p,active)-r.getInt("lost")+19)/20)+"s to escape.");
+            if (capital(p.level())) tell(p,"Underworld • Below Y "+Coruscant.UNDERWORLD_CEILING+
+                    ", stay over five blocks from inspectors or break sight for 4s.");
+        }
         if (r.getBoolean("spice")) tell(p,"Customs charges persist until bribed or served. A spoof hides only spice charges.");
-        if (active>0 && jurisdiction(p.level()))
-            p.sendSystemMessage(Component.literal("Four stuns mean 22s in custody. Volunteer for 12s. ").append(surrenderLink()));
+        if (active>0 && jurisdiction(p.level())) {
+            int forced=capital(p.level()) ? Prison.seconds(active,false) : FORCED/20;
+            int surrender=capital(p.level()) ? Prison.seconds(active,true) : VOLUNTARY/20;
+            p.sendSystemMessage(Component.literal("Four stuns mean "+forced+"s in custody. Volunteer for "+surrender+"s. ").append(surrenderLink()));
+        } else if (capital(p.level())) Prison.directions(p);
         return 1;
     }
 
     @SubscribeEvent public static void commands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("law").executes(c->status(c.getSource().getPlayerOrException()))
+                .then(Commands.literal("leave").executes(c->Prison.leave(c.getSource().getPlayerOrException())))
                 .then(Commands.literal("surrender").executes(c->surrender(c.getSource().getPlayerOrException()))));
         e.getDispatcher().register(Commands.literal("surrender").executes(c->surrender(c.getSource().getPlayerOrException())));
     }
@@ -331,15 +346,19 @@ public final class Police {
             r.putInt("stun",r.getInt("stun")-1);
             r.putLong("decay",now+30);
         }
-        // Midair hits become an arrest on landing, never a detention over a drop.
-        if (!hidden && r.getInt("stun")>=STUN_LIMIT && Custody.canHold(p)) {
+        // A guard must still see you at close range to arrest you as you step off a lift below the city.
+        boolean landing=!hidden && r.getInt("stun")>=STUN_LIMIT && Custody.canHold(p);
+        boolean lower=underworld(p);
+        boolean contact=!hidden && (!landing || lower) && Constable.dispatch(p,rank,r,now);
+        if (lower && !contact) r.remove("stun");
+        else if (landing) {
             Custody.begin(p,r,FORCED);
             return;
         }
-        boolean contact=!hidden && Constable.dispatch(p,rank,r,now);
+        int limit=escape(p,rank);
         int lost=contact ? 0 : r.getInt("lost")+10;
-        r.putInt("lost",Math.min(lost,escape(rank)));
-        if (lost>=escape(rank) && r.getInt("level")>0) {
+        r.putInt("lost",Math.min(lost,limit));
+        if (lost>=limit && r.getInt("level")>0) {
             r.remove("level");
             r.remove("located");
             r.remove("seen");
@@ -347,17 +366,17 @@ public final class Police {
             r.remove("stun");
             p.sendSystemMessage(Component.literal("Pursuit ended. "+(r.getBoolean("spice") ?
                     "Customs warrant still open." : "Your record remains on file.")).withStyle(ChatFormatting.GREEN));
-            com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.CRIMSON_SYNDICATE,35,"Pursuit evaded");
+            if (!lower) com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.CRIMSON_SYNDICATE,35,"Pursuit evaded");
             if (!r.getBoolean("spice")) clear(p);
             return;
         }
-        if (r.getInt("level")==0 && lost>=escape(rank)) {
+        if (r.getInt("level")==0 && lost>=limit) {
             // A customs warrant outlasts the search. Schedule another sweep.
             r.remove("located");
             r.remove("lost");
         }
         Phase phase=hidden ? Phase.HIDDEN : contact ? Phase.PURSUIT : Phase.SEARCH;
-        int remaining=contact || r.getInt("level")==0 ? 0 : (escape(rank)-lost+19)/20;
+        int remaining=contact || r.getInt("level")==0 ? 0 : (limit-lost+19)/20;
         WatchUpdate.show(p,phase,rank,r.getInt("stun"),remaining,(burned(r)&cover(p))!=0);
     }
 }
