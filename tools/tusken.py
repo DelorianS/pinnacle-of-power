@@ -67,6 +67,7 @@ for s in [-1,1]:
     box(x,5,0,4.2,2,5.3,1)
     bone(side+"Shin",side+"Leg",x,6,0)
     box(x,1,0,3.9,5,4,1)
+    bone(side+"Boot",side+"Shin",x,1.5,0)
     box(x,0,-.5,4.15,2,5.2,5)
     x=s*6.35
     bone(side+"Arm","body",x,23,0)

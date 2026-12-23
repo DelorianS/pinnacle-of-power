@@ -146,10 +146,11 @@ public final class InhabitantRenderer extends MobRenderer<Inhabitant,EntityModel
             for (int i=0;i<(k==Species.CRATER_MITE?3:2);i++) {
                 var limb = new Form();
                 if (tall && i==0) limb.box(COAT,-1,0,-1,2,4,2).box(DARK,-1,3,-3,2,2,3);
-                else limb.box(SKIN,-1.5f,0,-1.5f,3,length-2,3)
-                        .box(DARK,-1.5f,length-2,-2.5f,3,2,4);
-                limb.attach(body,(i==0?"arm":i==1?"leg":"mid")+s,
+                else limb.box(SKIN,-1.5f,0,-1.5f,3,length-1,3);
+                var jointPart=limb.attach(body,(i==0?"arm":i==1?"leg":"mid")+s,
                         s*(half-(low?-1:1)),joint,i==0?-5:i==1?tall?1:5:0);
+                if (!tall || i!=0) new Form().box(DARK,-1.5f,0,-2.5f,3,2,4)
+                        .attach(jointPart,"paw",0,length-2,0);
             }
         }
     }
@@ -175,18 +176,43 @@ public final class InhabitantRenderer extends MobRenderer<Inhabitant,EntityModel
             }
         }
 
+        private void plant(Inhabitant actor, GroundStride gait, ModelPart leg, int index, float offset) {
+            var paw=leg.getChild("paw");
+            var rest=leg.getInitialPose();
+            float length=22-rest.y;
+            var foot=gait.foot(actor,index,offset,rest.x,rest.z,Math.min(2.1f,.41f*length+.45f));
+            float c=Mth.cos(body.yRot), s=Mth.sin(body.yRot);
+            float x=rest.x+foot.lateral, z=rest.z+foot.back;
+            float dx=c*x-s*z-rest.x, dz=s*x+c*z-rest.z;
+            float drop=Math.max(.3f,length-body.y-foot.lift);
+            // Keep the pads horizontal, with a small amount of shoulder travel under the coat.
+            leg.zRot=(float)Math.atan2(-dx,drop);
+            leg.xRot=(float)Math.atan2(dz,Math.hypot(drop,dx));
+            float distance=Mth.sqrt(drop*drop+dx*dx+dz*dz);
+            float ratio=Math.min(1,length/distance);
+            leg.x=rest.x+dx*(1-ratio);
+            leg.y=rest.y+drop*(1-ratio);
+            leg.z=rest.z+dz*(1-ratio);
+            leg.yScale=distance*ratio/length;
+            paw.yScale=1/leg.yScale;
+            paw.xRot=-leg.xRot+.45f*foot.roll;
+            paw.zRot=-leg.zRot;
+            paw.yRot=-body.yRot;
+        }
+
         @Override public void setupAnim(Inhabitant e,float stride,float amount,float age,float yaw,float pitch) {
             float t=age+(e.getUUID().hashCode() & 1023);
             float talk=e.voiceEnvelope(age);
             boolean small=e.kind==Species.CANOPY_VIX;
             boolean heavy=e.kind==Species.DUNE_BELLOW || e.kind==Species.IRON_TUSK;
             boolean low=e.kind==Species.CRATER_MITE || e.kind==Species.CINDER_NEWT;
-            float phase=stride*(small?.94f:heavy?.55f:low?1.06f:.72f);
-            float weight=Mth.clamp(amount*1.4f,0,1);
-            float beat=Mth.cos(phase)*weight;
+            boolean tall=e.kind==Species.RIME_STRIDER;
+            var gait=GroundStride.sample(e,age-e.tickCount,16/e.kind.scale,low?7:tall?16:heavy?13:11);
+            float weight=gait.motion;
+            float beat=gait.beat;
             float breath=Mth.sin(t*(small?.21f:.105f));
             float idle=Math.max(0,Mth.sin(t*.074f)-.53f)*(1-weight)*(1-talk);
-            body.y=-.08f*breath-Math.abs(beat)*(low?.14f:heavy?.27f:.49f);
+            body.y=-.06f*breath+gait.compression*(low?.21f:heavy?.43f:.64f);
             body.yRot=beat*(low?.105f:.046f);
             head.yRot=Mth.clamp(yaw*Mth.DEG_TO_RAD,-.85f,.85f)*.7f-body.yRot+.16f*idle;
             head.zRot=idle*(small?.66f:.16f);
@@ -197,13 +223,12 @@ public final class InhabitantRenderer extends MobRenderer<Inhabitant,EntityModel
             tail.xRot=(small?.75f:-.06f)+Mth.cos(t*.09f)*.1f-.15f*beat;
             for (int i=0;i<2;i++) {
                 int s=i*2-1;
-                float step=s*beat*(low?.48f:heavy?.68f:.9f);
-                legs[i].xRot=step;
-                arms[i].xRot=-step;
-                if (middle[i]!=null) {
-                    middle[i].xRot=step;
-                    legs[i].xRot=-step;
-                }
+                float offset=i*.5f;
+                if (tall) arms[i].xRot=-s*.36f*beat;
+                else plant(e,gait,arms[i],2+i,offset+.5f);
+                // Six legs form two opposing tripods. Four legs transition from a walk to a diagonal trot.
+                if (middle[i]!=null) plant(e,gait,middle[i],4+i,offset);
+                plant(e,gait,legs[i],i,offset+(middle[i]!=null?.5f:tall?0:.14f*(1-gait.run)));
                 float flick=Math.max(0,Mth.sin(t*.27f+i*2)-.72f);
                 ears[i].zRot=s*((small?.65f:.14f)+Mth.sin(t*.12f+s)*.05f
                         +(small||low?flick*.86f:0)+talk*.13f*Mth.sin(t*.57f));

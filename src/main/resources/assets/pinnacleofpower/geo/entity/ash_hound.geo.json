@@ -1000,7 +1000,18 @@
                 0,
                 32
               ]
-            },
+            }
+          ],
+          "parent": "fore_l"
+        },
+        {
+          "name": "fore_l_paw",
+          "pivot": [
+            -4,
+            2.5,
+            -6
+          ],
+          "cubes": [
             {
               "origin": [
                 -6.0,
@@ -1050,7 +1061,7 @@
               ]
             }
           ],
-          "parent": "fore_l"
+          "parent": "fore_l_shin"
         },
         {
           "name": "hind_l",
@@ -1102,7 +1113,18 @@
                 0,
                 32
               ]
-            },
+            }
+          ],
+          "parent": "hind_l"
+        },
+        {
+          "name": "hind_l_paw",
+          "pivot": [
+            -4,
+            2.5,
+            7
+          ],
+          "cubes": [
             {
               "origin": [
                 -6.0,
@@ -1152,7 +1174,7 @@
               ]
             }
           ],
-          "parent": "hind_l"
+          "parent": "hind_l_shin"
         },
         {
           "name": "fore_r",
@@ -1204,7 +1226,18 @@
                 0,
                 32
               ]
-            },
+            }
+          ],
+          "parent": "fore_r"
+        },
+        {
+          "name": "fore_r_paw",
+          "pivot": [
+            4,
+            2.5,
+            -6
+          ],
+          "cubes": [
             {
               "origin": [
                 2.0,
@@ -1254,7 +1287,7 @@
               ]
             }
           ],
-          "parent": "fore_r"
+          "parent": "fore_r_shin"
         },
         {
           "name": "hind_r",
@@ -1306,7 +1339,18 @@
                 0,
                 32
               ]
-            },
+            }
+          ],
+          "parent": "hind_r"
+        },
+        {
+          "name": "hind_r_paw",
+          "pivot": [
+            4,
+            2.5,
+            7
+          ],
+          "cubes": [
             {
               "origin": [
                 2.0,
@@ -1356,7 +1400,7 @@
               ]
             }
           ],
-          "parent": "hind_r"
+          "parent": "hind_r_shin"
         }
       ]
     }

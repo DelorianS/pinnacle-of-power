@@ -28,8 +28,8 @@ public final class AcklayModel extends DefaultedEntityGeoModel<Acklay> {
         super.setCustomAnimations(beast,id,state);
         float partial = state.getPartialTick();
         float age = beast.tickCount+partial;
-        float phase = Mth.lerp(partial, beast.previousStride, beast.stride);
-        float speed = Mth.lerp(partial, beast.previousSpeed, beast.speed);
+        var gait = GroundStride.sample(beast, partial, 16, 43.2f);
+        float speed = gait.motion;
         Move move = beast.action();
         float time = beast.elapsed()+partial;
         float progress = time / Math.max(1,move.ticks);
@@ -40,9 +40,9 @@ public final class AcklayModel extends DefaultedEntityGeoModel<Acklay> {
         float roar = move == Move.ROAR ? Mth.sin(Mth.PI*progress) : 0;
         float wind = move == Move.RAKE ? ease(progress*2.2f)*(1-ease((progress-.72f)*4)) : 0;
         float cut = move == Move.RAKE ? Mth.sin(ease((progress-.72f)*3.6f)*Mth.PI) : 0;
-        float roll = Mth.sin(phase*Mth.TWO_PI)*speed;
+        float roll = gait.beat;
         float breath = Mth.sin(age*.105f);
-        float lift = .68f*breath + 1.35f*speed*Mth.sin(phase*Mth.TWO_PI*2)
+        float lift = .68f*breath + 1.35f*speed*Mth.sin(gait.angle*2)
                 - 5*brace + 5*rear - 6*impact - 10*stun + 2*roar;
         bone("root").setPosY(lift);
         bone("thorax").setRotZ(.046f*roll + .08f*stun);
@@ -58,13 +58,10 @@ public final class AcklayModel extends DefaultedEntityGeoModel<Acklay> {
             int i = n%3;
             // Bedrock's positive X is mirrored when GeckoLib bakes the cubes.
             int side = n<3 ? 1 : -1;
-            float f = Mth.frac(phase+(n%2)*.5f);
-            // During stance the foot travels back exactly as fast as the body travels forward.
-            float sweep = f < .6f ? f-.3f : .3f-.6f*ease((f-.6f)/.4f);
-            float step = f < .6f ? 0 : Mth.sin((f-.6f)/.4f*Mth.PI);
-            float x = OUT[i]+step*speed*2;
-            float z = Z[i]+sweep*43.2f*speed;
-            float height = step*speed*9;
+            var foot = gait.foot(beast,n,(n%2)*.5f,-side*OUT[i],Z[i],9);
+            float x = OUT[i]-side*foot.lateral;
+            float z = Z[i]+foot.back;
+            float height = foot.lift;
             if (i == 0) {
                 height += 30*rear + 23*wind + 9*cut + 3*roar;
                 x += 10*wind - 18*cut - 7*brace;

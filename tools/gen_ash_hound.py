@@ -64,6 +64,7 @@ for s in (-1,1):
         box(x,6,z,5,9,6,0 if front else 1)
         bone(name+"_shin",name,[x,7,z])
         box(x,2,z+1,3,6,4,2)
+        bone(name+"_paw",name+"_shin",[x,2.5,z])
         box(x,0,z,4,3,6,2)
         for toe in (-1,1): box(x+toe,0,z-3,1,1,2,3)
         stride[name]=wave(27*s*(1 if front else -1))

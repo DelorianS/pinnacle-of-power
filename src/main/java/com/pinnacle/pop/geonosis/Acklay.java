@@ -57,7 +57,6 @@ public final class Acklay extends Monster implements GeoEntity {
     private final Set<UUID> hit = new HashSet<>();
     private int alone, nextCharge, nextSlam, swings;
     private boolean furious;
-    public float stride, previousStride, speed, previousSpeed;
 
     public Acklay(EntityType<? extends Acklay> type, Level world) {
         super(type, world);
@@ -162,11 +161,6 @@ public final class Acklay extends Monster implements GeoEntity {
     @Override public void tick() {
         super.tick();
         if (level().isClientSide) {
-            previousStride = stride;
-            previousSpeed = speed;
-            float distance = (float)Math.hypot(getX()-xo, getZ()-zo);
-            stride += Math.min(.68f, distance) / 2.7f;
-            speed += .36f*(Math.min(1, distance*4)-speed);
             if (isAlive()) warnings();
         } else if (isAlive() && !isNoAi()) {
             fight((ServerLevel)level());

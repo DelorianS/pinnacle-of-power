@@ -26,6 +26,7 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
     private final boolean rodian, duros, aqualish;
     private final boolean guide, broker, ithorian, veyr, seln, human;
     private final ModelPart hips, chest, head, mouth, lids, flap, pouch;
+    private final float scale, cycleLength;
     private final Side[] sides = new Side[2];
 
     private static final class Side {
@@ -72,6 +73,8 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
         ithorian = kind==Species.ITHORIAN_BOTANIST;
         veyr = kind==Species.VEYR_NAVIGATOR;
         seln = kind==Species.SELN_SURVEYOR;
+        scale=human ? 1 : kind.scale;
+        cycleLength=broker || aqualish ? 32 : guide || ithorian ? 39 : 36;
         MeshDefinition mesh = new MeshDefinition();
         var pelvis = new Shape().uv(64,96,-8,-5,-5,16,7,10)
                 .piece(BRASS,-2,-4,-5.6f,4,3,1).piece(SHINE,-1,-3,-5.8f,2,1,1)
@@ -532,9 +535,10 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
         int seed=e.getUUID().hashCode() & 1023;
         float t=age+(seed*37%997);
         boolean aboard=e.getVehicle() instanceof NightTrain;
-        float motion=aboard ? 0 : Mth.clamp(amount*1.45f,0,1);
-        float cycle=stride*(guide?.65f:broker?.61f:.76f);
-        float swing=Mth.cos(cycle)*motion;
+        var gait=GroundStride.sample(e,age-e.tickCount,32/(local!=null && local.isBaby()?.52f:scale),cycleLength);
+        float motion=gait.motion;
+        float swing=gait.beat;
+        float cycle=gait.angle+Mth.HALF_PI;
         float breathe=Mth.sin(t*.105f);
         float shift=Mth.sin(t*.052f)*(1-motion);
         float speech=alien==null ? 0 : alien.voiceEnvelope(age);
@@ -545,12 +549,23 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
         float tilt=human?.03f:ithorian?.19f:veyr?.035f:broker?.085f:guide?.015f:.13f;
         float injury=Mth.clamp((e.hurtTime-(age-e.tickCount))/10f,0,1);
         float airborne=e.onGround()?0:Mth.clamp((float)Math.abs(e.getDeltaMovement().y)*4,0,1);
-        float dip=motion*(.12f+1.04f*Mth.cos(cycle)*Mth.cos(cycle));
-        hips.y=24.14f+dip+.095f*breathe+greet*.14f;
-        hips.x=.62f*shift+.71f*Mth.sin(cycle)*motion;
-        hips.yRot=.115f*swing;
-        chest.xRot=tilt+.012f*breathe+.10f*motion+.07f*greet-.24f*injury;
-        chest.zRot=.034f*shift-.036f*motion*Mth.sin(cycle);
+        hips.x=.62f*shift+(1.1f-.48f*gait.run)*gait.sway;
+        hips.yRot=.1f*swing;
+        float hipCos=Mth.cos(hips.yRot), hipSin=Mth.sin(hips.yRot);
+        hips.y=24.32f+.095f*breathe+greet*.14f+.46f*motion
+                +gait.compression*(.93f+1.34f*gait.run);
+        // Lower the pelvis just enough for both ankles to remain reachable at full extension.
+        for (int i=0;i<2;i++) {
+            int s=i*2-1;
+            var foot=gait.foot(e,i,i==0?.5f:0,s*4.33f,0,3.6f);
+            float x=s*4.33f+foot.lateral-hips.x;
+            float z=foot.back+s*(1-motion)*(guide?1.48f:.78f);
+            float dx=hipCos*x-hipSin*z-s*3.85f;
+            float dz=hipSin*x+hipCos*z;
+            hips.y=Math.max(hips.y,45-foot.lift-Mth.sqrt(Math.max(289,440-dx*dx-dz*dz)));
+        }
+        chest.xRot=tilt+.012f*breathe+.065f*motion+.17f*gait.run+.07f*greet-.24f*injury;
+        chest.zRot=.034f*shift-.046f*gait.sway;
         if (aboard) {
             // A small shared sway at speed, with the feet planted and a delayed response to braking.
             var train=(NightTrain)e.getVehicle();
@@ -578,31 +593,34 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
         lids.yScale=blink;
         lids.y=rodian?-12.5f:duros?-11.5f:aqualish?-11:human?-8:ithorian?-18.6f:veyr?-12:seln?-16:-10;
         flap.xRot=.19f+motion*.54f+.08f*Mth.sin(t*.12f)+.12f*swing;
-        flap.zRot=motion*.09f*Mth.sin(cycle-.8f);
+        flap.zRot=.09f*gait.sway;
         pouch.zRot=-.14f-.13f*swing;
         pouch.xRot=.19f*swing;
 
         for (int i=0;i<2;i++) {
             Side p=sides[i];
             int s=i*2-1;
-            float lift=Math.max(0,s*Mth.sin(cycle))*motion;
-            float z=s*(swing*(broker?5.7f:7.2f)+airborne*4+(1-motion)*(guide?1.48f:.78f));
-            float y=45-hips.y-lift*3.9f-airborne*(s>0?3:1);
-            // Two-link inverse kinematics. Keep the support boot level while the other toe lifts.
-            float knee=(float)Math.acos(Mth.clamp((y*y+z*z-221)/220,-1,.9999f));
-            p.thigh.xRot=(float)(Math.atan2(z,y)-Math.atan2(10*Mth.sin(knee),11+10*Mth.cos(knee)));
-            p.thigh.zRot=(hips.x-s*.48f)/21;
+            var foot=gait.foot(e,i,i==0?.5f:0,s*4.33f,0,3.6f);
+            float x=s*4.33f+foot.lateral-hips.x;
+            float targetZ=foot.back+s*(airborne*4+(1-motion)*(guide?1.48f:.78f));
+            float dx=hipCos*x-hipSin*targetZ-s*3.85f;
+            float z=hipSin*x+hipCos*targetZ;
+            float y=45-hips.y-foot.lift-airborne*(s>0?3:1);
+            float drop=Mth.sqrt(y*y+dx*dx);
+            float knee=(float)Math.acos(Mth.clamp((drop*drop+z*z-221)/220,-1,.9999f));
+            p.thigh.xRot=(float)(Math.atan2(z,drop)-Math.atan2(10*Mth.sin(knee),11+10*Mth.cos(knee)));
+            p.thigh.zRot=(float)Math.atan2(-dx,y);
             p.shin.xRot=knee;
-            p.boot.xRot=-p.thigh.xRot-knee+lift*.33f;
+            p.boot.xRot=-p.thigh.xRot-knee+foot.roll;
             p.boot.yRot=-s*.11f-hips.yRot;
             p.boot.zRot=-p.thigh.zRot;
 
             float reach=(s<0 ? greet : inspection);
             float ease=broker?.33f:.12f;
-            p.arm.xRot=ease-.66f*s*swing+.024f*breathe-reach*(guide?.66f:.4f);
+            p.arm.xRot=ease-(.46f+.36f*gait.run)*s*swing+.024f*breathe-reach*(guide?.66f:.4f);
             p.arm.zRot=-s*(.12f+.03f*Mth.sin(t*.1f+i)+reach*(guide?.7f:.29f)+airborne*.5f);
             p.arm.yRot=s*(.05f+reach*.29f);
-            p.sleeve.xRot=-ease-.12f-Math.max(0,s*swing)*.22f-reach*(guide?.5f:1.39f)
+            p.sleeve.xRot=-ease-.12f-.52f*gait.run-Math.max(0,s*swing)*.22f-reach*(guide?.5f:1.39f)
                     -speech*.19f*(1+Mth.sin(t*.51f+s));
             p.sleeve.yRot=s*(broker?.37f:.1f)+s*reach*(guide?-.38f:.31f);
             p.hand.xRot=.08f+reach*.18f*Mth.sin(t*.43f);
