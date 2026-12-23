@@ -25,6 +25,40 @@ import net.minecraftforge.registries.RegistryObject;
 public final class QuestClient {
     private static final int GOLD = 0xFFE3C58A, CREAM = 0xFFF1EADB;
     private static QuestPacket.View latest;
+    static final net.minecraft.client.KeyMapping TECHNIQUE=new net.minecraft.client.KeyMapping(
+            "key.pinnacleofpower.technique",org.lwjgl.glfw.GLFW.GLFW_KEY_SEMICOLON,"key.categories.pinnacleofpower");
+
+    @Mod.EventBusSubscriber(modid=PinnacleOfPower.MODID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
+    public static class Keys {
+        @SubscribeEvent public static void register(net.minecraftforge.client.event.RegisterKeyMappingsEvent e) {
+            e.register(TECHNIQUE);
+        }
+    }
+
+    @SubscribeEvent public static void ability(net.minecraftforge.event.TickEvent.ClientTickEvent e) {
+        if (e.phase!=net.minecraftforge.event.TickEvent.Phase.END) return;
+        var mc=Minecraft.getInstance();
+        while (TECHNIQUE.consumeClick()) {
+            if (mc.screen!=null || mc.player==null || latest==null) continue;
+            if (latest.art()==null) mc.player.connection.sendCommand("quests abilities");
+            else if (latest.readyAt()<=mc.player.level().getGameTime()) send(QuestPacket.Action.USE,null);
+        }
+    }
+
+    @SubscribeEvent public static void recovery(RenderGuiEvent.Post event) {
+        var mc=Minecraft.getInstance();
+        if (latest==null || latest.art()==null || mc.player==null || mc.player.isSpectator()
+                || mc.screen!=null || mc.options.hideGui || mc.options.renderDebug || mc.player.isPassenger()) return;
+        long left=latest.readyAt()-mc.player.level().getGameTime();
+        if (left<=0) return;
+        var g=event.getGuiGraphics();
+        String text=latest.art().title+"  "+(left+19)/20+"s";
+        int w=mc.font.width(text), x=event.getWindow().getGuiScaledWidth()-w-12;
+        int y=event.getWindow().getGuiScaledHeight()-63;
+        g.fill(x-4,y-3,x+w+4,y+12,0xC3091526);
+        g.fill(x,y+9,x+(int)(w*Mth.clamp(1-left/(20f*latest.art().seconds),0,1)),y+10,0xFFBF99FF);
+        g.drawString(mc.font,text,x,y,0xFFE6D9FF,false);
+    }
 
     static void play(RegistryObject<SoundEvent> sound, float volume) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound.get(), 1, volume));
@@ -39,16 +73,21 @@ public final class QuestClient {
     static String summary() {
         if (latest!=null) for (var q:com.pinnacle.pop.quest.Route.GEAR.beats)
             if (latest.status(q)==Status.READY) return com.pinnacle.pop.armor.Vanguard.reward(q).title+" ready in Gear";
+        if (latest!=null) for (var cache:com.pinnacle.pop.quest.WeaponCache.values())
+            if (latest.pending(cache.quest)) return cache.title+" ready in Weapons";
         if (claimable()) return "Reward ready to claim";
         return latest != null && latest.tracked() != null ? latest.tracked().title : "Journal & navigation";
     }
 
-    static boolean claimable() { return latest != null && latest.claimable(); }
+    static boolean claimable() {
+        return latest!=null && (latest.claimable() ||
+                com.pinnacle.pop.quest.Route.WEAPONS.beats.stream().anyMatch(latest::pending));
+    }
 
     public static void receive(QuestPacket.View view) {
         latest = view;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen instanceof QuestScreen screen) screen.update(view);
+        if (!view.open() && mc.screen instanceof QuestScreen screen) screen.update(view);
         else if (view.open()) {
             play(QuestSounds.OPEN, .56f);
             mc.setScreen(new QuestScreen(view));

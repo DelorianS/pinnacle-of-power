@@ -189,12 +189,18 @@ public final class PlasmaBolt extends ThrowableProjectile {
                 ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS;
     }
 
+    private Vec3 scopeOrigin;
+
+    public void markLongShot(Vec3 origin) { scopeOrigin=origin; }
+
     private boolean strike(Entity victim,float damage) {
         var owner=getOwner();
         var source=damageSources().thrown(this,owner);
         if (!(owner instanceof ServerPlayer player) || !(victim instanceof LivingEntity target)
                 || !getPersistentData().hasUUID("Gunner") || !getPersistentData().getUUID("Gunner").equals(player.getUUID()))
             return victim.hurt(source,damage);
+        if (!(target instanceof Player) && scopeOrigin!=null && target.distanceToSqr(scopeOrigin)>18*18)
+            damage+=6;
         boolean precise=headshot(target);
         if (precise) damage*=target instanceof Player?1.25f:1.5f;
 

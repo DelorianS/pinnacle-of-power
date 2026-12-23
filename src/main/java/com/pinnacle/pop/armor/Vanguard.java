@@ -118,6 +118,15 @@ public enum Vanguard {
         int points=e.getEntity()==null ? 0 : equipped(e.getEntity());
         var lines=e.getToolTip();
         lines.add(Component.literal(piece.tier()+"  /  Vanguard +"+piece.weight()).withStyle(ChatFormatting.GOLD));
+        String memory=switch(piece) {
+            case TREADS -> "The soles still carry dust from your first posting.";
+            case GUARDS -> "Scored by the volley that took the first post.";
+            case SHELL -> "A ridge of chitin echoes the arches of Petranaki.";
+            case VISOR -> "The last assault order flickers across the glass.";
+            case SPURS -> "The heart seal rang once when you stepped away.";
+            case CROWN -> "Three tiny studs mark three captured posts.";
+        };
+        lines.add(Component.literal(memory).withStyle(ChatFormatting.GRAY,ChatFormatting.ITALIC));
         lines.add(Component.literal("Hostile kills  •  8s cooldown").withStyle(ChatFormatting.GRAY));
         for (int i=2;i<=4;i++) lines.add(Component.literal(i+"   "+bonus(i)).withStyle(
                 points>=i ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));

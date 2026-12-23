@@ -270,4 +270,171 @@ public class QuestTests {
         } finally { p.discard(); }
         h.succeed();
     }
+
+    @GameTest(template="arena", batch="quests")
+    public static void issuedWeapons(GameTestHelper h) {
+        var p=player(h,"q_arsenal");
+        var copy=player(h,"q_arsenal_copy");
+        var wire=new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            for (var cache:WeaponCache.values()) {
+                var item=cache.stack();
+                h.assertTrue(Route.WEAPONS.beats.contains(cache.quest) && WeaponCache.forQuest(cache.quest)==cache
+                        && !item.isEmpty() && WeaponCache.read(item.copy())==cache, "Named item "+cache);
+                if (!cache.optional.isEmpty()) {
+                    var id=net.minecraft.resources.ResourceLocation.parse(cache.optional);
+                    if (net.minecraftforge.fml.ModList.get().isLoaded(id.getNamespace()))
+                        h.assertTrue(id.equals(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(item.getItem())),
+                                "Optional weapon "+id);
+                }
+            }
+            for (var art:Technique.values()) h.assertTrue(Route.ARTS.beats.contains(art.quest)
+                    && Technique.forQuest(art.quest)==art, "Ability entry "+art);
+            var first=Quest.FIRST_POSTING;
+            h.assertTrue(!Technique.equip(p,first) && !Technique.activate(p) && !WeaponCache.issue(p,first,false),
+                    "Unclaimed quests cannot be used");
+            h.assertTrue(Quests.complete(p,first) && Quests.claim(p,first) && Quests.view(p,false).pending(first),
+                    "Claim opens the cache");
+            Credits.set(p,1000);
+            h.assertTrue(!WeaponCache.issue(p,first,true) && WeaponCache.issue(p,first,false)
+                    && !WeaponCache.issue(p,first,false) && Credits.get(p)==1000, "One free copy, never a surprise charge");
+            h.assertTrue(WeaponCache.issue(p,first,true) && Credits.get(p)==750, "Pay for a replacement");
+            for (int i=0;i<36;i++) p.getInventory().setItem(i,new ItemStack(net.minecraft.world.item.Items.STONE));
+            h.assertTrue(!WeaponCache.issue(p,first,true) && Credits.get(p)==750,"Full inventory keeps credits");
+            p.getInventory().clearContent();
+            h.assertTrue(Technique.equip(p,first) && Technique.activate(p) && !Technique.activate(p)
+                    && p.hasEffect(MobEffects.MOVEMENT_SPEED), "Cast once");
+            h.assertTrue(Quests.complete(p,Quest.FIELD_TEST) && Quests.claim(p,Quest.FIELD_TEST)
+                    && Technique.equip(p,Quest.FIELD_TEST), "Equip a different ability");
+            p.setHealth(10);
+            h.assertTrue(!Technique.activate(p) && p.getHealth()==10, "Swapping cannot skip recovery");
+            Quests.questClone(new PlayerEvent.Clone(copy,p,true));
+            QuestPacket.View.encode(Quests.view(copy,true),wire);
+            var got=QuestPacket.View.decode(wire);
+            h.assertTrue(got.art()==Technique.TRIAGE && !got.pending(first) && got.pending(Quest.FIELD_TEST)
+                    && got.readyAt()==p.level().getGameTime()+240 && !wire.isReadable(), "Death and sync keep loadout");
+        } finally { wire.release(); p.discard(); copy.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="quests")
+    public static void fieldMedicineAndMelee(GameTestHelper h) {
+        var p=player(h,"q_field_medic");
+        try {
+            for (var quest:java.util.List.of(Quest.FIRST_POSTING,Quest.FIELD_TEST)) {
+                Quests.complete(p,quest);
+                Quests.claim(p,quest);
+            }
+            h.assertTrue(Technique.equip(p,Quest.FIELD_TEST) && !Technique.activate(p) && Technique.ready(p)==0,
+                    "Do not waste recovery at full health");
+            p.setHealth(10);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON,60));
+            h.assertTrue(Technique.activate(p) && !p.hasEffect(MobEffects.POISON) && p.getHealth()==16,
+                    "Field Dressing heals and cleanses");
+            var enemy=h.spawnWithNoFreeWill(EntityType.HUSK,4,2,3);
+            var hit=new net.minecraftforge.event.entity.living.LivingDamageEvent(enemy,p.damageSources().playerAttack(p),5);
+            p.setItemInHand(InteractionHand.MAIN_HAND,WeaponCache.KNIFE.stack());
+            WeaponCache.cut(hit);
+            h.assertTrue(hit.getAmount()==8,"Opening cut");
+            enemy.setHealth(5);
+            WeaponCache.cut(hit);
+            h.assertTrue(hit.getAmount()==8,"Opening cut requires full health");
+            p.setItemInHand(InteractionHand.MAIN_HAND,WeaponCache.STAFF.stack());
+            WeaponCache.cut(hit);
+            h.assertTrue(enemy.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),"Staff concussion");
+            p.setItemInHand(InteractionHand.MAIN_HAND,WeaponCache.DARK.stack());
+            WeaponCache.cut(hit);
+            h.assertTrue(hit.getAmount()==12,"Lit saber execute");
+            com.pinnacle.pop.item.SaberItem.toggle(p);
+            WeaponCache.cut(hit);
+            h.assertTrue(hit.getAmount()==12,"Unlit saber gives no execute");
+            p.setItemInHand(InteractionHand.MAIN_HAND,WeaponCache.LIGHT.stack());
+            PowerData.addMana(p,-30);
+            float before=PowerData.mana(p);
+            WeaponCache.cut(hit);
+            WeaponCache.cut(hit);
+            h.assertTrue(PowerData.mana(p)==before+3,"Mana reward once per second");
+            var gun=WeaponCache.RIFLE.stack();
+            p.setItemInHand(InteractionHand.MAIN_HAND,gun);
+            gun.use(h.getLevel(),p,InteractionHand.MAIN_HAND);
+            h.assertTrue(com.pinnacle.pop.item.BlasterItem.heat(gun,h.getLevel())==14,"Picket Line cooling");
+        } finally { p.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="quests")
+    public static void linkedPlates(GameTestHelper h) {
+        var p=player(h,"q_links");
+        try {
+            var menu=new net.minecraft.world.inventory.AnvilMenu(0,p.getInventory());
+            java.util.function.BiFunction<ItemStack,net.minecraft.world.item.Item,ItemStack> fit=(armor,material)->{
+                menu.getSlot(0).set(armor.copy());
+                menu.getSlot(1).set(new ItemStack(material));
+                menu.createResult();
+                return menu.getSlot(2).getItem().copy();
+            };
+            var original=Vanguard.TREADS.stack();
+            var relay=fit.apply(original,com.pinnacle.pop.armor.Armory.PLASTOID.get());
+            var both=fit.apply(relay,com.pinnacle.pop.armor.Armory.BESKAR.get());
+            var medic=fit.apply(Vanguard.SHELL.stack(),com.pinnacle.pop.kessel.Kessel.PHRIK.get());
+            var shard=net.minecraft.world.item.Items.AMETHYST_SHARD;
+            var stripped=fit.apply(both,shard);
+            h.assertTrue(menu.getCost()==1 && ItemStack.matches(stripped,relay)
+                    && ItemStack.matches(fit.apply(stripped,shard),original) && fit.apply(original,shard).isEmpty(),
+                    "Strip last added plate, keeping name, original plates and enchantments");
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET,both);
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,medic);
+            Quests.complete(p,Quest.FIRST_POSTING);
+            Quests.claim(p,Quest.FIRST_POSTING);
+            p.setHealth(10);
+            h.assertTrue(Technique.equip(p,Quest.FIRST_POSTING) && Technique.activate(p) && p.getHealth()==12
+                    && p.getAbsorptionAmount()==4 && Technique.ready(p)==p.level().getGameTime()+216,
+                    "Relay, Medic and Guard work on the same cast");
+        } finally { p.discard(); }
+        h.succeed();
+    }
+
+    private static boolean castEarned(ServerPlayer p,Technique art) {
+        // Simulate a returning player who completed this quest before field abilities existed.
+        var data=Quests.data(p);
+        var claimed=new CompoundTag();
+        claimed.putBoolean(art.quest.name(),true);
+        data.put("claimed",claimed);
+        data.remove("fieldArtReady");
+        return Technique.equip(p,art.quest) && Technique.activate(p);
+    }
+
+    @GameTest(template="arena",batch="field_abilities")
+    public static void veteransKeepTheirUnlocks(GameTestHelper h) {
+        var p=player(h,"q_veteran");
+        var other=player(h,"q_neutral");
+        try {
+            p.setItemInHand(InteractionHand.MAIN_HAND,WeaponCache.GUILD.stack());
+            h.assertTrue(castEarned(p,Technique.VEIL),"Unlock Ghost Walk");
+            // The entity visibility flag refreshes on the next effects tick.
+            h.assertTrue(p.hasEffect(MobEffects.INVISIBILITY),"Ghost Walk grants invisibility");
+            h.assertTrue(p.hasEffect(MobEffects.SLOW_FALLING),"Dead Letter grants slow falling");
+            p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+            p.removeAllEffects();
+            p.setSecondsOnFire(3);
+            h.assertTrue(castEarned(p,Technique.SHELTER) && !p.isOnFire() && p.hasEffect(MobEffects.FIRE_RESISTANCE)
+                    && !other.hasEffect(MobEffects.FIRE_RESISTANCE),"Shelter protects the caster, not strangers");
+            p.removeAllEffects();
+            var enemy=h.spawnWithNoFreeWill(EntityType.HUSK,4,2,3);
+            float before=enemy.getHealth();
+            p.setHealth(10);
+            h.assertTrue(castEarned(p,Technique.TRACE) && enemy.hasEffect(MobEffects.GLOWING)
+                    && !other.hasEffect(MobEffects.GLOWING),"Echo Sweep only marks hostiles");
+            h.assertTrue(castEarned(p,Technique.DRAIN) && p.getHealth()==12 && enemy.getHealth()==before-4
+                    && other.getHealth()==other.getMaxHealth(),"Hollow Grasp heals for hits on hostiles");
+            h.assertTrue(castEarned(p,Technique.STAND) && p.hasEffect(MobEffects.DAMAGE_RESISTANCE),
+                    "Stand grants resistance");
+            h.assertTrue(castEarned(p,Technique.FOCUS) && p.hasEffect(MobEffects.REGENERATION),
+                    "Second Wind grants regeneration");
+            other.setHealth(8);
+            h.assertTrue(castEarned(p,Technique.SIGNAL) && p.getHealth()==18 && other.getHealth()==8,
+                    "Rally heals the caster and excludes strangers");
+        } finally { p.discard(); other.discard(); }
+        h.succeed();
+    }
 }
