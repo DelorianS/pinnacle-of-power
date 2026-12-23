@@ -151,6 +151,28 @@ public class TempoTests {
     }
 
     @GameTest(template="arena",batch="saber_tempo")
+    public static void respawnTempo(GameTestHelper h) {
+        var p = equipped(h, Sabers.Design.SOLSTICE, false);
+        try {
+            var patch = EpicFightCapabilities.getEntityPatch(p, ServerPlayerPatch.class);
+            var cut = SaberCombat.sunrise.get();
+            float normal = cut.getPlaySpeed(patch, cut);
+            // Respawn replaces the player but reuses the profile and network ID.
+            var previous = new ServerPlayer(p.server, h.getLevel(), p.getGameProfile());
+            previous.setId(p.getId());
+            previous.tickCount = 12000;
+            BladeLock.impact(previous, BladeLock.PARRY);
+            previous.tickCount += 3;
+            h.assertTrue(cut.getPlaySpeed(patch, cut) == normal, "Old impact cannot slow a fresh life");
+            BladeLock.impact(p, BladeLock.GUARD);
+            h.assertTrue(cut.getPlaySpeed(patch, cut) < normal * .1f, "New guard still pauses");
+            p.tickCount++;
+            h.assertTrue(cut.getPlaySpeed(patch, cut) == normal, "Guard releases after one tick");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena",batch="saber_tempo")
     public static void lungeBraking(GameTestHelper h) {
         var p=fighter(h);
         try {
