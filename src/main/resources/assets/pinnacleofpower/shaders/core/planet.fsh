@@ -33,6 +33,11 @@ float turbulence(vec2 p) {
     return sum;
 }
 
+vec3 rollOff(vec3 result) {
+    // Smooth highlight roll-off for bright ice, water reflections and the lit limb.
+    return min(result,vec3(.76))+.24*(1.0-exp(-max(vec3(0.0),result-.76)/.24));
+}
+
 void main() {
     vec3 dir=normalize(ray);
     vec3 air=Atmosphere.rgb;
@@ -56,6 +61,12 @@ void main() {
     float face=dot(-dir,n);
     if(face<-.08) discard;
     vec3 terrain=normalize(cross(dFdx(ray),dFdy(ray)));
+    // Beyond the fog boundary no surface contribution survives at ground level.
+    float distanceToEye=length(ray);
+    if(space==0.0 && distanceToEye>=1550.0) {
+        fragColor=vec4(rollOff(haze),Flight.y);
+        return;
+    }
     if(dot(terrain,n)<0.0) terrain=-terrain;
     float light=dot(n,sun);
     float day=smoothstep(-.15,.26,light);
@@ -64,7 +75,6 @@ void main() {
     vec3 base=pigment.rgb;
     float sea=smoothstep(.91,.99,pigment.a);
     float emissive=clamp((.50-pigment.a)*2.8,0.0,1.0)*step(.12,pigment.a);
-    float distanceToEye=length(ray);
     float high=smoothstep(300.0,2100.0,altitude);
     float grain=field(ground*.046);
     float relief=height/(70.0+abs(height));
@@ -93,31 +103,39 @@ void main() {
         color+=vec3(1.0,.54,.19)*(lane*.48+power*.95)*(.18+.82*(1.0-day));
         color+=vec3(.33,.74,1.0)*smoothstep(.73,.98,grain)*.38;
     }
-    // Separate cloud altitude. Project back up the sightline, with grazing angles
-    // limited by the cloud shell. Folds drift over stationary mountain ridges.
-    float deck=Surface.z>.5 ? 36.0 : 175.0;
-    float offset=min(deck-height,max(.0,altitude-height))/max(.28,facing);
-    vec2 p=(ground-dir.xz*offset+vec2(Surface.w*1.44,0))/900.0;
-    float belt=turbulence(p*.86);
-    p+=vec2(belt,field(p.yx*1.4))*.84;
-    if(Surface.z>.5) p=vec2(p.x*.44,p.y*2.55);
-    float cloud=turbulence(p*3.55);
-    float cover=smoothstep(.47,.79,cloud*.62+belt*.48)*Atmosphere.w;
-    vec3 white=mix(vec3(.15,.2,.31),vec3(.95,.96,1.0),day)*(.6+.46*max(.0,light)+.32*cloud);
-    if(Surface.z>.5 && pigment.a<.09) {
-        color=mix(vec3(.39,.18,.11),vec3(1.0,.77,.48),cloud)*(.13+day);
-        cover*=.74;
+    // Gas giants use cloud noise for their surface even with zero cloud opacity.
+    float density=Atmosphere.w;
+    if(Surface.z<.5) density*=smoothstep(140.0,430.0,altitude);
+    if(density>0.0 || Surface.z>.5) {
+        // Separate cloud altitude. Project back up the sightline, with grazing angles
+        // limited by the cloud shell. Folds drift over stationary mountain ridges.
+        float deck=Surface.z>.5 ? 36.0 : 175.0;
+        float offset=min(deck-height,max(.0,altitude-height))/max(.28,facing);
+        vec2 p=(ground-dir.xz*offset+vec2(Surface.w*1.44,0))/900.0;
+        float belt=turbulence(p*.86);
+        p+=vec2(belt,field(p.yx*1.4))*.84;
+        if(Surface.z>.5) p=vec2(p.x*.44,p.y*2.55);
+        float cloud=turbulence(p*3.55);
+        float cover=smoothstep(.47,.79,cloud*.62+belt*.48)*density;
+        vec3 white=mix(vec3(.15,.2,.31),vec3(.95,.96,1.0),day)*(.6+.46*max(.0,light)+.32*cloud);
+        if(Surface.z>.5 && pigment.a<.09) {
+            color=mix(vec3(.39,.18,.11),vec3(1.0,.77,.48),cloud)*(.13+day);
+            cover*=.74;
+        }
+        color=mix(color,white,cover);
     }
-    if(Surface.z<.5) cover*=smoothstep(140.0,430.0,altitude);
-    color=mix(color,white,cover);
-    float limb=pow(1.0-clamp(facing,0.0,1.0),3.8);
-    float fog=1.0-exp(-distanceToEye*.00158);
-    fog=max(fog,smoothstep(650.0,1550.0,distanceToEye));
-    vec3 groundColor=mix(color,haze,fog);
-    vec3 orbital=color*(1.0-.28*limb)+air*(.07+.74*limb)*(.22+.78*day)
-            +vec3(.42,.47,.54)*pow(limb,3.0)*(.32+.68*day);
+    vec3 groundColor=color;
+    if(space<1.0) {
+        float fog=1.0-exp(-distanceToEye*.00158);
+        fog=max(fog,smoothstep(650.0,1550.0,distanceToEye));
+        groundColor=mix(color,haze,fog);
+    }
+    vec3 orbital=color;
+    if(space>0.0) {
+        float limb=pow(1.0-clamp(facing,0.0,1.0),3.8);
+        orbital=color*(1.0-.28*limb)+air*(.07+.74*limb)*(.22+.78*day)
+                +vec3(.42,.47,.54)*pow(limb,3.0)*(.32+.68*day);
+    }
     vec3 result=mix(groundColor,orbital,space);
-    // Smooth highlight roll-off for bright ice, water reflections and the lit limb.
-    result=min(result,vec3(.76))+.24*(1.0-exp(-max(vec3(0.0),result-.76)/.24));
-    fragColor=vec4(result,Flight.y);
+    fragColor=vec4(rollOff(result),Flight.y);
 }

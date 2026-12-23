@@ -23,3 +23,64 @@ Select Vale in Oculus and open **Shader Pack Settings → Immersion**. The maste
 - **Fireflies** appear on clear nights in outdoor areas in biomes that receive rain. **Starlight** uses the existing star amount. **Shooting Stars** cross a random part of the sky at the selected interval.
 
 For a quick comparison, stand by a lake with grass and trees in a test world. Check clear sunrise, midday rain and a clear night. Look across the water for mist, downward for rings and up for meteors. Toggle the master switch without changing the performance profile. Try disabling mist and fireflies first if frame time increases.
+
+## Flight and Dusk presets
+
+With Minecraft closed, make two copies of the Vale r5.10.1 ZIP in the profile's
+`shaderpacks` folder. Name them `Vale-Flight.zip` and `Vale-Dusk.zip`. Copy the
+two [settings files](presets/) into that same folder, keeping the full
+`.zip.txt` extension. Select either copy in Oculus. Each copy has independent
+settings, so switching back to the original Vale restores its previous look.
+
+Both presets keep Vale's atmospheric effects, Reimagined clouds, night nebulae,
+water reflections and 64-block terrain shadows. They reduce bloom to 0.10 and
+skip the extra FXAA pass.
+
+| Setting | Flight | Dusk |
+| --- | --- | --- |
+| Materials | Basic | Integrated PBR+ |
+| Terrain shadows | Very low | Low |
+| Light shafts | Off | Low |
+| Block reflections | Off | Low |
+
+Start with Flight for travel. Dusk adds depth to sunset lighting and reflective
+surfaces. For maximum frame rate, turn shaders off in Oculus.
+
+### Naboo benchmark
+
+A local Forge 1.20.1 test used an Apple A18 Pro, Oculus, Embeddium and Pinnacle
+of Power 0.37.5. The camera was stationary in Theed at (22, 139, 102), yaw 165°,
+pitch 17°, time 10900. Render and simulation distances were six chunks.
+The 1920 × 1200 run used a 260 FPS cap with VSync off and sampled ten seconds
+per setting after ten seconds of warmup. The Distant Horizons renderer had
+stopped after a generic object error in this run.
+
+| Setting | Approx. FPS | Median frame time | 95th percentile |
+| --- | ---: | ---: | ---: |
+| Saved Vale with generated normals and coated textures | 36 | 28.0 ms | 41.7 ms |
+| Flight | 46 | 19.7 ms | 35.6 ms |
+| Dusk | 39 | 24.3 ms | 41.4 ms |
+| Shaders off | 123 | 7.5 ms | 15.7 ms |
+
+These short samples compare presets at one viewpoint. They exclude the
+repository's separate planet shader optimization. Flight through new chunks,
+combat, weather and fullscreen resolution can change the results.
+
+### Distant Horizons on this Mac
+
+With Distant Horizons 3.4.1, the client reported a null
+`IDhApiGenericObjectShaderProgram` in `GlGenericObjectRenderer.preRender`.
+For this specific error, close the game, back up `config/DistantHorizons.toml`
+and set `enableGenericRendering = false` under
+`[client.advanced.graphics.genericRendering]`. This skips distant objects such
+as beacon beams and DH clouds. The terrain renderer stays enabled. Restore the
+backup to undo the workaround.
+
+In a separate 2304 × 1400 run with that workaround and a 96-chunk distant
+terrain radius, Flight averaged about 27 FPS on both passes. The saved Vale
+settings averaged 23 FPS between those passes. The error did not recur.
+
+With the same workaround and a 32-chunk distant terrain radius, an 800 × 500
+window on the Retina display produced a 1600 × 1000 framebuffer. Flight
+averaged 49.6 and 49.0 FPS, with Dusk at 42.1 FPS between passes. The profile
+keeps its normal 60 FPS cap outside the benchmark.
