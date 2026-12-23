@@ -33,6 +33,7 @@ public record Briefing(String name, Condition condition, List<Order> orders) {
             case INITIATE, PADAWAN, KNIGHT, LIGHT, MASTER -> Contract.REPUBLIC;
             case SITH, HUNTER -> Contract.SEPARATISTS;
             case SMUGGLER -> Contract.FREE;
+            case WITCH -> Campaign.sorcery(p) ? Contract.FREE : Contract.LOCKED;
             case LEGACY -> {
                 var faction=GalacticProfile.pledged(p);
                 if (faction==GalacticFaction.SITH_COVENANT || faction==GalacticFaction.BOUNTY_GUILD)

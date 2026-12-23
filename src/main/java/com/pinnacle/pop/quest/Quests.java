@@ -2,6 +2,7 @@ package com.pinnacle.pop.quest;
 
 import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.util.Reward;
+import com.pinnacle.pop.armor.Vanguard;
 import com.pinnacle.pop.kessel.Phrik;
 import com.pinnacle.pop.kessel.Kessel;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -145,9 +146,15 @@ public final class Quests {
         p.playNotifySound(QuestSounds.COMPLETE.get(), SoundSource.PLAYERS, .56f, 1);
         // An established player can finish several the moment the journal first reads their save.
         String what = done.size() == 1 ? done.get(0).title : done.size() + " quests";
+        String command="/quests";
+        for (var q:done) if (q.line==Line.VANGUARD) {
+            command="/quests gear";
+            what=Vanguard.reward(q).title+" ready in Gear"+(done.size()>1 ? "  •  "+what : "");
+            break;
+        }
         var notice = Reward.QUEST.line("Quest complete", Component.literal(what))
                 .append(Component.literal("  [Claim]").withStyle(s -> s.withColor(0x8BFFE2)));
-        p.sendSystemMessage(Reward.link(notice, "/quests", "Open the journal to claim your rewards"));
+        p.sendSystemMessage(Reward.link(notice, command, "Open the journal to claim your rewards"));
     }
 
     /** Counts one deed toward every open quest that wants it. */
@@ -213,6 +220,11 @@ public final class Quests {
         GalacticLevel.award(p, q.galacticXp());
         int reputation = q.faction == null ? 0 : GalacticProfile.addReputation(p, q.faction, q.rep, "");
         var receipt = Component.literal("+" + q.holocrons + " Jedi Holocron" + (q.holocrons == 1 ? "" : "s"));
+        if (q.line==Line.VANGUARD) {
+            var gear=Vanguard.reward(q).stack();
+            ItemHandlerHelper.giveItemToPlayer(p, gear.copy());
+            receipt.append("   +").append(gear.getHoverName());
+        }
         if (q == Quest.PRISON_BREAK) {
             ItemHandlerHelper.giveItemToPlayer(p, new ItemStack(Kessel.PHRIK.get(), Phrik.REWARD));
             receipt.append("   +" + Phrik.REWARD + " Phrik");
@@ -232,12 +244,14 @@ public final class Quests {
             give(p, q.line.bonus);
             Reward.SERIES.send(p,"Series complete", q.line.title + "   +" + q.line.bonus + " Jedi Holocrons");
         }
-        if (tracked(p) == q) {
+        if (tracked(p) == q || q.line==Line.VANGUARD && tracked(p)==null) {
             Route route = Route.current(Campaign.stage(p));
             int step = route == null ? -1 : route.beats.indexOf(q);
             // A later story checkpoint may be present even if an old journal lacks an earlier step.
             var candidates = step < 0 ? rest : route.beats.subList(step + 1, route.beats.size());
             var next = candidates.stream().filter(o -> status(p, o) == Status.ACTIVE).findFirst().orElse(null);
+            if (next!=null && next.line==Line.VANGUARD)
+                Reward.QUEST.send(p,"Next gear",QuestGuide.read(p).objective(next,progress(p,next))+"  •  "+Vanguard.reward(next).title);
             data(p).putString(TRACKED, next == null ? "" : next.name());
         }
         sync(p, false);
@@ -250,6 +264,10 @@ public final class Quests {
     }
 
     public static QuestPacket.View view(ServerPlayer p, boolean open) {
+        return view(p,open,false);
+    }
+
+    private static QuestPacket.View view(ServerPlayer p, boolean open, boolean gear) {
         var all = Quest.values();
         var status = new Status[all.length];
         var progress = new int[all.length];
@@ -257,7 +275,7 @@ public final class Quests {
             status[q.ordinal()] = status(p, q);
             progress[q.ordinal()] = progress(p, q);
         }
-        return new QuestPacket.View(status, progress, tracked(p), open, QuestGuide.read(p));
+        return new QuestPacket.View(status, progress, tracked(p), open, QuestGuide.read(p), gear);
     }
 
     private static void sync(ServerPlayer p, boolean open) {
@@ -317,6 +335,12 @@ public final class Quests {
                     open(ctx.getSource().getPlayerOrException());
                     return 1;
                 })
+                .then(Commands.literal("gear").executes(ctx -> {
+                    var p=ctx.getSource().getPlayerOrException();
+                    refresh(p);
+                    Network.CH.send(PacketDistributor.PLAYER.with(() -> p),view(p,true,true));
+                    return 1;
+                }))
                 .then(Commands.literal("complete").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .then(Commands.argument("quest", StringArgumentType.word())

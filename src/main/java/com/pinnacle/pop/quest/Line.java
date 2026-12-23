@@ -20,10 +20,11 @@ public enum Line {
     LAST_TAUNG(Kind.WORLD, "The Last Taung", "Mandalore", true, 3),
     NIGHT_SHIFT(Kind.WORLD, "The Night Shift", "Kessel", true, 2),
     DAWN(Kind.JEDI, "The Beacon of Hope", "From the Senate to Wild Space", true, 4),
-    CROWN(Kind.SITH, "The Iron Crown", "From Moraband to Wild Space", true, 4);
+    CROWN(Kind.SITH, "The Iron Crown", "From Moraband to Wild Space", true, 4),
+    VANGUARD(Kind.GEAR, "Vanguard", "From first posting to Siege", true, 4);
 
     public enum Kind {
-        JEDI("Jedi Quests"), HUNTER("Bounty Hunter"), SITH("Sith"), WORLD("World Quests"), CONTRACT("Contracts");
+        JEDI("Jedi Quests"), HUNTER("Bounty Hunter"), SITH("Sith"), WORLD("World Quests"), CONTRACT("Contracts"), GEAR("Gear");
         public final String title;
         Kind(String title) { this.title = title; }
     }

@@ -14,7 +14,8 @@ public enum Route {
     HUNTER("Bounty Hunter", 0xFFFFC66D, SIGN_THE_LEDGER, FIRST_FEE, MATCHED_PAIR, LIVING_PROOF),
     SITH("Sith", 0xFFFF907E, CALL_OF_KYBER, BLADE_OF_YOUR_OWN, THREE_LESSONS, BEFORE_THE_COUNCIL,
             ARCHIVE_HEIST, RED_SAND, SHATTERPOINT, CHART_MORABAND, RED_ECHOES, ASHFALL, SILENCE, IRON_GRIP, STORM_CALLER, NO_MASTERS,
-            OBSIDIAN, MAGMA, ECLIPSE, LORD_OF_ASH, IRON_CROWN);
+            OBSIDIAN, MAGMA, ECLIPSE, LORD_OF_ASH, IRON_CROWN),
+    GEAR("Vanguard", 0xFF75E7BB, FIRST_POSTING, FIELD_TEST, SHELL_ARMOR, BREAKTHROUGH, IRON_LEGACY, SPEARHEAD);
 
     public final String title;
     public final int color;
@@ -36,6 +37,7 @@ public enum Route {
     }
 
     public boolean closed(Stage stage) {
+        if (this == GEAR) return false;
         return switch (stage) {
             case LEGACY, CALL -> false;
             case RUNAWAY, HUNTER -> this != HUNTER;

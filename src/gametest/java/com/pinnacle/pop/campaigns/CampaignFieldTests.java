@@ -151,6 +151,7 @@ public class CampaignFieldTests {
                     p.setShiftKeyDown(true);
                     op.tick();
                     h.assertTrue(op.intel,"Cipher recovered");
+                    p.setHealth(8);
                     for (var point:op.objectives) {
                         seen.add(point.order);
                         stand(p,point.post.at());
@@ -164,6 +165,7 @@ public class CampaignFieldTests {
                         }
                         op.tick();
                         h.assertTrue(point.secured,"Can complete "+point.order);
+                        if (op.secured()==1) h.assertTrue(p.getHealth()>=14,"Patrol medics help before the first duel");
                         if (op.secured()>=2) h.assertTrue(op.commander!=null,"Two posts expose command");
                     }
                     h.assertTrue(op.duelist!=null && op.duelist.paired() && op.duelist.getName().getString().contains("Praxis"),
@@ -176,6 +178,7 @@ public class CampaignFieldTests {
                     int credits=Credits.get(p);
                     op.tick();
                     h.assertTrue(op.closed && Campaigns.wins(p)==++runs && Campaigns.history(p).getInt("best")==100
+                            && Campaigns.best(p,Tier.PATROL)==100 && Campaigns.best(p,Tier.SIEGE)==0
                             && Credits.get(p)==credits && credits>0 && Campaigns.wins(idle)==0,"Pay once per active fighter");
                 } finally { op.finish(false,"Cleanup"); }
             }
@@ -254,6 +257,18 @@ public class CampaignFieldTests {
             blade.hurt(level.damageSources().playerAttack(p),12);
             op.tick();
             h.assertTrue(op.duelist==blade && op.members.get(p).damage>before,"One duel with field credit");
+            // A command salvo brackets the squad with visible flank markers for 50 ticks.
+            op.objectives.get(0).secured=true;
+            op.tick();
+            for (int i=0;i<20;i++) op.tick();
+            h.assertTrue(op.strikes.size()==3 && op.strikes.contains(p.blockPosition()),"Three Siege warning circles");
+            BlockPos center=op.strikes.get(0);
+            var flank=op.strikes.get(1);
+            var safe=flank.getX()==center.getX() ? center.east(5) : center.south(5);
+            stand(p,safe);
+            float health=p.getHealth();
+            for (int i=0;i<10;i++) op.tick();
+            h.assertTrue(op.strikes.isEmpty() && p.getHealth()==health,"Room to dodge the salvo");
             Campaigns.leave(p,"Withdraw");
             h.assertTrue(blade.isRemoved(),"Duelist leaves with the operation");
         } finally { drop(stranger); drop(p); }

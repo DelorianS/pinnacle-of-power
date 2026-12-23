@@ -135,7 +135,11 @@ public final class FrontTrooper extends PathfinderMob {
         boolean rifle=role==Role.MARKSMAN;
         boolean jammed=!ally() && battle.taken(Order.RELAY);
         Vec3 aim=victim.getBoundingBox().getCenter().subtract(getEyePosition().add(0,-.14,0)).normalize();
-        float damage=role.damage*(ally() ? .83f : 1+.13f*battle.tier.ordinal());
+        float damage=role.damage*(ally() ? .83f : switch (battle.tier) {
+            case PATROL -> .8f;
+            case ASSAULT -> 1.13f;
+            case SIEGE -> 1.26f;
+        });
         PlasmaBolt.fire(this,aim,0,getType()==CLONE.get()?0x4AC6FF:0xFF4738,damage,
                 rifle ? 2.4f : 1.55f,jammed ? 5.5f : rifle ? .8f : 2.4f,
                 rifle ? Arsenal.DLT19X_SHOT.get() : Arsenal.PULSE.get(),0);

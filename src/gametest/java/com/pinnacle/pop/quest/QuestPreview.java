@@ -57,7 +57,7 @@ public final class QuestPreview {
             if (!(mc.screen instanceof com.pinnacle.pop.client.ChronicleScreen)) return;
             mc.setScreen(null);
         }
-        if (time == 97 && !(mc.screen instanceof com.pinnacle.pop.client.PlayerIdScreen)) return;
+        if (time == 97 && (mc.screen==null || !mc.screen.getClass().getSimpleName().equals("DatapadScreen"))) return;
         if (time >= 113 && time < 280 && !(mc.screen instanceof com.pinnacle.pop.client.QuestScreen)) return;
         switch (++time) {
             case 40 -> server(p -> {
@@ -80,8 +80,8 @@ public final class QuestPreview {
                 Network.CH.sendToServer(new OpenPlayerIdPacket(-1));
             }
             case 98 -> shot("id");
-            // Through the real button, so its hit box is checked too
-            case 100 -> clickCard(mc, 82, 161);
+            // Use the datapad shortcut for the second entry.
+            case 100 -> key(GLFW.GLFW_KEY_2);
             case 114 -> shot("vigil");
             case 118 -> key(GLFW.GLFW_KEY_UP);
             case 125 -> shot("jedi");
@@ -115,10 +115,16 @@ public final class QuestPreview {
                 Quests.refresh(p);
                 Quests.claim(p,Quest.LAST_VIGIL);
             });
-            case 258 -> { mc.options.guiScale().set(2); mc.resizeDisplay(); for (int i=0; i<5; i++) key(GLFW.GLFW_KEY_Q); }
+            case 246 -> { for (int i=0; i<6; i++) key(GLFW.GLFW_KEY_Q); }
+            case 252 -> shot("gear");
+            case 254 -> { for (int i=0;i<5;i++) key(GLFW.GLFW_KEY_DOWN); }
+            case 257 -> shot("crown");
+            case 258 -> { mc.options.guiScale().set(2); mc.resizeDisplay(); key(GLFW.GLFW_KEY_E); }
             case 265 -> shot("scale2");
             case 268 -> { mc.options.guiScale().set(4); mc.resizeDisplay(); }
-            case 276 -> shot("scale4");
+            case 272 -> key(GLFW.GLFW_KEY_Q);
+            case 276 -> shot("gear-small");
+            case 278 -> key(GLFW.GLFW_KEY_E);
             case 280 -> { key(GLFW.GLFW_KEY_F); mc.options.guiScale().set(0); mc.resizeDisplay(); mc.setScreen(null); }
             case 292 -> shot("hud");
             // Facing west and south of the arena, so the arrow should point right and read about 100m
@@ -133,12 +139,6 @@ public final class QuestPreview {
             case 426 -> mc.stop();
             default -> { }
         }
-    }
-
-    private static void clickCard(Minecraft mc, int x, int y) {
-        int w = mc.screen.width, h = mc.screen.height;
-        float s = Math.min(1f, Math.min((w - 24f) / 340, (h - 34f) / 196));
-        mc.screen.mouseClicked((w - 340 * s) / 2 + x * s, (h - 196 * s) / 2 + y * s, 0);
     }
 
     private static void key(int code) { Minecraft.getInstance().screen.keyPressed(code, 0, 0); }

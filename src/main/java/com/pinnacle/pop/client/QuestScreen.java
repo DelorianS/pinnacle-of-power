@@ -2,6 +2,7 @@ package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.pinnacle.pop.quest.JediHolocron;
+import com.pinnacle.pop.armor.Vanguard;
 import com.pinnacle.pop.quest.Line;
 import com.pinnacle.pop.quest.Quest;
 import com.pinnacle.pop.kessel.Phrik;
@@ -34,7 +35,7 @@ public final class QuestScreen extends DatapadPage {
     private static final int FOOT = 30, HEAD_H = 15, SERIES_H = 25, QUEST_H = 23;
 
     private enum Tab {
-        ALL("Active"), JEDI("Jedi", Route.JEDI), HUNTER("Hunter", Route.HUNTER), SITH("Sith", Route.SITH),
+        ALL("Active"), GEAR("Gear", Route.GEAR), JEDI("Jedi", Route.JEDI), HUNTER("Hunter", Route.HUNTER), SITH("Sith", Route.SITH),
         WORLD("World"), CONTRACT("Jobs"), DONE("Done");
         final String title;
         final Route route;
@@ -47,6 +48,7 @@ public final class QuestScreen extends DatapadPage {
     private record Reward(ItemStack icon, int color, int count, Component name) {}
 
     private final Map<String, ResourceLocation> illustrations = new HashMap<>();
+    private final Map<Vanguard, ItemStack> gearIcons=new java.util.EnumMap<>(Vanguard.class);
     private QuestPacket.View view;
     private final List<Row> rows = new ArrayList<>();
     private Tab tab = Tab.ALL;
@@ -58,6 +60,11 @@ public final class QuestScreen extends DatapadPage {
         super(Component.translatable("screen.pinnacleofpower.quests"));
         this.view = view;
         selected = view.tracked();
+        if (view.gear() || selected!=null && selected.line==Line.VANGUARD) {
+            tab=Tab.GEAR;
+            if (view.gear() || Route.GEAR.beats.stream().anyMatch(q -> view.status(q)==Status.READY)) selected=null;
+            return;
+        }
         Route current = Route.current(view.guide().stage());
         if (current != null && (selected == null || current.beats.contains(selected)))
             tab = Tab.valueOf(current.name());
@@ -82,7 +89,7 @@ public final class QuestScreen extends DatapadPage {
         if (selected == null) return getTitle();
         String path = tab.route == null ? tab.title : tab.route.title;
         return Component.literal(path + ". " + selected.title + ". " + view.status(selected) + ". "
-                + (view.status(selected) == Status.ACTIVE ? view.guide().objective(selected) : selected.objective)
+                + (view.status(selected) == Status.ACTIVE ? view.guide().objective(selected,view.progress(selected)) : selected.objective)
                 + ". " + view.progress(selected) + " of " + selected.need + ". " + selected.brief);
     }
 
@@ -148,8 +155,8 @@ public final class QuestScreen extends DatapadPage {
         if (selected == null || rows.stream().noneMatch(r -> r.quest == selected)) {
             var quests = rows.stream().map(Row::quest).filter(q -> q != null).toList();
             // An old save may have many unclaimed rewards. Open a career on its next playable step.
-            Status first = tab.route == null ? Status.READY : Status.ACTIVE;
-            Status second = tab.route == null ? Status.ACTIVE : Status.READY;
+            Status first = tab.route == null || tab==Tab.GEAR ? Status.READY : Status.ACTIVE;
+            Status second = tab.route == null || tab==Tab.GEAR ? Status.ACTIVE : Status.READY;
             selected = quests.stream().filter(q -> view.status(q) == first).findFirst().orElse(null);
             if (selected == null) selected = quests.stream().filter(q -> view.status(q) == second)
                     .findFirst().orElse(quests.isEmpty() ? null : quests.get(0));
@@ -220,6 +227,11 @@ public final class QuestScreen extends DatapadPage {
         boolean closed = route.closed(view.guide().stage());
         String label = route.title + "   " + finished + " / " + n;
         String rank = closed ? "Path closed" : view.guide().stage() == Campaign.Stage.LEGACY ? "Free study" : view.guide().stage().title;
+        if (route==Route.GEAR) {
+            int points=Vanguard.equipped(minecraft.player);
+            int next=Math.max(2,points+1);
+            rank="Set "+Math.min(4,points)+"/4   •   "+(points>=4 ? "Full power" : "At "+next+"   "+Vanguard.bonus(next));
+        }
         if (!closed && route == Route.JEDI && view.guide().venators() > 0)
             rank = (view.guide().venators() == 1 ? "Knight" : "Master") + "  /  General  /  " +
                     (view.guide().venators() == 1 ? "1 Venator" : "3 Venators");
@@ -312,6 +324,10 @@ public final class QuestScreen extends DatapadPage {
             case CLAIMED -> "Completed";
             default -> (q.need > 1 ? view.progress(q) + "/" + q.need + "   " : "") + QuestClient.whereabouts(q);
         };
+        if (q.line==Line.VANGUARD && s!=Status.UNAVAILABLE) {
+            var gear=Vanguard.reward(q);
+            sub=gear.tier()+"  /  "+gear.title;
+        }
         fit(g, sub, x + 8, y + 14, w - 30, .75f, ready ? 0xFFFFCF5C : MUTED);
         int cx = x + w - 13, cy = y + QUEST_H / 2;
         switch (s) {
@@ -365,6 +381,10 @@ public final class QuestScreen extends DatapadPage {
         Quest q = selected;
         Status s = view.status(q);
         int x = paneX(), r = paneR(), w = r - x, y = top() + 5;
+        if (q.line==Line.VANGUARD) {
+            gearDetails(g,q,s,x,r,y,mx,my);
+            return;
+        }
         if (tab.route == null && (q.line != Line.LAST_TAUNG || height < 240)) {
             fit(g, q.title, x, y, w, 1.3f, CREAM);
             y += 15;
@@ -390,7 +410,7 @@ public final class QuestScreen extends DatapadPage {
         String count = "(" + view.progress(q) + "/" + q.need + ")";
         int cw = font.width(count);
         g.drawString(font, count, r - cw - 5, y + 4, view.progress(q) >= q.need ? 0xFF9FE3B1 : CREAM);
-        fit(g, s == Status.ACTIVE ? view.guide().objective(q) : q.objective, x + 17, y + 4, w - cw - 28, 1, CREAM);
+        fit(g, s == Status.ACTIVE ? view.guide().objective(q,view.progress(q)) : q.objective, x + 17, y + 4, w - cw - 28, 1, CREAM);
         g.fill(x, y + 16, r, y + 18, 0xFF364961);
         g.fill(x, y + 16, x + w * view.progress(q) / q.need, y + 18, accent());
         y += 23;
@@ -421,6 +441,78 @@ public final class QuestScreen extends DatapadPage {
         }
         g.pose().popPose();
         rewards(g, q, s, x, r, rewardsY, mx, my);
+    }
+
+    private void gearDetails(GuiGraphics g,Quest q,Status s,int x,int r,int y,int mx,int my) {
+        var gear=Vanguard.reward(q);
+        int color=switch(gear) {
+            case TREADS, GUARDS -> 0xFF7EE5BA;
+            case SHELL, VISOR -> 0xFF94C9FF;
+            default -> 0xFFFFCF76;
+        };
+        int w=r-x, bottom=height-FOOT, space=bottom-y;
+        int h=Math.max(23,Math.min(46,space/4));
+        g.fillGradient(x,y,r,y+h,mix(color,DARK,.70f),DARK);
+        g.fill(x,y,x+2,y+h,color);
+        var item=gearIcons.computeIfAbsent(gear,Vanguard::stack);
+        float size=(h-6)/16f;
+        g.pose().pushPose();
+        g.pose().translate(x+5,y+3,0);
+        g.pose().scale(size,size,1);
+        g.renderItem(item,0,0);
+        g.pose().popPose();
+        int tx=x+h+3;
+        fit(g,gear.title,tx,y+h/2-10,r-tx-3,h>=30 ? 1.17f : 1,color);
+        fit(g,gear.perk+"  •  Set +"+gear.weight(),tx,y+h/2+2,r-tx-3,.85f,CREAM);
+        boolean hover=mx>=x && mx<r && my>=y && my<y+h;
+        y+=h+5;
+        String count=view.progress(q)+"/"+q.need;
+        int countW=font.width(count);
+        String task=s==Status.ACTIVE ? view.guide().objective(q,view.progress(q)) : q.objective;
+        fit(g,task,x,y,w-countW-5,1,CREAM);
+        g.drawString(font,count,r-countW,y,color);
+        g.fill(x,y+11,r,y+13,0xFF394B62);
+        g.fill(x,y+11,x+w*view.progress(q)/q.need,y+13,color);
+        y+=17;
+        String text=q.brief;
+        if (q==Quest.FIRST_POSTING && s==Status.READY)
+            text="Equip the boots before Patrol. Take two posts to expose command. Win to earn Rally Guards and activate Speed II on hostile kills.";
+        if (s==Status.LOCKED) {
+            int i=Route.GEAR.beats.indexOf(q);
+            while (--i>=0) {
+                var previous=Route.GEAR.beats.get(i);
+                if (view.status(previous)==Status.UNAVAILABLE) continue;
+                text="After "+previous.title+". "+text;
+                break;
+            }
+        } else if (s==Status.UNAVAILABLE) text="This world is unavailable on the server.";
+        else if (q==Quest.FIRST_POSTING && view.guide().stage()==Campaign.Stage.LEGACY)
+            text="Use /faction pledge to choose a side in free play, or forge a saber on Ilum. Wear your boots into Patrol.";
+        int end=bottom-14;
+        float scale=1;
+        while (scale>.61f && font.split(Component.literal(text),(int)(w/scale)).size()*10*scale>end-y) scale-=.05f;
+        for (var line:font.split(Component.literal(text),(int)(w/scale))) {
+            if (y+9*scale>end) break;
+            g.pose().pushPose();
+            g.pose().translate(x,y,0);
+            g.pose().scale(scale,scale,1);
+            g.drawString(font,line,0,0,MUTED);
+            g.pose().popPose();
+            y+=Math.round(10*scale);
+        }
+        int points=Vanguard.equipped(minecraft.player);
+        if (end-y>=44) {
+            fit(g,"Hostile kills   /   8s cooldown",x,y+3,w,.85f,color);
+            for (int i=2;i<=4;i++)
+                fit(g,i+"   "+Vanguard.bonus(i),x,y+14+(i-2)*10,w,.85f,points>=i ? color : MUTED);
+        } else if (end-y>=14) {
+            fit(g,"On kill   •   Speed / Heal / Shield   •   8s",x,y+3,w,.8f,color);
+        }
+        rule(g,x,r,end);
+        String payout=gear.tier()+"   /   "+q.galacticXp()+" XP   •   "+q.holocrons+" holocron"+(q.holocrons==1?"":"s");
+        if (q.credits>0) payout+="   •   "+q.credits+" cr";
+        fit(g,s==Status.CLAIMED ? "Claimed   /   Replace at /vanguard" : payout,x,end+4,w,.86f,GOLD);
+        if (hover) g.renderTooltip(font,item,mx,my);
     }
 
     private List<Reward> rewards(Quest q) {
@@ -489,9 +581,19 @@ public final class QuestScreen extends DatapadPage {
         if (tip != null) g.renderTooltip(font, tip, mx, my);
     }
 
+    private String gearCommand() {
+        if (tab!=Tab.GEAR) return "story";
+        return switch(selected) {
+            case FIELD_TEST, BREAKTHROUGH, SPEARHEAD -> "campaigns";
+            case SHELL_ARMOR -> "spoils";
+            case IRON_LEGACY -> "mandalore";
+            default -> "story";
+        };
+    }
+
     private void footer(GuiGraphics g, int mx, int my) {
         rule(g, 4, width - 4, height - FOOT + 3);
-        button(g, listX(), tab.route != null ? "Open Story" : overview ? "Active Quests" : "Quest Overview", "", true, over(listX(), mx, my));
+        button(g, listX(), tab==Tab.GEAR ? "/"+gearCommand() : tab.route != null ? "Open Story" : overview ? "Active Quests" : "Quest Overview", "", true, over(listX(), mx, my));
         if (selected == null) return;
         Status s = view.status(selected);
         String label = switch (s) {
@@ -661,7 +763,9 @@ public final class QuestScreen extends DatapadPage {
         }
         if (over(listX(), mx, my)) {
             if (tab.route != null) {
-                minecraft.player.connection.sendCommand("story");
+                String command=gearCommand();
+                if (command.equals("mandalore")) minecraft.setScreen(null);
+                minecraft.player.connection.sendCommand(command);
                 return true;
             }
             overview = !overview;

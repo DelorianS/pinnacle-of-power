@@ -1,6 +1,12 @@
 package com.pinnacle.pop.quest;
 
 import com.pinnacle.pop.mmo.GalacticLevel;
+import com.pinnacle.pop.armor.Vanguard;
+import com.pinnacle.pop.armor.Plating;
+import com.pinnacle.pop.campaigns.Briefing;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.nbt.CompoundTag;
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.mmo.GalacticFaction;
@@ -177,6 +183,90 @@ public class QuestTests {
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(JediHolocron.ITEM.get(), 2));
             JediHolocron.ITEM.get().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
             h.assertTrue(PowerData.skillPoints(p) == before + 1 && p.getMainHandItem().getCount() == 1, "One holocron becomes one point");
+        } finally { p.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="quests")
+    public static void vanguardProgression(GameTestHelper h) {
+        var p=player(h,"vanguard_path");
+        try {
+            var root=PowerData.root(p);
+            var story=new CompoundTag();
+            story.putString("stage","HUNTER");
+            story.putInt("baseline",3);
+            root.put("chronicle",story);
+            var ledger=new CompoundTag();
+            ledger.putInt("wins",3);
+            root.put("hunter_ledger",ledger);
+            Quests.refresh(p);
+            h.assertTrue(Quests.status(p,Quest.FIRST_POSTING)==Status.ACTIVE && Quests.status(p,Quest.FIELD_TEST)==Status.LOCKED,
+                    "Old jobs don't skip career introduction");
+            ledger.putInt("wins",4);
+            Quests.refresh(p);
+            h.assertTrue(Quests.claim(p,Quest.FIRST_POSTING) && !Quests.claim(p,Quest.FIRST_POSTING)
+                    && Quests.tracked(p)==Quest.FIELD_TEST, "First claim guides the player to Patrol once");
+            var boots=Vanguard.TREADS.stack();
+            h.assertTrue(p.getInventory().countItem(boots.getItem())==1 && Plating.CARBON_COTTON.installed(boots),
+                    "One pair of trail boots with a plate");
+            var war=new CompoundTag();
+            war.putInt("wins",7);
+            war.putInt("best",100);
+            root.put("field_campaigns",war);
+            root.putBoolean("chitin_guard",true);
+            Quests.refresh(p);
+            h.assertTrue(Quests.status(p,Quest.BREAKTHROUGH)==Status.ACTIVE
+                    && Quests.status(p,Quest.IRON_LEGACY)==Status.LOCKED,"Old wins count, unknown tier does not");
+            war.putInt("best_ASSAULT",60);
+            var spirit=new CompoundTag();
+            root.put("mandalore",spirit);
+            for (int i=0;i<=4;i++) {
+                spirit.putInt("step",i);
+                Quests.refresh(p);
+                var to=QuestGuide.read(p).destination(Quest.IRON_LEGACY,Quests.progress(p,Quest.IRON_LEGACY));
+                h.assertTrue(to.site().equals(com.pinnacle.pop.mandalore.Mandalore.seal(i).name()),"Track ritual "+i);
+            }
+            spirit.putInt("wins",1);
+            war.putInt("best_SIEGE",85);
+            Quests.refresh(p);
+            h.assertTrue(Quests.progress(p,Quest.SPEARHEAD)==85 && !Quests.claim(p,Quest.SPEARHEAD),"A rank is short of the crown");
+            war.putInt("best_SIEGE",90);
+            Quests.refresh(p);
+            Quests.track(p,Quest.SCRAP_VALUE);
+            h.assertTrue(Quests.claim(p,Quest.SPEARHEAD) && Quests.tracked(p)==Quest.SCRAP_VALUE,
+                    "S rank pays without replacing an existing pin");
+            for (var q:Route.GEAR.beats) h.assertTrue(Vanguard.reward(q)!=null,"Every step previews its reward");
+        } finally { p.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="quests")
+    public static void vanguardRally(GameTestHelper h) {
+        var p=player(h,"vanguard_set");
+        try {
+            var story=new CompoundTag();
+            story.putString("stage","WITCH");
+            PowerData.root(p).put("chronicle",story);
+            h.assertTrue(Briefing.contract(p)==Briefing.Contract.LOCKED,"No contracts before rites");
+            story.putBoolean("sorcery",true);
+            Quests.refresh(p);
+            h.assertTrue(Briefing.contract(p)==Briefing.Contract.FREE && Quests.status(p,Quest.FIRST_POSTING)==Status.READY,
+                    "Witch may take either contract after binding");
+            for (var gear:java.util.List.of(Vanguard.SPURS,Vanguard.CROWN)) {
+                var item=gear.stack();
+                h.assertTrue(Plating.count(item)==2 && item.isEnchanted(),"Mythic leaves a custom slot");
+                p.setItemSlot(gear.slot.getSlot(),item);
+            }
+            h.assertTrue(Vanguard.equipped(p)==4,"Two mythic pieces reach full set with chest slot free");
+            p.setHealth(10);
+            var attack=h.getLevel().damageSources().playerAttack(p);
+            h.spawnWithNoFreeWill(EntityType.COW,3,2,6).hurt(attack,200);
+            h.assertFalse(p.hasEffect(MobEffects.MOVEMENT_SPEED),"Passive mobs do not trigger rally");
+            h.spawnWithNoFreeWill(EntityType.HUSK,3,2,7).hurt(attack,200);
+            h.assertTrue(p.hasEffect(MobEffects.MOVEMENT_SPEED) && p.hasEffect(MobEffects.ABSORPTION)
+                    && p.getHealth()==12,"Hostile kill grants stacked set rewards");
+            h.spawnWithNoFreeWill(EntityType.HUSK,3,2,8).hurt(attack,200);
+            h.assertTrue(p.getHealth()==12,"No double heal in cooldown");
         } finally { p.discard(); }
         h.succeed();
     }

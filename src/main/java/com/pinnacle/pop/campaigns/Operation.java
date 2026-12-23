@@ -129,6 +129,13 @@ final class Operation {
         }
         clearHud(p);
         Reward.QUEST.send(p,plan.name(),why);
+        if (why.equals("Lost in action.")) {
+            String tip=commander!=null && commander.isAlive() ? "Take out the officer first to stop orbital fire."
+                    : duelist!=null && !duelWon ? "Fall back to your squad after the first capture. Let them cover the duel."
+                    : "Fight from cover. Clear a post before moving into its capture ring.";
+            p.sendSystemMessage(Reward.link(Reward.QUEST.line("After action",Component.literal(tip+"  [Retry]")),
+                    "/campaigns","Review a new operation after respawning"));
+        }
         if (members.isEmpty()) finish(false,why);
     }
 
@@ -248,7 +255,13 @@ final class Operation {
             }
             if (!complete) return;
             secured=true;
-            if (firstPost==null) firstPost=post;
+            if (firstPost==null) {
+                firstPost=post;
+                if (tier==Tier.PATROL) {
+                    for (var member:members.keySet()) member.heal(6);
+                    tell("Field medics restored up to three hearts. Regroup before the duel.");
+                }
+            }
             if (order==Order.CELL) carrier=null;
             if (order==Order.BATTERY) relief(at,2);
             if (order==Order.BEACON) {
@@ -259,6 +272,7 @@ final class Operation {
             if (plan.condition()==Condition.RESERVES)
                 reinforce(at,16,2,false);
             tell(order.title+" secured. "+order.perk+".");
+            if (secured()==3 && !intel) tell("All posts linked. Cipher located. Sneak at the violet signal for S rank.");
             cue(Arsenal.READY.get(),1.16f);
         }
 
@@ -332,6 +346,7 @@ final class Operation {
             for (int i=0;i<2+tier.ordinal();i++) spawn(position,i==0 ? HEAVY : RIFLE,false,false,null);
             tell("Command exposed. Eliminate the officer"+(secured()<3 ? " or secure the last objective first." : "."));
             cue(Arsenal.SALVO.get(),.82f);
+            if (tier==Tier.SIEGE) tell("Crossfire! Dodge along the line toward or away from the officer.");
             nextStrike=elapsed+100;
         }
         if (commander.getHealth()<=0) {
@@ -360,8 +375,19 @@ final class Operation {
         if (elapsed<nextStrike || commander==null && plan.condition()!=Condition.BARRAGE) return;
         for (var p:members.keySet()) if (strikes.stream().noneMatch(at->at.closerThan(p.blockPosition(),8)))
             strikes.add(p.blockPosition());
-        impact=elapsed+50;
-        nextStrike=elapsed+(commander==null ? 340 : 210);
+        // In Siege, bracket each fighter across the line to command. Move toward or
+        // away from the officer. Keep every circle visible for the entire warning.
+        if (tier==Tier.SIEGE && commander!=null) {
+            for (var at:List.copyOf(strikes)) {
+                boolean alongX=Math.abs(at.getX()-commander.getX()) >= Math.abs(at.getZ()-commander.getZ());
+                for (int side:new int[]{-6,6}) {
+                    var flank=alongX ? at.offset(0,0,side) : at.offset(side,0,0);
+                    if (strikes.stream().noneMatch(mark->mark.closerThan(flank,4))) strikes.add(flank);
+                }
+            }
+        }
+        impact=elapsed+(tier==Tier.PATROL ? 65 : 50);
+        nextStrike=elapsed+(commander==null ? 340 : tier==Tier.SIEGE ? 170 : 210);
         cue(Arsenal.CHARGE.get(),.65f);
     }
 
@@ -409,7 +435,7 @@ final class Operation {
                 Math.round(commander.getHealth()*100/commander.getMaxHealth())));
         for (var p:members.keySet()) {
             var marks=new ArrayList<>(signals);
-            if (!intel && field.intel().closerToCenterThan(p.position(),15)) marks.add(new WarTable.Mark(Order.INTEL,field.intel(),0));
+            if (!intel && (secured()==3 || field.intel().closerToCenterThan(p.position(),15))) marks.add(new WarTable.Mark(Order.INTEL,field.intel(),0));
             WarTable.send(p,new WarTable.Pulse(level.dimension().location(),side,remaining(),secured(),members.get(p).kills,
                     members.size(),intel,Math.min(8,(int)members.get(p).damage),marks,List.copyOf(strikes)));
         }
@@ -432,6 +458,7 @@ final class Operation {
         var log=Campaigns.history(p);
         log.putInt("wins",log.getInt("wins")+1);
         log.putInt("best",Math.max(log.getInt("best"),points));
+        log.putInt("best_" + tier.name(), Math.max(Campaigns.best(p,tier), points));
         int paid=Credits.add(p,tier.credits*points/60);
         int xp=tier.xp*points/60;
         GalacticLevel.award(p,xp);
@@ -440,6 +467,10 @@ final class Operation {
         ItemHandlerHelper.giveItemToPlayer(p,new ItemStack(plate,count));
         Reward.VICTORY.send(p,plan.name()+"  /  "+grade(points),points+"/100  •  "+service.kills+" kills  •  "+secured()+"/3 posts  •  "+(intel?"Intel recovered":"Intel missed"));
         Reward.LOOT.send(p,"Field pay",Reward.paid(paid).append("   +"+xp+" XP   +"+count+" ").append(plate.getDescription()));
+        if (tier==Tier.SIEGE && points<90) {
+            String missed=secured()<3 ? (intel ? "the third post" : "the third post and cipher") : "the cipher";
+            Reward.QUEST.send(p,"Siege Crown","Next time secure "+missed+" before both leaders fall. No speed bonus needed.");
+        }
         for (var next:Tier.values()) if (next.wins==log.getInt("wins")) Reward.RANK.send(p,"Campaigns",next.title+" unlocked");
         p.sendSystemMessage(Reward.link(Component.literal("§b[Next operation]"),"/campaigns","Open the war table"));
     }

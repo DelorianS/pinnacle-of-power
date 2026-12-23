@@ -8,7 +8,7 @@ The board previews the next operation's name, field condition and three orders. 
 |---|---|
 | Jedi Initiate through Master | Republic against B1 battle droids and Praxis |
 | Sith or Bounty Hunter | Separatists against clone troopers and a Jedi |
-| Smuggler | Pick either side for each run |
+| Smuggler or Witch after binding three threads | Pick either side for each run |
 
 Story careers take priority over pledges. Choose a career in **/story** first. In legacy free play, Jedi Order and Galactic Authority pledges serve the Republic. The Sith Covenant and Bounty Guild serve the Separatists. The Crimson Syndicate can take either contract. A trained legacy Jedi without a pledge serves the Republic.
 
@@ -40,7 +40,15 @@ The second capture exposes the commander and escort. Defeat both the officer and
 | Forward post | Clear its defenders | Strip the commander's armor |
 | Power cell | Sneak in the ring, then carry the cell to HQ | Prevent the commander's reserve wave |
 
-Watch for a violet cipher signal within 15 blocks. Sneak within three blocks to recover it for everyone. A run can feature armored shock troops, long-range crossfire, counterattacks on capture or orbital fire. The command fight always brings orbital fire. Move outside red circles before impact.
+Watch for a violet cipher signal within 15 blocks. Capturing all three posts reveals the signal anywhere on the field. Sneak within three blocks to recover it for everyone. A run can feature armored shock troops, long-range crossfire, counterattacks on capture or orbital fire. The command fight always brings orbital fire. Move outside red circles before impact.
+
+## Building a Vanguard set
+
+In [Gear](QUESTS.md#vanguard-gear), pin the operation you need. The board selects the recommended unlocked difficulty for you. You can still choose another tier.
+
+* **Patrol** gives the squad up to three hearts back at the first capture. Hostile troops hit 20% less hard than before and red circles give you 3.25 seconds to move.
+* **Assault** gives you 2.5 seconds to escape orbital fire. Clear the forward post to remove command armor when that order is available.
+* **Siege** brackets your position with two extra strike circles during the command fight. Move toward or away from the officer to escape. The next salvo comes every 8.5 seconds until the officer falls. For the Siege Crown, secure all three posts and the cipher before finishing both leaders. There is no time bonus requirement for S rank.
 
 ## Field pay
 

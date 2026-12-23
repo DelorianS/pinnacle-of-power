@@ -37,6 +37,8 @@ public final class QuestClient {
     static int venators() { return latest == null ? 0 : latest.guide().venators(); }
 
     static String summary() {
+        if (latest!=null) for (var q:com.pinnacle.pop.quest.Route.GEAR.beats)
+            if (latest.status(q)==Status.READY) return com.pinnacle.pop.armor.Vanguard.reward(q).title+" ready in Gear";
         if (claimable()) return "Reward ready to claim";
         return latest != null && latest.tracked() != null ? latest.tracked().title : "Journal & navigation";
     }
@@ -85,12 +87,14 @@ public final class QuestClient {
         GuiGraphics g = e.getGuiGraphics();
         var font = mc.font;
 
-        String goal = ready ? "Open Quests on your datapad to claim" : latest.guide().objective(q);
+        boolean gear=q.line==com.pinnacle.pop.quest.Line.VANGUARD;
+        String goal = ready ? (gear ? "Claim in /quests gear" : "Claim in /quests") : latest.guide().objective(q,latest.progress(q));
         String count = !ready && q.need > 1 ? "  " + latest.progress(q) + "/" + q.need : "";
         Place to = destination(q);
         int d = distance(q);
         String where = ready || to == null ? "" : d < 0 ? to.planet() : to.site() + "  " + d + "m";
 
+        if (gear && where.isEmpty()) where=com.pinnacle.pop.armor.Vanguard.reward(q).title;
         int max = e.getWindow().getGuiScaledWidth() / 2 - 20;
         int x = 8, y = e.getWindow().getGuiScaledHeight() / 3;
         // The Jedi trials journal already uses this corner on Ilum and Kamino.
@@ -104,7 +108,8 @@ public final class QuestClient {
         g.drawString(font, font.plainSubstrByWidth(goal, w - 10 - font.width(count)) + count, x + 6, y + 16, CREAM);
         if (where.isEmpty()) return;
         g.drawString(font, font.plainSubstrByWidth(where, w - 22), x + 18, y + 28, 0xFFA9B6CE);
-        if (d < 0) QuestScreen.pin(g, x + 10, y + 32, 0xFFA9B6CE, 0xFF283348);
+        if (gear && (to==null || ready)) QuestScreen.diamond(g,x+10,y+32,3,GOLD);
+        else if (d < 0) QuestScreen.pin(g, x + 10, y + 32, 0xFFA9B6CE, 0xFF283348);
         else pointer(g, x + 10, y + 32, to, mc.player.getX(), mc.player.getZ(), mc.player.getViewYRot(e.getPartialTick()));
     }
 

@@ -1,12 +1,12 @@
 # Quests
 
-Press **U** for your Player ID, then choose **Quests**. `/quests` opens the same menu. A gold diamond on the button means a reward is waiting.
+Press **U** for the datapad, then choose **Quests** or press **2**. `/quests` opens the same menu. A gold diamond on the button means a reward is waiting.
 
 Quests need no accepting. Every open quest watches what you already do, and progress made before this update counts where the save recorded it. Finish a quest, select it and choose **Claim Rewards**. The reward panel shows the [Galactic XP](CHRONICLE.md#galactic-levels) paid on that first claim.
 
 | Control | Action |
 | --- | --- |
-| Q / E | Move between Active, Jedi, Hunter, Sith, World, Jobs and Done |
+| Q / E | Move between Active, Gear, Jedi, Hunter, Sith, World, Jobs and Done |
 | ↑ / ↓ or click | Choose a quest |
 | F | Navigate, cancel navigation or claim |
 | Route progress bar | Click a segment to inspect that step |
@@ -28,6 +28,25 @@ Hunters and smugglers can spend their skill points in [Field training](CHRONICLE
 The Jedi and Sith routes share their opening steps and rewards. The tracker can guide you from one echo to the next, from the current lesson to the council, or from a bounty target back to its issuer. Freight guidance follows your manifest from packing through inspection to the receiving fixer. When you claim a pinned quest, navigation continues to the next open objective.
 
 Jedi, Hunter and Sith tabs each have a distinct sound. Opening, selection, pinning, completion and claiming have separate cues. The final claim in a series plays a longer cadence. The files are synthesized by `tools/gen_quest_sounds.py`.
+
+## Vanguard gear
+
+Open **/quests gear** to see the six pieces you can earn. Hover over a piece to inspect its plates, enchantment and set bonuses. Select any step on the timeline to plan ahead. Press **F** to pin a destination or claim a finished step. Your first gear claim starts tracking the next open step if you have no other pin.
+
+| Stage | Goal | Reward |
+| --- | --- | --- |
+| Scout | Forge your first saber, turn in your first career bounty or freight job, or bind the witch threads. In free play, pledge to a combat faction or forge a saber. | Trail Boots with Feather Falling II |
+| Scout | Win a Patrol or harder operation. Fight from cover and regroup after the first post. | Rally Guards with Projectile Protection II |
+| Veteran | Lure the Acklay into a pillar on Geonosis. Claim scales in /spoils and use three together. | Acklay Carapace with Protection II |
+| Veteran | Win an Assault or Siege operation. | Breach Visor with Protection II |
+| Mythic | Kneel at the three seals and the heart on Mandalore. Win the spirit duel. | Taung Spurs with Feather Falling IV |
+| Mythic | Earn 90 points in one Siege. Recover the cipher and take all three posts before defeating both leaders. | Siege Crown with Protection IV and 600 credits |
+
+**Build around your play style.** Scout and Veteran gear each count for one point. Mythic pieces count for two. A hostile kill grants Speed II for four seconds at two points, also heals one heart at three, and also grants two temporary absorption hearts at four if you have no shield. The effects share an eight-second cooldown. Spawner mobs and players give no bonus. Wear the Spurs and Crown together to free your chest and leg slots.
+
+All pieces are Durasteel. Repair them with iron, or add different [plates](ARMOR.md) at an anvil. If a piece breaks or gets lost, **/vanguard** offers replacements for 350 credits or 900 for Mythic. Replacements have the original enchantment and plates. Custom upgrades stay on the old item.
+
+Campaigns require Easy or higher. Older saves keep their recorded job, victory, scale and duel progress. Older campaign records combined all difficulties, so earn a fresh Assault or Siege result for the tier-specific steps. Gear progression is optional and leaves story choices intact.
 
 ## The Iron Hive
 

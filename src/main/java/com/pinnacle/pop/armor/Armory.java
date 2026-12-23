@@ -38,9 +38,14 @@ public final class Armory {
         public float getKnockbackResistance() { return .025f; }
     }
 
+    private static final java.util.Map<ArmorItem.Type, RegistryObject<Item>> SUIT =
+            new java.util.EnumMap<>(ArmorItem.Type.class);
+
+    public static ItemStack piece(ArmorItem.Type type) { return new ItemStack(SUIT.get(type).get()); }
+
     public static void register(IEventBus bus) {
         for (var type : ArmorItem.Type.values())
-            ITEMS.register("durasteel_" + type.getName(), () -> new ArmorItem(Suit.DURASTEEL, type, new Item.Properties()));
+            SUIT.put(type, ITEMS.register("durasteel_" + type.getName(), () -> new ArmorItem(Suit.DURASTEEL, type, new Item.Properties())));
         ITEMS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             for (var item : ITEMS.getEntries()) {

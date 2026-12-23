@@ -443,6 +443,16 @@ public final class Campaign {
         if (previous!=next) GalacticLevel.award(p,xp);
         refresh(p);
         com.pinnacle.pop.quest.Quests.refresh(p);
+        if (previous!=next && (next==INITIATE || next==WITCH || next==HUNTER || next==SMUGGLER)) {
+            String task=switch(next) {
+                case INITIATE -> "Forge your saber";
+                case WITCH -> "Bind the three threads";
+                case HUNTER -> "Turn in your first bounty";
+                default -> "Deliver your first shipment";
+            };
+            p.sendSystemMessage(Reward.link(Reward.DISCOVERY.line("Vanguard",
+                    Component.literal(task+" to earn Trail Boots  •  [Gear]")), "/quests gear", "Preview your path to the Siege Crown"));
+        }
         if (next==RUNAWAY) return; // The next decision opens immediately.
         String name=switch(next) {
             case LEGACY -> "Sorcery";

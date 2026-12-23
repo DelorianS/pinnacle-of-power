@@ -4,6 +4,8 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.power.PowerData;
+import com.pinnacle.pop.quest.Quest;
+import com.pinnacle.pop.quest.Quests;
 import com.pinnacle.pop.space.Galaxy;
 import com.pinnacle.pop.util.Reward;
 import net.minecraft.commands.Commands;
@@ -39,7 +41,8 @@ public final class Campaigns {
         if (!root.contains(KEY)) root.put(KEY,new CompoundTag());
         return root.getCompound(KEY);
     }
-    static int wins(ServerPlayer p) { return history(p).getInt("wins"); }
+    public static int best(ServerPlayer p,Tier tier) { return history(p).getInt("best_" + tier.name()); }
+    public static int wins(ServerPlayer p) { return history(p).getInt("wins"); }
     private static List<Operation> list(ServerPlayer p) {
         return FRONTS.computeIfAbsent(p.server,k->new ArrayList<>());
     }
@@ -75,7 +78,7 @@ public final class Campaigns {
         if (p instanceof FakePlayer || !p.isAlive() || p.isSpectator() || p.isPassenger() || p.isSleeping()
                 || !p.onGround() || Police.detained(p)) return "Deploy on foot, on solid ground.";
         if (p.level().getDifficulty()==Difficulty.PEACEFUL) return "Switch off Peaceful to fight.";
-        if (contract(p)==Contract.LOCKED) return "Requires a Jedi, Sith, Hunter, Smuggler or a free play faction.";
+        if (contract(p)==Contract.LOCKED) return "Choose a career in /story, finish the witch rites or pledge in free play.";
         return "";
     }
 
@@ -88,6 +91,13 @@ public final class Campaigns {
         return "";
     }
 
+    static Tier suggested(ServerPlayer p) {
+        var goal=Quests.tracked(p);
+        if (goal==Quest.SPEARHEAD && wins(p)>=Tier.SIEGE.wins) return Tier.SIEGE;
+        if ((goal==Quest.BREAKTHROUGH || goal==Quest.SPEARHEAD) && wins(p)>=Tier.ASSAULT.wins) return Tier.ASSAULT;
+        return Tier.PATROL;
+    }
+
     private static int open(ServerPlayer p) {
         var op=active(p);
         var mode=op==null ? BRIEF : ACTIVE;
@@ -95,7 +105,7 @@ public final class Campaigns {
         var side=op==null ? (contract(p)==Contract.SEPARATISTS ? Side.SEPARATISTS : Side.REPUBLIC) : op.side;
         String info=mode==ACTIVE ? "" : mode==JOIN ? op.joinIssue(p) : ready(p);
         WarTable.send(p,new WarTable.Menu(mode,contract(p),wins(p),history(p).getInt("best"),
-                op==null ? next(p) : op.seed,side,op==null ? Tier.PATROL : op.tier,info));
+                op==null ? next(p) : op.seed,side,op==null ? suggested(p) : op.tier,info));
         return 1;
     }
 

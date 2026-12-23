@@ -62,6 +62,10 @@ public enum Plating {
         return stack.getItem() instanceof ArmorItem && stack.hasTag() && stack.getTag().getBoolean(key);
     }
 
+    void install(ItemStack stack) {
+        if (!installed(stack) && count(stack)<LIMIT) stack.getOrCreateTag().putBoolean(key, true);
+    }
+
     public static int count(ItemStack stack) {
         int n = 0;
         for (var type : TYPES) if (type.installed(stack)) n++;
@@ -79,7 +83,7 @@ public enum Plating {
         var type = material(event.getRight());
         if (type==null || type.installed(armor) || count(armor)>=LIMIT) return;
         var result = armor.copy();
-        result.getOrCreateTag().putBoolean(type.key, true);
+        type.install(result);
         event.setMaterialCost(1);
         event.setCost(type.levels);
         event.setOutput(result);

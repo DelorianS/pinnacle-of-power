@@ -1,6 +1,8 @@
 package com.pinnacle.pop.quest;
 
 import com.pinnacle.pop.bounty.Bounties;
+import com.pinnacle.pop.campaigns.Campaigns;
+import com.pinnacle.pop.campaigns.Briefing;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.exile.ExileWorlds;
 import com.pinnacle.pop.geonosis.Geonosis;
@@ -230,7 +232,39 @@ public enum Quest {
             state(5,p -> Starlight.progress(p,3)).at(Place.on(StorySite.VAULT,"Starlight Vault")).holocrons(4)),
     IRON_CROWN(Line.CROWN, "The Iron Crown", "Decide the fleet’s course",
             "Open /story at the heart. Challenge the Empire or vanish beyond the Rim. Your title and three skill points are permanent.",
-            state(1,p -> Starlight.progress(p,4)).at(Place.on(StorySite.VAULT,"Starlight Vault")).rep(SITH_COVENANT,150));
+            state(1,p -> Starlight.progress(p,4)).at(Place.on(StorySite.VAULT,"Starlight Vault")).rep(SITH_COVENANT,150)),
+
+    FIRST_POSTING(Line.VANGUARD, "First Posting", "Earn your Trail Boots",
+            "Choose a path in /story. Forge a saber, finish one job or bind the three threads. Wear your boots into Patrol.",
+            state(1, Quest::firstPosting)),
+    FIELD_TEST(Line.VANGUARD, "Under Fire", "Win a Patrol or higher",
+            "Open /campaigns on flat ground. Capture two posts, beat the duelist and officer. Deal 8 damage for credit. Plate your boots with the salvage at an anvil.",
+            state(1, Campaigns::wins)),
+    SHELL_ARMOR(Line.VANGUARD, "The Red Pit", "Use three Acklay Scales",
+            "Fly to Geonosis. Bait a charge into a pillar, then attack. Jump the wave. Collect scales in /spoils and use three together.",
+            state(1, p -> AcklayScales.hardened(p) ? 1 : 0)
+                    .at(Place.at(Geonosis.WORLD, "Geonosis", "Petranaki arena", 0, 9))),
+    BREAKTHROUGH(Line.VANGUARD, "Breakthrough", "Win Assault or Siege",
+            "Select Assault in /campaigns. Capture a third post for its perk before facing the officer. Save Durasteel salvage for a free plating slot.",
+            state(1, p -> Campaigns.best(p, Briefing.Tier.ASSAULT) > 0 || Campaigns.best(p, Briefing.Tier.SIEGE) > 0 ? 1 : 0)),
+    IRON_LEGACY(Line.VANGUARD, "The Last Mask", "Defeat Mandalore the Ultimate",
+            "Kneel at three blue flames, then the heart seal. Use /mandalore duel. Circle the shield. Jump his wave. These boots replace your first pair.",
+            state(5, p -> Mandalore.wins(p)>0 ? 5 : Mandalore.awake(p) ? 4 : Mandalore.oaths(p))
+                    .at(Place.at(Mandalore.WORLD, "Mandalore", "Heart seal", 0, 0)).holocrons(2)),
+    SPEARHEAD(Line.VANGUARD, "Spearhead", "Earn S rank in Siege",
+            "Win three operations to unlock Siege. Take all posts and grab the cipher before both leaders fall. No speed bonus needed.",
+            state(90, p -> Campaigns.best(p, Briefing.Tier.SIEGE)).holocrons(3).credits(600));
+
+    private static int firstPosting(ServerPlayer p) {
+        return switch (Campaign.stage(p)) {
+            case HUNTER, SMUGGLER -> Campaign.jobs(p);
+            case WITCH -> Campaign.sorcery(p) ? 1 : 0;
+            case LEGACY -> Briefing.contract(p) != Briefing.Contract.LOCKED ? 1 : 0;
+            case INITIATE -> JediTrials.progress(p) >= Stage.STRIKE.ordinal() ? 1 : 0;
+            case PADAWAN, KNIGHT, LIGHT, MASTER, SITH -> 1;
+            default -> 0;
+        };
+    }
 
     public int galacticXp() { return 40 * holocrons; }
 

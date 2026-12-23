@@ -132,7 +132,12 @@ public final class CampaignScreen extends DatapadPage {
         if (live!=null) note=live.secured()+"/3 secured  •  "+live.squad()+"/4 players  •  "+clock(live.seconds())+
                 " left  •  "+(live.contribution()<8 ? live.contribution()+"/8 damage for pay" : "Pay qualified");
         label(g,note,13,216,444,menu.info().isEmpty() || menu.mode()==ACTIVE ? WHITE : GOLD);
-        label(g,"S+   /   All posts, cipher and half the clock left",13,237,287,GOLD);
+        String prize=switch (tier) {
+            case PATROL -> "Scout   /   Rally Guards   •   Heal at first post";
+            case ASSAULT -> "Veteran   /   Breach Visor   •   Win Assault";
+            case SIEGE -> "Mythic   /   Siege Crown   •   All posts + cipher";
+        };
+        label(g,live==null ? prize : "S+   /   All posts, cipher and half the clock left",13,237,287,GOLD);
         label(g,live==null ? "Deal at least 8 damage to qualify for field pay." :
                 "Hover over an order to see its tactical benefit.",13,250,285,MUTED);
         String action=switch(menu.mode()) {
