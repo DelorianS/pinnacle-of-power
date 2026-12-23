@@ -32,55 +32,57 @@ public final class ExileGenerator extends FlatLevelSource {
     static final Codec<ExileGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             FlatLevelGeneratorSettings.CODEC.fieldOf("settings").forGetter(ExileGenerator::settings),
             Codec.BOOL.fieldOf("forest").forGetter(g -> g.forest),
-            Codec.BOOL.optionalFieldOf("mandalore", false).forGetter(g -> g.mandalore)
+            Codec.BOOL.optionalFieldOf("mandalore", false).forGetter(g -> g.mandalore),
+            Codec.BOOL.optionalFieldOf("yavin", false).forGetter(g -> g.yavin)
     ).apply(instance, ExileGenerator::new));
-    private final boolean forest, mandalore;
+    private final boolean forest, mandalore, yavin;
     private static final int HEIGHT = 256;
     private static final int FLOOR = 80;
 
-    private ExileGenerator(FlatLevelGeneratorSettings settings, boolean forest, boolean mandalore) {
+    private ExileGenerator(FlatLevelGeneratorSettings settings, boolean forest, boolean mandalore, boolean yavin) {
         super(settings);
         this.forest = forest;
         this.mandalore = mandalore;
+        this.yavin = yavin;
     }
 
     @Override protected Codec<? extends ChunkGenerator> codec() { return CODEC; }
     @Override public int getMinY() { return 0; }
     @Override public int getGenDepth() { return HEIGHT; }
-    @Override public int getSeaLevel() { return 64; }
+    @Override public int getSeaLevel() { return yavin ? 70 : 64; }
     @Override public int getSpawnHeight(LevelHeightAccessor level) { return FLOOR + 1; }
 
     // Initialized only when the first shrine chunk is requested, after block registration.
     private static final class Plans {
-        static final BlockState[][] TREE = read("veil_tree", 73);
-        static final BlockState[][] GATE = read("ashen_gate", 89);
-        static final BlockState[][] COURT = read("mandalore_court", 73);
+        static final BlockState[][] TREE = read("veil_tree", 49, 73);
+        static final BlockState[][] GATE = read("ashen_gate", 49, 89);
+        static final BlockState[][] COURT = read("mandalore_court", 49, 73);
+    }
 
-        private static BlockState[][] read(String name, int depth) {
-            try (var file = ExileGenerator.class.getResourceAsStream("/data/pinnacleofpower/structures/" + name + ".nbt")) {
-                var tag = NbtIo.readCompressed(Objects.requireNonNull(file, name));
-                var size = tag.getList("size", 3);
-                if (size.getInt(0) != 49 || size.getInt(2) != depth || size.getInt(1) > HEIGHT - FLOOR)
-                    throw new IllegalStateException("Incorrect shrine bounds for " + name);
-                var entries = tag.getList("palette", 10);
-                var palette = new BlockState[entries.size()];
-                for (int i = 0; i < palette.length; i++)
-                    palette[i] = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), entries.getCompound(i));
-                var columns = new BlockState[49 * depth][size.getInt(1)];
-                for (var col : columns) Arrays.fill(col, AIR.defaultBlockState());
-                for (var entry : tag.getList("blocks", 10)) {
-                    var cell = (CompoundTag) entry;
-                    var pos = cell.getList("pos", 3);
-                    columns[49 * pos.getInt(2) + pos.getInt(0)][pos.getInt(1)] = palette[cell.getInt("state")];
-                }
-                return columns;
-            } catch (IOException e) {
-                throw new IllegalStateException("Unable to load " + name, e);
+    static BlockState[][] read(String name, int width, int depth) {
+        try (var file = ExileGenerator.class.getResourceAsStream("/data/pinnacleofpower/structures/" + name + ".nbt")) {
+            var tag = NbtIo.readCompressed(Objects.requireNonNull(file, name));
+            var size = tag.getList("size", 3);
+            if (size.getInt(0) != width || size.getInt(2) != depth || size.getInt(1) > HEIGHT - FLOOR)
+                throw new IllegalStateException("Incorrect shrine bounds for " + name);
+            var entries = tag.getList("palette", 10);
+            var palette = new BlockState[entries.size()];
+            for (int i = 0; i < palette.length; i++)
+                palette[i] = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), entries.getCompound(i));
+            var columns = new BlockState[width * depth][size.getInt(1)];
+            for (var col : columns) Arrays.fill(col, AIR.defaultBlockState());
+            for (var entry : tag.getList("blocks", 10)) {
+                var cell = (CompoundTag) entry;
+                var pos = cell.getList("pos", 3);
+                columns[width * pos.getInt(2) + pos.getInt(0)][pos.getInt(1)] = palette[cell.getInt("state")];
             }
+            return columns;
+        } catch (IOException e) {
+            throw new IllegalStateException("Unable to load " + name, e);
         }
     }
 
-    private static int hash(int x, int z) {
+    static int hash(int x, int z) {
         int h = x * 0x632be5ab ^ z * 0x9e3779b9;
         h = (h ^ h >>> 16) * 0x85ebca6b;
         return (h ^ h >>> 13) & Integer.MAX_VALUE;
@@ -140,7 +142,7 @@ public final class ExileGenerator extends FlatLevelSource {
     }
 
     private BlockState[] column(BlockState[] out, int x, int z) {
-        return column(out, x, z, forest, mandalore);
+        return yavin ? YavinTerrain.column(out,x,z) : column(out, x, z, forest, mandalore);
     }
 
     public static BlockState[] mandalore(BlockState[] out, int x, int z) {

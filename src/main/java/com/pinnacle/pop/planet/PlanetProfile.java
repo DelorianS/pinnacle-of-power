@@ -28,7 +28,8 @@ public enum PlanetProfile {
     MARS("ad_astra:mars","suit","receiver",0xE19463,.23f),
     VENUS("ad_astra:venus","fumes","furnace",0xE5B552,.42f),
     MOON("ad_astra:moon","suit","receiver",0,0),
-    MERCURY("ad_astra:mercury","suit","thermal",0,0);
+    MERCURY("ad_astra:mercury","suit","thermal",0,0),
+    YAVIN("pinnacleofpower:yavin_4","forest_air","reedbird",0x88CFC0,.44f);
 
     public final ResourceLocation id;
     public final SoundEvent bed,call;

@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": { "item": "minecraft:echo_shard" },
+    "title": { "translate": "advancement.pinnacleofpower.banished" },
+    "description": { "translate": "advancement.pinnacleofpower.banished.desc" },
+    "frame": "challenge",
+    "hidden": true
+  },
+  "criteria": { "banished": { "trigger": "minecraft:impossible" } }
+}

@@ -1,5 +1,6 @@
 package com.pinnacle.pop.entity;
 
+import com.pinnacle.pop.yavin.Yavin;
 import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.mandalore.Mandalore;
 import com.pinnacle.pop.kessel.Kessel;
@@ -686,6 +687,7 @@ public final class Starship extends Entity {
         boolean capital=destination!=null && id.equals(Coruscant.CITY);
         boolean naboo=destination!=null && id.equals(Naboo.WORLD);
         boolean bespin=destination!=null && id.equals(Bespin.WORLD);
+        boolean yavin=destination!=null && id.equals(Yavin.WORLD);
         boolean mandalore=destination!=null && id.equals(Mandalore.WORLD);
         boolean kessel=destination!=null && id.equals(Kessel.WORLD);
         boolean tatooine=destination!=null && id.equals(TatooineTowns.WORLD);
@@ -708,6 +710,8 @@ public final class Starship extends Entity {
 
         if (capital) y = Math.max(surface + 12, 166);
         else if (naboo) y = Math.max(surface + 12, 156);
+        // A lower run-in keeps the summit above the nose of the ship in first person.
+        else if (yavin) y = Math.max(surface + 12, Yavin.HEART.y+3);
         else if (Galaxy.isOrbit(target)) y = Math.max(160, surface + 8);
         else if (Galaxy.isOrbit(level())) y = Math.max(surface + 8, target.getMaxBuildHeight() - 48);
         if (pad!=null) y=pad.getY()+46;
@@ -722,9 +726,9 @@ public final class Starship extends Entity {
         next.restoreFrom(this);
         next.entityData.set(JUMP, 0);
         next.setDeltaMovement(Vec3.ZERO);
-        boolean faceNorth = kessel || mandalore || bespin || naboo || tatooine || expedition;
+        boolean faceNorth = yavin || kessel || mandalore || bespin || naboo || tatooine || expedition;
         float arriveYaw = capital ? 90 : faceNorth ? 180 : getYRot();
-        float arrivePitch = kessel ? 35 : mandalore ? 42 : bespin ? 22 : capital ? 19 : naboo ? 14 : tatooine ? 31 : orbitalJump ? 62 : expedition ? 29 : 0;
+        float arrivePitch = yavin ? 7 : kessel ? 35 : mandalore ? 42 : bespin ? 22 : capital ? 19 : naboo ? 14 : tatooine ? 31 : orbitalJump ? 62 : expedition ? 29 : 0;
         if (pad!=null) {
             arriveYaw=180;
             arrivePitch=23;

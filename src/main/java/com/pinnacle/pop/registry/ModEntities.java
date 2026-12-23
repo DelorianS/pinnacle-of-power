@@ -20,6 +20,7 @@ import com.pinnacle.pop.fleet.FieldClone;
 import com.pinnacle.pop.fleet.TroopTransport;
 import com.pinnacle.pop.fleet.DockedFighter;
 import com.pinnacle.pop.entity.TuskenRaider;
+import com.pinnacle.pop.entity.ExarKun;
 import com.pinnacle.pop.entity.AshHound;
 import com.pinnacle.pop.entity.MeteorEntity;
 import com.pinnacle.pop.entity.ReturningSaber;
@@ -38,6 +39,10 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, PinnacleOfPower.MODID);
+
+    public static final RegistryObject<EntityType<ExarKun>> EXAR_KUN = ENTITIES.register("exar_kun", () ->
+            EntityType.Builder.of(ExarKun::new, MobCategory.MONSTER).sized(.85f,2.45f)
+                    .noSave().fireImmune().clientTrackingRange(10).updateInterval(1).build("exar_kun"));
 
     public static final RegistryObject<EntityType<BaneSpirit>> BANE_SPIRIT = ENTITIES.register("bane_spirit", () ->
             EntityType.Builder.of(BaneSpirit::new, MobCategory.MONSTER).sized(1.12f,2.8f)
@@ -164,6 +169,7 @@ public class ModEntities {
     }
 
     public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(EXAR_KUN.get(), ExarKun.attributes().build());
         event.put(BANE_SPIRIT.get(), BaneSpirit.attributes().build());
         event.put(MANDALORE_SPIRIT.get(), MandaloreSpirit.attributes().build());
         event.put(ASH_HOUND.get(), AshHound.attributes().build());

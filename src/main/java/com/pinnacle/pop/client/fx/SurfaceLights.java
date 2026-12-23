@@ -76,6 +76,17 @@ final class SurfaceLights {
             double t=time*.019+seed;
             var base=new Vec3(x+.5,y+.22,z+.5);
             switch (world) {
+                case YAVIN -> {
+                    // Keep the ritual floor clear so flashes can't obscure a dodge cue.
+                    if((double)x*x+(double)z*z<27*27) continue;
+                    for(int k=0;k<5;k++) {
+                        double a=t*.79+2.4*k;
+                        var mote=base.add(3.5*Math.sin(a),1.8+1.5*Math.cos(t*1.3+k),4*Math.cos(a*.63));
+                        float pulse=fade*(float)Math.pow(.5+.5*Math.sin(t*3.1+k),3);
+                        batch.halo(mote,.38f,0x6BEACB,pulse*.52f);
+                        batch.halo(mote,.075f,0xF4FFD0,pulse);
+                    }
+                }
                 case NABOO -> {
                     if (!level.getFluidState(new BlockPos(x,y-1,z)).is(FluidTags.WATER)) continue;
                     batch.halo(base,9,.95f,0xB7EFE5,fade*.15f);

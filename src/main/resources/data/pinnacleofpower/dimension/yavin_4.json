@@ -1,0 +1,20 @@
+{
+  "type": "pinnacleofpower:yavin_4",
+  "generator": {
+    "type": "pinnacleofpower:exile",
+    "settings": {
+      "biome": "pinnacleofpower:yavin_4",
+      "features": false,
+      "lakes": false,
+      "structure_overrides": [],
+      "layers": [
+        {
+          "height": 1,
+          "block": "minecraft:bedrock"
+        }
+      ]
+    },
+    "forest": false,
+    "yavin": true
+  }
+}

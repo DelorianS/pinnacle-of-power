@@ -1,5 +1,6 @@
 package com.pinnacle.pop.trials;
 
+import com.pinnacle.pop.yavin.Yavin;
 import com.pinnacle.pop.bespin.Bespin;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -26,7 +27,7 @@ public final class TrialGenerator extends FlatLevelSource {
     public static final ResourceLocation ILUM = ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, "ilum");
     public static final ResourceLocation KAMINO = ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, "kamino");
     public static final java.util.Map<ResourceLocation, ResourceLocation> ORBITS = java.util.Map.of(
-            Bespin.WORLD, Bespin.ORBIT, ILUM, ILUM.withSuffix("_orbit"), KAMINO, KAMINO.withSuffix("_orbit"));
+            Yavin.WORLD, Yavin.ORBIT, Bespin.WORLD, Bespin.ORBIT, ILUM, ILUM.withSuffix("_orbit"), KAMINO, KAMINO.withSuffix("_orbit"));
     static final Codec<TrialGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             FlatLevelGeneratorSettings.CODEC.fieldOf("settings").forGetter(TrialGenerator::settings),
             Codec.BOOL.fieldOf("ocean").forGetter(g -> g.ocean)

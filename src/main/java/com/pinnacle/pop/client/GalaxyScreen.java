@@ -1,5 +1,6 @@
 package com.pinnacle.pop.client;
 
+import com.pinnacle.pop.yavin.Yavin;
 import com.pinnacle.pop.trials.TrialGenerator;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.pinnacle.pop.PinnacleOfPower;
@@ -55,6 +56,7 @@ public final class GalaxyScreen extends Screen {
     private static final Map<ResourceLocation, Curated> CURATED = Map.of(
             SYS_CORE, new Curated(42f, -22f, 0xFFF4D4, "core_worlds"),
             SYS_MID_RIM, new Curated(156f, 94f, 0xFFE494, "mid_rim"),
+            Yavin.SYSTEM, new Curated(191f, -144f, 0xFF7854, "outer_rim"),
             SYS_OUTER_RIM, new Curated(278f, -24f, 0xFFB06E, "outer_rim"),
             SYS_SOL, new Curated(-236f, 78f, 0xFFE88C, "orion_spur"),
             SYS_PROXIMA, new Curated(-318f, -36f, 0xFF9266, "orion_spur")
@@ -185,6 +187,8 @@ public final class GalaxyScreen extends Screen {
     private void buildHyperlanes() {
         connectIfPresent(SYS_CORE, SYS_MID_RIM);
         connectIfPresent(SYS_MID_RIM, SYS_OUTER_RIM);
+        connectIfPresent(SYS_OUTER_RIM, Yavin.SYSTEM);
+        connectIfPresent(SYS_CORE, Yavin.SYSTEM);
         connectIfPresent(SYS_CORE, SYS_SOL);
         connectIfPresent(SYS_SOL, SYS_PROXIMA);
         // Connect any extra expansion systems to their nearest charted neighbor
@@ -296,7 +300,7 @@ public final class GalaxyScreen extends Screen {
         for (var entry : worlds) {
             var id = entry.world().dimension();
             if (!TrialGenerator.ORBITS.containsKey(id)) continue;
-            int top = 78 + 32 * shortcuts.size();
+            int top = 78 + Mth.clamp((height-159)/3, 24, 32) * shortcuts.size();
             Button pin = addRenderableWidget(Button.builder(name("planet", id), b -> select(id))
                     .bounds(x + 30, top, PANEL - 50, 20).build(HoloButton::new));
             shortcuts.put(pin, entry);

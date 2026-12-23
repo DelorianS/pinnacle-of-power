@@ -117,6 +117,40 @@ public class ExarKunTests {
         h.succeed();
     }
 
+    @GameTest(template="arena",batch="kun")
+    public static void sharedVictory(GameTestHelper h) {
+        var world=h.getLevel();
+        var home=Vec3.atCenterOf(h.absolutePos(new BlockPos(2,0,2)).atY(200));
+        try (var a=new Fighter(world,home.add(0,0,3)); var b=new Fighter(world,home.add(3,0,0))) {
+            // Start at rank 5 so the first payout doesn't also trigger the rank-5 credit bonus.
+            GalacticLevel.award(a,500);
+            int start=Credits.get(a);
+            for (int fight=0;fight<2;fight++) {
+                var boss=ModEntities.EXAR_KUN.get().create(world);
+                boss.moveTo(home);
+                try {
+                    advance(boss,RISE.ticks+1);
+                    h.assertTrue(boss.hurt(a.damageSources().playerAttack(a),10),"Assist lands");
+                    for (int i=0;i<2;i++) {
+                        boss.setHealth(phaseFloor(boss));
+                        advance(boss,ASCEND.ticks+1);
+                    }
+                    boss.setHealth(1);
+                    boss.hurt(b.damageSources().playerAttack(b),30);
+                    h.assertTrue(boss.isDeadOrDying(),"Final blow lands");
+                    for(var player:java.util.List.of(a,b)) {
+                        h.assertTrue(player.getInventory().items.stream().filter(
+                                stack->stack.getItem() instanceof SaberItem).count()==1,"One staff per contributor, even after a rematch");
+                    }
+                    h.assertTrue(Credits.get(a)==start+2500+fight*600,"Assist and rematch payouts");
+                } finally {
+                    boss.discard();
+                }
+            }
+        }
+        h.succeed();
+    }
+
     private static float phaseFloor(ExarKun kun) {
         return kun.getMaxHealth()*(3-kun.phase())/3;
     }

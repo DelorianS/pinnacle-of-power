@@ -2,6 +2,7 @@ package com.pinnacle.pop.client;
 
 import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.space.OrbitalTerrain;
+import com.pinnacle.pop.yavin.Yavin;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -35,6 +36,7 @@ import org.joml.Vector3f;
 public final class CapitalSky {
     private static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(
             PinnacleOfPower.MODID,"textures/fx/white.png");
+    private static final ResourceLocation GIANT = Yavin.SYSTEM.withPath("textures/environment/yavin.png");
     private static final ResourceLocation CLOUDS = Bespin.WORLD.withPath("textures/environment/bespin_clouds.png");
     private static final ResourceLocation MIST = Bespin.WORLD.withPath("textures/environment/bespin_mist.png");
     private static final int[] PAINT = {0xB8BCC2,0xAF4737,0xC49436,0x51778B,0x8F9290,0xE3D5BB};
@@ -211,7 +213,23 @@ public final class CapitalSky {
         ps.mulPose(new org.joml.Quaternionf(event.getCamera().rotation()).conjugate());
         starfield(event, ps.last().pose(), buffers.getBuffer(stars), distance*.90f);
         buffers.endBatch(stars);
-
+        // The flight backdrop covers the vanilla and Ad Astra skies. Keep the parent
+        // planet between the star field and the curved moon, facing the northern approach.
+        if (Yavin.ORBIT.equals(event.getCamera().getEntity().level().dimension().location())) {
+            ps.mulPose(Axis.YP.rotationDegrees(199));
+            ps.mulPose(Axis.XP.rotationDegrees(-18));
+            ps.translate(0,0,far*.79f);
+            ps.mulPose(Axis.ZP.rotationDegrees(-16));
+            var disk=RenderType.entityTranslucentEmissive(GIANT);
+            var out=buffers.getBuffer(disk);
+            var mat=ps.last().pose();
+            float r=far*.34f;
+            vertex(out,mat,-r,-r,0,1,1,0xffffff);
+            vertex(out,mat,-r, r,0,1,0,0xffffff);
+            vertex(out,mat, r, r,0,0,0,0xffffff);
+            vertex(out,mat, r,-r,0,0,1,0xffffff);
+            buffers.endBatch(disk);
+        }
     }
 
     private static void starfield(RenderLevelStageEvent event, Matrix4f mat, VertexConsumer out, float depth) {

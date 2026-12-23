@@ -4,7 +4,7 @@ import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.item.SaberTuning.Dial;
 import com.pinnacle.pop.mmo.GalacticLevel;
-import com.pinnacle.pop.power.PowerData;
+import com.pinnacle.pop.yavin.Yavin;
 import com.pinnacle.pop.registry.Sabers;
 import com.pinnacle.pop.space.Credits;
 import com.pinnacle.pop.util.Reward;
@@ -297,10 +297,20 @@ public final class ExarKun extends Monster implements GeoEntity {
         var m=move();
         int t=frame()+1;
         setAction(m,t);
-        if (m==ASCEND && t==18 && level().noCollision(this,getBoundingBox().move(home.subtract(position())))) {
-            setPos(home);
-            face(target);
-            playSound(SoundEvents.ENDERMAN_TELEPORT,1,.7f);
+        if (m==ASCEND) {
+            // The wisps mark the return point before the spirit crosses the court.
+            var level=(ServerLevel)level();
+            for (int side=-1;side<=1;side+=2) {
+                double r=.25+Math.abs(18-t)*.11, angle=t*.32;
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,home.x+side*r*Math.cos(angle),
+                        home.y+.15+.07*t,home.z+side*r*Math.sin(angle),1,.045,.04,.045,.004);
+            }
+            if (t==18 && level.noCollision(this,getBoundingBox().move(home.subtract(position())))) {
+                level.sendParticles(ParticleTypes.SOUL,getX(),getY()+1,getZ(),16,.36,.7,.36,.04);
+                teleportTo(home.x,home.y,home.z);
+                face(target);
+                playSound(SoundEvents.ENDERMAN_TELEPORT,1,.7f);
+            }
         }
         attack(m,t,party);
         if (t>=m.ticks || m==IDLE && t>=IDLE.ticks-(phase()-1)*5) {
@@ -322,8 +332,7 @@ public final class ExarKun extends Monster implements GeoEntity {
         contributors.add(killer.getUUID());
         for (var p:world.getPlayers(this::inside)) {
             if (!contributors.contains(p.getUUID())) continue;
-            boolean first=!PowerData.root(p).getBoolean("DefeatedExarKun");
-            PowerData.root(p).putBoolean("DefeatedExarKun",true);
+            boolean first=Yavin.recordVictory(p);
             int credits=Credits.add(p,first?2500:600);
             var rank=GalacticLevel.at(GalacticLevel.total(p));
             GalacticLevel.award(p,first?Math.max(500,rank.required()/3):125);

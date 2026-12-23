@@ -80,7 +80,7 @@ public final class QuestClient {
 
     @SubscribeEvent public static void questTracker(RenderGuiEvent.Post e) {
         var mc = Minecraft.getInstance();
-        if (latest == null || latest.tracked() == null || CampaignScreen.current()!=null || mc.player == null || mc.player.isSpectator()
+        if (latest == null || latest.tracked() == null || ArenaBossBar.fightingKun() || CampaignScreen.current()!=null || mc.player == null || mc.player.isSpectator()
                 || mc.screen != null || mc.options.hideGui || mc.options.renderDebug) return;
         Quest q = latest.tracked();
         boolean ready = latest.status(q) == Status.READY;

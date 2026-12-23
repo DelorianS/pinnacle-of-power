@@ -10,6 +10,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -22,6 +23,12 @@ public final class ArenaBossBar {
     private static final ResourceLocation CREST = ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID,"textures/gui/acklay_crest.png");
     private static final ResourceLocation BANE = ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID,"textures/gui/bane_crest.png");
     private static UUID current;
+    private static boolean fightingKun;
+
+    // Boss bars render between the GUI's Pre event and the objective trackers in Post.
+    @SubscribeEvent public static void reset(RenderGuiEvent.Pre event) { fightingKun=false; }
+    static boolean fightingKun() { return fightingKun; }
+
     private static float trail, lastTick;
 
     @SubscribeEvent public static void draw(CustomizeGuiOverlayEvent.BossEventProgress event) {
@@ -33,6 +40,7 @@ public final class ArenaBossBar {
         if (!kun && !bane && !spirit && !title.getKey().startsWith("boss.pinnacleofpower.acklay.")) return;
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        if(kun) fightingKun=true;
         event.setCanceled(true);
         event.setIncrement(40);
         var g = event.getGuiGraphics();
@@ -81,7 +89,7 @@ public final class ArenaBossBar {
         g.drawString(font,name,x,y+3,0xFFFFE6AC);
         String amount = Mth.ceil(hp*100)+"%";
         g.drawString(font,amount,r-8-font.width(amount),y+3,bright);
-        String phase = kun ? (stunned ? "OPEN" : rage ? "ECLIPSE" : "YAVIN IV") : stunned ? "EXPOSED" : bane ? "MORABAND" : rage ? "FRENZY" : spirit ? "SPIRIT" : "PETRANAKI";
+        String phase = kun ? (stunned ? "OPEN" : rage ? "ECLIPSE" : hp<=2f/3 ? "TEMPEST" : "YAVIN IV") : stunned ? "EXPOSED" : bane ? "MORABAND" : rage ? "FRENZY" : spirit ? "SPIRIT" : "PETRANAKI";
         int left = Math.max(x+font.width(name)+5,x+(span-font.width(phase))/2);
         if (left+font.width(phase)<r-13-font.width(amount))
             g.drawString(font,phase,left,y+3,stunned || rage ? bright : 0xFFC1A888);

@@ -26,7 +26,7 @@ public final class StoryHud {
 
     @SubscribeEvent public static void draw(RenderGuiEvent.Post event) {
         var mc = Minecraft.getInstance();
-        if (cue == null || CampaignScreen.current()!=null || mc.player == null || !mc.player.isAlive() || mc.player.isSpectator()
+        if (cue == null || ArenaBossBar.fightingKun() || CampaignScreen.current()!=null || mc.player == null || !mc.player.isAlive() || mc.player.isSpectator()
                 || mc.screen != null || mc.options.hideGui || mc.options.renderDebug || mc.player.isPassenger()) return;
         var g = event.getGuiGraphics();
         var font = mc.font;

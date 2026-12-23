@@ -1,5 +1,6 @@
 package com.pinnacle.pop.quest;
 
+import com.pinnacle.pop.yavin.Yavin;
 import com.pinnacle.pop.bounty.Bounties;
 import com.pinnacle.pop.campaigns.Campaigns;
 import com.pinnacle.pop.campaigns.Briefing;
@@ -253,7 +254,14 @@ public enum Quest {
                     .at(Place.at(Mandalore.WORLD, "Mandalore", "Heart seal", 0, 0)).holocrons(2)),
     SPEARHEAD(Line.VANGUARD, "Spearhead", "Earn S rank in Siege",
             "Win three operations to unlock Siege. Take all posts and grab the cipher before both leaders fall. No speed bonus needed.",
-            state(90, p -> Campaigns.best(p, Briefing.Tier.SIEGE)).holocrons(3).credits(600));
+            state(90, p -> Campaigns.best(p, Briefing.Tier.SIEGE)).holocrons(3).credits(600)),
+
+    JUNGLE_STAIR(Line.MASSASSI, "Stone Above the Trees", "Find the summit seal",
+            "Land on Yavin 4. Follow the stone path north and climb the south stair of the Massassi temple. Look for blue fire.",
+            state(1, p -> Yavin.discovered(p) ? 1 : 0).at(Place.at(Yavin.WORLD, "Yavin 4", "Summit seal", 0, 14))),
+    BANISH_KUN(Line.MASSASSI, "The Last Echo", "Banish the spirit of Exar Kun",
+            "Use the seal empty-handed. Dodge both cuts, sidestep the charge and leave the lightning marks. Run into the eye of the nova.",
+            state(1, p -> Yavin.defeated(p) ? 1 : 0).at(Place.at(Yavin.WORLD, "Yavin 4", "Summit seal", 0, 14)).holocrons(3));
 
     private static int firstPosting(ServerPlayer p) {
         return switch (Campaign.stage(p)) {

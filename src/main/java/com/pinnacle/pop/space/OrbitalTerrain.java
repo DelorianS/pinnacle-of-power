@@ -1,10 +1,12 @@
 package com.pinnacle.pop.space;
 
+import com.pinnacle.pop.yavin.Yavin;
 import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.bespin.CloudCity;
 import com.pinnacle.pop.city.CityColumn;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.exile.ExileGenerator;
+import com.pinnacle.pop.exile.YavinTerrain;
 import com.pinnacle.pop.geonosis.Geonosis;
 import com.pinnacle.pop.geonosis.GeonosisColumn;
 import com.pinnacle.pop.kessel.Kessel;
@@ -29,6 +31,7 @@ public enum OrbitalTerrain {
     LAKES(Naboo.WORLD, Naboo.ORBIT, 72, 0x649feb, 0x486544, .66f),
     DESERT(Geonosis.WORLD, Geonosis.ORBIT, 78, 0xf59c67, 0xbb633c, .19f),
     MINES(Kessel.WORLD, Kessel.ORBIT, 81, 0xe8b174, 0x946841, .34f),
+    CANOPY(Yavin.WORLD, Yavin.ORBIT, 91, 0x78cde4, 0x356841, .48f),
     HIGHLANDS(Mandalore.WORLD, Mandalore.ORBIT, 88, 0x91b4d6, 0x807d73, .38f),
     CLOUDS(Bespin.WORLD, Bespin.ORBIT, 151, 0xffb986, 0xd98e5b, 1f),
     ICE(TrialGenerator.ILUM, TrialGenerator.ORBITS.get(TrialGenerator.ILUM), 100, 0x7cbbff, 0xb3d4eb, .44f),
@@ -60,7 +63,7 @@ public enum OrbitalTerrain {
 
     public int entry() {
         return switch(this) {
-            case HIGHLANDS -> 208;
+            case HIGHLANDS, CANOPY -> 208;
             case CLOUDS -> 400;
             default -> 272;
         };
@@ -69,14 +72,17 @@ public enum OrbitalTerrain {
     /** Scratch arrays belong to one worker. A zero sample means no solid surface (e.g. outside Cloud City). */
     public interface Columns { BlockState[] at(int x,int z); }
 
+    private int minY() { return this==HIGHLANDS || this==CANOPY ? 0 : -64; }
+
     public Columns columns() {
-        var scratch=new BlockState[this==HIGHLANDS?256:384];
+        var scratch=new BlockState[minY()==0?256:384];
         return switch(this) {
             case CITY -> new CityColumn()::build;
             case LAKES -> new NabooColumn()::build;
             case CLOUDS -> new CloudCity()::build;
             case DESERT -> new GeonosisColumn()::skyline;
             case MINES -> (x,z)->KesselGenerator.column(scratch,x,z);
+            case CANOPY -> (x,z)->YavinTerrain.column(scratch,x,z);
             case HIGHLANDS -> (x,z)->ExileGenerator.mandalore(scratch,x,z);
             case SEA,ICE -> (x,z)->TrialGenerator.column(scratch,x,z,this==SEA);
             case DUNES -> (x,z)->TatooineTowns.skyline(scratch,x,z);
@@ -86,7 +92,7 @@ public enum OrbitalTerrain {
     public int sample(Columns columns, int x, int z) {
         var states=columns.at(x,z);
         for(int i=states.length-1;i>=0;i--) {
-            if(!states[i].isAir()) return pack(i+1+(this==HIGHLANDS?0:-64),states[i]);
+            if(!states[i].isAir()) return pack(i+1+minY(),states[i]);
         }
         return 0;
     }

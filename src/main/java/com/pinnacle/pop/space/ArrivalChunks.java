@@ -1,5 +1,6 @@
 package com.pinnacle.pop.space;
 
+import com.pinnacle.pop.yavin.Yavin;
 import com.pinnacle.pop.Config;
 import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.city.Coruscant;
@@ -46,6 +47,7 @@ public final class ArrivalChunks extends SavedData {
         var id=target.dimension().location();
         BlockPos at=null;
         if (id.equals(Bespin.WORLD)) at=Bespin.PORT;
+        else if (id.equals(Yavin.WORLD) && !Yavin.ORBIT.equals(from)) at=Yavin.CLEARING;
         else if (id.equals(Mandalore.WORLD)) at=Mandalore.PORT;
         else if (id.equals(Coruscant.CITY) && !Coruscant.ORBIT.equals(from)) at=Coruscant.PORT;
         else if (id.equals(Naboo.WORLD) && !Naboo.ORBIT.equals(from)) at=Naboo.PORT;
@@ -113,7 +115,7 @@ public final class ArrivalChunks extends SavedData {
         var work=data(server);
         var hidden=AdAstraCompat.hiddenWorlds();
         for (var id:List.of(TatooineTowns.WORLD,Coruscant.CITY,Naboo.WORLD,Bespin.WORLD,Geonosis.WORLD,
-                Mandalore.WORLD,Kessel.WORLD,TrialGenerator.ILUM,TrialGenerator.KAMINO)) {
+                Mandalore.WORLD,Kessel.WORLD,Yavin.WORLD,TrialGenerator.ILUM,TrialGenerator.KAMINO)) {
             var level=Galaxy.level(server,id);
             if (level==null || Galaxy.world(id)==null || hidden.contains(id.toString())) continue;
             // The story opens at the south gate. Prioritize this before the first player logs in.

@@ -140,7 +140,7 @@ public final class PlanetAtmosphere {
             case GEONOSIS -> .8f+5.5f*gust;
             case HOTH, GLACIO -> 3+4*gust+10*front;
             case ILUM -> 1.4f+3*front;
-            case ENDOR -> 1+9*front;
+            case ENDOR, YAVIN -> 1+9*front;
             case MUSTAFAR -> 3+6*front;
             case MORABAND, MARS -> .3f+3*gust;
             case MANDALORE, VENUS -> .5f+2*gust;
@@ -174,7 +174,7 @@ public final class PlanetAtmosphere {
                     double y=low ? floor+.2+r.nextDouble()*1.2 : Math.max(eye.y,floor)+r.nextDouble()*9;
                     blow(mc,ParticleTypes.SNOWFLAKE,x,y,z,-speed,low ? .025 : -.10,.58*speed,low ? 23 : 42);
                 }
-                case ENDOR -> {
+                case ENDOR, YAVIN -> {
                     if (r.nextFloat()<front) {
                         // Showers fall in clearings, with slower drips under the canopy.
                         int crown=level.getHeight(Heightmap.Types.MOTION_BLOCKING,Mth.floor(x),Mth.floor(z));
@@ -267,7 +267,7 @@ public final class PlanetAtmosphere {
             case TATOOINE -> .18f+.22f*gust+.57f*storm;
             case GEONOSIS -> .3f+.26f*gust;
             case HOTH, GLACIO -> .21f+.18f*gust+.58f*storm;
-            case ENDOR -> .25f+.35f*storm;
+            case ENDOR, YAVIN -> .25f+.35f*storm;
             case MUSTAFAR -> .38f+.15f*gust+.36f*storm;
             case DATHOMIR, VENUS -> .45f+.24f*storm;
             case ILUM, MORABAND -> .24f+.26f*gust;

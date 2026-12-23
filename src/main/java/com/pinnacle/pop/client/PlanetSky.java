@@ -28,7 +28,7 @@ public final class PlanetSky {
     private static final ResourceLocation COMPANION=texture("twin_sun");
     private static final ResourceLocation CHALK=texture("chalk_moon"), ICE=texture("ice_moon"),
             EMBER=texture("ember_moon"), JADE=texture("jade_moon"),
-            GIANT=texture("banded_giant"), AMBER=texture("amber_giant");
+            YAVIN=texture("yavin"), GIANT=texture("banded_giant"), AMBER=texture("amber_giant");
 
     @SubscribeEvent public static void sky(RenderLevelStageEvent event) {
         if (event.getStage()!=RenderLevelStageEvent.Stage.AFTER_SKY) return;
@@ -65,6 +65,11 @@ public final class PlanetSky {
             }
             switch (world) {
                 case GEONOSIS -> rings(sky,opacity);
+                case YAVIN -> {
+                    body(sky,YAVIN,199+drift,32,23,-16,.94f-.44f*level.getRainLevel(part));
+                    body(sky,CHALK,164+drift,29,3,-9,opacity);
+                    body(sky,ICE,229+drift,40,1.7f,-12,opacity);
+                }
                 case ENDOR -> body(sky,GIANT,201+drift,27,23,-21,opacity);
                 case DATHOMIR -> {
                     body(sky,JADE,158+drift,29,13,12,opacity);

@@ -1,0 +1,10 @@
+{
+  "dimension": "pinnacleofpower:yavin_4",
+  "gravity": 9.3,
+  "oxygen": true,
+  "solar_power": 22,
+  "solar_system": "pinnacleofpower:yavin",
+  "temperature": 29,
+  "orbit": "pinnacleofpower:yavin_4_orbit",
+  "tier": 4
+}
