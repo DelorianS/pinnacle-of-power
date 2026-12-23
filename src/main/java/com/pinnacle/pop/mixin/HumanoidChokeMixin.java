@@ -21,6 +21,7 @@ abstract class HumanoidChokeMixin {
         HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
         if(entity instanceof net.minecraft.world.entity.player.Player player)
             com.pinnacle.pop.client.SaberDraw.vanilla(player,model,ageInTicks-player.tickCount);
+        com.pinnacle.pop.client.DuelPose.apply(entity,model,ageInTicks-entity.tickCount);
         ChokePose.applyHumanoid(entity, ageInTicks, model.head, model.hat,
                 model.rightArm, model.leftArm, model.rightLeg, model.leftLeg);
     }

@@ -142,6 +142,7 @@ final class MartialStrike extends BasicAttackAnimation {
         foe.setDeltaMovement(out.scale(power*weight).add(0,lift*weight,0));
         foe.hurtMarked=true;
         if (kick()) {
+            com.pinnacle.pop.combat.BladeDuel.kicked(foe,p);
             boolean snap=move==Move.SNAP;
             Vec3 contact=foe.getBoundingBox().getCenter().subtract(out.scale(foe.getBbWidth()*.42));
             beat(p,snap?0:1,contact,out,power);

@@ -2,7 +2,7 @@ package com.pinnacle.pop.entity;
 
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.compat.DuelistPatch;
-import com.pinnacle.pop.compat.SaberClash;
+import com.pinnacle.pop.combat.BladeDuel;
 import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.registry.ForceSounds;
@@ -60,6 +60,61 @@ public final class SaberDuelist extends Monster {
     private int guardUntil;
     private boolean counter, parried;
     private int lastCut = -31, braceUntil = -1, nextBrace;
+
+    // A duelist studies the rhythm of incoming cuts. Enough light ones in a row and the next is turned.
+    private static final int READ_MEMORY = 34, READ_REST = 70, FALL_BACK = 20, FALL_BACK_REST = 180;
+    private int catches, lastCatch = -100, nextRead, retreatUntil = -1, nextRetreat, recoilUntil = -1, strings;
+    private boolean answer;
+
+    private int patience() { return paired() || master() ? 2 : knight() || lord() ? 3 : 4; }
+
+    /** How well this fighter carries the weight of a catch. Lower is steadier. */
+    public float mettle() {
+        return master() ? .8f : lord() || heavy() ? .85f : paired() ? 1.1f : 1;
+    }
+
+    /** Called for each cut this duelist can meet. True turns it aside and opens the attacker. */
+    public boolean reads(LivingEntity attacker, boolean heavyCut) {
+        if (scout() || isNoAi()) return false;
+        if (heavyCut || tickCount - lastCatch > READ_MEMORY) catches = 0;
+        lastCatch = tickCount;
+        if (heavyCut) return false;
+        if (catches >= patience() && tickCount >= nextRead && getTarget() == attacker) {
+            catches = 0;
+            nextRead = tickCount + READ_REST;
+            guardUntil = 0;
+            counter = true;
+            return true;
+        }
+        // The ring and hiss announce the read one cut early.
+        if (++catches == patience() && tickCount + 12 >= nextRead) {
+            signal(.47);
+            Fx.soundVar((ServerLevel) level(), position(), ForceSounds.HISS.get(), .72f, 1.45f);
+        }
+        return false;
+    }
+
+    /** A catch puts the blade in front of an opponent who has just spent a cut. Most of the time, answer it. */
+    public void caught(LivingEntity attacker) {
+        if (scout() || getTarget() != attacker || random.nextFloat() > (heavy() ? .55f : .75f)) return;
+        answer = true;
+    }
+
+    /** A kick or a broken guard loses the rhythm. */
+    public void unsettled() {
+        catches = 0;
+        guardUntil = 0;
+        nextRead = Math.max(nextRead, tickCount + 20);
+    }
+
+    public void opened() {
+        unsettled();
+        counter = answer = false;
+        braceUntil = followThrough = -1;
+        nextRetreat = Math.max(nextRetreat, tickCount + 60);
+    }
+
+    public void recoil(int ticks) { recoilUntil = tickCount + ticks; }
 
     private int followThrough = -1, pressTarget, feintUntil = -1;
 
@@ -161,13 +216,11 @@ public final class SaberDuelist extends Monster {
                 || !source.is(DamageTypes.PLAYER_ATTACK) || !(source.getDirectEntity() instanceof Player attacker)
                 || attacker.position().subtract(position()).dot(getLookAngle()) <= 0)
             return super.hurt(source, amount);
-        if (tickCount < guardUntil && (!Compat.epicFight() || !DuelistPatch.busy(this))) {
+        if (tickCount < guardUntil && BladeDuel.opening(this, attacker) == 0 && (!Compat.epicFight() || !DuelistPatch.busy(this))) {
             guardUntil = 0;
             counter = true;
-            if (Compat.epicFight()) {
-                DuelistPatch.guard(this);
-                if (SaberClash.guarded(this, source, true)) return false;
-            }
+            if (BladeDuel.guarded(this, source, true)) return false;
+            if (Compat.epicFight()) DuelistPatch.guard(this);
             Vec3 facing = getLookAngle();
             Vec3 contact = getEyePosition().add(facing.scale(.75)).add(0, -.36, 0);
             if (SaberItem.lit(attacker.getMainHandItem()))
@@ -180,7 +233,7 @@ public final class SaberDuelist extends Monster {
         }
         boolean hurt = super.hurt(source, amount);
         if (hurt && getTarget() == attacker && !parried && tickCount >= nextBrace
-                && SaberItem.lit(attacker.getMainHandItem()) && (!Compat.epicFight() || SaberClash.bladeStrike(this, source))) {
+                && SaberItem.lit(attacker.getMainHandItem()) && BladeDuel.contact(this, source)) {
             // Both hits must land. A second collider on the same tick is still one cut.
             if (tickCount > lastCut && tickCount - lastCut <= 30) {
                 braceUntil = tickCount + 30;
@@ -306,7 +359,9 @@ public final class SaberDuelist extends Monster {
                     if (dist < 6.25) doHurtTarget(target);
                 }
                 step = (step + 1) % 3;
-                delay = step == 0 ? 27 : heavy() ? 6 : 3;
+                // Blade against blade the strings run together, with a proper breath after every third.
+                boolean breath = !SaberItem.lit(target.getMainHandItem()) || step == 0 && ++strings % 3 == 0;
+                delay = step == 0 ? breath ? 27 : 10 + random.nextInt(6) : heavy() ? 6 : 3;
                 if (!Compat.epicFight()) delay += 10;
             }
             cancelWindup();
@@ -326,9 +381,11 @@ public final class SaberDuelist extends Monster {
             feet.observe(null);
             navigation.stop();
             guardUntil = 0;
-            counter = parried = false;
+            counter = parried = answer = false;
             force.cancel();
             lastCut = -31;
+            catches = 0;
+            retreatUntil = -1;
             followThrough = feintUntil = braceUntil = -1;
             cancelWindup();
         }
@@ -344,6 +401,16 @@ public final class SaberDuelist extends Monster {
                 navigation.stop();
                 force.cancel();
                 cancelWindup();
+                return;
+            }
+            if (BladeDuel.broken(SaberDuelist.this) || tickCount < recoilUntil) {
+                // Beaten open. Nothing to do but get the blade back.
+                navigation.stop();
+                force.cancel();
+                cancelWindup();
+                counter = false;
+                step = 0;
+                delay = Math.max(delay, 6);
                 return;
             }
             if (committed == null) {
@@ -374,6 +441,16 @@ public final class SaberDuelist extends Monster {
                 delay = 0;
                 counter = false;
             }
+            if (answer) {
+                answer = false;
+                if (visible && dist < 13 && windup == 0 && hurtTime == 0 && braceUntil < tickCount) {
+                    // Come back off the bind with a quick second cut instead of a fresh wind-up.
+                    if (step == 0) step = 1;
+                    delay = Math.min(delay, heavy() ? 3 : 1);
+                    followThrough = tickCount + 20;
+                    pressTarget = target.getId();
+                }
+            }
             if (!visible || dist >= 20) braceUntil = -1;
             if (tickCount <= braceUntil) {
                 // Two fast frontal cuts draw the same guard as a completed chain.
@@ -384,6 +461,24 @@ public final class SaberDuelist extends Monster {
                 braceUntil = followThrough = -1;
                 step = 0;
                 delay = 27;
+            }
+            boolean opening = visible && dist < 16 && BladeDuel.opening(target, SaberDuelist.this) > 0;
+            if (opening) {
+                guardUntil = 0;
+                retreatUntil = -1;
+                if (windup == 0) delay = Math.min(delay, heavy() ? 3 : 1);
+            } else if (retreatUntil < tickCount && tickCount >= nextRetreat && windup == 0 && dist < 16
+                    && SaberItem.lit(target.getMainHandItem()) && BladeDuel.poise(SaberDuelist.this) < 35) {
+                nextRetreat = tickCount + FALL_BACK_REST;
+                retreatUntil = tickCount + FALL_BACK;
+                step = 0;
+            }
+            if (tickCount < retreatUntil) {
+                // Tired. Give ground, circle and get the guard back before the next exchange.
+                navigation.stop();
+                getMoveControl().strafe(-.62f, (tickCount / 40) % 2 == 0 ? .5f : -.5f);
+                delay = Math.max(delay, 4);
+                return;
             }
             boolean press = tickCount <= followThrough && target.getId() == pressTarget
                     && visible && dist < 13 && hurtTime == 0 && SaberItem.lit(target.getMainHandItem());
@@ -440,10 +535,11 @@ public final class SaberDuelist extends Monster {
                 }
             }
             // Close the gap left by the backward step before committing to a follow-up.
-            double reach = press || step == 0 && SaberItem.lit(target.getMainHandItem()) ? 3.80 : heavy() ? 6.25 : 4.85;
+            // An open guard is worth a longer lunge than a guarded one.
+            double reach = opening ? 7.6 : press || step == 0 && SaberItem.lit(target.getMainHandItem()) ? 4.2 : heavy() ? 6.25 : 4.85;
             if (!visible || dist > reach) {
-                if (tickCount % 5 == 0 || press && navigation.isDone())
-                    navigation.moveTo(target, press ? 1.27 : 1.13);
+                if (tickCount % 5 == 0 || (press || opening) && navigation.isDone())
+                    navigation.moveTo(target, opening ? 1.4 : press ? 1.27 : 1.13);
                 return;
             }
             navigation.stop();
@@ -454,7 +550,8 @@ public final class SaberDuelist extends Monster {
             }
             windup = step == 0 ? (heavy() ? 12 : 8) : press ? (heavy() ? 3 : 2) : (heavy() ? 6 : 3);
             followThrough = -1;
-            if (step == 0 && tickCount <= feintUntil && target.getId() == pressTarget
+            if (opening) windup = Math.min(windup, heavy() ? 5 : 3);
+            else if (step == 0 && tickCount <= feintUntil && target.getId() == pressTarget
                     && SaberItem.lit(target.getMainHandItem())) {
                 feintUntil = -1;
                 feint = true;

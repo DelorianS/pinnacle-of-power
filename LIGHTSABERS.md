@@ -56,11 +56,49 @@ A finisher costs 25% of maximum stamina. It shares recovery with the heavy cut f
 
 The blade must connect. Cover, a sidestep or a timed defense can spoil the move. A miss cannot transfer to someone else. The strike multiplies damage by 2.15 against mobs or 1.6 against players, so armored or high-health foes can survive. Normal PvP and team protections still apply.
 
+## Saber duels
+
+When two lit sabers meet, the blades do most of the hitting. A ready blade catches every cut it can see, so a clean hit has to be earned. These rules cover player against player, player against duelist and duelist against duelist. They work with and without Epic Fight. If either side has no lit saber, nothing here applies and sabers cut as they always have.
+
+### Poise
+
+Every fighter has 100 poise. The five guard segments under your crosshair show yours. The thin line above it shows your opponent's.
+
+| What happens | Poise lost |
+| --- | --- |
+| You catch a cut without guarding | 6–30, rising with the damage |
+| You catch it on a raised guard (**Z**) | 12–19, half that for an aligned advanced guard |
+| Both blades meet mid-swing | 8 each |
+| You bat away a thrown saber | 20 |
+| You take a kick | 25 |
+| Your cut is parried | 26, or 34 for a heavy cut |
+
+Heavy moves in Epic Fight add a little more. Catching again and again without swinging or guarding costs up to 60% extra, so standing still loses. Poise starts to return 1.3 seconds after the last contact. Long exchanges also lower the ceiling it returns to, shown by the marks closing in on the opponent's line. A clean hit restores some of that ceiling. Twelve seconds without contact restores all of it.
+
+### Making an opening
+
+- **Break the guard.** The blow that empties a guard is still caught. The body is then open for 1.9 seconds.
+- **Parry.** Raise **Z** in the last five ticks before contact. The attacker's blade is turned aside for 0.8 seconds.
+- **Punish a miss.** A cut that touches nothing leaves its owner open until they recover.
+- **Get around it.** Nobody can catch a cut from behind or far to the side. Eating, drinking and drawing a bow also leave you open.
+- **Win a blade lock.** The loser staggers with no guard left.
+- **Stagger them.** Powers that stun a fighter pull the blade out of line.
+
+**OPENING** appears above the crosshair with a line counting down the time you have. One clean hit ends the opening and gives the victim a short shelter to recover, so nobody is cut down in a single string. A clean hit through an opening deals 35% more to a duelist. Between players the usual limit of eight damage per hit applies.
+
+### How duelists fight
+
+Duelists catch your cuts and most often answer with one of their own. They chain attacks, press an opening and give ground when they are tired. They also study your rhythm. Three or four light cuts in a row draw a ring and a hiss. The next light cut is turned aside and countered. Jedi Masters and Tide Duelists read you after two. Break the pattern with a heavy cut, a kick or a pause.
+
+Each contact throws sparks from the point where the blades cross. Repeated catches move between the right side, the left side and high across the face. A broken guard throws the blade wide with a deeper crack. In first person your blade crosses the view for catches, locks and your own cuts, with or without Epic Fight.
+
+The numbers live together at the top of `BladeDuel.java`.
+
 ## Saber guard
 
-Hold **Z** with an ignited main-hand saber to guard. This works with all four loadouts, including fresh characters without a guard skill. Face the incoming strike. Each ordinary block costs guard strength. Lower the blade between volleys to refill the five segments. Emptying them lets that hit through and breaks guard for 1.5 seconds. Attacking, using an item or switching the blade off drops the guard. Rear hits, explosions and shield-bypassing damage still get through.
+Hold **Z** with an ignited main-hand saber to guard. This works with all four loadouts, including fresh characters without a guard skill. Face the incoming strike. Each ordinary block costs guard strength. Lower the blade between volleys to refill the five segments. A saber that empties them is still caught, then your guard is broken for 1.9 seconds. Any other attack that empties them lands. Attacking, using an item or switching the blade off drops the guard. Rear hits, explosions and shield-bypassing damage still get through.
 
-Raise the blade in the last **five ticks** before contact for a perfect block. The first hit costs no guard strength, awards 32 Resonance and repels a melee attacker or returns a supported projectile. Allow 14 ticks between raises to rearm that window. Holding blocks subsequent shots without returning them. Epic Fight's regular skill input still uses its own guard and parry rules.
+Raise the blade in the last **five ticks** before contact for a perfect block. The first hit costs no guard strength, awards 32 Resonance and repels a melee attacker or returns a supported projectile. Against a saber it also opens the attacker. Allow 14 ticks between raises to rearm that window. Holding blocks subsequent shots without returning them. Epic Fight's regular skill input still uses its own guard and parry rules.
 
 Press **Y** with a lit saber to switch between standard and advanced guard. In advanced mode, hold **Z** and move the view to steer the hilt. The small line in the reticle shows blade direction. Hold **Sneak** to keep the current position as you turn.
 
@@ -101,9 +139,9 @@ First person keeps your view upright through rolls and flips. FOV Effects scales
 
 Solstice, paired Solstice and Vesper can catch an opposing saber as soon as both fighters commit to a close ground swing within three ticks of each other. Solstice reaches forward behind the lead wrist, paired blades sweep into a cross, and Vesper pivots around the staff and rolls the rear blade through the release. Fast Solstice openers allow a short windup before the first hit. Sprint and aerial attacks still use their original contact windows.
 
-When both fighters are grounded, facing each other squarely and within 2.75 blocks at the start and contact of a swing, the blades lock for **1.4 seconds**. Press **H** once as the marker crosses the gold band and the pitch peaks. Use the key bound to Rift Cut if you remapped it. No sneak key is needed. The server scores the first press from each fighter. A press inside the gold band beats an NPC. Against a player, the closer press wins.
+When both fighters are grounded, facing each other squarely and within 2.75 blocks at the start and contact of a swing, the blades lock for **1.4 seconds**. A third catch in a row can also lock when both fighters are tired. The same fighter cannot lock again for ten seconds. Press **H** once as the marker crosses the gold band and the pitch peaks. Use the key bound to Rift Cut if you remapped it. No sneak key is needed. The server scores the first press from each fighter. A press inside the gold band beats an NPC. Against a player, the closer press wins.
 
-The winner recovers **25% stamina** and gains **32 Resonance** while the opponent is knocked down. A draw sends both fighters back with **21 Resonance** each. Damage from a third party, separation, losing sight or putting the saber away breaks the hold. The sound changes from a short crackle on a guard to a rising ring on a timed parry or a sustained tearing sound on a clash.
+The winner recovers **25% stamina** and gains **32 Resonance** while the opponent staggers with a broken guard. A draw sends both fighters back with **21 Resonance** each. Damage from a third party, separation, losing sight or putting the saber away breaks the hold. The sound changes from a short crackle on a guard to a rising ring on a timed parry or a sustained tearing sound on a clash.
 
 In rear third person the camera slides to one side to frame both fighters and moves in as pressure builds. The power meter briefly gives way to the lock prompt. Watch for the crossing flash on the timing beat. The view widens again when the blades separate. A short result above the crosshair shows whether you broke the opponent’s guard, tied or lost. Finishers and parries have shorter camera beats. These effects stay local to combatants. First person has reduced zoom and no added roll. Minecraft’s **FOV Effects** controls zoom and letterboxing, and **Damage Tilt** controls the added roll. Set either to zero to disable that effect.
 
@@ -368,7 +406,7 @@ The top **Copy** button copies a design code. Switch hands or open another saber
 
 **Default** uses built-in sounds. **Loaded** means the selected file is available. **Fallback** uses a built-in sound while keeping your slot selected. Check the name, file format and Minecraft log, then reload. Files stay on each client. To hear the same recordings in multiplayer, put the same clips in the same numbered folders on each PC. Position-only combat sounds use the nearest matching drawn saber, so two combatants standing together can sometimes hear the other blade’s mix.
 
-Crystal, finish and blade effects also show up on the item in third person. These settings are cosmetic. Epic Fight still controls damage, reach and hit timing. Without Epic Fight, the sabers use normal sword attacks.
+Crystal, finish and blade effects also show up on the item in third person. These settings are cosmetic. Epic Fight still controls damage, reach and hit timing. Without Epic Fight, the sabers use normal sword attacks. Duels, guards, parries and blade locks still work.
 
 ## Blasters
 
@@ -406,6 +444,6 @@ For these two patterns, **R** is redstone dust, **P** is prismarine crystals, **
 
 ## Development
 
-Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, blade clashes, Reversals, Force branch, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Install the same build on clients and server. The current network protocol is 48.
+Use Java 17 and Epic Fight 20.15.2 for Forge 1.20.1. Run `.\gradlew.bat -PinstinctTests runGameTestServer` to check the weapon loadouts, blade clashes, Reversals, Force branch, duelist AI, projectile returns, wall kicks, Rift Cut and Silver Instinct. Run `.\gradlew.bat build` separately for a release JAR without test fixtures. Set the environment variable `POP_DUEL_PREVIEW=1` and run `.\gradlew.bat -PinstinctTests runClient` to capture scripted duels as screenshots. Install the same build on clients and server. The current network protocol is 73.
 
 The generated assets are included. To regenerate the twenty-eight mono Vorbis sounds and three trail masks, run `python tools/gen_saber_assets.py` with NumPy, SoundFile and Pillow installed. Run `python tools/gen_duelists.py` to rebuild the three enemy skins. Run `python tools/gen_arsenal.py` for the blaster models, textures and eight combat sounds. Run `python tools/gen_force_audio.py` to synthesize the twelve blade contact and Force branch sounds. Run `python tools/gen_coruscant.py` with NumPy and Pillow to rebuild the city blocks and orbital texture. Run `python tools/gen_inhabitants.py` with NumPy, Pillow and SoundFile to regenerate the local species, voices and spawn egg assets. Run `python tools/gen_citizens.py` to regenerate only the nine pedestrian skins.

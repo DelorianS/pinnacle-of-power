@@ -74,11 +74,11 @@ public class PowerManager {
 
     public static void cycle(ServerPlayer p, int dir) {
         if (dir == 0) return;
-        boolean force = Powers.get(PowerData.selected(p)).isForce();
+        String discipline = Powers.get(PowerData.selected(p)).disciplineKey();
         int sel = PowerData.selected(p);
         for (int i = 0; i < Powers.count(); i++) {
             sel = Math.floorMod(sel + dir, Powers.count());
-            if (Powers.get(sel).isForce() == force && SkillTree.isUnlocked(p, Powers.get(sel))) break;
+            if (Powers.get(sel).disciplineKey().equals(discipline) && SkillTree.isUnlocked(p, Powers.get(sel))) break;
         }
         select(p,sel);
     }
@@ -147,7 +147,7 @@ public class PowerManager {
         Network.CH.send(PacketDistributor.PLAYER.with(() -> p),
                 new SyncPacket(PowerData.selected(p), PowerData.mana(p), max, cds,
                         SkillTree.unlockedMask(p, path, sorcery), PowerData.skillPoints(p), SkillTree.ranks(p, path), path, sorcery,
-                        com.pinnacle.pop.mmo.GalacticLevel.total(p)));
+                        com.pinnacle.pop.mmo.GalacticLevel.total(p), SkillTree.hunter(p)));
     }
 
     public static float grantMana(ServerPlayer p, float amount, int surgeTicks, boolean playFx) {

@@ -102,6 +102,15 @@ public final class ReturningSaber extends Entity {
         return owner.getEyePosition().add(0,-.35,0).add(Vec3.directionFromRotation(0,owner.getYRot()+90).scale(.28));
     }
 
+    /** Knocked out of the air by another blade. It turns for home without the stronger second pass. */
+    public void batted(LivingEntity defender) {
+        Vec3 out=position().subtract(defender.getEyePosition()).normalize();
+        Fx.send((ServerLevel)level(),position(),48,FxKind.SABER_GUARD,((SaberItem)model().getItem()).design.ordinal(),
+                getX(),getY(),getZ(),out.x,out.y,out.z,1,SaberStyle.read(model()).packed(),defender.getId());
+        Fx.soundVar((ServerLevel)level(),position(),Sabers.RICOCHET.get(),.86f,1.05f);
+        if(!returning()) entityData.set(RETURN,true);
+    }
+
     private void recall() {
         if(returning()) return;
         entityData.set(RETURN,true);

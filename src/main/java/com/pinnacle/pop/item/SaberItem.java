@@ -108,6 +108,7 @@ public final class SaberItem extends SwordItem {
                 pose.translate(side*(.34-.24*cut),-.32+.08*cut,-.67-.10*cut);
                 pose.mulPose(com.mojang.math.Axis.ZP.rotation(side*.85f*cut));
                 pose.mulPose(com.mojang.math.Axis.XP.rotation(-.64f*cut));
+                if(held==player.getMainHandItem()) com.pinnacle.pop.client.DuelPose.hand(pose,player,side,partial);
                 return true;
             }
 

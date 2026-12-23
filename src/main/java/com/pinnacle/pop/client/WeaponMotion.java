@@ -17,6 +17,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
@@ -48,12 +49,27 @@ public final class WeaponMotion {
     private static final float[] SCOPE_ZOOM = {2.5f, 4.0f, 6.0f};
     private static final double[] SCOPE_FOV = {0.40, 0.25, 0.165};
 
+    // Set when the game actually uses the sniper, so opening a door or talking to someone doesn't scope.
+    private static boolean useScope;
+    public static void scopeUsed() { useScope = true; }
+
+    private static boolean sniperInHand(Player p) {
+        return p.getMainHandItem().getItem() instanceof BlasterItem gun && gun.sniper;
+    }
+
+    private static boolean useHeld(Player p) {
+        var mc = Minecraft.getInstance();
+        if (!mc.options.keyUse.isDown() || mc.screen != null || !sniperInHand(p)) return false;
+        // The client skips item use during a cooldown, but a recovering rifle can still be aimed.
+        return useScope || p.getCooldowns().isOnCooldown(p.getMainHandItem().getItem());
+    }
+
     public static boolean isScoping(Player p) {
         var mc = Minecraft.getInstance();
         if (p == null || p != mc.player || mc.screen != null || !p.isAlive() || p.isSpectator()) return false;
         if (!mc.options.getCameraType().isFirstPerson()) return false;
         if (!(p.getMainHandItem().getItem() instanceof BlasterItem gun) || !gun.sniper) return false;
-        return GUARD.isDown() || mc.options.keyShift.isDown();
+        return GUARD.isDown() || mc.options.keyShift.isDown() || useHeld(p);
     }
 
     public static float scopeAmount(float partial) {
@@ -65,7 +81,7 @@ public final class WeaponMotion {
     }
 
     static final class Motion {
-        int braceAt = -100, beat;
+        int braceAt = -100, beat, caughtUntil;
         int aimUntil, raisedUntil, shotAt=-100, shotAtR=-100, shotAtL=-100, hitAt=-100, contact, reserve=100, broken;
         float power, horizontal, vertical, angle, oldX, oldY, oldRoll, oldAim, oldGuard, aim, guard;
         float targetX, targetY, targetRoll, oldShoulder, shoulder;
@@ -126,7 +142,15 @@ public final class WeaponMotion {
         }
         m.reserve = (int)data[6];
         m.broken = p.tickCount+(int)data[7];
-        if (data[8]!=0) {
+        if (data[8]>2) {
+            // Caught without a raised guard. The arms answer, the camera and the held pose do not.
+            m.caughtUntil = p.tickCount+8;
+            m.targetX = m.targetY = m.targetRoll = 0;
+            m.precise = false;
+            m.hitAt = p.tickCount;
+            m.contact = 1;
+            brace(p,(int)data[8]-2);
+        } else if (data[8]!=0) {
             m.hitAt = p.tickCount;
             m.contact = (int)data[8];
         }
@@ -152,11 +176,12 @@ public final class WeaponMotion {
         m.oldY = m.vertical;
         m.oldRoll = m.angle;
         boolean aim = blaster && (p.getUseItem().getItem() instanceof BlasterItem || p.tickCount-m.shotAt < 9 || p.tickCount<m.aimUntil
-                || p == Minecraft.getInstance().player && (GUARD.isDown() || (p.getMainHandItem().getItem() instanceof BlasterItem g && g.sniper && Minecraft.getInstance().options.keyShift.isDown()))
+                || p == Minecraft.getInstance().player && (GUARD.isDown() || useHeld(p) || (p.getMainHandItem().getItem() instanceof BlasterItem g && g.sniper && Minecraft.getInstance().options.keyShift.isDown()))
                 && Minecraft.getInstance().screen==null && p.getMainHandItem().getItem() instanceof BlasterItem);
         boolean defending = p.tickCount<m.raisedUntil && SaberItem.lit(p.getMainHandItem());
         m.aim = Mth.approach(m.aim,aim?1:0,aim?.32f:.17f);
-        m.guard = Mth.approach(m.guard,defending?1:0,defending?.39f:.25f);
+        boolean caught = p.tickCount<m.caughtUntil && SaberItem.lit(p.getMainHandItem());
+        m.guard = Mth.approach(m.guard,defending||caught?1:0,caught&&!defending?.55f:defending?.39f:.25f);
         m.shoulder = Mth.approach(m.shoulder,defending?1:0,defending?.16f:.19f);
         m.horizontal += (m.targetX-m.horizontal)*.58f;
         m.vertical += (m.targetY-m.vertical)*.58f;
@@ -180,10 +205,12 @@ public final class WeaponMotion {
             scopeTier = 1;
         }
         if (p==null || mc.isPaused()) return;
+        if (!mc.options.keyUse.isDown() || !sniperInHand(p)) useScope = false;
         if (!(p.getMainHandItem().getItem() instanceof BlasterItem bg) || !bg.sniper) {
             oldScopeBlend = scopeBlend = 0f;
         }
         boolean active = mc.screen==null && mc.isWindowActive() && !p.isSpectator() && p.isAlive();
+        if (active && mc.options.keyAttack.isDown()) snipe(p);
         BlasterSight.tick(p,active && (GUARD.isDown() || isScoping(p)));
         boolean live = active && SaberItem.lit(p.getMainHandItem());
         while (GUARD.consumeClick()) { /* continuous input */ }
@@ -223,13 +250,39 @@ public final class WeaponMotion {
         yaw = p.getYRot();
         pitch = p.getXRot();
         var next = !held ? GuardInput.DOWN : new GuardInput(true,manual,Math.round(x),Math.round(y),Math.round(roll));
-        if (active && GUARD.isDown() && p.getMainHandItem().getItem() instanceof BlasterItem)
+        if (active && (GUARD.isDown() || useHeld(p)) && p.getMainHandItem().getItem() instanceof BlasterItem)
             next = new GuardInput(true,false,0,0,0);
         if (!next.equals(previous) || next.raised() && p.tickCount-sent>=5) {
             Network.CH.sendToServer(next);
             sent = p.tickCount;
             previous = next;
         }
+    }
+
+    private static void snipe(Player p) {
+        if (!sniperInHand(p) || p.getCooldowns().isOnCooldown(p.getMainHandItem().getItem())
+                || !BlasterItem.venting(p).isEmpty()) return;
+        Network.CH.sendToServer(Maneuver.SNIPE);
+    }
+
+    // Drain clicks before vanilla or Epic Fight can turn them into a swing.
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void trigger(TickEvent.ClientTickEvent event) {
+        var mc = Minecraft.getInstance();
+        if (event.phase!=TickEvent.Phase.START || mc.player==null || mc.screen!=null || mc.player.isSpectator()
+                || !sniperInHand(mc.player)) return;
+        boolean clicked = false;
+        while (mc.options.keyAttack.consumeClick()) clicked = true;
+        if (clicked) snipe(mc.player);
+    }
+
+    // A held trigger must not mine the block or club the target in front of the muzzle.
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void noSwing(InputEvent.InteractionKeyMappingTriggered e) {
+        var p = Minecraft.getInstance().player;
+        if (!e.isAttack() || p==null || p.isSpectator() || !sniperInHand(p)) return;
+        e.setSwingHand(false);
+        e.setCanceled(true);
     }
 
     @SubscribeEvent public static void scroll(InputEvent.MouseScrollingEvent e) {

@@ -370,7 +370,7 @@ public class CampaignTests {
                     && PowerData.skillPoints(p)==11,"Multiple levels carry excess XP and pay once");
             h.assertTrue(p.experienceLevel==9 && PowerData.peakLevel(p)==30 && !SkillTree.isUnlocked(p,Powers.FORCE_PUSH),
                     "Preserve Minecraft XP and class restrictions");
-            var packet=new SyncPacket(1,30,100,new int[]{0},0,11,new byte[]{1},ForcePath.UNTRAINED,false,499);
+            var packet=new SyncPacket(1,30,100,new int[]{0},0,11,new byte[]{1},ForcePath.UNTRAINED,false,499,false);
             var buf=new FriendlyByteBuf(Unpooled.buffer());
             try {
                 SyncPacket.encode(packet,buf);

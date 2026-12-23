@@ -28,7 +28,9 @@ public class SkillTreeScreen extends DatapadPage {
     private static final int ROWS = 5, NODE_H = 24;
     private static final String ID = PinnacleOfPower.MODID;
 
-    private boolean force = Powers.get(ClientState.selected).isForce();
+    private static final String[] TABS = {"sorcery", "force", "assassin"};
+    private static final int[] TAB_TINT = {0xFFD49AFF, 0xFF62E6FF, 0xFFFF9A62};
+    private String tab = Powers.get(ClientState.selected).disciplineKey();
     private int left, top, colW, nodeW, rowH;
 
     public SkillTreeScreen() { super(Component.translatable("screen." + ID + ".skill_tree")); }
@@ -44,6 +46,7 @@ public class SkillTreeScreen extends DatapadPage {
 
     private static boolean lesson(Power p) { return p.isForce() && ClientState.path != ForcePath.LEGACY; }
     private static boolean gated(Power p) {
+        if (p.isAssassin()) return !ClientState.hunter;
         return p.isForce() ? lesson(p) || ForcePath.requiresTraining(p) : !ClientState.sorcery;
     }
 
@@ -151,21 +154,21 @@ public class SkillTreeScreen extends DatapadPage {
         g.fillGradient(0, 0, width, height, 0xA30A1422, 0xC1050813);
         float time = (Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0) + partial;
 
-        for (int i=0;i<2;i++) {
-            boolean active = force == (i==1);
-            int x = width/2-112+i*114;
-            int tint = i==1 ? 0xFF62E6FF : 0xFFD49AFF;
+        for (int i=0;i<TABS.length;i++) {
+            boolean active = tab.equals(TABS[i]);
+            int x = width/2-169+i*114;
+            int tint = TAB_TINT[i];
             g.fill(x,4,x+110,22,active ? 0xDF20364B : 0xBB0C1021);
             g.fill(x,20,x+110,22,active ? tint : 0x55475A70);
-            var title = Component.translatable("screen."+ID+(i==1?".force":".sorcery"));
+            var title = Component.translatable("screen."+ID+"."+TABS[i]);
             if (i == 1 && ClientState.path != ForcePath.LEGACY) title.append(" · " + ClientState.path.title);
-            g.drawCenteredString(font, i == 1 ? title.append("  →") : Component.literal("←  ").append(title), x+55,9,active || mx>=x && mx<x+110 && my<22 ? tint : 0xFFACB3C3);
+            g.drawCenteredString(font, title, x+55,9,active || mx>=x && mx<x+110 && my<22 ? tint : 0xFFACB3C3);
         }
         g.drawCenteredString(font, Component.translatable("screen." + ID + ".skill_points", ClientState.skillPoints)
                 .append("    •    " + LevelMeter.current().label()), width / 2, 25, 0xFFFFD27A);
         LevelMeter.bar(g,width/2-112,34,224,0xFF69DFD8);
 
-        boolean training = force && ClientState.path != ForcePath.LEGACY;
+        boolean training = tab.equals("force") && ClientState.path != ForcePath.LEGACY;
         if (training) drawTraining(g, time);
         else for (Tier t : Tier.values()) {
             int cx = left + t.ordinal() * colW + colW / 2;
@@ -176,7 +179,7 @@ public class SkillTreeScreen extends DatapadPage {
 
         // Links first so the nodes sit on top of them.
         for (Power p : Powers.all()) {
-            if (p.isForce()!=force || lesson(p)) continue;
+            if (!p.disciplineKey().equals(tab) || lesson(p)) continue;
             for (String id : p.requires) {
                 Power r = Powers.byId(id);
                 if (r == null) continue;
@@ -188,7 +191,7 @@ public class SkillTreeScreen extends DatapadPage {
         Power hovered = null;
         int selected = Math.floorMod(ClientState.selected, Math.max(1, Powers.count()));
         for (Power p : Powers.all()) {
-            if (p.isForce()!=force) continue;
+            if (!p.disciplineKey().equals(tab)) continue;
             int x = nodeX(p), y = nodeY(p);
             boolean on = unlocked(p), avail = available(p), afford = ClientState.skillPoints >= p.skillCost();
             boolean hover = mx >= x && mx < x + nodeW && my >= y && my < y + NODE_H;
@@ -239,7 +242,7 @@ public class SkillTreeScreen extends DatapadPage {
             }
             String status = on ? Component.translatable("screen." + ID + ".unlocked").getString()
                     : p == Powers.SABER_TRIAD ? "Lv. 25"
-                    : gated(p) ? p.isForce() ? ForcePath.requirement(p).title : "Dathomir"
+                    : gated(p) ? p.isForce() ? ForcePath.requirement(p).title : p.isAssassin() ? "Hunters" : "Dathomir"
                     : p.starter ? "" : Component.translatable("screen." + ID + ".cost", p.skillCost()).getString();
             float statusScale = Math.min(1f, (nodeW - 9f) / Math.max(1, font.width(status)));
             g.pose().pushPose();
@@ -249,7 +252,8 @@ public class SkillTreeScreen extends DatapadPage {
             g.pose().popPose();
         }
 
-        Component hint = !force && !ClientState.sorcery ? Component.literal("Complete your initiation on Dathomir to awaken Sorcery.")
+        Component hint = tab.equals("sorcery") && !ClientState.sorcery ? Component.literal("Complete your initiation on Dathomir to awaken Sorcery.")
+                : tab.equals("assassin") && !ClientState.hunter ? Component.literal(SkillTree.HUNTER_GATE)
                 : training ? Component.literal("Click to equip. Right-click to raise a technique's rank.")
                 : Component.translatable("screen." + ID + ".hint");
         g.drawCenteredString(font, hint, width / 2, height - (fromDatapad() ? 24 : 18), 0xFFA6B8CF);
@@ -303,7 +307,7 @@ public class SkillTreeScreen extends DatapadPage {
             if (rank < SkillTree.MAX_RANK) lines.add(Component.translatable("screen." + ID + ".upgrade", rank)
                     .withStyle(ClientState.skillPoints >= rank ? ChatFormatting.GOLD : ChatFormatting.RED));
         } else if (unlocked(p)) lines.add(Component.translatable("screen." + ID + ".unlocked").withStyle(ChatFormatting.GREEN));
-        else if (gated(p)) lines.add(Component.literal(ForcePath.instruction(p)).withStyle(ChatFormatting.GOLD));
+        else if (gated(p)) lines.add(Component.literal(p.isAssassin() ? SkillTree.HUNTER_GATE : ForcePath.instruction(p)).withStyle(ChatFormatting.GOLD));
         else if (available(p)) lines.add(Component.translatable(ClientState.skillPoints >= p.skillCost()
                 ? "screen." + ID + ".click" : "screen." + ID + ".need", p.skillCost()).withStyle(ChatFormatting.GOLD));
         else lines.add(Component.translatable("screen." + ID + ".locked").withStyle(ChatFormatting.DARK_GRAY));
@@ -312,14 +316,14 @@ public class SkillTreeScreen extends DatapadPage {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (button==0 && my>=4 && my<22 && mx>=width/2-112 && mx<width/2+112) {
-            force = mx >= width/2;
+        if (button==0 && my>=4 && my<22 && mx>=width/2-169 && mx<width/2+169) {
+            tab = TABS[Mth.clamp((int)(mx-(width/2-169))/114, 0, TABS.length-1)];
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, .9f));
             return true;
         }
         if (button == 0 || button == 1) {
             for (Power p : Powers.all()) {
-                if (p.isForce()!=force) continue;
+                if (!p.disciplineKey().equals(tab)) continue;
                 int x = nodeX(p), y = nodeY(p);
                 if (mx >= x && mx < x + nodeW && my >= y && my < y + NODE_H) {
                     int rank = ClientState.rank(Powers.indexOf(p));
@@ -340,7 +344,8 @@ public class SkillTreeScreen extends DatapadPage {
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
-            force = key == GLFW.GLFW_KEY_RIGHT;
+            int next = java.util.Arrays.asList(TABS).indexOf(tab) + (key == GLFW.GLFW_KEY_RIGHT ? 1 : -1);
+            tab = TABS[Mth.clamp(next, 0, TABS.length-1)];
             return true;
         }
         if (ClientEvents.SKILLS.matches(key, scan)) { onClose(); return true; }

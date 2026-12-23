@@ -1,7 +1,6 @@
 package com.pinnacle.pop.combat;
 
 import com.pinnacle.pop.compat.Compat;
-import com.pinnacle.pop.compat.SaberClash;
 import com.pinnacle.pop.compat.SaberCombat;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.item.SaberStyle;
@@ -36,11 +35,11 @@ public final class BladeGuard {
         GuardInput queued;
         net.minecraft.world.item.ItemStack queuedBlade;
         int deadline;
-        int reserve = 100, brokenUntil, recoverAt, expires, perfectUntil, rearm, lastInput = -1;
+        int shown = 100, expires, perfectUntil, rearm, lastInput = -1;
         void send(ServerPlayer p, int contact) {
             Network.CH.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p),
                     new FxPacket(FxKind.GUARD_POSE, p.getId(), pose.raised()?1:0, pose.manual()?1:0,
-                            pose.x(), pose.y(), pose.roll(), reserve, Math.max(0,brokenUntil-p.tickCount), contact));
+                            pose.x(), pose.y(), pose.roll(), shown = BladeDuel.poise(p), BladeDuel.breakTicks(p), contact));
         }
         void lower(ServerPlayer p) {
             if (!pose.raised()) return;
@@ -53,6 +52,21 @@ public final class BladeGuard {
         return p.isAlive() && !p.isSpectator() && !p.isPassenger() && !p.isSleeping() && !p.isFallFlying()
                 && !p.isUsingItem() && !p.swinging && SaberItem.lit(p.getMainHandItem())
                 && (!Compat.epicFight() || SaberCombat.canGuard(p));
+    }
+
+    /** An automatic catch raises the blade for a moment without entering a guard. */
+    static void reflex(ServerPlayer p, int beat) {
+        var s = states.computeIfAbsent(p, k -> new State());
+        s.send(p, 2 + beat);
+    }
+
+    /** The guard was beaten open. No blade comes back up until the opening ends. */
+    static void shatter(ServerPlayer p) {
+        var s = states.computeIfAbsent(p, k -> new State());
+        s.queued = null;
+        s.pose = GuardInput.DOWN;
+        s.rearm = p.tickCount + BladeDuel.BREAK_TICKS + 5;
+        s.send(p, -1);
     }
 
     public static void drop(ServerPlayer p) {
@@ -89,9 +103,9 @@ public final class BladeGuard {
             states.put(p,s);
         }
         int now = p.tickCount;
-        if (now < s.brokenUntil || now == s.lastInput) return;
+        if (BladeDuel.broken(p) || now == s.lastInput) return;
         if (!ready(p)) {
-            if (!Compat.epicFight() || SaberClash.locked(p)) { drop(p); return; }
+            if (BladeBind.locked(p)) { drop(p); return; }
             s.lower(p);
             s.queued = in;
             s.queuedBlade = p.getMainHandItem();
@@ -117,21 +131,22 @@ public final class BladeGuard {
         if (s == null) return;
         if (s.queued != null) {
             if (p.tickCount > s.deadline || p.getMainHandItem()!=s.queuedBlade || !SaberItem.lit(s.queuedBlade)
-                    || p.isUsingItem() || p.isPassenger() || SaberClash.locked(p)) s.queued = null;
-            else if (ready(p) || !p.swinging && com.pinnacle.pop.compat.SaberFlow.catchGuard(p)) {
+                    || p.isUsingItem() || p.isPassenger() || BladeBind.locked(p)) s.queued = null;
+            else if (ready(p) || Compat.epicFight() && !p.swinging && com.pinnacle.pop.compat.SaberFlow.catchGuard(p)) {
                 // The catch is a short non-attacking pose. Eligibility starts when the server accepts it.
                 if (ready(p)) input(p,s.queued);
             }
         }
         if (s.pose.raised()) {
             if (p.tickCount >= s.expires || !ready(p)) s.lower(p);
-            else p.setSprinting(false);
+            else {
+                p.setSprinting(false);
+                BladeDuel.hold(p);
+            }
         }
-        if (!s.pose.raised() && p.tickCount >= s.recoverAt && s.reserve < 100) {
-            s.reserve = Math.min(100,s.reserve+3);
-            if (s.reserve==100 || p.tickCount%4==0) s.send(p,0);
-        }
-        if (s.queued==null && !s.pose.raised() && s.reserve==100 && p.tickCount>=s.rearm && p.tickCount-s.lastInput>14) states.remove(p);
+        int poise = BladeDuel.poise(p);
+        if (poise != s.shown && !s.pose.raised() && p.tickCount%4==0) s.send(p,0);
+        if (s.queued==null && !s.pose.raised() && poise==s.shown && p.tickCount>=s.rearm && p.tickCount-s.lastInput>14) states.remove(p);
     }
 
     @SubscribeEvent(priority=EventPriority.HIGHEST)
@@ -143,7 +158,7 @@ public final class BladeGuard {
                 || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(DamageTypeTags.IS_PROJECTILE)
                 || p.isAlliedTo(attacker) || attacker instanceof Player other && !p.canHarmPlayer(other)) return;
         Vec3 line = attacker.getEyePosition().subtract(p.getEyePosition()).normalize();
-        if (intercept(p,line,source, Mth.clamp(13 + Math.round(event.getAmount()*1.5f),16,50)) != 0)
+        if (intercept(p,line,source, Mth.clamp(13 + Math.round(event.getAmount()*1.5f),16,50), event.getAmount()) != 0)
             event.setCanceled(true);
     }
 
@@ -156,7 +171,7 @@ public final class BladeGuard {
         if (!ReturnShot.hostile(p,shot)) return;
         var line = shot.getDeltaMovement().reverse().normalize();
         int result = intercept(p,line,null,shot instanceof com.pinnacle.pop.entity.PlasmaBolt bolt
-                ? 11 + Math.round(bolt.power()*15) : 16);
+                ? 11 + Math.round(bolt.power()*15) : 16, 0);
         if (result==0) return;
         event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
         Vec3 point = p.getBoundingBox().inflate(.3).clip(shot.position(),shot.position().add(shot.getDeltaMovement()))
@@ -167,11 +182,11 @@ public final class BladeGuard {
 
     /** Remote cuts spend guard reserve without triggering a blade lock across the room. */
     public static int remoteCut(ServerPlayer defender, Vec3 incoming) {
-        return intercept(defender, incoming, null, 20);
+        return intercept(defender, incoming, null, 20, 0);
     }
 
     // A turn of the wrist biases coverage, never enough to allow a hit from behind.
-    private static int intercept(ServerPlayer p, Vec3 incoming, net.minecraft.world.damagesource.DamageSource source, int cost) {
+    private static int intercept(ServerPlayer p, Vec3 incoming, net.minecraft.world.damagesource.DamageSource source, int cost, float damage) {
         LivingEntity attacker = source==null ? null : (LivingEntity)source.getDirectEntity();
         var s = states.get(p);
         if (s == null || !s.pose.raised() || p.tickCount>=s.expires || !ready(p)) return 0;
@@ -183,30 +198,25 @@ public final class BladeGuard {
         Vec3 cover = forward.add(right.scale(x*.65 + pose.roll()*.0025)).add(up.scale(y*.62)).normalize();
         double alignment = incoming.dot(cover);
         if (forward.dot(incoming)<=0 || alignment < (pose.manual()?.50:.38)) return 0;
+        boolean duel = attacker != null && BladeDuel.contact(p, source);
         boolean perfect = p.tickCount < s.perfectUntil;
         s.perfectUntil = 0;
         if (!perfect) {
             // A held blade can carry a full flurry, with a finite reserve even against light strikes.
-            if (attacker != null && Compat.epicFight() && SaberClash.bladeStrike(p, source))
-                cost = Mth.clamp((cost + 1) / 2, 12, 19) + SaberCombat.guardPressure(source);
+            if (duel) cost = BladeDuel.guardCost(source, damage);
             if (pose.manual() && alignment > .93) cost = (cost+1)/2;
-            s.reserve = Math.max(0,s.reserve-cost);
-            s.recoverAt = p.tickCount+12;
         }
         var stack = p.getMainHandItem();
         var saber = (SaberItem)stack.getItem();
         Vec3 point = p.getEyePosition().add(forward.scale(.72)).add(right.scale(x*.35)).add(up.scale(-.32+y*.31));
-        if (s.reserve == 0) {
-            s.pose = GuardInput.DOWN;
-            s.brokenUntil = p.tickCount+30;
-            s.rearm = s.brokenUntil+5;
-            s.send(p,-1);
-            Fx.sound(p.serverLevel(),point,ForceSounds.SUNDER.get(),1,.82f);
+        if (!perfect && BladeDuel.spend(p, attacker, cost, duel)) {
+            // A saber cut is spent on the blade it beats aside. Anything heavier carries on through.
+            if (!duel) Fx.sound(p.serverLevel(),point,ForceSounds.SUNDER.get(),1,.82f);
             p.knockback(.45,incoming.x,incoming.z);
-            return 0;
+            return duel ? 1 : 0;
         }
         s.send(p,perfect?2:1);
-        if (attacker==null || !Compat.epicFight() || !SaberClash.guarded(p,source,perfect)) {
+        if (!duel || !BladeDuel.guarded(p,source,perfect)) {
             Fx.send(p.serverLevel(),point,48,FxKind.SABER_GUARD,saber.design.ordinal(),
                     point.x,point.y,point.z,incoming.x,incoming.y,incoming.z,perfect?(attacker==null?2:1):0,
                     SaberStyle.read(stack).packed(),p.getId());
@@ -219,7 +229,6 @@ public final class BladeGuard {
             com.pinnacle.pop.relic.RelicCombat.parry(p);
             if (Compat.epicFight()) SaberCombat.parry(p,saber);
             else Momentum.parry(p);
-            if (!Compat.epicFight() && attacker instanceof com.pinnacle.pop.entity.SaberDuelist duelist) duelist.parried();
             if (attacker!=null) attacker.knockback(.54,-incoming.x,-incoming.z);
         }
         return perfect?2:1;

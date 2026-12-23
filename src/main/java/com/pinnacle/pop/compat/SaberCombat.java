@@ -83,6 +83,7 @@ public final class SaberCombat {
             LockPose.release = builder.nextAccessor("saber/lock_release", a -> new LockPose(a, true));
             ClashRebound.single = builder.nextAccessor("saber/rebound", a -> new ClashRebound(a, false));
             ClashRebound.paired = builder.nextAccessor("saber/rebound_paired", a -> new ClashRebound(a, true));
+            ParryPose.register(builder);
             ChannelPose.lightning = builder.nextAccessor("force/lightning", a -> new ChannelPose(a, false));
             ChannelPose.sling = builder.nextAccessor("force/sling", a -> new ChannelPose(a, true, true));
             ChannelPose.choke = builder.nextAccessor("force/choke", a -> new ChannelPose(a, true));
@@ -253,7 +254,7 @@ public final class SaberCombat {
         patch.getEventListener().addEventListener(EventType.TAKE_DAMAGE_EVENT_ATTACK, GUARD_FEEDBACK, attack -> {
             if (attack.getResult() != AttackResult.ResultType.BLOCKED
                     || !SaberItem.lit(player.getMainHandItem()) || !(player.getMainHandItem().getItem() instanceof SaberItem saber)) return;
-            if (SaberClash.guarded(player, attack.getDamageSource(), attack.isParried())) {
+            if (com.pinnacle.pop.combat.BladeDuel.guarded(player, attack.getDamageSource(), attack.isParried())) {
                 if (attack.isParried()) parry(player, saber);
                 return;
             }
@@ -319,7 +320,7 @@ public final class SaberCombat {
                 && source.getEntity() instanceof LivingEntity attacker && source.getDirectEntity() == attacker
                 && (attacker instanceof ServerPlayer || attacker instanceof SaberDuelist)
                 && SaberItem.lit(attacker.getMainHandItem())) {
-            event.setAmount(Math.min(8, 4 + (event.getAmount() - 4) * .25f));
+            event.setAmount(com.pinnacle.pop.combat.BladeDuel.limit(event.getAmount()));
         }
     }
 

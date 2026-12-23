@@ -1,12 +1,9 @@
 package com.pinnacle.pop.compat;
 
-import com.pinnacle.pop.combat.Momentum;
-import com.pinnacle.pop.entity.SaberDuelist;
+import com.pinnacle.pop.combat.BladeBind;
+import com.pinnacle.pop.combat.BladeDuel;
+import com.pinnacle.pop.combat.BladeLock;
 import com.pinnacle.pop.item.SaberItem;
-import com.pinnacle.pop.item.SaberStyle;
-import com.pinnacle.pop.net.FxKind;
-import com.pinnacle.pop.registry.ForceSounds;
-import com.pinnacle.pop.util.Fx;
 import com.pinnacle.pop.util.Scheduler;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,13 +18,8 @@ import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 import java.util.WeakHashMap;
 
-import static com.pinnacle.pop.combat.BladeLock.*;
-
 /** Resolve overlapping contact windows before body damage, including cuts that would pass by each other. */
 public final class SaberClash {
-    private record Bind(int opponent, long until) {}
-    private static final WeakHashMap<LivingEntity, Bind> binds = new WeakHashMap<>();
-
     // Epic Fight lunges can close a full block before contact. Preserve spacing at the start of the cut.
     private record Windup(Vec3 origin, long tick, boolean grounded) {}
     private static final WeakHashMap<LivingEntity, Windup> windups = new WeakHashMap<>();
@@ -51,28 +43,6 @@ public final class SaberClash {
         return cut != null && fighter.level().getGameTime() - cut.tick <= 12 ? cut.origin : fighter.position();
     }
 
-    private static final WeakHashMap<LivingEntity, Grip> grips = new WeakHashMap<>();
-
-    private static final class Grip {
-        final long start;
-        int miss;
-        boolean posed;
-
-        Grip(LivingEntity fighter) {
-            start = fighter.level().getGameTime();
-            miss = fighter instanceof ServerPlayer ? DURATION : WINDOW + 1;
-        }
-    }
-
-    public static boolean locked(LivingEntity fighter) { return grips.containsKey(fighter); }
-
-    public static void press(ServerPlayer fighter) {
-        Grip grip = grips.get(fighter);
-        if (grip == null || grip.miss != DURATION) return;
-        int age = (int)(fighter.level().getGameTime() - grip.start);
-        if (age >= 0 && age < DURATION) grip.miss = Math.abs(age - BEAT);
-    }
-
     static void swing(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
         LivingEntity a = event.getEntity();
         if (!(a.level() instanceof ServerLevel level) || !SaberItem.lit(a.getMainHandItem())
@@ -84,14 +54,9 @@ public final class SaberClash {
         }
     }
 
-    static boolean recovering(LivingEntity e) {
-        var bind = binds.get(e);
-        return bind != null && bind.until > e.level().getGameTime();
-    }
-
     static void crossing(LivingAttackEvent event) {
         LivingEntity defender = event.getEntity();
-        if (!(defender.level() instanceof ServerLevel level) || event.getAmount() <= 0
+        if (!(defender.level() instanceof ServerLevel) || event.getAmount() <= 0
                 || !(event.getSource() instanceof EpicFightDamageSource damage)
                 || !(event.getSource().getDirectEntity() instanceof LivingEntity attacker)
                 || !opponents(attacker, defender)) return;
@@ -99,29 +64,19 @@ public final class SaberClash {
         if (defender instanceof ServerPlayer p && damage.getAnimation() != null
                 && damage.getAnimation().get() instanceof AttackAnimation attack && SaberFlow.ducks(p,attack)) {
             event.setCanceled(true);
-            if (bladeStrike(p, event.getSource())) {
+            if (BladeDuel.contact(p, event.getSource())) {
                 windups.remove(attacker);
+                BladeDuel.expose(attacker, p, BladeLock.REVERSAL_TICKS);
                 SaberFlow.openReversal(p, attacker, true);
             }
             return;
         }
-        Bind bind = binds.get(defender);
-        if (bind != null && bind.opponent == attacker.getId() && bind.until > level.getGameTime()) {
+        if (BladeBind.recoveringFrom(defender, attacker)) {
             event.setCanceled(true);
             return;
         }
         if (!recovering(defender) && !recovering(attacker) && cutting(defender) && bind(attacker, defender, false))
             event.setCanceled(true);
-    }
-
-    private static boolean opponents(LivingEntity a, LivingEntity b) {
-        return blades(a, b) && hostile(a, b);
-    }
-
-    static boolean hostile(LivingEntity a, LivingEntity b) {
-        return !a.isSpectator() && !b.isSpectator() && !a.isAlliedTo(b)
-                && (!(a instanceof ServerPlayer p) || !(b instanceof ServerPlayer other)
-                || p.server.isPvpAllowed() && p.canHarmPlayer(other));
     }
 
     private static boolean grounded(LivingEntity fighter, boolean windup) {
@@ -134,110 +89,17 @@ public final class SaberClash {
     }
 
     private static boolean bind(LivingEntity attacker, LivingEntity defender, boolean windup) {
+        // A blade already beaten aside cannot rise to meet the next cut.
+        if (BladeDuel.opening(defender, attacker) > 0 || BladeDuel.opening(attacker, defender) > 0) return false;
         Vec3 line = attacker.position().subtract(defender.position()).normalize();
-        if (line.dot(defender.getLookAngle()) < .25 || line.dot(attacker.getLookAngle()) > -.05
-                || !defender.hasLineOfSight(attacker)) return false;
-        boolean plunge = attacker.fallDistance > .45f || defender.fallDistance > .45f;
-        if (!plunge && grounded(attacker, windup) && grounded(defender, windup) && attacker.distanceToSqr(defender) < 7.56
+        boolean close = attacker.fallDistance <= .45f && defender.fallDistance <= .45f
+                && grounded(attacker, windup) && grounded(defender, windup) && attacker.distanceToSqr(defender) < 7.56
                 && start(attacker).distanceToSqr(start(defender)) < 7.56
                 && attacker.hurtTime == 0 && defender.hurtTime == 0
                 && Math.abs(line.y) < .34 && line.dot(defender.getLookAngle()) > .62
-                && line.dot(attacker.getLookAngle()) < -.62) {
-            lock(attacker, defender);
-            return true;
-        }
-        if (windup) return false;
-        boolean scissors = !plunge && (paired(attacker) || paired(defender));
-        touch(attacker, defender, plunge ? PLUNGE : scissors ? SCISSOR : REBOUND);
-        // Keep enough separation to clear the incoming lunge. At the tips a lighter recoil suffices.
-        boolean glancing = !plunge && attacker.distanceToSqr(defender) > 10.56;
-        Vec3 push = scissors ? line.scale(.82).add(-line.z, 0, line.x) : line.scale(plunge ? 1.63 : 1);
-        if (glancing) push = push.scale(.62);
-        recoil(attacker, defender, push);
-        recoil(defender, attacker, push.reverse());
-        return true;
-    }
-
-    private static boolean paired(LivingEntity fighter) {
-        return SaberItem.lit(fighter.getOffhandItem());
-    }
-
-    private static Grip brace(LivingEntity fighter, LivingEntity opponent) {
-        Grip grip = new Grip(fighter);
-        grips.put(fighter, grip);
-        binds.put(fighter, new Bind(opponent.getId(), grip.start + DURATION + 1));
-        return grip;
-    }
-
-    private static void lock(LivingEntity a, LivingEntity b) {
-        var level = (ServerLevel)a.level();
-        Grip first = brace(a, b), second = brace(b, a);
-        if (a instanceof ServerPlayer p) SaberFlow.interrupt(p);
-        if (b instanceof ServerPlayer p) SaberFlow.interrupt(p);
-        touch(a, b, LOCK);
-        Scheduler.repeat(() -> {
-            int age = (int)(level.getGameTime() - first.start);
-            boolean valid = !a.isRemoved() && !b.isRemoved() && a.level() == level && b.level() == level
-                    && blades(a, b) && a.distanceToSqr(b) < 10 && a.hasLineOfSight(b)
-                    && !a.isSpectator() && !b.isSpectator() && !a.isPassenger() && !b.isPassenger()
-                    && a.hurtTime == 0 && b.hurtTime == 0;
-            if (valid && age < DURATION) {
-                if (age==7 || age==BEAT || age==BEAT+6)
-                    Fx.soundVar(level,a.getEyePosition().lerp(b.getEyePosition(),.5),
-                            ForceSounds.HISS.get(),age==BEAT ? .71f : .46f,age==BEAT ? 1.18f : .86f);
-                hold(a, b, first);
-                hold(b, a, second);
-                return false;
-            }
-            grips.remove(a);
-            grips.remove(b);
-            binds.remove(a);
-            binds.remove(b);
-            if (!valid) {
-                Fx.send(level, a.level() == level ? a.position() : b.position(), 56, FxKind.BLADE_CLASH,
-                        a.getId(), b.getId(), 0, 0, CANCEL, 0, 0, 0, 0, 0, 0);
-                return true;
-            }
-            int winnerId = first.miss == second.miss ? -1 : first.miss < second.miss ? a.getId() : b.getId();
-            touch(a, b, BREAK, winnerId);
-            Vec3 axis = a.position().subtract(b.position()).multiply(1, 0, 1).normalize();
-            if (first.miss == second.miss) {
-                recoil(a, b, axis.scale(1.45));
-                recoil(b, a, axis.scale(-1.45));
-            } else {
-                boolean won = first.miss < second.miss;
-                LivingEntity winner = won ? a : b, loser = won ? b : a;
-                var patch = EpicFightCapabilities.getEntityPatch(winner, LivingEntityPatch.class);
-                if (patch != null) patch.playAnimationSynchronized(LockPose.release, 0);
-                if (winner instanceof ServerPlayer p) {
-                    Momentum.parry(p);
-                    Compat.restoreStamina(p, .25f);
-                }
-                Compat.stun(loser, Compat.Stun.KNOCKDOWN, .92f);
-                loser.setDeltaMovement(axis.scale(won ? -1.19 : 1.19).add(0, .36, 0));
-                loser.hurtMarked = true;
-            }
-            return true;
-        });
-    }
-
-    private static void hold(LivingEntity fighter, LivingEntity opponent, Grip grip) {
-        if (!grip.posed) {
-            grip.posed = true;
-            var patch = EpicFightCapabilities.getEntityPatch(fighter, LivingEntityPatch.class);
-            if (patch != null) patch.playAnimationSynchronized(LockPose.pose, 0);
-        }
-        Vec3 line = opponent.position().subtract(fighter.position()).multiply(1, 0, 1);
-        if (fighter instanceof net.minecraft.world.entity.Mob mob) {
-            mob.getNavigation().stop();
-            float yaw = (float) Math.toDegrees(Math.atan2(-line.x, line.z));
-            mob.setYRot(yaw);
-            mob.setYHeadRot(yaw);
-            mob.setYBodyRot(yaw);
-        }
-        double shift = Math.max(-.16, Math.min(.16, (line.length() - 2.38) * .25));
-        fighter.setDeltaMovement(line.normalize().scale(shift).add(0, fighter.getDeltaMovement().y, 0));
-        fighter.hurtMarked = true;
+                && line.dot(attacker.getLookAngle()) < -.62
+                && BladeBind.lockReady(attacker, defender);
+        return (close || !windup) && BladeBind.cross(attacker, defender, close);
     }
 
     private static boolean cutting(LivingEntity entity) {
@@ -253,35 +115,43 @@ public final class SaberClash {
         return phase != null && t >= phase.preDelay - lead && t <= phase.contact + .095f;
     }
 
-    private static boolean blades(LivingEntity a, LivingEntity b) {
-        return a != b && a.distanceToSqr(b) <= 18 && a.isAlive() && b.isAlive()
-                && SaberItem.lit(a.getMainHandItem()) && SaberItem.lit(b.getMainHandItem());
-    }
+    /** What a fighter's body does when blades meet. Players keep their own reflexes for catches. */
+    public enum Act { CATCH, PARRY, TURNED, REBOUND, STAGGER, LOCK, WIN }
 
-    private static void recoil(LivingEntity fighter, LivingEntity opponent, Vec3 direction) {
+    public static void act(LivingEntity fighter, Act act, int beat) {
+        if (act == Act.REBOUND || act == Act.LOCK || act == Act.WIN) {
+            play(fighter, act, beat);
+            return;
+        }
+        // Epic Fight may still be walking this tick's contact list. Swap clips once it is done.
         var level = fighter.level();
-        binds.put(fighter, new Bind(opponent.getId(), level.getGameTime() + 5));
-        if (fighter instanceof ServerPlayer p) Momentum.clash(p);
-        // Replace the animation after Epic Fight finishes iterating this tick's contact list.
         Scheduler.later(1, () -> {
-            if (fighter.isRemoved() || !fighter.isAlive() || fighter.level() != level) return;
-            var patch = EpicFightCapabilities.getEntityPatch(fighter, LivingEntityPatch.class);
-            if (patch != null && !patch.getEntityState().hurt()) {
-                boolean twin = paired(fighter);
-                patch.playAnimationSynchronized(twin ? ClashRebound.paired : ClashRebound.single, 0);
-            }
-            fighter.push(direction.x * .39, direction.lengthSqr() < .85 ? 0 : .105, direction.z * .39);
-            fighter.hurtMarked = true;
+            if (fighter.isRemoved() || !fighter.isAlive() || fighter.level() != level || BladeBind.locked(fighter)) return;
+            play(fighter, act, beat);
         });
     }
 
-    private record Pressure(int attacker, int tick, int beat) {}
-    private static final WeakHashMap<LivingEntity, Pressure> pressure = new WeakHashMap<>();
-
-    public static boolean bladeStrike(LivingEntity defender, DamageSource source) {
-        if (!(source.getDirectEntity() instanceof LivingEntity attacker) || attacker != source.getEntity()
-                || !opponents(attacker, defender) || !defender.hasLineOfSight(attacker)) return false;
-        return !kick(source);
+    private static void play(LivingEntity fighter, Act act, int beat) {
+        var patch = EpicFightCapabilities.getEntityPatch(fighter, LivingEntityPatch.class);
+        // A golem can hold a saber. These clips need human shoulders.
+        if (patch == null || !patch.getArmature().hasJoint("Tool_R") || !patch.getArmature().hasJoint("Arm_R")) return;
+        if (fighter instanceof ServerPlayer p) {
+            if (!epic(p)) return;
+            // A caught cut never takes the player's own swing away from them.
+            if (act == Act.CATCH || act == Act.PARRY) return;
+        }
+        boolean hurt = patch.getEntityState().hurt();
+        boolean twin = SaberItem.lit(fighter.getOffhandItem());
+        var clip = switch (act) {
+            case CATCH -> hurt ? null : ParryPose.pick(beat);
+            case PARRY -> hurt ? null : ParryPose.pick(4);
+            case REBOUND -> hurt ? null : twin ? ClashRebound.paired : ClashRebound.single;
+            case TURNED -> hurt ? null : ParryPose.turned;
+            case STAGGER -> ParryPose.stagger;
+            case LOCK -> LockPose.pose;
+            case WIN -> LockPose.release;
+        };
+        if (clip != null) patch.playAnimationSynchronized(clip, 0);
     }
 
     public static boolean kick(DamageSource source) {
@@ -289,80 +159,71 @@ public final class SaberClash {
                 && damage.getAnimation().get() instanceof MartialStrike strike && strike.kick();
     }
 
-    public static boolean guarded(LivingEntity defender, DamageSource source, boolean perfect) {
-        if (!bladeStrike(defender, source)) return false;
-        var attacker = (LivingEntity)source.getDirectEntity();
-        var last = pressure.get(defender);
-        int beat = 1;
-        if (last != null && last.attacker == attacker.getId() && defender.tickCount - last.tick <= 42) {
-            // Multiple colliders can report one strike. Only advance the exchange once.
-            if (last.tick == defender.tickCount) return true;
-            beat = last.beat % 3 + 1;
-        }
-        pressure.put(defender, new Pressure(attacker.getId(), defender.tickCount, perfect ? 0 : beat));
-        if (attacker instanceof SaberDuelist duelist) {
-            if (perfect) duelist.parried();
-            else duelist.pressGuard(defender, beat);
-        }
-        if (perfect) {
-            windups.remove(attacker);
-            if (defender instanceof ServerPlayer p) SaberFlow.openReversal(p, attacker, false);
-        } else giveGround(defender, attacker, beat);
-        touch(attacker, defender, perfect ? PARRY : GUARD, -1, perfect ? 0 : beat);
-        return true;
+    public static boolean animated(DamageSource source) {
+        return source instanceof EpicFightDamageSource damage && damage.getAnimation() != null
+                && damage.getAnimation().get() instanceof AttackAnimation && !kick(source);
     }
 
-    // Preserve the defender's strafe. Skip the forced step at a wall or an unsupported edge.
-    private static void giveGround(LivingEntity defender, LivingEntity attacker, int beat) {
-        if (!defender.onGround() || defender.isPassenger() || defender.isShiftKeyDown()) return;
-        Vec3 away = defender.position().subtract(attacker.position()).multiply(1,0,1).normalize();
-        double impulse = .105 + beat * .045 - Math.max(0, defender.getDeltaMovement().dot(away));
-        if (impulse <= 0) return;
-        var landing = defender.getBoundingBox().move(away.scale(.65)).deflate(.08, 0, .08);
-        var level = defender.level();
-        if (!level.noCollision(defender, landing)
-                || !level.getBlockCollisions(defender, landing.move(0, -.18, 0)).iterator().hasNext()) return;
-        defender.push(away.x * impulse, 0, away.z * impulse);
-        defender.hurtMarked = true;
+    /** Extra weight a cut carries into a guard. */
+    public static int pressure(DamageSource source) {
+        if (!(source instanceof EpicFightDamageSource damage) || damage.getAnimation() == null) return 0;
+        var clip = damage.getAnimation().get();
+        if (clip instanceof FinishingCut) return 24;
+        if (clip instanceof ReversalCut) return 6;
+        if (damage.getAnimation() == SaberCombat.powerCut || damage.getAnimation() == SaberCombat.spinCut) return 12;
+        return SaberCombat.guardPressure(source);
     }
 
-    private static int color(LivingEntity e) {
-        var stack = e.getMainHandItem();
-        return SaberStyle.read(stack).color(((SaberItem) stack.getItem()).design);
+    public static boolean epic(LivingEntity fighter) {
+        var patch = EpicFightCapabilities.getEntityPatch(fighter, LivingEntityPatch.class);
+        return patch != null && (!(patch instanceof yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch<?> player)
+                || player.isEpicFightMode());
     }
 
-    private static void touch(LivingEntity a, LivingEntity b, int kind) {
-        touch(a, b, kind, -1);
+    public static boolean stunned(LivingEntity fighter) {
+        var patch = EpicFightCapabilities.getEntityPatch(fighter, LivingEntityPatch.class);
+        return patch != null && patch.getEntityState().hurt();
     }
 
-    private static void touch(LivingEntity a, LivingEntity b, int kind, int winnerId) {
-        touch(a, b, kind, winnerId, 0);
+    public static boolean skillGuard(ServerPlayer p) {
+        var patch = EpicFightCapabilities.getEntityPatch(p,
+                yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class);
+        return patch != null && patch.getHoldingSkill() != null;
     }
 
-    private static void touch(LivingEntity a, LivingEntity b, int kind, int winnerId, int beat) {
-        ServerLevel level = (ServerLevel) b.level();
-        Vec3 at = a.getEyePosition().lerp(b.getEyePosition(), .5).add(0, -.34, 0);
-        Vec3 axis = a.position().subtract(b.position()).normalize();
-        Fx.send(level, at, 56, FxKind.BLADE_CLASH, a.getId(), b.getId(), color(a), color(b), kind,
-                at.x, at.y, at.z, axis.x, axis.y, axis.z, level.getGameTime(), winnerId, beat);
-        impact(a,kind);
-        impact(b,kind);
-        float friction = kind == GUARD ? .38f + beat * .09f : kind == LOCK ? .78f : .61f;
-        Fx.soundVar(level,at,ForceSounds.HISS.get(),friction,kind==PARRY ? 1.22f : kind==LOCK ? .78f : 1);
-        var sound = switch (kind) {
-            case LOCK -> ForceSounds.LOCK;
-            case BREAK -> ForceSounds.SUNDER;
-            case GUARD -> beat == 3 ? ForceSounds.BIND : ForceSounds.CONTACT;
-            case PLUNGE, REBOUND -> ForceSounds.BIND;
-            case SCISSOR, PARRY -> ForceSounds.REPEL;
-            default -> ForceSounds.CONTACT;
-        };
-        float pitch = beat == 3 ? .78f : beat == 2 ? 1.13f : kind == PLUNGE ? .68f : kind == SCISSOR ? 1.22f : 1;
-        // The lock tone peaks on the timing marker. Keep that sample at its authored speed.
-        if (kind == LOCK) Fx.sound(level, at, sound.get(), 1.17f, 1);
-        else Fx.soundVar(level, at, sound.get(), kind >= REBOUND ? 1.17f : .96f, pitch);
-        if (kind == SCISSOR) Scheduler.later(2, () -> Fx.soundVar(level, at, ForceSounds.CONTACT.get(), .76f, .88f));
+    /** A committed cut that met neither blade nor body, still recovering. */
+    public static boolean spent(LivingEntity fighter, long touched) {
+        var cut = windups.get(fighter);
+        if (cut == null || touched >= cut.tick) return false;
+        var patch = EpicFightCapabilities.getEntityPatch(fighter, LivingEntityPatch.class);
+        if (patch == null || !patch.getEntityState().inaction()) return false;
+        var player = patch.getAnimator().getPlayerFor(null);
+        if (!(player.getAnimation().get() instanceof AttackAnimation clip)) return false;
+        return player.getElapsedTime() > clip.phases[clip.phases.length - 1].contact + .095f;
     }
+
+    /** Where a live cut stands for the first-person hand: 0-1 winding up, 1-2 cutting, 2-3 recovering, -1 for none. */
+    public static float progress(LivingEntity fighter, float partial) {
+        var patch = EpicFightCapabilities.getEntityPatch(fighter, LivingEntityPatch.class);
+        if (patch == null) return -1;
+        var player = patch.getAnimator().getPlayerFor(null);
+        if (!(player.getAnimation().get() instanceof AttackAnimation clip) || clip instanceof MartialStrike kick && kick.kick()) return -1;
+        float t = player.getPrevElapsedTime() + (player.getElapsedTime() - player.getPrevElapsedTime()) * partial;
+        var first = clip.phases[0];
+        var last = clip.phases[clip.phases.length - 1];
+        if (t < first.preDelay) return t / Math.max(.01f, first.preDelay);
+        if (t < last.contact) return 1 + (t - first.preDelay) / Math.max(.01f, last.contact - first.preDelay);
+        return Math.min(3, 2 + (t - last.contact) / Math.max(.18f, last.recovery - last.contact));
+    }
+
+    public static void forget(LivingEntity fighter) { windups.remove(fighter); }
+    public static void interrupt(ServerPlayer p) { SaberFlow.interrupt(p); }
+    public static void reversal(ServerPlayer p, LivingEntity foe) { SaberFlow.openReversal(p, foe, false); }
+
+    public static boolean locked(LivingEntity fighter) { return BladeBind.locked(fighter); }
+    public static boolean recovering(LivingEntity fighter) { return BladeBind.recovering(fighter); }
+    static boolean opponents(LivingEntity a, LivingEntity b) { return BladeDuel.opponents(a, b); }
+    static boolean hostile(LivingEntity a, LivingEntity b) { return BladeDuel.hostile(a, b); }
 
     private SaberClash() {}
 }

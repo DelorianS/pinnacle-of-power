@@ -1,10 +1,10 @@
 # Blaster field guide
 
-Hold **Z** to aim, then hold **Use** (right mouse by default) to fire. The Aurora Lance charges while held and fires on release. Look under Controls for the saber guard and precision bindings if you remap them. Install matching protocol 67 builds on server and client.
+Hold **Z** to aim, then hold **Use** (right mouse by default) to fire. The Aurora Lance charges while held and fires on release. The DLT-19X is different: hold **Use** to look through its scope and press **Attack** (left mouse by default) to fire. Look under Controls for the saber guard and precision bindings if you remap them. Install matching protocol 67 builds on server and client.
 
 ## Make the first shot count
 
-The reticle contracts as your aim settles. Give a pistol four ticks, a rifle five, or the DLT-19X eight. Cyan indicates a tight group. Crouching braces the weapon. Movement widens the group, especially during jumps and sprints. The DLT-19X also scopes while sneaking. Scroll while scoped to change magnification.
+The reticle contracts as your aim settles. Give a pistol four ticks, a rifle five, or the DLT-19X eight. Cyan indicates a tight group. Crouching braces the weapon. Movement widens the group, especially during jumps and sprints. The DLT-19X scopes while you hold Use, Aim or Sneak. Scroll while scoped to change magnification.
 
 Aim ahead of moving enemies. Bolts travel through the world and can still be intercepted by a saber. Against an upright humanoid or B1 droid, a direct bolt through the head deals 50% extra damage (25% against players). A grazing hit on the outer collision margin gets no precision bonus. A white cross confirms damage, gold marks a precision hit and red marks a kill.
 

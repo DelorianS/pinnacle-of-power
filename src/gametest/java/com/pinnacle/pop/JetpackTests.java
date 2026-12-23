@@ -281,6 +281,9 @@ public class JetpackTests {
         p.setXRot((float) (-Math.atan2(aim.y, horiz) * 180.0 / Math.PI));
 
         Arsenal.DLT19X_SNIPER.get().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        h.assertTrue(h.getLevel().getEntitiesOfClass(PlasmaBolt.class, p.getBoundingBox().inflate(12),
+                b -> b.getOwner() == p).isEmpty(), "Using the sniper scopes without firing");
+        BlasterItem.snipe(p);
         var bolts = h.getLevel().getEntitiesOfClass(PlasmaBolt.class, p.getBoundingBox().inflate(12),
                 b -> b.getOwner() == p);
         h.assertTrue(bolts.size() == 1, "Sniper spawns a single precision bolt");
