@@ -73,7 +73,7 @@ public final class SaberCombat {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, SaberDeflection::impact);
         MinecraftForge.EVENT_BUS.addListener(SaberFlow::tick);
         bus.addListener(SaberCombat::presets);
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, SaberCombat::hit);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, SaberCombat::hit);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, SaberCombat::onJoin);
     }
 

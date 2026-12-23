@@ -33,7 +33,8 @@ public enum ForcePath {
     // A lesson can belong to both paths without introducing a new saved player rank.
     public enum Lesson {
         INITIATE("Initiate"), PADAWAN("Padawan"), KNIGHT("Knight"), MASTER("Master"), SITH("Sith"),
-        HURL("Master or Sith"), TRIAD("Master or Sith  ·  Galactic Lv. 25");
+        HURL("Master or Sith"), TRIAD("Master or Sith  ·  Galactic Lv. 25"),
+        UNITY("Jedi  ·  Galactic Lv. 50");
 
         public final String title;
         Lesson(String title) { this.title=title; }
@@ -41,10 +42,11 @@ public enum ForcePath {
 
     /** Shared high-rank techniques cannot be bought through free study. */
     public static boolean requiresTraining(Power power) {
-        return power == Powers.FORCE_HURL || power == Powers.SABER_TRIAD;
+        return power == Powers.FORCE_HURL || power == Powers.SABER_TRIAD || power == Powers.ONLY_THE_FORCE;
     }
 
     public static Lesson requirement(Power power) {
+        if (power == Powers.ONLY_THE_FORCE) return Lesson.UNITY;
         if (power == Powers.FORCE_HURL) return Lesson.HURL;
         if (power == Powers.SABER_TRIAD) return Lesson.TRIAD;
         if (power == Powers.FORCE_PUSH) return Lesson.INITIATE;
@@ -66,6 +68,7 @@ public enum ForcePath {
             case KNIGHT -> this == KNIGHT || this == MASTER || this == SITH;
             case MASTER -> this == MASTER;
             case SITH -> this == SITH;
+            case UNITY -> this == INITIATE || this == PADAWAN || this == KNIGHT || this == MASTER;
             case HURL, TRIAD -> this == MASTER || this == SITH;
         };
     }
@@ -79,6 +82,7 @@ public enum ForcePath {
             case MASTER -> "Remain with the Jedi and become a Master.";
             case SITH -> "Answer the Sith spirits on Moraband as a Knight.";
             case HURL -> "Become a Jedi Master or join the Sith.";
+            case UNITY -> "Reach Galactic Level 50 as a Jedi.";
             case TRIAD -> "Reach Galactic Level 25 as a Jedi Master or Sith.";
         };
     }

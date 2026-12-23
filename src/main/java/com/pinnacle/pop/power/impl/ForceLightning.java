@@ -169,7 +169,7 @@ public class ForceLightning extends Power {
         else {
             double mult = Config.COOLDOWN_MULT.get() * PowerData.cooldownMult(p);
             int cd = mult <= 0.0 ? 0 : Math.max(1, (int) Math.round(cooldownTicks * mult));
-            PowerData.setCooldown(p, this, cd);
+            PowerManager.applyCooldown(p, this, cd);
         }
 
         Fx.send(level, p.position(), 96, FxKind.FORCE_LIGHTNING_STATE, p.getId(), 0, 0, 0);

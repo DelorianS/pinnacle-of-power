@@ -332,13 +332,14 @@ public final class BladeDuel {
         int now = defender.tickCount;
         s.duel = saber;
         s.contactAt = now;
+        int pressure = com.pinnacle.pop.power.Powers.ONLY_THE_FORCE.active(attacker) ? 2 : 1;
         if (saber) {
-            s.ceiling = Math.max(WORN, s.ceiling - WEAR);
+            s.ceiling = Math.max(WORN, s.ceiling - WEAR * pressure);
             touched(defender);
             if (attacker != null) touched(attacker);
         }
         s.restAt = now + (saber ? REST : REST_IDLE);
-        s.poise = Math.max(0, Math.min(s.poise, s.ceiling) - cost);
+        s.poise = Math.max(0, Math.min(s.poise, s.ceiling) - cost * pressure);
         if (s.poise > 0) {
             if (saber && attacker != null) report(attacker, defender);
             return false;
@@ -478,7 +479,7 @@ public final class BladeDuel {
     }
 
     // Epic Fight cuts are capped beside their own damage bonuses. This covers vanilla combat.
-    @SubscribeEvent(priority = EventPriority.LOWEST)
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void cap(LivingDamageEvent event) {
         if (event.getEntity() instanceof ServerPlayer defender && event.getAmount() > DUEL_FLOOR
                 && !(Compat.epicFight() && SaberClash.animated(event.getSource())) && cut(defender, event.getSource()))

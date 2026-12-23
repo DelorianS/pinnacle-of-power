@@ -36,6 +36,7 @@ public final class PowerFx {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         switch (kind) {
+            case FxKind.ONLY_THE_FORCE -> ForceAura.receive(level,(int)d[0],(int)d[1]);
             case FxKind.REVERSAL -> {
                 ForceVisuals.reversal(level, d);
                 if ((int)d[0] == 2) {

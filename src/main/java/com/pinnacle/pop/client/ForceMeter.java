@@ -1,5 +1,8 @@
 package com.pinnacle.pop.client;
 
+import com.pinnacle.pop.client.fx.ForceAura;
+import com.pinnacle.pop.power.Powers;
+import com.pinnacle.pop.power.impl.OnlyTheForce;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.FastColor;
@@ -45,6 +48,17 @@ final class ForceMeter {
             g.fill(x, y, x+1, y+2, marker);
             g.fill(x, y+4, x+1, y+7, marker);
             g.fill(x-1, y+7, x+2, y+8, marker);
+        }
+
+        int focus = ForceAura.remaining();
+        if (focus > 0) {
+            int end = left + Math.round(WIDTH * focus / (float) OnlyTheForce.DURATION);
+            g.fill(left-4, y-30, right+4, y-15, 0xE0091B36);
+            g.fill(left, y-18, end, y-16, 0xFF408CFF);
+            g.fill(end-2, y-18, end, y-16, 0xFFEEFFFF);
+            g.drawString(font, Powers.ONLY_THE_FORCE.displayName(), left, y-28, 0xFFA0E7FF);
+            String seconds = (focus + 19) / 20 + "s";
+            g.drawString(font, seconds, right - font.width(seconds), y-28, 0xFFFFFFFF);
         }
 
         String value = Math.round(energy) + "/" + Math.round(max);

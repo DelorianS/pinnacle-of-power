@@ -46,6 +46,8 @@ public final class FxKind {
     public static final int BLADE_CLASH = 39; // fighter ids, blade colors, kind, contact xyz, axis xyz, start tick, optional winner id
     public static final int FORCE_ART = 40; // technique, caster, target, origin xyz, direction xyz, charges
 
+    public static final int ONLY_THE_FORCE = 57; // player id, ticks remaining
+
     public static final int SLING = 41; // caster, cast tick, capacity, aimed entity, holding, [slot, state, phase, xyz]...
 
     public static final int GUARD_POSE = 42; // player, state (2/-1 aim, 1/0 guard), [manual, x, y, roll, reserve, break ticks, contact]

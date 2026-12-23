@@ -230,6 +230,15 @@ The [campaign](CHRONICLE.md) grants techniques by rank. Jedi Masters learn Force
 | Force Lightning | 12 | 8 + 17/s | 0.9s | Hold to channel lightning. |
 | Force Restrain | 12 | 24 | 10s | Pin a visible foe within 18 blocks and stop melee attacks. |
 | Emerald Lightning | 20 | 10 + 17/s | 8s | Shock up to three foes within 16 blocks. Release a charged hit to heal. |
+| There Is Only The Force | Jedi at Galactic Level 50 | 40 | 90s | For 20 seconds, deal double damage, drain twice as much guard and cut other power cooldowns to one-third. |
+
+### There Is Only The Force
+
+At **Galactic Level 50**, Jedi can equip this technique on the Force page with **O**. In free study, pledge to the Jedi Order. It costs no skill points and has one fixed strength.
+
+Tap **B** with Epic Fight or **R** without it. The blue shockwave marks the start of the 20 seconds. Switch powers and keep fighting. The timer above the Force meter stays visible, and a chime signals the last second.
+
+Six seconds left on Force Aegis becomes two seconds when you cast. A fresh three-second Force Push cooldown becomes one second. The technique's own cooldown stays at its usual length.
 
 ### Jedi Master techniques
 

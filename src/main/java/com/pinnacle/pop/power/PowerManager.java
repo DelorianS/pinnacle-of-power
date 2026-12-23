@@ -26,6 +26,8 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -69,7 +71,14 @@ public class PowerManager {
         double mult = Config.COOLDOWN_MULT.get() * PowerData.cooldownMult(p)
                 * com.pinnacle.pop.mmo.GalacticProfile.cooldownMultiplier(p);
         int cd = mult <= 0.0 ? 0 : Math.max(1, (int) Math.round(power.cooldownTicks * mult));
-        PowerData.setCooldown(p, power, cd);
+        applyCooldown(p,power,cd);
+    }
+
+    /** Called once per committed cooldown, including the end of a channel. */
+    public static void applyCooldown(ServerPlayer p, Power power, int ticks) {
+        if (power != Powers.ONLY_THE_FORCE && Powers.ONLY_THE_FORCE.active(p))
+            ticks = com.pinnacle.pop.power.impl.OnlyTheForce.third(ticks);
+        PowerData.setCooldown(p,power,ticks);
     }
 
     public static void cycle(ServerPlayer p, int dir) {
@@ -186,6 +195,7 @@ public class PowerManager {
     public void onPlayerTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
         Playtest.check(p);
+        Powers.ONLY_THE_FORCE.tick(p);
         float max = PowerData.maxMana(p);
         Powers.FORCE_CHOKE.tick(p);
         float mana = PowerData.mana(p);
@@ -204,6 +214,7 @@ public class PowerManager {
     }
 
     private static void clearChannels(ServerPlayer p) {
+        Powers.ONLY_THE_FORCE.finish(p);
         Powers.FORCE_SLING.cancel(p);
         Powers.FORCE_LIGHTNING.clearPlayer(p);
         Powers.EMERALD_LIGHTNING.clearPlayer(p);
@@ -299,7 +310,7 @@ public class PowerManager {
         }
     }
 
-    private static boolean jediLanding(net.minecraft.world.entity.LivingEntity actor) {
+    static boolean isJedi(net.minecraft.world.entity.LivingEntity actor) {
         if (actor instanceof com.pinnacle.pop.entity.SaberDuelist duelist) return duelist.knight() || duelist.master();
         if (!(actor instanceof ServerPlayer p)) return actor instanceof com.pinnacle.pop.city.TempleJedi;
         return switch (ForcePath.earned(p)) {
@@ -315,10 +326,17 @@ public class PowerManager {
     public void onFall(LivingFallEvent e) {
         boolean protectedByPower = e.getEntity() instanceof ServerPlayer p
                 && p.level().getGameTime() <= PowerData.noFallUntil(p);
-        if (protectedByPower || e.getDistance() < 100f && jediLanding(e.getEntity())) {
+        if (protectedByPower || e.getDistance() < 100f && isJedi(e.getEntity())) {
             e.setDistance(0);
             e.setCanceled(true);
         }
+    }
+
+    // Double actual damage after guard catches, armor and both vanilla and Epic Fight duel caps.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onFocusedHit(LivingDamageEvent e) {
+        if (e.getSource().getEntity() instanceof ServerPlayer p && e.getEntity()!=p
+                && Powers.ONLY_THE_FORCE.active(p)) e.setAmount(e.getAmount()*2);
     }
 
     /** Vampiric Surge: heal on any damage the player deals, melee (incl. Epic Fight) or power. */

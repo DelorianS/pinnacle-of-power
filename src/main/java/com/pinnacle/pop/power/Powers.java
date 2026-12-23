@@ -29,6 +29,8 @@ public class Powers {
     public static final AssassinArt SHADOW_STEP = new AssassinArt(AssassinArt.Move.STEP, 25, 160, 0xFFB48CFF);
     public static final AssassinArt DEATH_MARK = new AssassinArt(AssassinArt.Move.MARK, 35, 360, 0xFFFF5A4D);
 
+    public static final OnlyTheForce ONLY_THE_FORCE = new OnlyTheForce();
+
     static {
         // Selection is saved by index. Append new powers to preserve existing saves.
         // Skill tree: tier column, row, prerequisites. Starters are unlocked for everyone.
@@ -59,6 +61,7 @@ public class Powers {
         add(VENOM_DART, Tier.ADEPT, 1, "shadow_cloak");
         add(SHADOW_STEP, Tier.ADEPT, 3, "shadow_cloak");
         add(DEATH_MARK, Tier.ASCENDANT, 2, "venom_dart", "shadow_step");
+        add(ONLY_THE_FORCE, Tier.GOD, 0);
     }
 
     private static Power add(Power p, Tier tier, int row, String... requires) {

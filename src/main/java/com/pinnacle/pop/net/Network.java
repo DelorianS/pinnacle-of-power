@@ -9,7 +9,10 @@ public class Network {
     // Both peers need the same power indices, sounds and effect vocabulary.
     private static final String V = "75";
     public static final SimpleChannel CH = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(PinnacleOfPower.MODID, "main"), () -> V, V::equals, V::equals);
+            new ResourceLocation(PinnacleOfPower.MODID, "main"), Network::protocol, Network::matches, Network::matches);
+
+    private static String protocol() { return V + "." + com.pinnacle.pop.power.Powers.count(); }
+    private static boolean matches(String version) { return protocol().equals(version); }
 
     public static void register() {
         int id = 0;

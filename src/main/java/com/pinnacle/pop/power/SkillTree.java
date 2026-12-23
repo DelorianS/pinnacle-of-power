@@ -38,6 +38,9 @@ public final class SkillTree {
     private static boolean isUnlocked(Player p, Power power, ForcePath path, boolean sorcery) {
         if (power.isAssassin())
             return hunter(p) && (!enabled() || power.starter || PowerData.hasUnlocked(p, power));
+        if (power == Powers.ONLY_THE_FORCE)
+            return path == ForcePath.TEST || (path.grants(power) || path == ForcePath.LEGACY && PowerManager.isJedi(p))
+                    && com.pinnacle.pop.mmo.GalacticLevel.at(com.pinnacle.pop.mmo.GalacticLevel.total(p)).level() >= 50;
         if (power == Powers.SABER_TRIAD)
             return path == ForcePath.TEST || path.grants(power) && Powers.SABER_TRIAD.meetsLevel(p);
         // Apply story gates before starter flags, config and admin-granted purchases.
@@ -82,7 +85,7 @@ public final class SkillTree {
 
     public static final int MAX_RANK = 5;
 
-    public static boolean canRank(Power power) { return power.isForce(); }
+    public static boolean canRank(Power power) { return power.isForce() && power != Powers.ONLY_THE_FORCE; }
 
     public static int rank(Player p, Power power) {
         if (power.isForce() && ForcePath.current(p)==ForcePath.TEST) return MAX_RANK;

@@ -29,6 +29,7 @@ public final class FxRender {
         ForceLightningFx.tick(mc.level);
         SaberFx.tick(mc.level);
         ForceVisuals.tick();
+        ForceAura.tick(mc.level);
         SlingFx.tick(mc.level);
         Cataclysm.tick(mc.level);
     }
@@ -88,12 +89,21 @@ public final class FxRender {
         }
     }
 
+    // The opaque robe pass also runs after entities. Tint the robes once they have been drawn.
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void aura(RenderLevelStageEvent e) {
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES)
+            ForceAura.render(e.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
+                    e.getPartialTick(), e.getCamera().getPosition());
+    }
+
     @SubscribeEvent
     public static void unload(LevelEvent.Unload e) {
         if (e.getLevel().isClientSide()) {
             VoxelSwarms.clear();
             VoxelLight.clear();
             GlowBatch.clear();
+            ForceAura.clear();
             ForceLightningFx.clear();
             InstinctFx.clear();
             SaberFx.clear(); ForceVisuals.clear(); SlingFx.clear();

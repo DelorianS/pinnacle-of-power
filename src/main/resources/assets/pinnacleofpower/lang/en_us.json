@@ -288,6 +288,8 @@
   "force.pinnacleofpower.aim": "Aim at a visible target",
   "power.pinnacleofpower.force_push": "Force Push",
   "power.pinnacleofpower.force_push.desc": "Hurl enemies through breakable walls with a palm strike.",
+  "power.pinnacleofpower.force_only_the_force": "There Is Only The Force",
+  "power.pinnacleofpower.force_only_the_force.desc": "For 20s, deal double damage and drain twice as much guard. Other abilities take one-third of their normal cooldown, including time remaining when cast.",
   "power.pinnacleofpower.force_hurl": "Force Hurl",
   "power.pinnacleofpower.force_hurl.desc": "Aim at an enemy within 28 blocks. Rip up to three boulders from nearby ground and launch them after a short lift.",
   "power.pinnacleofpower.force_hurl.rank": "Each boulder deals 5 damage, plus 0.5 per extra rank. Half damage against players.",

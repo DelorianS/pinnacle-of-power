@@ -54,13 +54,13 @@ public class SkillTreeScreen extends DatapadPage {
     private int nodeX(Power p) {
         int col = !lesson(p) ? p.tier.ordinal()
                 : p == Powers.FORCE_PUSH ? 0 : p == Powers.FORCE_PULL ? 1 : p == Powers.FORCE_SLING ? 2
-                : p == Powers.FORCE_AEGIS || p == Powers.FORCE_CRUSH || p == Powers.FORCE_HURL ? 3 : 4;
+                : p == Powers.FORCE_AEGIS || p == Powers.FORCE_CRUSH || p == Powers.FORCE_HURL || p == Powers.ONLY_THE_FORCE ? 3 : 4;
         return left + col * colW + (colW - nodeW) / 2;
     }
 
     private int nodeY(Power p) {
         int row = !lesson(p) ? p.row
-                : p == Powers.EMERALD_LIGHTNING ? 0
+                : p == Powers.EMERALD_LIGHTNING || p == Powers.ONLY_THE_FORCE ? 0
                 : p == Powers.FORCE_AEGIS || p == Powers.FORCE_RESTRAIN ? 1
                 : p == Powers.FORCE_CRUSH || p == Powers.FORCE_CHOKE ? 3
                 : p == Powers.FORCE_LIGHTNING ? 4 : 2;
@@ -71,7 +71,7 @@ public class SkillTreeScreen extends DatapadPage {
         if (!lesson(power)) return power.tier.color;
         return switch (ForcePath.requirement(power)) {
             case SITH -> 0xFFFF5275;
-            case MASTER, HURL, TRIAD -> power.color;
+            case MASTER, HURL, TRIAD, UNITY -> power.color;
             default -> 0xFF65E7FF;
         };
     }
@@ -123,7 +123,8 @@ public class SkillTreeScreen extends DatapadPage {
             g.fill(x+18-radius, y+23+j, x+19, y+24+j, color);
             g.fill(x+19, y+23+j, x+19+radius, y+24+j, (color & 0xFFFFFF) | (pulse << 24));
         }
-        String heading = equipped ? p.displayName().getString() + "  ·  " + ClientState.rank(index) + " / " + SkillTree.MAX_RANK
+        String heading = equipped ? p.displayName().getString()
+                + (SkillTree.canRank(p) ? "  ·  " + ClientState.rank(index) + " / " + SkillTree.MAX_RANK : "")
                 : "No technique equipped";
         g.drawString(font, heading, x+34, y+5, color, false);
         Component info = equipped ? Component.translatable("screen." + ID + ".stats", p.cost, Math.round(p.cooldownTicks / 20f))
@@ -241,6 +242,7 @@ public class SkillTreeScreen extends DatapadPage {
                 continue;
             }
             String status = on ? Component.translatable("screen." + ID + ".unlocked").getString()
+                    : p == Powers.ONLY_THE_FORCE ? "Jedi Lv. 50"
                     : p == Powers.SABER_TRIAD ? "Lv. 25"
                     : gated(p) ? p.isForce() ? ForcePath.requirement(p).title : p.isAssassin() ? "Hunters" : "Dathomir"
                     : p.starter ? "" : Component.translatable("screen." + ID + ".cost", p.skillCost()).getString();
