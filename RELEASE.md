@@ -7,6 +7,12 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 1.4.0
+
+[Saber duels](LIGHTSABERS.md#saber-duels) now reward managing poise, timing parries and winning blade binds. Bounty Hunters can learn four [Assassin arts](ASSASSINS.md#assassin-arts). Both campaigns also feature recurring encounters with Praxis.
+
+[Download the standalone JAR or Swass profile](https://github.com/DelorianS/pinnacle-of-power/releases/tag/v1.4.0). The profile already includes the 1.4.0 JAR. Install matching client and server builds for protocol 73.
+
 ## 1.3.0
 
 Jedi Masters and Sith can use [Force Hurl](LIGHTSABERS.md#force-hurl) to lift and throw up to three boulders. Install matching builds on the client and server for protocol 71.
