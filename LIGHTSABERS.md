@@ -303,10 +303,12 @@ Hold a saber and choose **J → Forms → choose a form → Apply**. Each hilt r
 
 | Form | Poise | Speed | Strength | Agility | Epic Fight ground combo |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Signature | — | — | — | — | Original moves for each loadout above |
-| Meridian | +34% | +12% | +24% | +9% | Two-handed diagonal, rising cut, sweep, thrust and overhead finish |
-| Dominion | +45% | +6% | +32% | +4% | Four heavy blows ending in a knockdown against susceptible targets |
-| Stillwater | +16% | +24% | +8% | +18% | Five quick strikes with a piercing finish |
+| Signature | +18% | +12% | +12% | +10% | Original moves for each loadout above |
+| Meridian | +26% | +8% | +14% | +6% | Two-handed diagonal, rising cut, sweep, thrust and overhead finish |
+| Dominion | +36% | +2% | +20% | +2% | Four heavy blows ending in a knockdown against susceptible targets |
+| Stillwater | +10% | +18% | +3% | +14% | Five quick strikes with a piercing finish |
+
+**Saber mastery** adds 4% attack speed every ten Galactic levels, up to 20% at level 50. It applies once while your main-hand blade is lit. The bonus multiplies your form speed. At level 30, Stillwater gives 1.18 × 1.12 = 1.3216 times the base attack speed. Hover over the form stats to see your combined bonus.
 
 For **Meridian**, keep your offhand empty. The support hand grips the extended Solstice pommel, Cinderwake handle or Vesper staff. Equipping a second Solstice brings back the paired signature combo.
 

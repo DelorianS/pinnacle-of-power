@@ -6,10 +6,10 @@ import net.minecraft.world.item.ItemStack;
 
 /** The lead hilt sets the form for both hands. Values are percentage bonuses. */
 public enum SaberForm {
-    NATIVE("", 0, 0, 0, 0, 0xFF78DFEE),
-    DOMINION("_dominion", 45, 6, 32, 4, 0xFFFF805C),
-    STILLWATER("_stillwater", 16, 24, 8, 18, 0xFF70BDFF),
-    MERIDIAN("_meridian", 34, 12, 24, 9, 0xFFFFCE70);
+    NATIVE("", 18, 12, 12, 10, 0xFF78DFEE),
+    DOMINION("_dominion", 36, 2, 20, 2, 0xFFFF805C),
+    STILLWATER("_stillwater", 10, 18, 3, 14, 0xFF70BDFF),
+    MERIDIAN("_meridian", 26, 8, 14, 6, 0xFFFFCE70);
 
     public final String suffix;
     public final int poise, speed, strength, agility, tint;

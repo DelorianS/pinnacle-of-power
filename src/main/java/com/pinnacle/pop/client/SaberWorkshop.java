@@ -1,6 +1,7 @@
 package com.pinnacle.pop.client;
 
 import com.mojang.math.Axis;
+import com.pinnacle.pop.mmo.SaberMastery;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberStyle;
@@ -374,6 +375,10 @@ public final class SaberWorkshop extends Screen {
             g.fill(x + 8, cy, x + 11, cy + 24, form.tint);
             g.fillGradient(x + 127, y + 35, x + 296, y + 142, 0xFF060C18, 0xFF152337);
             g.drawString(font, form.title(), x + 134, y + 41, form.tint);
+            int level=LevelMeter.current().level();
+            int bonus=SaberMastery.percent(level);
+            String mastery="Lv "+level+"  +"+bonus+"%";
+            g.drawString(font,mastery,x+289-font.width(mastery),y+41,0xFFFFD58A);
             int[] values = {form.poise, form.speed, form.strength, form.agility};
             for (int i = 0; i < values.length; i++) {
                 int row = y + 61 + 19 * i;
@@ -385,6 +390,15 @@ public final class SaberWorkshop extends Screen {
             g.drawCenteredString(font, label("form." + form.ordinal() + ".desc"), x + W/2, y + 147, form.tint);
             g.drawCenteredString(font, label("lead"), x + W/2, y + 161, 0xFFAABBD1);
             super.render(g, mouseX, mouseY, partial);
+            if (mouseX>=x+127 && mouseX<x+296 && mouseY>=y+35 && mouseY<y+142) {
+                double total=(1+form.speed/100d)*(100+bonus)-100;
+                String next=level>=com.pinnacle.pop.mmo.GalacticLevel.MAX ? "Mastery complete"
+                        : "Next +"+SaberMastery.STEP+"% at Galactic Lv. "+(level/10+1)*10;
+                g.renderComponentTooltip(font,java.util.List.of(
+                        Component.literal(String.format(Locale.ROOT,"Attack speed  +%.1f%%",total)),
+                        Component.literal("Form +"+form.speed+"% × Mastery +"+bonus+"%"),
+                        Component.literal(next)),mouseX,mouseY);
+            }
             return;
         }
         g.fillGradient(x + 12, y + 35, x + 133, y + 169, 0xFF050B15, 0xFF182237);

@@ -68,18 +68,14 @@ public final class SaberItem extends SwordItem {
         this.design = design;
         this.form = form;
         var base = super.getDefaultAttributeModifiers(EquipmentSlot.MAINHAND);
-        if (form == SaberForm.NATIVE) {
-            this.mainhandModifiers = base;
-        } else {
-            var total = AttributeModifier.Operation.MULTIPLY_TOTAL;
-            this.mainhandModifiers = ImmutableMultimap.<Attribute, AttributeModifier>builder()
-                    .putAll(base)
-                    .put(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(POISE_ID, "Saber poise", form.poise / 100d, AttributeModifier.Operation.ADDITION))
-                    .put(Attributes.ATTACK_SPEED, new AttributeModifier(SPEED_ID, "Saber speed", form.speed / 100d, total))
-                    .put(Attributes.ATTACK_DAMAGE, new AttributeModifier(STRENGTH_ID, "Saber strength", form.strength / 100d, total))
-                    .put(Attributes.MOVEMENT_SPEED, new AttributeModifier(AGILITY_ID, "Saber agility", form.agility / 100d, total))
-                    .build();
-        }
+        var total = AttributeModifier.Operation.MULTIPLY_TOTAL;
+        this.mainhandModifiers = ImmutableMultimap.<Attribute, AttributeModifier>builder()
+                .putAll(base)
+                .put(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(POISE_ID, "Saber poise", form.poise / 100d, AttributeModifier.Operation.ADDITION))
+                .put(Attributes.ATTACK_SPEED, new AttributeModifier(SPEED_ID, "Saber speed", form.speed / 100d, total))
+                .put(Attributes.ATTACK_DAMAGE, new AttributeModifier(STRENGTH_ID, "Saber strength", form.strength / 100d, total))
+                .put(Attributes.MOVEMENT_SPEED, new AttributeModifier(AGILITY_ID, "Saber agility", form.agility / 100d, total))
+                .build();
     }
 
     @Override
