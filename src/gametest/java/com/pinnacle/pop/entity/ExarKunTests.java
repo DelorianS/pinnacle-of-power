@@ -1,0 +1,123 @@
+package com.pinnacle.pop.entity;
+
+import com.mojang.authlib.GameProfile;
+import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.item.SaberItem;
+import com.pinnacle.pop.item.SaberStyle;
+import com.pinnacle.pop.mmo.GalacticLevel;
+import com.pinnacle.pop.registry.ModEntities;
+import com.pinnacle.pop.registry.Sabers;
+import com.pinnacle.pop.space.Credits;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
+
+import static com.pinnacle.pop.entity.ExarKun.*;
+import static com.pinnacle.pop.entity.ExarKun.Move.*;
+
+@GameTestHolder(PinnacleOfPower.MODID)
+@PrefixGameTestTemplate(false)
+public class ExarKunTests {
+    private static final class Fighter extends ServerPlayer implements AutoCloseable {
+        int hits;
+        Fighter(ServerLevel level,Vec3 at) {
+            super(level.getServer(),level,new GameProfile(UUID.randomUUID(),"YavinVisitor"));
+            connection=new ServerGamePacketListenerImpl(server,new Connection(PacketFlow.SERVERBOUND),this) {
+                @Override public void send(Packet<?> packet) {}
+            };
+            setGameMode(GameType.SURVIVAL);
+            moveTo(at);
+            setOnGround(true);
+            level.addNewPlayer(this);
+        }
+        @Override public boolean hasDisconnected() { return false; }
+        @Override public boolean hurt(DamageSource source,float damage) {
+            if (source.getEntity() instanceof ExarKun) hits++;
+            return true;
+        }
+        @Override public void close() { serverLevel().removePlayerImmediately(this,Entity.RemovalReason.DISCARDED); }
+    }
+
+    private static void advance(ExarKun kun,int ticks) {
+        for (int i=0;i<ticks;i++) kun.tick();
+    }
+
+    @GameTest(template="arena",batch="kun")
+    public static void templeDuel(GameTestHelper h) {
+        var world=h.getLevel();
+        var home=Vec3.atCenterOf(h.absolutePos(new BlockPos(2,0,2)).atY(200));
+        var kun=ModEntities.EXAR_KUN.get().create(world);
+        kun.moveTo(home);
+        try (var p=new Fighter(world,home.add(0,0,3)); var other=new Fighter(world,home.add(0,0,24))) {
+            var source=p.damageSources().playerAttack(p);
+            kun.tick();
+            h.assertTrue(kun.move()==RISE && !kun.hurt(source,99),"Protected appearance");
+            advance(kun,RISE.ticks);
+            h.assertTrue(kun.move()==SWEEP && kun.getMaxHealth()>420,"Close opener and higher HP than Bane");
+            h.assertTrue(!kun.hurt(other.damageSources().playerAttack(other),100),"Outside attacks rejected");
+            advance(kun,CUT-1);
+            h.assertTrue(p.hits==0,"No contact during windup");
+            kun.tick();
+            h.assertTrue(p.hits==1,"Leading edge connects on the authored tick");
+            p.moveTo(home.add(0,0,5));
+            advance(kun,SWEEP.ticks-CUT);
+            h.assertTrue(p.hits==1 && kun.move()==IDLE,"Evade second edge for an opening");
+            kun.begin(STORM,p);
+            p.moveTo(home.add(5,0,0));
+            advance(kun,BOLT);
+            h.assertTrue(p.hits==1,"Bolt stays at the marked point");
+            kun.begin(NOVA,p);
+            other.moveTo(home.add(0,0,1));
+            advance(kun,SLAM);
+            h.assertTrue(p.hits==2 && other.hits==0,"Nova excludes the eye");
+            p.moveTo(home.add(0,0,10));
+            other.moveTo(home.add(0,0,5));
+            kun.begin(RUSH,p);
+            p.moveTo(home.add(4,0,10));
+            advance(kun,STOP);
+            h.assertTrue(p.hits==2 && other.hits==1,"Dash locks its lane and hits each player once");
+            kun.setHealth(phaseFloor(kun)+1);
+            h.assertTrue(kun.hurt(source,5000) && kun.getHealth()>=phaseFloor(kun),"Burst cannot skip a phase");
+            kun.tick();
+            h.assertTrue(kun.phase()==2 && kun.move()==ASCEND && !kun.hurt(source,5),"Second awakening");
+            advance(kun,ASCEND.ticks);
+            h.assertTrue(kun.move()==STORM && kun.seal(2).distanceTo(kun.seal(0))>SEAL,"Additional seals");
+            kun.setHealth(phaseFloor(kun));
+            kun.tick();
+            h.assertTrue(kun.phase()==3 && kun.move()==ASCEND,"Final awakening");
+            advance(kun,ASCEND.ticks);
+            kun.setHealth(1);
+            kun.hurt(source,100);
+            h.assertTrue(kun.isDeadOrDying() && kun.move()==FALL,"Defeat");
+            h.assertTrue(Credits.get(p)>=2500 && GalacticLevel.total(p)>=500,"Raid bounty");
+            h.assertTrue(p.getInventory().items.stream().anyMatch(s->s.getItem() instanceof SaberItem saber
+                    && saber.design==Sabers.Design.VESPER && SaberStyle.read(s).color(saber.design)==0x3eb8ff),"Unique blue staff");
+            h.assertTrue(other.getInventory().items.stream().noneMatch(s->s.getItem() instanceof SaberItem),"Spectating yields no staff");
+            var abandoned=ModEntities.EXAR_KUN.get().create(world);
+            abandoned.moveTo(home.add(0,0,36));
+            advance(abandoned,100);
+            h.assertTrue(abandoned.isRemoved(),"An empty court releases the encounter");
+        } finally {
+            kun.discard();
+        }
+        h.succeed();
+    }
+
+    private static float phaseFloor(ExarKun kun) {
+        return kun.getMaxHealth()*(3-kun.phase())/3;
+    }
+}

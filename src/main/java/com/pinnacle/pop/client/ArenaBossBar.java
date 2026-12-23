@@ -29,7 +29,8 @@ public final class ArenaBossBar {
         if (!(boss.getName().getContents() instanceof TranslatableContents title)) return;
         boolean spirit = title.getKey().startsWith("boss.pinnacleofpower.mandalore.");
         boolean bane = title.getKey().startsWith("boss.pinnacleofpower.bane.");
-        if (!bane && !spirit && !title.getKey().startsWith("boss.pinnacleofpower.acklay.")) return;
+        boolean kun = title.getKey().startsWith("boss.pinnacleofpower.exar_kun.");
+        if (!kun && !bane && !spirit && !title.getKey().startsWith("boss.pinnacleofpower.acklay.")) return;
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
         event.setCanceled(true);
@@ -47,8 +48,8 @@ public final class ArenaBossBar {
         lastTick = now;
         boolean stunned = boss.getColor()==BossEvent.BossBarColor.BLUE;
         boolean rage = boss.getColor()==BossEvent.BossBarColor.RED;
-        int bright = stunned ? 0xFF9CFAFF : rage ? 0xFFFF785B : bane ? 0xFFFFAD58 : spirit ? 0xFFFFDC76 : 0xFFC9EF79;
-        int base = stunned ? 0xFF22789D : rage ? 0xFF9E2430 : bane ? 0xFF772338 : spirit ? 0xFFBC5720 : 0xFF527F40;
+        int bright = stunned ? 0xFF9CFAFF : rage ? 0xFFFF785B : kun ? 0xFFB496FF : bane ? 0xFFFFAD58 : spirit ? 0xFFFFDC76 : 0xFFC9EF79;
+        int base = stunned ? 0xFF22789D : rage ? 0xFF9E2430 : kun ? 0xFF522BAB : bane ? 0xFF772338 : spirit ? 0xFFBC5720 : 0xFF527F40;
         int brass = 0xFFDCAB63;
         // Stepped brass casing, recessed health rail and phase markers.
         g.fill(x-9,y,r-5,y+32,0xE710171E);
@@ -68,18 +69,19 @@ public final class ArenaBossBar {
             int at = x+span*i/10;
             g.fill(at,y+13,at+1,y+20,0xA0111318);
         }
-        int phases = bane ? 3 : 2;
+        int phases = kun || bane ? 3 : 2;
         for (int n=1;n<phases;n++) {
             int at = x+span*n/phases;
             for (int i=0;i<3;i++) g.fill(at-2+i,y+12+i,at+3-i,y+13+i,0xFFFFD086);
         }
-        g.blit(bane ? BANE : spirit ? MASK : CREST,x-37,y-1,0,0,35,35,35,35);
-        var name = Component.translatable(bane ? "entity.pinnacleofpower.bane_spirit" : spirit ? "entity.pinnacleofpower.mandalore_spirit" :
+        if (kun) templeSeal(g,x-20,y+16,bright);
+        else g.blit(bane ? BANE : spirit ? MASK : CREST,x-37,y-1,0,0,35,35,35,35);
+        var name = Component.translatable(kun ? "entity.pinnacleofpower.exar_kun" : bane ? "entity.pinnacleofpower.bane_spirit" : spirit ? "entity.pinnacleofpower.mandalore_spirit" :
                 "entity.pinnacleofpower.acklay").withStyle(s->s.withBold(true));
         g.drawString(font,name,x,y+3,0xFFFFE6AC);
         String amount = Mth.ceil(hp*100)+"%";
         g.drawString(font,amount,r-8-font.width(amount),y+3,bright);
-        String phase = stunned ? "EXPOSED" : bane ? "MORABAND" : rage ? "FRENZY" : spirit ? "SPIRIT" : "PETRANAKI";
+        String phase = kun ? (stunned ? "OPEN" : rage ? "ECLIPSE" : "YAVIN IV") : stunned ? "EXPOSED" : bane ? "MORABAND" : rage ? "FRENZY" : spirit ? "SPIRIT" : "PETRANAKI";
         int left = Math.max(x+font.width(name)+5,x+(span-font.width(phase))/2);
         if (left+font.width(phase)<r-13-font.width(amount))
             g.drawString(font,phase,left,y+3,stunned || rage ? bright : 0xFFC1A888);
@@ -87,5 +89,20 @@ public final class ArenaBossBar {
         int separator = cue.indexOf('◆');
         if (separator>=0) cue = cue.substring(separator+1).strip();
         g.drawCenteredString(font,font.plainSubstrByWidth(cue,span),x+span/2,y+22,0xFFFFF3DC);
+    }
+
+    // A split obsidian diamond around a twin blue blade, in the brass frame of the other bosses.
+    private static void templeSeal(GuiGraphics g,int x,int y,int color) {
+        for(int i=-16;i<=16;i++) {
+            int w=16-Math.abs(i);
+            g.fill(x-w,y+i,x+w+1,y+i+1,0xFFDCAB63);
+            if(w>1) g.fill(x-w+2,y+i,x+w-1,y+i+1,0xFF101324);
+            if(w>5) g.fill(x-w+5,y+i,x+w-4,y+i+1,color);
+            if(w>7) g.fill(x-w+7,y+i,x+w-6,y+i+1,0xFF101324);
+        }
+        g.fill(x-1,y-13,x+2,y+14,0xFF419FFF);
+        g.fill(x,y-12,x+1,y+13,0xFFE9FAFF);
+        g.fill(x-2,y-4,x+3,y+5,0xFFDCAB63);
+        g.fill(x-1,y-3,x+2,y+4,0xFF171827);
     }
 }
