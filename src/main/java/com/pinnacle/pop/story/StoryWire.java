@@ -13,8 +13,9 @@ import java.util.List;
 import java.util.Optional;
 
 public final class StoryWire {
+    public static final String DOCK_CHANNEL="DOCKWIRE   /   ";
     record Choice(int token, int index) {}
-    record Page(int token, String scene, String chapter, String speaker, String text, String objective,
+    public record Page(int token, String scene, String chapter, String speaker, String text, String objective,
                 List<String> choices) {
         void encode(FriendlyByteBuf b) {
             b.writeInt(token);
@@ -25,7 +26,7 @@ public final class StoryWire {
             return new Page(b.readInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(),
                     b.readList(buf -> buf.readUtf()));
         }
-        void send(ServerPlayer p) {
+        public void send(ServerPlayer p) {
             Network.CH.send(PacketDistributor.PLAYER.with(() -> p), this);
         }
     }
@@ -40,7 +41,8 @@ public final class StoryWire {
                     var context = ctx.get();
                     var p = context.getSender();
                     context.enqueueWork(() -> {
-                        if (p != null && !p.hasDisconnected()) Campaign.choose(p,m.token,m.index);
+                        if (p != null && !p.hasDisconnected()
+                                && !com.pinnacle.pop.holonet.Dockwire.choose(p,m.token,m.index)) Campaign.choose(p,m.token,m.index);
                     });
                     context.setPacketHandled(true);
                 }, Optional.of(NetworkDirection.PLAY_TO_SERVER));

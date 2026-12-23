@@ -43,9 +43,9 @@ public final class ForceRelicScreen extends DatapadPage {
         h=Math.min(320,height-8);
         x=(width-w)/2;
         y=(height-h)/2;
-        pitch=Math.min((w-30)/11,(h-132)/5);
+        pitch=Math.min((w-30)/12,(h-132)/5);
         top=y+38;
-        grid=x+w-8-6*pitch;
+        grid=x+w-8-7*pitch;
         detail=top+5*pitch+6;
         equip=button(x+8,86,()->change(Action.EQUIP));
         imprint=button(x+99,109,()->change(Action.IMPRINT));
@@ -84,8 +84,10 @@ public final class ForceRelicScreen extends DatapadPage {
         return mx>=x && my>=y && mx<x+w && my<y+h;
     }
     private ForceRelic at(double mx,double my) {
-        if (inside(mx,my,grid,top,pitch*6,pitch*5))
-            return ALL[(int)(mx-grid)/pitch+6*((int)(my-top)/pitch)];
+        if (inside(mx,my,grid,top,pitch*7,pitch*5)) {
+            int index=(int)(mx-grid)/pitch+7*((int)(my-top)/pitch);
+            return index<ALL.length?ALL[index]:null;
+        }
         if (inside(mx,my,rack(),top,pitch*5,pitch*3))
             return slot((int)(mx-rack())/pitch+5*((int)(my-top)/pitch));
         return null;
@@ -103,8 +105,8 @@ public final class ForceRelicScreen extends DatapadPage {
         int shift=switch(key) {
             case GLFW.GLFW_KEY_LEFT -> -1;
             case GLFW.GLFW_KEY_RIGHT -> 1;
-            case GLFW.GLFW_KEY_UP -> -6;
-            case GLFW.GLFW_KEY_DOWN -> 6;
+            case GLFW.GLFW_KEY_UP -> -7;
+            case GLFW.GLFW_KEY_DOWN -> 7;
             default -> 0;
         };
         if (shift!=0) { select(ALL[Math.floorMod(selected.ordinal()+shift,ALL.length)]);return true; }
@@ -114,7 +116,7 @@ public final class ForceRelicScreen extends DatapadPage {
         return super.keyPressed(key,scan,mods);
     }
 
-    // Six emblems in five different settings. Small facets stay snapped to the GUI pixel grid.
+    // Six emblems in six different settings. Small facets stay snapped to the GUI pixel grid.
     private static void seal(GuiGraphics g,ForceRelic r,int cx,int cy,int color,int size) {
         int style=r.ordinal()/6;
         int unit=size>=34?2:1;
@@ -124,6 +126,7 @@ public final class ForceRelicScreen extends DatapadPage {
                 case 0 -> d==7;
                 case 1 -> a==6 && b<=3 || b==6 && a<=3 || d==9 && a<=6 && b<=6;
                 case 2 -> a==6 && b<=5 || b==6 && a<=2 || d==7 && a<=2;
+                case 5 -> a==6 && b<=4 || a==4 && b<=2 || b==6 && a<=1;
                 case 4 -> a*a+b*b>=35 && a*a+b*b<=48 || d==7 && a*b==0;
                 default -> (d==7 || d==6) && a!=0 && b!=0 || a==0 && b==7;
             };
@@ -182,7 +185,7 @@ public final class ForceRelicScreen extends DatapadPage {
             tile(g,rack()+i%5*pitch,top+i/5*pitch,r,i<count,r!=null && at(mx,my)==r);
         }
         var hover=mouseMode?at(mx,my):null;
-        for (var r:ALL) tile(g,grid+r.ordinal()%6*pitch,top+r.ordinal()/6*pitch,r,r.in(page.owned()),hover==r);
+        for (var r:ALL) tile(g,grid+r.ordinal()%7*pitch,top+r.ordinal()/7*pitch,r,r.in(page.owned()),hover==r);
         int fy=top+pitch*3+2;
         g.drawString(font,"Focus   "+spent(page.imprints())+" / "+focus(page.level()),rack(),fy,FOCUS);
         int cap=focus(page.level()),bar=5*pitch/cap;

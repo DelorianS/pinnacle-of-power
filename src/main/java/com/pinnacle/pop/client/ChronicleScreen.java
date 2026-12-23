@@ -31,6 +31,7 @@ public final class ChronicleScreen extends DatapadPage {
     private int content, scroll, selected = -1, characters;
     private long started;
     private boolean revealed, sent, keyboard;
+    private final boolean dock;
     private StoryPanel panel;
     private float titleScale;
     private ResourceLocation image;
@@ -43,6 +44,8 @@ public final class ChronicleScreen extends DatapadPage {
         this.token = token;
         this.scene = scene;
         this.chapter = chapter;
+        dock = chapter.startsWith(StoryWire.DOCK_CHANNEL);
+        revealed = dock;
         this.speaker = speaker;
         this.text = text;
         this.objective = objective;
@@ -213,8 +216,8 @@ public final class ChronicleScreen extends DatapadPage {
         }
         String hint = visible() < characters ? "Space to reveal"
                 : scroll + bodyH < content ? "Scroll for more"
-                : choices.isEmpty() ? "" : "Select a reply";
-        String close = fromDatapad() ? "Esc  Back to datapad" : "Esc   " + StoryHud.key() + " to return";
+                : choices.isEmpty() ? "" : dock ? "Select an option" : "Select a reply";
+        String close = dock ? "Esc  Close" : fromDatapad() ? "Esc  Back to datapad" : "Esc   " + StoryHud.key() + " to return";
         if (font.width(hint) + font.width(close) + 8 > bodyW) close = "Esc";
         g.drawString(font, hint, bodyX, bottom - 14, DIM, false);
         g.drawString(font, close, right - 13 - font.width(close), bottom - 14, DIM, false);

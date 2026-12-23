@@ -5,9 +5,13 @@ Open **Datapad → Force Relics** or enter `/forcerelics`. Choose a relic with t
 - **Equip** for both the stat and the passive. Start with three slots. Gain one every four Galactic levels through level 44, then your fifteenth at level 50.
 - **Master** every equipped relic by defeating four hostiles while wearing it. Spawner mobs do not count. Mastery and your loadout survive death.
 - **Imprint** a mastered relic to keep its passive and free the slot. Its stat goes away. Each imprint costs 1–4 Focus. Start with 3 Focus and gain one every five levels. Moving a relic back into a slot refunds its Focus.
-- **Discover** six starting relics, twelve level unlocks and six quest rewards. Select a locked relic to see its requirement. Operators can use `/restrictions remove` to try a separate fully mastered loadout and `/restrictions restore` to return to their saved gear.
+- **Discover** six starting relics, twelve level unlocks and eight quest rewards. Select a locked relic to see its requirement. Operators can use `/restrictions remove` to try a separate fully mastered loadout and `/restrictions restore` to return to their saved gear.
 
 Try **Crosscurrent** with **Storm Relay**. Shoot a hostile, close with a lit saber and fire again within four seconds. The third hit gets both bonuses. After Prison Break, **Broken Collar** clears weakness and slowness on a kill. Either Starlight Vault finale unlocks **Starlight Prism**, which restores three hearts and 25 mana for three kills in twelve seconds.
+
+## Echoes of the Force
+
+Recover all three [Dockwire recordings](DOCKWIRE.md#echoes-of-the-force) to unlock **Bell of the Lost**. A perfect guard while wounded restores one heart and six mana, once every twelve seconds. Either transmission at Coil & Coupler unlocks **Sixteen Voices**. Defeat a hostile within six seconds of a perfect guard to spend the echo and gain two absorption hearts for eight seconds.
 
 ## Boss Force Relics
 

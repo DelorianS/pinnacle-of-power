@@ -143,6 +143,27 @@ public class AttunementTests {
     }
 
     @GameTest(template="arena",batch="attunement")
+    public static void dockwireRelics(GameTestHelper h) {
+        var p=actor(h,false);
+        var s=Attunement.get(p);
+        h.assertTrue(!s.change(p,EQUIP,CHORUS,0).isEmpty(),"Ledger bypass");
+        for (var q:new Quest[]{Quest.LOST_FREQUENCY,Quest.QUIET_MANIFEST}) {
+            Quests.progress(p,q);
+            PowerData.root(p).getCompound("quests").getCompound("progress").putInt(q.name(),q.need);
+        }
+        h.assertTrue(s.change(p,EQUIP,LIFELINE,0).isEmpty() && s.change(p,EQUIP,CHORUS,1).isEmpty()
+                && CHORUS.in(s.page(p,"",true).equipped()),"High relic bits lost");
+        p.setHealth(5);
+        PowerData.setMana(p,0);
+        RelicCombat.parry(p);
+        RelicCombat.parry(p);
+        h.assertTrue(p.getHealth()==7 && PowerData.mana(p)==6,"Bell cooldown");
+        RelicCombat.defeat(new LivingDeathEvent(EntityType.ZOMBIE.create(h.getLevel()),p.damageSources().playerAttack(p)));
+        h.assertTrue(p.getAbsorptionAmount()==4 && s.combo.chorus==0,"Chorus did not spend the echo");
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="attunement")
     public static void combat(GameTestHelper h) {
         var p=actor(h,true);
         var s=Attunement.get(p);

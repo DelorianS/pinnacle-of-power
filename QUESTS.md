@@ -29,6 +29,10 @@ The Jedi and Sith routes share their opening steps and rewards. The tracker can 
 
 Jedi, Hunter and Sith tabs each have a distinct sound. Opening, selection, pinning, completion and claiming have separate cues. The final claim in a series plays a longer cadence. The files are synthesized by `tools/gen_quest_sounds.py`.
 
+## Dockwire
+
+Open **HoloNet → Dockwire** on foot. The two **Scum and Villainy** contracts track your first dock job and your first freight delivery. **Echoes of the Force** follows three recordings across Ilum, Bespin and Kessel to a final transmission in the Coruscant underworld. See the [Dockwire guide](DOCKWIRE.md) for the crew, prices and clues.
+
 ## Vanguard gear
 
 Open **/quests gear** to see the six pieces you can earn. Hover over a piece to inspect its plates, enchantment and set bonuses. Select any step on the timeline to plan ahead. Press **F** to pin a destination or claim a finished step. Your first gear claim starts tracking the next open step if you have no other pin.
@@ -105,4 +109,4 @@ Add a constant to `Quest.java` and it appears in the menu. It pays one holocron 
 - `deed(Deed.X, need)` counts an event. Add the value to `Deed.java` and call `Quests.record(player, Deed.X)` where it happens.
 - `reach(place, radius)` completes on arrival.
 
-Saves use the constant names, so renaming one resets it. Bump the version in `Network.java` whenever the list changes, because packets index quests by position.
+Saves use the constant names, so renaming one resets it. The connection protocol includes the quest count. Bump the version in `Network.java` for a reorder or replacement that leaves the count unchanged, because packets index quests by position.

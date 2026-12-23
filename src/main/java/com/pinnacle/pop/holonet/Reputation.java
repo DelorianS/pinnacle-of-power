@@ -32,13 +32,16 @@ public final class Reputation {
     }
     static String promotion(ServerPlayer p) {
         if (bazaar(p)) return "Night market rates until 03:36.";
+        int dock=Manifest.discount(p);
+        if (dock==22) return "Crimson contacts save 22% on local stock.";
         if (honored(p)) return "Jedi courtesy rates applied.";
+        if (dock==12) return "Union charter • 12% off local stock.";
         return "Ask for local supplies.";
     }
 
     /** Only discount local stock. Never undercut any of the configured or local buyback bids. */
     public static void price(ServerPlayer p,List<Exchange.Offer> offers,List<Exchange.Offer> base) {
-        int percent=bazaar(p)?20:honored(p)?15:0;
+        int percent=Math.max(Manifest.discount(p),bazaar(p)?20:honored(p)?15:0);
         if (percent==0) return;
         for (int i=0;i<offers.size();i++) {
             var o=offers.get(i);
@@ -56,6 +59,11 @@ public final class Reputation {
         if (Police.warrant(p)>0) return alt?"Keep walking. Your face is on every relay.":"Don’t look up. The Watch has your chain code.";
         if (LivingForce.shadow(p)>=2 && (variant%4)<2) return alt?"Your eyes… I saw the same fire in the tombs.":"The lights dip when you breathe. What did you bring back?";
         if (!Starlight.ending(p).isEmpty() && alt) return "I heard the Vault recording. They called you "+Starlight.ending(p)+".";
+        if (variant%3==0) {
+            if (Dockwire.decision(p)==1) return "My brother called from Kessel. They tore up his debt papers after your broadcast.";
+            if (Dockwire.decision(p)==2) return "Sixteen empty bunks. Sixteen brand-new chain codes. I know when to look away.";
+            if (Dockwire.echoes(p)>0) return "The ore boats tap out a station name. Coil & Coupler. Ask on the Night Line.";
+        }
         if (rescued(p) && (alt || !dark(p))) return alt?"Korruk said you’d come through here. He still wears the broken collar.":"West first. Then east. They sing it on the ore boats now.";
         if (dark(p)) return "A broker in Mos Eisley buys silence. Ask at the cantina about a kill contract.";
         if (honored(p)) return alt?"You wear the Order’s colours well. Check your prices at the port.":"A Jedi! My daughter keeps asking when she can build her first saber.";

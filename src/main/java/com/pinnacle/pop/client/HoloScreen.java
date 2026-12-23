@@ -50,6 +50,10 @@ public final class HoloScreen extends DatapadPage {
         h=Math.min(240,height-18);
         left=(width-w)/2;
         top=(height-h)/2;
+        addRenderableWidget(Button.builder(Component.literal("Dockwire"),b->{
+            exitToWorld();
+            minecraft.player.connection.sendCommand("dockwire");
+        }).bounds(left+w/2-32,top+5,64,18).build(HoloButton::new));
         button("‹  Prev",7,42,()->step(-1));
         button("Next  ›",51,42,()->step(1));
         projection=button("Project",96,57,()->{
@@ -118,7 +122,7 @@ public final class HoloScreen extends DatapadPage {
         g.fill(left,top,r,top+1,accent);
         g.fill(left,top+30,r,top+31,0xFF245674);
         g.drawString(font,Wayfinder.type("HoloNet"),left+11,top+11,GOLD);
-        g.drawString(font,NightTrainRenderer.script("Galactic"),left+80,top+11,ICE);
+        if (w>=388) g.drawString(font,NightTrainRenderer.script("Galactic"),left+80,top+11,ICE);
         String channel="LIVE   "+(page+1)+" / "+feed.cards().size();
         g.drawString(font,channel,r-11-font.width(channel),top+11,PALE);
         int y=top+42;
@@ -193,7 +197,7 @@ public final class HoloScreen extends DatapadPage {
 
     @SubscribeEvent public static void relays(RenderLevelStageEvent event) {
         var mc=Minecraft.getInstance();
-        if (event.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES || !tuned(mc) || mc.player==null) return;
+        if (mc.screen!=null || event.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES || !tuned(mc) || mc.player==null) return;
         var eye=event.getCamera().getPosition();
         var pose=event.getPoseStack();
         var buffers=mc.renderBuffers().bufferSource();

@@ -41,7 +41,9 @@ public enum ForceRelic {
     WIND("Wind Pearl",0,AGILITY,1,"A perfect guard grants Speed II for 4s."),
     BANE("Bane’s Hunger",0,VITALITY,4,"Below half health, defeating a hostile restores 2 hearts and 10 mana."),
     MANDO("Taung War Drum",0,POWER,4,"A blaster kill primes your next lit saber hit for +60% damage within 8s."),
-    ACKLAY("Petranaki Spine",0,STABILITY,3,"A hostile melee hit primes your next strike against that attacker for +40% damage within 5s.");
+    ACKLAY("Petranaki Spine",0,STABILITY,3,"A hostile melee hit primes your next strike against that attacker for +40% damage within 5s."),
+    LIFELINE("Bell of the Lost",Quest.LOST_FREQUENCY,STABILITY,2,"When wounded, a perfect guard restores 1 heart and 6 mana. Recharges in 12s."),
+    CHORUS("Sixteen Voices",Quest.QUIET_MANIFEST,VITALITY,3,"Defeat a hostile within 6s of a perfect guard to gain 2 absorption hearts for 8s. Consumes the echo.");
 
     public enum Stat {
         VITALITY(Attributes.MAX_HEALTH,2,"+1 heart",0xFFFF958F),

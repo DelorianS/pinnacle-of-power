@@ -42,6 +42,8 @@ public final class StreetLife {
 
     public static boolean retire(Mob mob) {
         if (!(mob.level() instanceof ServerLevel level) || mob.tickCount%20!=0) return false;
+        if (mob.getTags().contains(PortWork.WORKER)) return PortWork.retire(mob,level);
+        if (mob.getTags().contains(Shipmates.TAG)) return Shipmates.retire(mob,level);
         var tag=mob.getPersistentData();
         var cycle=at(level,0);
         if (cycle==null || !cycle.name().equals(tag.getString("play"))

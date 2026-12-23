@@ -70,7 +70,7 @@ public final class HoloNet extends SavedData {
         return tag;
     }
 
-    private static void file(ServerLevel level,String face,String core,String rim,String text) {
+    static void file(ServerLevel level,String face,String core,String rim,String text) {
         var net=get(level);
         net.reports.addFirst(new Report(level.getGameTime(),core,rim,text,face));
         if (net.reports.size()>LIMIT) net.reports.removeLast();
@@ -134,6 +134,7 @@ public final class HoloNet extends SavedData {
             cards.add(new Card(rim?"FREE RIM RADIO":"REPUBLIC WIRE",rim?report.rim:report.core,report.story,report.face,report.tick));
             if (++i==2) break;
         }
+        cards.add(Dockwire.card(p));
         var now=LocalCycle.at(level,0);
         if (now!=null) {
             var next=LocalCycle.at(level,1);

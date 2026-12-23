@@ -261,7 +261,21 @@ public enum Quest {
             state(1, p -> Yavin.discovered(p) ? 1 : 0).at(Place.at(Yavin.WORLD, "Yavin 4", "Summit seal", 0, 14))),
     BANISH_KUN(Line.MASSASSI, "The Last Echo", "Banish the spirit of Exar Kun",
             "Use the seal empty-handed. Dodge both cuts, sidestep the charge and leave the lightning marks. Run into the eye of the nova.",
-            state(1, p -> Yavin.defeated(p) ? 1 : 0).at(Place.at(Yavin.WORLD, "Yavin 4", "Summit seal", 0, 14)).holocrons(3));
+            state(1, p -> Yavin.defeated(p) ? 1 : 0).at(Place.at(Yavin.WORLD, "Yavin 4", "Summit seal", 0, 14)).holocrons(3)),
+
+    BERTH(Line.DOCKWIRE, "The Living Galaxy", "Settle a shift at any market",
+            "Ask a dock hand for work or open Dockwire on the HoloNet at a market. Clear the berth, then decide who gets the codes.",
+            state(1, com.pinnacle.pop.holonet.Dockwire::jobs).credits(80)),
+    FREIGHT(Line.DOCKWIRE, "Bills of Passage", "Deliver a sealed consignment",
+            "Use Dockwire at a market to buy a load. Fly to the buyer and hand it over at the destination market through Freight.",
+            state(1, com.pinnacle.pop.holonet.Dockwire::runs).credits(100)),
+    LOST_FREQUENCY(Line.MANIFEST, "Voices in the Static", "Recover the three lost recordings",
+            "Open The Quiet Manifest in Dockwire. Tune in on Ilum, Bespin and Kessel. Trace any recording for a landmark and coordinates.",
+            state(3, com.pinnacle.pop.holonet.Dockwire::echoes).credits(160)),
+    QUIET_MANIFEST(Line.MANIFEST, "The Quiet Manifest", "Decide the fate of the missing shift",
+            "With all three recordings, take the Coruscant Night Line to Coil & Coupler. Inside the shop, use Dockwire to splice the recordings.",
+            state(1, p -> com.pinnacle.pop.holonet.Dockwire.decision(p)>0?1:0)
+                    .at(Place.at(Coruscant.CITY, "Coruscant", "Coil & Coupler", 0, 14)).holocrons(3));
 
     private static int firstPosting(ServerPlayer p) {
         return switch (Campaign.stage(p)) {

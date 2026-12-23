@@ -32,10 +32,10 @@ public final class RelicCombat {
 
     static final class Combo {
         int retaliation=-1,target=-1,weapon,hits,kills,still;
-        long drum,spine,last,swap,blade,bolt,firstKill;
+        long drum,spine,last,swap,blade,bolt,firstKill,chorus;
         void reset() {
             retaliation=target=-1;
-            drum=spine=0;
+            drum=spine=chorus=0;
             weapon=hits=kills=still=0;
             last=swap=blade=bolt=firstKill=0;
         }
@@ -49,6 +49,13 @@ public final class RelicCombat {
         long now=p.level().getGameTime();
         s.lockUntil=now+100;
         if (s.has(WIND)) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,80,1));
+        if (s.has(CHORUS)) s.combo.chorus=now+120;
+        if (s.has(LIFELINE) && p.getHealth()<p.getMaxHealth() && now>=s.data.getLong("bellReady")) {
+            s.data.putLong("bellReady",now+240);
+            p.heal(2);
+            PowerData.addMana(p,6);
+            flash(p,LIFELINE);
+        }
         if (s.has(CHIME)) PowerData.addMana(p,12);
         if (s.has(REPLY)) s.combo.blade=now+80;
         if (s.has(MANDATE)) s.combo.bolt=now+100;
@@ -169,6 +176,11 @@ public final class RelicCombat {
             p.heal(4);
             PowerData.addMana(p,10);
             flash(p,BANE);
+        }
+        if (s.has(CHORUS) && s.combo.chorus>p.level().getGameTime()) {
+            s.combo.chorus=0;
+            p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION,160,0));
+            flash(p,CHORUS);
         }
         if (s.has(TIDE)) PowerData.addMana(p,5);
         if (s.has(HUNGER)) p.heal(1);

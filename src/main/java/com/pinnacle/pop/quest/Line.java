@@ -22,7 +22,9 @@ public enum Line {
     DAWN(Kind.JEDI, "The Beacon of Hope", "From the Senate to Wild Space", true, 4),
     CROWN(Kind.SITH, "The Iron Crown", "From Moraband to Wild Space", true, 4),
     VANGUARD(Kind.GEAR, "Vanguard", "From first posting to Siege", true, 4),
-    MASSASSI(Kind.WORLD, "The Last Echo", "Yavin 4", true, 3);
+    MASSASSI(Kind.WORLD, "The Last Echo", "Yavin 4", true, 3),
+    DOCKWIRE(Kind.CONTRACT, "Scum and Villainy", "Port markets", false, 2),
+    MANIFEST(Kind.WORLD, "Echoes of the Force", "Ilum, Bespin, Kessel and Coruscant", false, 2);
 
     public enum Kind {
         JEDI("Jedi Quests"), HUNTER("Bounty Hunter"), SITH("Sith"), WORLD("World Quests"), CONTRACT("Contracts"), GEAR("Gear");
