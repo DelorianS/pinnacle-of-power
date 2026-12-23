@@ -286,8 +286,6 @@ final class Visions {
             shade.setNoBasePlate(true);
             shade.setLeftArmPose(new net.minecraft.core.Rotations(-34,0,-12));
             shade.setRightArmPose(new net.minecraft.core.Rotations(-72,0,12));
-            shade.setCustomName(Component.literal("§cYour reflection"));
-            shade.setCustomNameVisible(true);
             var head=new ItemStack(Items.PLAYER_HEAD);
             head.getOrCreateTag().put("SkullOwner",net.minecraft.nbt.NbtUtils.writeGameProfile(new net.minecraft.nbt.CompoundTag(),p.getGameProfile()));
             p.connection.send(new ClientboundAddEntityPacket(shade,0));

@@ -31,7 +31,7 @@ The wire remembers the last eight dispatches in your world. Compare the Republic
 
 ## Port markets
 
-Look for the gold star and blue **Trade** sign above an Orri broker beside the landing lane. Right-click the broker or open your trade datapad on that surface. Click once for a single item or Shift-click for as many as you can afford up to one stack. Customs restrictions still apply.
+Look for an Orri broker beside the landing lane. Aim at them within four blocks to see the market name and **Trade** near the bottom of your screen. Right-click the broker or open your trade datapad on that surface. Click once for a single item or Shift-click for as many as you can afford up to one stack. Customs restrictions still apply.
 
 The regular price of a **Nutrition Bar** is 6 credits. Jedi Knights and respected members of the Order with a clear record get courtesy prices on local stock. Night Line counters offer night market rates from 18:48 until 03:36. The discounts do not stack. A bar restores three hunger icons and takes half the usual time to eat. The common shelf also has torches, redstone and milk buckets.
 
