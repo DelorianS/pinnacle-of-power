@@ -31,6 +31,7 @@ public final class ChronicleScreen extends DatapadPage {
     private int content, scroll, selected = -1, characters;
     private long started;
     private boolean revealed, sent, keyboard;
+    private StoryPanel panel;
     private float titleScale;
     private ResourceLocation image;
 
@@ -97,9 +98,9 @@ public final class ChronicleScreen extends DatapadPage {
             started = Util.getMillis();
         }
 
-        int w = Math.min(width - 16, 694), h = Math.min(height - 18, 320);
-        left = (width - w) / 2;
-        top = (height - h) / 2;
+        panel = StoryPanel.fit(width, height, 620, 292, .78f);
+        int w = panel.w(), h = panel.h();
+        left = top = 0;
         right = left + w;
         bottom = top + h;
         boolean compact = w < 382;
@@ -145,13 +146,13 @@ public final class ChronicleScreen extends DatapadPage {
     private int visible() { return revealed ? characters : (int) Math.min(characters, age() / 19); }
 
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
-        g.fillGradient(0, 0, width, height, 0xAD060911, 0xED050710);
+        panel.begin(g, width, height);
         g.fill(left - 3, top - 3, right + 3, bottom + 3, 0xA0060811);
         g.renderOutline(left - 1, top - 1, right - left + 2, bottom - top + 2, 0x558C8D9B);
         g.fillGradient(left, top, right, bottom, 0xFF191E2B, INK);
         panorama(g);
         int hover = keyboard ? -1 : hit(mx, my);
-        g.enableScissor(bodyX - 1, bodyY, bodyX + bodyW + 1, bodyY + bodyH);
+        panel.clip(g, bodyX - 1, bodyY, bodyX + bodyW + 1, bodyY + bodyH);
         int y = bodyY - scroll;
         Component voice = Wayfinder.type(speaker);
         float fit = Math.min(.86f, (float)bodyW / Math.max(1,font.width(voice)));
@@ -214,8 +215,10 @@ public final class ChronicleScreen extends DatapadPage {
                 : scroll + bodyH < content ? "Scroll for more"
                 : choices.isEmpty() ? "" : "Select a reply";
         String close = fromDatapad() ? "Esc  Back to datapad" : "Esc   " + StoryHud.key() + " to return";
+        if (font.width(hint) + font.width(close) + 8 > bodyW) close = "Esc";
         g.drawString(font, hint, bodyX, bottom - 14, DIM, false);
         g.drawString(font, close, right - 13 - font.width(close), bottom - 14, DIM, false);
+        g.pose().popPose();
         super.render(g, mx, my, partial);
     }
 
@@ -269,6 +272,8 @@ public final class ChronicleScreen extends DatapadPage {
     private void scrollTo(int y) { scroll = Mth.clamp(y, 0, Math.max(0, content - bodyH)); }
 
     private int hit(double x, double y) {
+        x = panel.x(x);
+        y = panel.y(y);
         if (x < bodyX || x >= bodyX + bodyW || y < bodyY || y >= bodyY + bodyH) return -1;
         int local = (int) y + scroll - bodyY;
         for (int i = 0; i < rows.size(); i++) {

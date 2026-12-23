@@ -51,6 +51,8 @@ public final class QuestScreen extends DatapadPage {
     private final List<Row> rows = new ArrayList<>();
     private Tab tab = Tab.ALL;
     private boolean overview, dragging;
+    private StoryPanel panel;
+    private Component hoveredReward;
     private Quest selected;
     private int scroll, content, age;
 
@@ -74,6 +76,7 @@ public final class QuestScreen extends DatapadPage {
     }
 
     @Override protected void init() {
+        panel = StoryPanel.fit(width, height, 674, 350, .83f);
         layout();
         reveal();
     }
@@ -99,14 +102,14 @@ public final class QuestScreen extends DatapadPage {
 
     private int top() { return tab.route == null ? 25 : 54; }
     private int accent() { return tab.route == null ? BLUE : tab.route.color; }
-    private int tabW() { return Math.min(64, (width - 78) / Tab.values().length); }
-    private int listX() { return Math.max(8, width / 15); }
-    private int listW() { return width * 36 / 100; }
-    private int listBottom() { return height - FOOT; }
-    private int paneX() { return listX() + listW() + Math.max(14, width / 30); }
-    private int paneR() { return width - Math.max(10, width / 14); }
-    private int tabX(Tab t) { return width / 2 - Tab.values().length * tabW() / 2 + t.ordinal() * tabW(); }
-    private int buttonW() { return Math.min(124, width * 32 / 100); }
+    private int tabW() { return Math.min(64, (panel.w() - 78) / Tab.values().length); }
+    private int listX() { return Math.max(8, panel.w() / 15); }
+    private int listW() { return panel.w() * 36 / 100; }
+    private int listBottom() { return panel.h() - FOOT; }
+    private int paneX() { return listX() + listW() + Math.max(14, panel.w() / 30); }
+    private int paneR() { return panel.w() - Math.max(10, panel.w() / 14); }
+    private int tabX(Tab t) { return panel.w() / 2 - Tab.values().length * tabW() / 2 + t.ordinal() * tabW(); }
+    private int buttonW() { return Math.min(124, panel.w() * 32 / 100); }
 
     private boolean shown(Quest q) {
         Status s = view.status(q);
@@ -169,9 +172,12 @@ public final class QuestScreen extends DatapadPage {
 
     // ---- drawing ----
 
-    @Override public void render(GuiGraphics g, int mx, int my, float partial) {
+    @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        panel.begin(g, width, height);
+        int mx = panel.x(mouseX), my = panel.y(mouseY);
+        hoveredReward = null;
         float fade = Mth.clamp((age + partial) / 5f, 0, 1);
-        g.fillGradient(0, 0, width, height, (int) (0xF8 * fade) << 24 | 0x0B1526, (int) (0xFD * fade) << 24 | 0x1F2D46);
+        g.fillGradient(0, 0, panel.w(), panel.h(), (int) (0xF8 * fade) << 24 | 0x0B1526, (int) (0xFD * fade) << 24 | 0x1F2D46);
         RenderSystem.enableBlend();
         header(g, mx, my);
         if (tab.route != null) timeline(g);
@@ -180,11 +186,13 @@ public final class QuestScreen extends DatapadPage {
         else g.drawString(font, "Nothing here yet.", paneX(), top() + 12, MUTED);
         footer(g, mx, my);
         RenderSystem.disableBlend();
-        super.render(g, mx, my, partial);
+        g.pose().popPose();
+        super.render(g, mouseX, mouseY, partial);
+        if (hoveredReward != null) g.renderTooltip(font, hoveredReward, mouseX, mouseY);
     }
 
     private void header(GuiGraphics g, int mx, int my) {
-        g.fill(0, 0, width, 21, 0xE0091121);
+        g.fill(0, 0, panel.w(), 21, 0xE0091121);
         diamond(g, 13, 10, 7, GOLD);
         diamond(g, 13, 10, 5, DARK);
         mark(g, 13, 10, GOLD);
@@ -193,7 +201,7 @@ public final class QuestScreen extends DatapadPage {
         chip(g, "E", tabX(Tab.DONE) + tabW() + 3, 4);
         for (var t : Tab.values()) {
             int x = tabX(t), w = tabW();
-            boolean on = t == tab, hover = my < 21 && mx >= x && mx < x + w;
+            boolean on = t == tab, hover = my >= 0 && my < 21 && mx >= x && mx < x + w;
             int color = t.route == null ? CREAM : t.route.color;
             if (on || hover) g.fillGradient(x, 0, x + w, 21, 0x002D465C, on ? 0xFF30445D : 0x90253752);
             if (on) g.fill(x + 2, 19, x + w - 2, 21, color);
@@ -205,10 +213,10 @@ public final class QuestScreen extends DatapadPage {
                 diamond(g, x + w - 3, 4, 2, 0xFFFFCF5C);
         }
         boolean hover = overClose(mx, my);
-        disc(g, width - 16, 10, 8, hover ? 0xFFFFFFFF : CREAM);
+        disc(g, panel.w() - 16, 10, 8, hover ? 0xFFFFFFFF : CREAM);
         for (int i = -3; i <= 3; i++) {
-            g.fill(width - 17 + i, 9 + i, width - 15 + i, 10 + i, DARK);
-            g.fill(width - 17 + i, 9 - i, width - 15 + i, 10 - i, DARK);
+            g.fill(panel.w() - 17 + i, 9 + i, panel.w() - 15 + i, 10 + i, DARK);
+            g.fill(panel.w() - 17 + i, 9 - i, panel.w() - 15 + i, 10 - i, DARK);
         }
     }
 
@@ -229,7 +237,7 @@ public final class QuestScreen extends DatapadPage {
             rank = view.progress(Quest.LIVING_PROOF) > 0 ? "Palace hunter" :
                     view.progress(Quest.MATCHED_PAIR) == 3 ? "Matched Westars" :
                     view.progress(Quest.MATCHED_PAIR) + " / 3 career contracts";
-        g.fill(0, 21, width, 50, 0xA01A283E);
+        g.fill(0, 21, panel.w(), 50, 0xA01A283E);
         fit(g, label, x, 27, paneX() - x - 5, 1, color);
         int labelX = Math.max(paneX(), r - font.width(rank));
         fit(g, rank, labelX, 27, r - labelX, 1, closed ? MUTED : CREAM);
@@ -252,7 +260,7 @@ public final class QuestScreen extends DatapadPage {
 
     private void list(GuiGraphics g, int mx, int my) {
         int x = listX(), w = listW(), bottom = listBottom();
-        g.enableScissor(x - 2, top(), x + w + 2, bottom);
+        panel.clip(g, x - 2, top(), x + w + 2, bottom);
         boolean inside = my >= top() && my < bottom && mx >= x && mx < x + w;
         for (var r : rows) {
             int y = top() + 2 + r.y - scroll;
@@ -365,12 +373,12 @@ public final class QuestScreen extends DatapadPage {
         Quest q = selected;
         Status s = view.status(q);
         int x = paneX(), r = paneR(), w = r - x, y = top() + 5;
-        if (tab.route == null && (q.line != Line.LAST_TAUNG || height < 240)) {
+        if (tab.route == null && (q.line != Line.LAST_TAUNG || panel.h() < 240)) {
             fit(g, q.title, x, y, w, 1.3f, CREAM);
             y += 15;
         } else {
             int reserve = tab.route == null ? 220 : 250;
-            int h = Math.max(24, Math.min(w * 2 / 3, height - reserve));
+            int h = Math.max(24, Math.min(w * 2 / 3, panel.h() - reserve));
             banner(g, q, x, y - 3, w, h);
             y += h + 3;
         }
@@ -395,7 +403,7 @@ public final class QuestScreen extends DatapadPage {
         g.fill(x, y + 16, x + w * view.progress(q) / q.need, y + 18, accent());
         y += 23;
 
-        int rewardsY = height - FOOT - 47;
+        int rewardsY = panel.h() - FOOT - 47;
         String text = q.brief;
         if (s == Status.CLOSED) text = "Your story choice closed this path. " + text;
         else if (s == Status.UNAVAILABLE) text = "This world is unavailable on the server.";
@@ -486,11 +494,11 @@ public final class QuestScreen extends DatapadPage {
                 g.pose().popPose();
             }
         }
-        if (tip != null) g.renderTooltip(font, tip, mx, my);
+        hoveredReward = tip;
     }
 
     private void footer(GuiGraphics g, int mx, int my) {
-        rule(g, 4, width - 4, height - FOOT + 3);
+        rule(g, 4, panel.w() - 4, panel.h() - FOOT + 3);
         button(g, listX(), tab.route != null ? "Open Story" : overview ? "Active Quests" : "Quest Overview", "", true, over(listX(), mx, my));
         if (selected == null) return;
         Status s = view.status(selected);
@@ -507,7 +515,7 @@ public final class QuestScreen extends DatapadPage {
     }
 
     private void button(GuiGraphics g, int x, String label, String key, boolean live, boolean hover) {
-        int w = buttonW(), y = height - 21, c = !live ? 0xFF8C90A0 : hover ? 0xFFFFFFFF : CREAM;
+        int w = buttonW(), y = panel.h() - 21, c = !live ? 0xFF8C90A0 : hover ? 0xFFFFFFFF : CREAM;
         disc(g, x + 7, y + 8, 8, c);
         disc(g, x + w - 8, y + 8, 8, c);
         g.fill(x + 7, y, x + w - 8, y + 17, c);
@@ -595,9 +603,9 @@ public final class QuestScreen extends DatapadPage {
 
     // ---- input ----
 
-    private boolean overClose(double mx, double my) { return my < 20 && mx >= width - 26; }
+    private boolean overClose(double mx, double my) { return my >= 0 && my < 20 && mx >= panel.w() - 26 && mx < panel.w(); }
     private boolean over(int x, double mx, double my) {
-        return mx >= x && mx < x + buttonW() && my >= height - 21 && my < height - 4;
+        return mx >= x && mx < x + buttonW() && my >= panel.h() - 21 && my < panel.h() - 4;
     }
 
     @Override public void onClose() {
@@ -652,6 +660,9 @@ public final class QuestScreen extends DatapadPage {
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return super.mouseClicked(mx, my, button);
+        mx = panel.x(mx);
+        my = panel.y(my);
+        if (mx < 0 || mx >= panel.w() || my < 0 || my >= panel.h()) return false;
         if (overClose(mx, my)) { onClose(); return true; }
         if (my < 21) for (var t : Tab.values()) if (mx >= tabX(t) && mx < tabX(t) + tabW()) { show(t); return true; }
         if (tab.route != null && my >= 37 && my <= 48 && mx >= listX() && mx < paneR()) {
@@ -683,7 +694,7 @@ public final class QuestScreen extends DatapadPage {
 
     @Override public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
         if (!dragging) return super.mouseDragged(mx, my, button, dx, dy);
-        dragTo(my);
+        dragTo(panel.y(my));
         return true;
     }
 

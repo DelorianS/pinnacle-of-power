@@ -39,6 +39,8 @@ public final class StoryHud {
         var lines = font.split(Component.literal(cue.task()),width-16);
         int bottom = 29 + 10*lines.size();
         int right = 8 + width;
+        g.pose().pushPose();
+        g.pose().scale(.78f,.78f,1);
         g.fillGradient(8,8,right,bottom,0xE40B1829,0xB5091220);
         g.fill(8,8,10,bottom,accent);
         g.fill(10,8,33,9,accent);
@@ -55,6 +57,7 @@ public final class StoryHud {
             g.drawString(font,line,15,y,0xFFFFF2DD,false);
             y+=10;
         }
+        g.pose().popPose();
     }
     private StoryHud() {}
 }

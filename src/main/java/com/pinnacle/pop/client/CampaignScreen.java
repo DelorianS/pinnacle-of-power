@@ -53,7 +53,7 @@ public final class CampaignScreen extends DatapadPage {
     }
 
     @Override public boolean isPauseScreen() { return false; }
-    private float zoom() { return Math.min(1.25f,Math.min((width-12f)/W,(height-12f)/H)); }
+    private float zoom() { return Math.min(.82f,Math.min(width*.82f/W,height*.82f/H)); }
     private int localX(double x) { return (int)((x-width*.5)/zoom()+W*.5); }
     private int localY(double y) { return (int)((y-height*.5)/zoom()+H*.5); }
     private void label(GuiGraphics g,String text,int x,int y,int space,int color) {
@@ -77,7 +77,7 @@ public final class CampaignScreen extends DatapadPage {
         int mx=localX(mouseX),my=localY(mouseY);
         int accent=0xFF000000|side.color;
         boolean briefing=menu.mode()==BRIEF;
-        g.fillGradient(0,0,width,height,0xCD030A13,0xFA040F1F);
+        g.fillGradient(0,0,width,height,0x44060911,0x86050710);
         g.pose().pushPose();
         g.pose().translate((width-W*zoom())/2f,(height-H*zoom())/2f,0);
         g.pose().scale(zoom(),zoom(),1);
