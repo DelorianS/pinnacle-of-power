@@ -2,6 +2,11 @@ package com.pinnacle.pop.entity;
 
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.combat.BladeDuel;
+import com.pinnacle.pop.combat.BladeGuard;
+import com.pinnacle.pop.net.GuardInput;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.mmo.GalacticLevel;
@@ -34,6 +39,7 @@ import static com.pinnacle.pop.entity.ExarKun.Move.*;
 public class ExarKunTests {
     private static final class Fighter extends ServerPlayer implements AutoCloseable {
         int hits;
+        boolean live;
         Fighter(ServerLevel level,Vec3 at) {
             super(level.getServer(),level,new GameProfile(UUID.randomUUID(),"YavinVisitor"));
             connection=new ServerGamePacketListenerImpl(server,new Connection(PacketFlow.SERVERBOUND),this) {
@@ -46,6 +52,7 @@ public class ExarKunTests {
         }
         @Override public boolean hasDisconnected() { return false; }
         @Override public boolean hurt(DamageSource source,float damage) {
+            if (live) return super.hurt(source,damage);
             if (source.getEntity() instanceof ExarKun) hits++;
             return true;
         }
@@ -149,6 +156,40 @@ public class ExarKunTests {
             }
         }
         h.succeed();
+    }
+
+    @GameTest(template="arena",batch="kun")
+    public static void saberExchange(GameTestHelper h) {
+        var world=h.getLevel();
+        var home=Vec3.atCenterOf(h.absolutePos(new BlockPos(2,0,2)).atY(200));
+        var kun=ModEntities.EXAR_KUN.get().create(world);
+        kun.moveTo(home);
+        world.addFreshEntity(kun);
+        try (var p=new Fighter(world,home.add(0,0,2.5))) {
+            // ServerPlayer ignores attacks before Forge guard events during spawn protection.
+            for (int i=0;i<61;i++) p.tick();
+            p.live=true;
+            p.tickCount=200;
+            p.setYRot(180);
+            p.setYHeadRot(180);
+            p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Sabers.Design.SOLSTICE.item.get()));
+            advance(kun,RISE.ticks+1);
+            h.assertTrue(BladeDuel.opponents(p,kun),"Both blades must enter the duel");
+            p.attack(kun);
+            h.assertTrue(kun.getHealth()==kun.getMaxHealth() && BladeDuel.poise(kun)<100,"Frontal attack meets his staff");
+            advance(kun,CUT-1);
+            p.tickCount+=CUT;
+            BladeGuard.input(p,new GuardInput(true,false,0,0,0));
+            kun.tick();
+            h.assertTrue(p.getHealth()==p.getMaxHealth() && kun.move()==IDLE,"Perfect guard cancels the return cut");
+            BladeGuard.drop(p);
+            p.attack(kun);
+            h.assertTrue(kun.getHealth()<kun.getMaxHealth(),"Saber counter damages Exar Kun");
+            kun.begin(STORM,p);
+            advance(kun,BOLT);
+            h.assertTrue(p.getHealth()<p.getMaxHealth(),"A lit blade cannot automatically catch lightning");
+            h.succeed();
+        } finally { kun.discard(); }
     }
 
     private static float phaseFloor(ExarKun kun) {

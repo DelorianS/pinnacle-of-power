@@ -16,11 +16,13 @@ Exar Kun has 640 health, 16 armor and 7 toughness. He cannot be damaged as he ri
 
 | Cue | Response |
 | --- | --- |
-| Twin cuts | Back beyond the marked arc. Wait for the second cut, which also catches anyone behind him. |
-| Phantom lance | Move sideways out of the arrow lane before he charges. |
+| Twin cuts | Face him with a lit saber and tap **Z** just before contact. A perfect parry interrupts the combo. If you retreat, stay out until both cuts pass. |
+| Phantom lance | Sidestep the arrow lane or parry as his blade reaches you. |
 | Temple storm | Leave the marked circles. The storm grows from one target to three, then five. |
 | Soul drain | Get inside the blue eye or clear the outer ring. A successful hit heals him. |
 | Guard down | Spend your strongest attacks here. He takes 55% more incoming damage before armor. |
+
+Attack from the flank while he commits his staff, or counter when the bar says **Guard down**. During a storm or soul drain, his blade is open. Dodge the ground effect even if your saber is raised.
 
 On your first victory, earn **The Last Echo**, an ice-blue double-bladed Dominion Vesper, 2,500 credits, a Galactic XP award starting at 500, and the **Silence on the Summit** advancement. Claim the two journal entries and the series bonus for seven holocrons.
 

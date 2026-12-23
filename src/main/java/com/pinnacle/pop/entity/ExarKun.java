@@ -1,5 +1,7 @@
 package com.pinnacle.pop.entity;
 
+import com.pinnacle.pop.combat.BladeDuel;
+import net.minecraft.world.entity.EquipmentSlot;
 import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.item.SaberTuning.Dial;
@@ -52,7 +54,7 @@ public final class ExarKun extends Monster implements GeoEntity {
     public enum Move {
         IDLE(15,"Guard down  •  Strike now"),
         RISE(40,"The fallen Jedi awakens"),
-        SWEEP(34,"Twin cuts  •  Back away"),
+        SWEEP(34,"Twin cuts  •  Parry or retreat"),
         RUSH(32,"Phantom lance  •  Sidestep"),
         STORM(42,"Temple storm  •  Leave the seals"),
         NOVA(42,"Soul drain  •  Enter the blue eye"),
@@ -87,6 +89,7 @@ public final class ExarKun extends Monster implements GeoEntity {
         setPersistenceRequired();
         setNoGravity(true);
         xpReward=175;
+        setDropChance(EquipmentSlot.MAINHAND,-2);
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -115,7 +118,13 @@ public final class ExarKun extends Monster implements GeoEntity {
     public Move move() { return MOVES[entityData.get(ACTION)>>>8]; }
     public int frame() { return entityData.get(ACTION)&255; }
     public int phase() { return entityData.get(PHASE); }
-    public void setAction(Move move, int tick) { entityData.set(ACTION,move.ordinal()<<8 | Mth.clamp(tick,0,move.ticks)); }
+    public void setAction(Move move, int tick) {
+        entityData.set(ACTION,move.ordinal()<<8 | Mth.clamp(tick,0,move.ticks));
+        // The rig draws the staff throughout. Only a committed blade can meet a cut.
+        boolean guarding=(move==SWEEP && tick<=RETURN) || (move==RUSH && tick<=STOP);
+        if (!level().isClientSide && guarding==getMainHandItem().isEmpty())
+            setItemSlot(EquipmentSlot.MAINHAND,guarding ? legacy() : ItemStack.EMPTY);
+    }
     public Vec3 forward() { return Vec3.directionFromRotation(0,entityData.get(YAW)); }
     public double lane() { return entityData.get(LENGTH); }
     public Vec3 origin() { return new Vec3(entityData.get(X),getY(),entityData.get(Z)); }
@@ -216,7 +225,11 @@ public final class ExarKun extends Monster implements GeoEntity {
     }
 
     private void strike(ServerPlayer p,float base,double force) {
-        if (!p.hurt(damageSources().mobAttack(this),base+2*(phase()-1))) return;
+        // Ground effects keep the boss as their owner without counting as direct blade contact.
+        var source=move()==STORM || move()==NOVA
+                ? new DamageSource(damageSources().mobAttack(this).typeHolder(),null,this)
+                : damageSources().mobAttack(this);
+        if (!p.hurt(source,base+2*(phase()-1))) return;
         if (force>0) p.knockback(force,getX()-p.getX(),getZ()-p.getZ());
         if (move()==NOVA) heal(10);
     }
@@ -313,6 +326,12 @@ public final class ExarKun extends Monster implements GeoEntity {
             }
         }
         attack(m,t,party);
+        // Resolve simultaneous contacts for the whole party before interrupting the combo.
+        if ((m==SWEEP && (t==CUT || t==RETURN) || m==RUSH && t>=DASH && t<=STOP)
+                && party.stream().anyMatch(p->BladeDuel.opening(this,p)>0)) {
+            begin(IDLE,target);
+            return;
+        }
         if (t>=m.ticks || m==IDLE && t>=IDLE.ticks-(phase()-1)*5) {
             if (m==RISE || m==ASCEND || m==IDLE) choose(target);
             else begin(IDLE,target);
