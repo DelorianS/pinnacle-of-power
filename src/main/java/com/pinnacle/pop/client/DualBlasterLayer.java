@@ -27,6 +27,8 @@ public final class DualBlasterLayer<T extends LivingEntity, M extends HumanoidMo
         if (!(player.getMainHandItem().getItem() instanceof BlasterItem gun) || !gun.dual || !player.getOffhandItem().isEmpty()) {
             return;
         }
+        // This layer calls ItemRenderer directly, bypassing the hand mixin.
+        if (com.pinnacle.pop.client.compat.FirstPersonCompat.shouldHideInFirstPerson(player)) return;
         HumanoidArm offArm = player.getMainArm().getOpposite();
         ps.pushPose();
         getParentModel().translateToHand(offArm, ps);

@@ -24,6 +24,14 @@ public final class DualBlasterClient {
 
     private DualBlasterClient() {}
 
+    /** RenderHandEvent owns the sights. Keep the body and any unrelated offhand visible. */
+    public static boolean replacesBodyHand(Player player, HumanoidArm arm) {
+        return player.getMainHandItem().getItem() instanceof BlasterItem
+                && (arm == player.getMainArm() || player.getOffhandItem().isEmpty()
+                    || player.getOffhandItem().getItem() instanceof BlasterItem)
+                && com.pinnacle.pop.client.compat.FirstPersonCompat.shouldHideInFirstPerson(player);
+    }
+
     public static ItemStack pairedOffhandStack() {
         if (pairedStack == null || pairedStack.isEmpty()) {
             pairedStack = new ItemStack(Arsenal.WESTAR34_BLASTER.get());

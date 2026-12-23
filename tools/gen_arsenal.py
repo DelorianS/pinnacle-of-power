@@ -1,6 +1,7 @@
-"""Author the blasters as multipart voxel models with 256x256 procedural material atlases + LabPBR maps and combat audio."""
+"""Author the blasters as multipart voxel models with 16x16 procedural material atlases + LabPBR maps and combat audio."""
 from pathlib import Path
 import json
+from blaster_pixels import finish
 import numpy as np
 from PIL import Image
 
@@ -321,49 +322,14 @@ def add_cylinder_z(parts, c, cy, front, rear, radius, cx=0, rot=None):
 
 
 def save_model(name, parts, displays):
+    finish(name, parts, assets / "textures/item")
     tex = "pinnacleofpower:item/" + name
     data = dict(textures=dict(metal=tex, particle=tex), elements=parts, display=displays)
     (assets / f"models/item/{name}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
 
 
 def model(name, long):
-    if long:
-        write_atlas(
-            "aurora",
-            {
-                0: tile_brushed_metal("14171C", "4D5663", smooth=178, rivets=True, seed=101),
-                1: tile_brushed_metal("262B33", "6D7785", smooth=196, seam=True, seed=102),
-                2: tile_parkerized_metal("1C2026", "5B636E", seed=103),
-                3: tile_brushed_metal("2E343D", "808B99", smooth=186, seam=True, seed=104),
-                4: tile_parkerized_metal("121418", "484E57", seed=105),
-                5: tile_brushed_metal("75808E", "C8D2DE", smooth=218, seed=106),
-                6: tile_cooling_vent("0A0C0F", seed=107),
-                7: tile_plasma_emitter("18FF54", seed=108),
-                8: tile_knurled_grip("1A1D22", ribbed=True, seed=109),
-                9: tile_optic_lens("22F268", "121518", seed=110),
-                10: tile_heat_blued_metal("2C323B", seed=111),
-            },
-        )
-        glow, scope_lens, grip, muzzle = 7, 9, 8, 10
-    else:
-        write_atlas(
-            "kestrel",
-            {
-                0: tile_brushed_metal("16191E", "586270", smooth=182, rivets=True, seed=201),
-                1: tile_brushed_metal("2B3038", "788290", smooth=198, seam=True, seed=202),
-                2: tile_parkerized_metal("242830", "68707B", seed=203),
-                3: tile_brushed_metal("363C45", "8B95A3", smooth=190, seam=True, seed=204),
-                4: tile_parkerized_metal("14171B", "525963", seed=205),
-                5: tile_brushed_metal("848E9B", "D2DCE8", smooth=220, seed=206),
-                6: tile_cooling_vent("0A0B0E", seed=207),
-                7: tile_plasma_emitter("FF1424", seed=208),
-                8: tile_knurled_grip("1B1E23", ribbed=False, seed=209),
-                9: tile_optic_lens("FF2B3A", "14161B", seed=210),
-                10: tile_heat_blued_metal("313640", seed=211),
-            },
-        )
-        glow, scope_lens, grip, muzzle = 7, 9, 8, 10
-
+    glow, scope_lens, grip, muzzle = 7, 9, 8, 10
     parts = []
     block = lambda c, y, front, rear, w, h, offset=0: add_block(parts, c, y, front, rear, w, h, offset)
 
@@ -438,20 +404,6 @@ def model(name, long):
 
 def build_e11():
     """Imperial E-11 Blaster Rifle: Sterling shroud, T-tracks, M38 scope, side torch, folded stock."""
-    write_atlas(
-        "e11_blaster",
-        {
-            0: tile_parkerized_metal("1B1E23", "6D7582", seed=301),
-            1: tile_brushed_metal("292E36", "7E8896", smooth=172, seam=True, seed=302),
-            2: tile_brushed_metal("3C424B", "9AA5B4", smooth=194, rivets=True, seed=303),
-            3: tile_knurled_grip("171A1E", ribbed=True, seed=304),
-            4: tile_brushed_metal("8A94A0", "DCE5F0", smooth=222, seed=305),
-            5: tile_optic_lens("FFA63A", "1A1D22", seed=306),
-            6: tile_cooling_vent("08090C", seed=307),
-            7: tile_plasma_emitter("FF1E28", seed=308),
-            8: tile_heat_blued_metal("2B303A", seed=309),
-        },
-    )
     parts = []
     grip_rot = {"origin": [8, 7, 9.5], "axis": "x", "angle": -22.5}
 
@@ -528,21 +480,6 @@ def build_e11():
 
 def build_dl44():
     """Han Solo DL-44 Heavy Blaster Pistol: walnut broomhandle grip, cooling fins, scope discs, flared cone muzzle."""
-    write_atlas(
-        "dl44_blaster",
-        {
-            0: tile_brushed_metal("262A32", "7B8694", smooth=190, rivets=True, seed=401),
-            1: tile_brushed_metal("3A404B", "929DAC", smooth=198, seam=True, seed=402),
-            2: tile_brushed_metal("68707D", "C4CED9", smooth=216, rivets=True, seed=403),
-            3: tile_walnut_wood("6D4325", "402411", ribbed=False, seed=404),
-            4: tile_walnut_wood("58331B", "30190B", ribbed=True, seed=405),
-            5: tile_brass_medallion("D4A450", seed=406),
-            6: tile_cooling_vent("0A0B0E", seed=407),
-            7: tile_plasma_emitter("FF2A18", seed=408),
-            8: tile_optic_lens("4EA8FF", "22262E", seed=409),
-            9: tile_heat_blued_metal("2E333E", seed=410),
-        },
-    )
     parts = []
     grip_rot = {"origin": [8, 7.2, 9.5], "axis": "x", "angle": -22.5}
 
@@ -723,7 +660,7 @@ def main():
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--all", action="store_true", help="Also regenerate non-shot combat audio.")
-    parser.add_argument("--models", action="store_true", help="Regenerate all 4 blaster 256x256 textures, PBR maps, and models without touching audio.")
+    parser.add_argument("--models", action="store_true", help="Regenerate all 4 blaster 16x16 textures, PBR maps, and models without touching audio.")
     args = parser.parse_args()
     (assets / "textures/item").mkdir(parents=True, exist_ok=True)
 

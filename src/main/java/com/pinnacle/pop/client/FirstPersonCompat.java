@@ -2,6 +2,7 @@ package com.pinnacle.pop.client;
 
 import com.pinnacle.pop.compat.Compat;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
@@ -96,6 +97,15 @@ public final class FirstPersonCompat {
                     && event.getMesh() instanceof yesman.epicfight.client.mesh.HumanoidMesh mesh) {
                 mesh.head.setHidden(true);
                 mesh.hat.setHidden(true);
+                var player = Minecraft.getInstance().player;
+                if (DualBlasterClient.replacesBodyHand(player, HumanoidArm.LEFT)) {
+                    if (mesh.leftArm != null) mesh.leftArm.setHidden(true);
+                    if (mesh.leftSleeve != null) mesh.leftSleeve.setHidden(true);
+                }
+                if (DualBlasterClient.replacesBodyHand(player, HumanoidArm.RIGHT)) {
+                    if (mesh.rightArm != null) mesh.rightArm.setHidden(true);
+                    if (mesh.rightSleeve != null) mesh.rightSleeve.setHidden(true);
+                }
             }
         }
 

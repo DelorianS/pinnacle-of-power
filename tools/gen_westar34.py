@@ -2,30 +2,13 @@
 from pathlib import Path
 import json
 import numpy as np
-import soundfile as sf
-from PIL import Image
+from gen_arsenal import save_model
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src/main/resources/assets/pinnacleofpower"
 UPLOADED_DUAL_BLASTER = Path(
     r"C:\Users\Blake\.gemini\antigravity\brain\5077fb41-e555-4c9c-90d3-644955cb91e7\.user_uploaded\uploaded_media_1797530306024.mp3"
 )
-
-
-def make_palette(name: str, palette: str) -> None:
-    image = Image.new("RGB", (16, 16))
-    for i, hex_value in enumerate(palette.split()):
-        base = bytes.fromhex(hex_value)
-        for x in range(4):
-            for y in range(4):
-                shade = (1.18, 1.0, 0.94, 0.79)[y] if i < 7 else 1.0
-                image.putpixel(
-                    (i % 4 * 4 + x, i // 4 * 4 + y),
-                    tuple(min(255, int(v * shade)) for v in base),
-                )
-    out = ASSETS / f"textures/item/{name}.png"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    image.save(out)
 
 
 def add_block(parts, c, y, front, rear, w, h, offset=0.0, rot=None):
@@ -98,10 +81,6 @@ def build_westar_parts(offset_x: float = 0.0, offset_y: float = 0.0, rot_y: floa
 
 
 def save_models():
-    palette = "CFD8E2 6D7886 2A68C8 1C2026 3A414C 8FA0B4 B2C2D4 4CE6FF"
-    make_palette("westar34_blaster", palette)
-    make_palette("dual_westar34", palette)
-
     displays = {
         "gui": {"rotation": [18, 55, -18], "translation": [-0.3, 0.4, 0], "scale": [0.76, 0.76, 0.76]},
         "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.36, 0.36, 0.36]},
@@ -112,13 +91,7 @@ def save_models():
         "thirdperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, -0.35, -0.68], "scale": [0.60, 0.60, 0.60]},
     }
 
-    single_tex = "pinnacleofpower:item/westar34_blaster"
-    single_model = dict(
-        textures=dict(metal=single_tex, particle=single_tex),
-        elements=build_westar_parts(),
-        display=displays,
-    )
-    (ASSETS / "models/item/westar34_blaster.json").write_text(json.dumps(single_model, separators=(",", ":")) + "\n")
+    save_model("westar34_blaster", build_westar_parts(), displays)
 
     # For dual_westar34, use crisp single pistol in hand (paired offhand renders via layer & RenderHandEvent)
     # and distinct twin-pistol icon perspective in inventory GUI.
@@ -132,6 +105,7 @@ def save_models():
 
 
 def synthesize_westar34_audio():
+    import soundfile as sf
     sr = 44100
     out = ASSETS / "sounds/combat/westar34_shot.ogg"
     out.parent.mkdir(parents=True, exist_ok=True)

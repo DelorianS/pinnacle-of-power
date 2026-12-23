@@ -1,9 +1,8 @@
-"""Generate the DLT-19X Targeting Sniper Blaster 3D model, 256x256 + LabPBR textures, and sniper shot audio."""
+"""Generate the DLT-19X Targeting Sniper Blaster 3D model, 16x16 + LabPBR textures, and sniper shot audio."""
 from pathlib import Path
 import json
 import sys
 import numpy as np
-import soundfile as sf
 
 TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
@@ -16,21 +15,6 @@ ASSETS = TOOLS_DIR.parent / "src/main/resources/assets/pinnacleofpower"
 
 def build_dlt19x_model():
     """DLT-19X Targeting Blaster: heavy skeleton stock, vented shroud, fluted barrel, muzzle brake, bipod, long optic."""
-    ga.write_atlas(
-        "dlt19x_sniper",
-        {
-            0: ga.tile_parkerized_metal("181B21", "687280", seed=501),
-            1: ga.tile_brushed_metal("2A303A", "8591A0", smooth=188, seam=True, seed=502),
-            2: ga.tile_brushed_metal("6E7886", "CFD9E6", smooth=216, rivets=True, seed=503),
-            3: ga.tile_knurled_grip("16191D", ribbed=True, seed=504),
-            4: ga.tile_heat_blued_metal("272D38", seed=505),
-            5: ga.tile_optic_lens("44B8FF", "161A20", seed=506),
-            6: ga.tile_cooling_vent("07080B", seed=507),
-            7: ga.tile_plasma_emitter("FF3218", seed=508),
-            8: ga.tile_brushed_metal("3A3530", "8E8476", smooth=158, seam=True, seed=509),
-        },
-    )
-
     parts = []
     add_block = ga.add_block
     add_cyl = ga.add_cylinder_z
@@ -125,11 +109,12 @@ def build_dlt19x_model():
         displays["thirdperson_" + arm] = t([0, 0, 0], [0.0, 0.35, -1.1], 0.66)
 
     ga.save_model("dlt19x_sniper", parts, displays)
-    print(f"Built dlt19x_sniper model ({len(parts)} elements) + 256x256 PBR atlas.")
+    print(f"Built dlt19x_sniper model ({len(parts)} elements) + 16x16 PBR atlas.")
 
 
 def synth_dlt19x_audio():
     """Synthesize a crisp, heavy Star Wars DLT-19X targeting sniper rifle blast."""
+    import soundfile as sf
     sr = 44100
     dur = 1.25
     t = np.arange(int(sr * dur), dtype=np.float64) / sr

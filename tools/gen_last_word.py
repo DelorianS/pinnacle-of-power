@@ -1,19 +1,8 @@
 """Last Word. Ornate split-shroud pistol from the court of Mandalore."""
-from gen_arsenal import (add_block, add_cylinder_z, save_model, write_atlas, tile_brushed_metal,
-                         tile_heat_blued_metal, tile_walnut_wood, tile_cooling_vent,
-                         tile_plasma_emitter, tile_brass_medallion, tile_knurled_grip)
+from gen_arsenal import add_block, add_cylinder_z, save_model
 
 
 def build():
-    write_atlas('last_word', {
-        0: tile_heat_blued_metal('252F43'),
-        1: tile_brushed_metal('C68332', 'FFE89A', smooth=215, rivets=True),
-        2: tile_brushed_metal('854032', 'FAC18F', seam=True),
-        3: tile_brushed_metal('BDC5CF', 'F9FAFE', seam=True),
-        4: tile_walnut_wood('682A1C', '29151E', True),
-        5: tile_cooling_vent(), 6: tile_brass_medallion(), 7: tile_plasma_emitter('FFB02E'),
-        8: tile_knurled_grip('1E1921'), 9: tile_brushed_metal('EDC36B', 'FFEFAC'),
-    })
     parts = []
     def plate(c, y, front, rear, w, h, x=0, rot=None):
         add_block(parts, c, y, front, rear, w, h, x, rot)
