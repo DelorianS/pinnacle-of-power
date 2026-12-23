@@ -24,6 +24,24 @@ Select Vale in Oculus and open **Shader Pack Settings → Immersion**. The maste
 
 For a quick comparison, stand by a lake with grass and trees in a test world. Check clear sunrise, midday rain and a clear night. Look across the water for mist, downward for rings and up for meteors. Toggle the master switch without changing the performance profile. Try disabling mist and fireflies first if frame time increases.
 
+## Lightsaber materials in Integrated PBR
+
+Build the ZIP above with the name `Vale-Alloy.zip` and place it alongside
+[presets/Vale-Alloy.zip.txt](presets/Vale-Alloy.zip.txt) in the profile's
+`shaderpacks` folder. Select **Vale-Alloy** in Oculus. It uses Dusk's quality
+settings and Integrated PBR+. Flight uses Basic materials and skips the effect.
+
+The hand and entity shaders read the hilt's LabPBR normal and specular maps
+directly from the mod through Iris or Oculus. The mapped normal replaces
+generated surface detail on the hilt, even if Generated Normals is enabled.
+The material strips control polished metal, matte wraps and glowing inserts.
+Other textures keep Vale's usual lighting. No global LabPBR switch is needed.
+
+Use a mod build containing `textures/fx/hilt_n.png` and `hilt_s.png` such as
+1.3.0. Older builds without these maps keep their original shading. Check a
+Phrik Mirror saber in daylight in first person and on an armor stand. The
+workshop preview uses separate GUI lighting.
+
 ## Flight and Dusk presets
 
 With Minecraft closed, make two copies of the Vale r5.10.1 ZIP in the profile's

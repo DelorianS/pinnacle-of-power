@@ -21,6 +21,20 @@ def patch(files):
         extra = content.encode()
         files[key] = data.replace(marker, extra + marker if before else marker + extra)
 
+    # Integrated PBR normally only requests the tangent frame for generated normals.
+    for program in ("hand", "entities"):
+        path = f"program/gbuffers_{program}.glsl"
+        key = "shaders/" + path
+        guard = b"#if defined GENERATED_NORMALS || defined CUSTOM_PBR"
+        if files[key].count(guard) != 5:
+            raise ValueError(f"Unexpected tangent setup in {path}")
+        files[key] = files[key].replace(guard, guard + b" || defined IPBR && defined IS_IRIS")
+        insert(path, "        #else\r\n            #ifdef CUSTOM_PBR", """
+            #ifdef IS_IRIS
+                #include "/lib/vale/hilt.glsl"
+            #endif
+""", before=True)
+
     controls = ["VALE_IMMERSION", "<empty>"]
     definitions = ["    #define VALE_IMMERSION"]
     for effect in EFFECTS:
