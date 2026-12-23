@@ -26,11 +26,12 @@ import static com.pinnacle.pop.client.fx.Lode.*;
 /** Client-side choreography for every power effect. */
 public final class PowerFx {
     // Palette
-    private static final Color GRAV_LIGHT = new Color(196, 160, 255), GRAV = new Color(140, 82, 255), GRAV_DARK = new Color(58, 18, 140);
-    private static final Color VOLT_WHITE = new Color(235, 245, 255), VOLT = new Color(90, 190, 255), VOLT_DEEP = new Color(40, 80, 255);
-    private static final Color FIRE_WHITE = new Color(255, 240, 200), FIRE = new Color(255, 130, 30), FIRE_DEEP = new Color(200, 40, 10);
-    private static final Color VOXEL_LIGHT = new Color(180, 255, 232), VOXEL = new Color(66, 245, 179), VOXEL_DEEP = new Color(18, 130, 110);
-    private static final Color SMOKE = new Color(46, 40, 38);
+    private static final Color GRAV_LIGHT = new Color(0xDCFFBE), GRAV = new Color(0x53F783), GRAV_DARK = new Color(0x0D692F);
+    private static final Color VOLT_WHITE = new Color(0xF1FFD9), VOLT = new Color(0xB1FF50), VOLT_DEEP = new Color(0x27C84F);
+    private static final Color FIRE_WHITE = new Color(0xE9FFA9), FIRE = new Color(0x91FF38), FIRE_DEEP = new Color(0x0A9934);
+    private static final Color VOXEL_LIGHT = new Color(0xD5FFE4), VOXEL = new Color(0x4AF582), VOXEL_DEEP = new Color(0x117F45);
+    private static final Color SMOKE = new Color(0x193723);
+    private static final Color MANA_WHITE = new Color(235, 245, 255), MANA = new Color(66, 245, 179);
 
     public static void handle(int kind, double[] d) {
         ClientLevel level = Minecraft.getInstance().level;
@@ -160,7 +161,7 @@ public final class PowerFx {
         Decals.add(Decals.RING, c, 8, 0, (d, t, a) -> {
             d.radius = 0.4f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * 2.6f;
             d.alpha = 0.8f * (1 - t);
-            d.color(0.62f, 0.45f, 1f);
+            d.color(.36f, 1f, .52f);
         });
     }
 
@@ -232,18 +233,18 @@ public final class PowerFx {
         Decals.add(Decals.RING, c, 12, 0, (d, t, a) -> {
             d.radius = 0.5f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * maxR;
             d.alpha = 1f - Easing.QUAD_IN.ease(t, 0, 1, 1);
-            d.color(0.78f, 0.62f, 1f);
+            d.color(.75f, 1f, .65f);
         });
         Decals.add(Decals.RING, c, 14, 3, (d, t, a) -> {
             d.radius = 0.3f + Easing.CIRC_OUT.ease(t, 0, 1, 1) * maxR * 0.7f;
             d.alpha = 0.7f * (1f - t);
-            d.color(0.45f, 0.25f, 1f);
+            d.color(.12f, .81f, .31f);
         });
         float glowAlpha = nearCamera(c, 3.5) ? 0.3f : 0.6f; // subtler from the caster's own eyes
         Decals.add(Decals.GLOW, c, 24, 0, (d, t, a) -> {
             d.radius = radius * 0.7f;
             d.alpha = glowAlpha * (1f - t) * (1f - t);
-            d.color(0.55f, 0.3f, 1f);
+            d.color(.25f, .9f, .4f);
         });
 
         BlockState g = groundState(l, c);
@@ -289,7 +290,7 @@ public final class PowerFx {
         Decals.add(Decals.RING, ground, 9, 0, (d, t, a) -> {
             d.radius = 0.3f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * 3.2f;
             d.alpha = 1f - t;
-            d.color(0.45f, 0.8f, 1f);
+            d.color(.7f, 1f, .32f);
         });
         shake(c, 0.35f, 8, 0.04f);
     }
@@ -306,26 +307,26 @@ public final class PowerFx {
             float end = Mth.clamp((age - (ticks - 8)) / 8f, 0, 1);
             float fade = age > ticks ? Math.max(0, 1 - (age - ticks) / 6f) : 1;
             d.alpha = (0.6f + 0.18f * Mth.sin(age * 0.7f) + end * 0.4f) * fade;
-            d.color(1f, 0.42f + end * 0.4f, 0.12f + end * 0.5f);
+            d.color(.42f + end * .38f, 1f, .18f + end * .34f);
         });
         // Inner counter-rotating rune.
         Decals.add(Decals.RUNE, c, life, 3, (d, t, age) -> {
             d.radius = radius * 0.48f * Easing.BACK_OUT.ease(Math.min(1f, age / 9f), 0, 1, 1);
             d.rot = -(0.03f * age + 0.0016f * age * age);
             d.alpha = (0.55f + 0.2f * Mth.sin(age * 0.9f)) * (age > ticks - 3 ? Math.max(0, 1 - (age - ticks + 3) / 6f) : 1);
-            d.color(1f, 0.55f, 0.2f);
+            d.color(.56f, 1f, .21f);
         });
         // Countdown ring closing in on the rune's edge.
         Decals.add(Decals.RING, c, ticks, 0, (d, t, age) -> {
             d.radius = radius * (2.0f - Easing.QUAD_IN.ease(t, 0, 1, 1));
             d.alpha = 0.15f + 0.75f * t;
-            d.color(1f, 0.3f, 0.08f);
+            d.color(.12f, .83f, .2f);
         });
         // Heat glow under the circle.
         Decals.add(Decals.GLOW, c, life, 0, (d, t, age) -> {
             d.radius = radius * 1.15f;
             d.alpha = 0.18f + 0.45f * t;
-            d.color(1f, 0.35f, 0.08f);
+            d.color(.2f, .85f, .19f);
         });
         // Rising embers.
         ClientTasks.during(ticks, t -> {
@@ -359,7 +360,7 @@ public final class PowerFx {
             spark(l, now.add(randomUnit().scale(0.5)), dir.scale(-0.35).add(randomUnit().scale(0.18)), FIRE_WHITE, FIRE, 0.7f, 0.07f, 8 + R.nextInt(6), 0.3f);
         }
         glow(l, now, Vec3.ZERO, FIRE, FIRE_DEEP, 3.6f, 2, 0.18f); // faint heat halo
-        if (R.nextInt(3) == 0) l.addParticle(ParticleTypes.LAVA, now.x, now.y, now.z, 0, 0, 0);
+        if (R.nextInt(3) == 0) glow(l, now, new Vec3(0, .09, 0), FIRE_WHITE, FIRE, .24f, 12, .7f);
     }
 
     static void meteorImpact(Level l, Vec3 c, float radius, int craterTicks) {
@@ -369,7 +370,7 @@ public final class PowerFx {
 
         Debris.ripple(l, c, radius * 1.45, 0.65f);
         Debris.burst(l, c, 30, 0.85, 3.0, null);
-        Debris.burst(l, c, 6, 0.75, 1.5, Blocks.MAGMA_BLOCK.defaultBlockState());
+        Debris.burst(l, c, 6, 0.75, 1.5, Blocks.BLACKSTONE.defaultBlockState());
         Debris.burst(l, c, 4, 0.7, 1.5, Blocks.BLACKSTONE.defaultBlockState());
         dustRing(l, c, 46, 0.5f, 1.4f, 26);
 
@@ -392,19 +393,19 @@ public final class PowerFx {
         Decals.add(Decals.RING, c, 14, 0, (d, t, a) -> {
             d.radius = 0.5f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * maxR;
             d.alpha = 1f - Easing.QUAD_IN.ease(t, 0, 1, 1);
-            d.color(1f, 0.78f, 0.5f);
+            d.color(.78f, 1f, .46f);
         });
         Decals.add(Decals.RING, c, 16, 4, (d, t, a) -> {
             d.radius = 0.5f + Easing.CIRC_OUT.ease(t, 0, 1, 1) * maxR * 0.7f;
             d.alpha = 0.8f * (1f - t);
-            d.color(1f, 0.35f, 0.08f);
+            d.color(.26f, .94f, .16f);
         });
         // Molten crater glow that pulses and cools.
         Decals.add(Decals.GLOW, c, craterTicks, 0, (d, t, age) -> {
             d.radius = radius * 0.85f;
             float cool = 1f - Easing.QUAD_IN.ease(t, 0, 1, 1);
             d.alpha = (0.95f + 0.15f * Mth.sin(age * 0.35f)) * cool;
-            d.color(1f, 0.32f + 0.15f * cool, 0.05f);
+            d.color(.15f + .32f * cool, .91f, .1f);
         });
         ClientTasks.during(craterTicks, t -> {
             float cool = 1f - t / (float) craterTicks;
@@ -419,7 +420,7 @@ public final class PowerFx {
             }
             if (t % 7 == 0) {
                 Vec3 h = randomHorizontal();
-                l.addParticle(ParticleTypes.LAVA, c.x + h.x * 2, c.y + 0.2, c.z + h.z * 2, 0, 0, 0);
+                glow(l, c.add(h.x * 2, .2, h.z * 2), new Vec3(0, .09, 0), FIRE_WHITE, FIRE, .24f, 12, .7f);
             }
         });
     }
@@ -434,7 +435,7 @@ public final class PowerFx {
         Decals.add(Decals.RING, start, 9, 0, (d, t, a) -> {
             d.radius = 0.35f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * 2.4f;
             d.alpha = 0.85f * (1f - t);
-            d.color(0.26f, 0.96f, 0.70f);
+            d.color(.31f, .98f, .48f);
         });
         for (int i = 0; i < 14; i++) {
             Vec3 dir = randomUnit();
@@ -497,7 +498,7 @@ public final class PowerFx {
         Decals.add(Decals.RING, c, 10, 0, (d, t, a) -> {
             d.radius = 0.4f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * (hitCount > 0 ? 3.2f : 2.2f);
             d.alpha = 0.9f * (1f - t);
-            d.color(0.26f, 0.96f, 0.70f);
+            d.color(.31f, .98f, .48f);
         });
         for (int i = 0; i < 18; i++) {
             Vec3 h = randomHorizontal();
@@ -524,17 +525,17 @@ public final class PowerFx {
             d.radius = 2.6f * Easing.BACK_OUT.ease(Math.min(1f, age / 7f), 0, 1, 1);
             d.rot = age * 0.08f;
             d.alpha = 0.8f * (1f - t);
-            d.color(0.20f, 0.96f, 0.82f);
+            d.color(.21f, .96f, .39f);
         });
         Decals.add(Decals.RING, c, 12, 0, (d, t, a) -> {
             d.radius = 0.4f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * 4.2f;
             d.alpha = 0.95f * (1f - t);
-            d.color(0.20f, 0.96f, 0.82f);
+            d.color(.21f, .96f, .39f);
         });
         Decals.add(Decals.RING, c, 14, 3, (d, t, a) -> {
             d.radius = 0.3f + Easing.CIRC_OUT.ease(t, 0, 1, 1) * 2.8f;
             d.alpha = 0.75f * (1f - t);
-            d.color(0.85f, 1f, 0.95f);
+            d.color(.84f, 1f, .86f);
         });
         for (int i = 0; i < 26; i++) {
             Vec3 h = randomHorizontal();
@@ -568,7 +569,7 @@ public final class PowerFx {
         Decals.add(Decals.RING, c, 10, 0, (d, t, a) -> {
             d.radius = 2.6f * (1f - Easing.QUAD_IN.ease(t, 0, 1, 1)) + 0.3f;
             d.alpha = 0.8f * Mth.sin(t * Mth.PI);
-            d.color(0.20f, 0.96f, 0.82f);
+            d.color(.21f, .96f, .39f);
         });
         if (!nearCamera(c, 2.2)) {
             glow(l, c.add(0, 1.0, 0), Vec3.ZERO, VOXEL_LIGHT, VOXEL, 1.8f, 8, 0.75f);
@@ -582,7 +583,7 @@ public final class PowerFx {
             double r = range(0.35f, 0.95f);
             Vec3 p = c.add(h.x * r, range(0.2f, 1.4f), h.z * r);
             if (!nearCamera(p, 0.8)) {
-                glow(l, p, new Vec3(0, range(0.05f, 0.14f), 0), VOLT_WHITE, VOXEL, upgraded ? 0.3f : 0.22f, 12, 0.85f);
+                glow(l, p, new Vec3(0, range(0.05f, 0.14f), 0), MANA_WHITE, MANA, upgraded ? 0.3f : 0.22f, 12, 0.85f);
             }
         }
         if (upgraded) {

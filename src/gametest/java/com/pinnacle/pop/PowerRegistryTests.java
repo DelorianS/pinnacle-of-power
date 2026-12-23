@@ -27,6 +27,11 @@ public class PowerRegistryTests {
         var positions = new HashSet<String>();
         for (var power : Powers.all()) {
             h.assertTrue(Powers.byId(power.id) == power, "Duplicate power " + power.id);
+            if (power.disciplineKey().equals("sorcery")) {
+                int green = power.color >> 8 & 255;
+                h.assertTrue(green > (power.color >> 16 & 255) && green > (power.color & 255),
+                        "Missing Sorcery tint on " + power.id);
+            }
             h.assertTrue(positions.add(power.disciplineKey() + power.tier.name() + power.row), "Overlapping node " + power.id);
             for (String requirement : power.requires) {
                 h.assertTrue(Powers.byId(requirement) != null, "Missing prerequisite " + requirement);

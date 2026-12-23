@@ -46,7 +46,7 @@ public class EventHorizon extends Power {
     private static final double NOVA_R = 24, CRATER_R = 14;
     private static int nextId;
 
-    public EventHorizon() { super("event_horizon", 100, 1800, 0xFFFFE27A); }
+    public EventHorizon() { super("event_horizon", 100, 1800, 0xFF51E968); }
 
     @Override
     public boolean cast(ServerPlayer p, ServerLevel level) {

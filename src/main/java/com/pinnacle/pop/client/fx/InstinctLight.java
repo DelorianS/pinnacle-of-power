@@ -72,13 +72,13 @@ final class InstinctLight {
                 ps.mulPose(mc.gameRenderer.getMainCamera().rotation());
                 // Keep the core behind the body. Twin flares climb in opposite phases along its edges.
                 haze(glow, ps.last().pose(), 0, .16f, 1.8f + .1f * Mth.sin(time * .4f), 2.8f,
-                        .34f, .21f, 1, strength);
+                        .06f, .65f, .28f, strength);
                 for (int i = 0; i < 6; i++) {
                     float u = (time * .048f + i / 6f) % 1;
                     float x = (i % 2 == 0 ? 1 : -1) * (.36f + .20f * Mth.sin(Mth.PI * u));
                     float y = 2.4f * u - .95f;
                     haze(glow, ps.last().pose(), x, y, .75f - u * .3f, 1.52f,
-                            .38f, .72f, 1, strength * Mth.sin(u * Mth.PI));
+                            .28f, .91f, .52f, strength * Mth.sin(u * Mth.PI));
                 }
                 ps.popPose();
             }
@@ -170,9 +170,9 @@ final class InstinctLight {
             if (prev != null) {
                 Vec3 next = p.subtract(prev).cross(p).normalize().scale(width);
                 if (p.lengthSqr() > .65 && prev.lengthSqr() > .65 && power > .015f) {
-                    layer(p, next, 3.6f, .4f, .24f, 1, power * .15f);
-                    layer(p, next, 1.65f, .22f, .68f, 1, power * .42f);
-                    layer(p, next, .64f, .87f, .97f, 1, power);
+                    layer(p, next, 3.6f, .06f, .69f, .27f, power * .15f);
+                    layer(p, next, 1.65f, .35f, 1, .56f, power * .42f);
+                    layer(p, next, .64f, .86f, 1, .89f, power);
                 }
                 edge = next;
             }

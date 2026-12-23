@@ -19,7 +19,7 @@ import java.util.Set;
 public class FrostNova extends Power {
     private static final double RADIUS = 8;
 
-    public FrostNova() { super("frost_nova", 25, 140, 0xFF9AE3FF); }
+    public FrostNova() { super("frost_nova", 25, 140, 0xFFAAFFCA); }
 
     @Override
     public boolean cast(ServerPlayer p, ServerLevel level) {

@@ -14,7 +14,7 @@ import net.minecraft.world.effect.MobEffects;
 public class VampiricSurge extends Power {
     public static final int DURATION = 160;
 
-    public VampiricSurge() { super("vampiric_surge", 35, 360, 0xFFC1121F); }
+    public VampiricSurge() { super("vampiric_surge", 35, 360, 0xFF79E444); }
 
     @Override
     public boolean cast(ServerPlayer p, ServerLevel level) {

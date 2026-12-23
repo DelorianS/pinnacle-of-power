@@ -39,7 +39,7 @@ public class VoxelLegion extends Power {
 
     private static final Set<UUID> ACTIVE = new HashSet<>();
 
-    public VoxelLegion() { super("voxel_legion", 45, 260, 0xFF2FE8D8); }
+    public VoxelLegion() { super("voxel_legion", 45, 260, 0xFF36EB83); }
 
     public static void clearPlayer(UUID id) { ACTIVE.remove(id); }
 

@@ -23,9 +23,9 @@ import static com.pinnacle.pop.client.fx.Lode.*;
 import static com.pinnacle.pop.power.impl.SilverInstinct.*;
 
 public final class InstinctFx {
-    private static final Color SILVER = new Color(237, 254, 255);
-    private static final Color ICE = new Color(93, 210, 255);
-    private static final Color IRIS = new Color(113, 78, 255);
+    private static final Color SILVER = new Color(222, 255, 231);
+    private static final Color ICE = new Color(102, 255, 154);
+    private static final Color IRIS = new Color(27, 172, 78);
     private static final Map<Integer, Aura> forms = new HashMap<>();
     private static final List<Rush> rushes = new ArrayList<>();
     private static int flash, slipSide;
@@ -223,7 +223,7 @@ public final class InstinctFx {
     private static void ring(Vec3 center, float radius, int life, int delay, boolean inward) {
         Decals.add(Decals.RING, center, life, delay, (d, t, age) -> {
             d.radius = .14f + radius * (inward ? (1 - t * t) : 1 - (1 - t) * (1 - t) * (1 - t));
-            d.color(.68f, inward ? .55f : .93f, 1);
+            d.color(inward ? .42f : .83f, 1, .65f);
             d.alpha = inward ? Mth.sin(t * Mth.PI) : 1 - t;
         });
     }
@@ -239,11 +239,11 @@ public final class InstinctFx {
         if (aura == null) return false;
         boolean selected = power instanceof SilverInstinct;
         float pulse = .5f + .5f * Mth.sin((aura.left - partial) * .38f);
-        int accent = aura.ready() ? Mth.color(0.78f + .2f * pulse, .85f, 1) | 0xFF000000 : 0xFFC3F6FF;
+        int accent = aura.ready() ? Mth.color(0.63f + .2f * pulse, 1, .80f) | 0xFF000000 : 0xFFC3FFDB;
         int remaining = Mth.ceil(136f * (aura.left - partial) / DURATION);
-        g.fillGradient(9, 9, 159, 46, 0xE30A1025, 0xBC161632);
+        g.fillGradient(9, 9, 159, 46, 0xE3081C14, 0xBC11281E);
         g.fill(9, 9, 11, 46, accent);
-        g.fill(17, 26, 153, 27, 0xFF454F73);
+        g.fill(17, 26, 153, 27, 0xFF345B47);
         g.fill(17, 26, 17 + remaining, 27, accent);
         Component name = aura.ready() ? Component.translatable("hud.pinnacleofpower.requiem")
                 : Component.translatable("power.pinnacleofpower.silver_instinct");
@@ -251,15 +251,15 @@ public final class InstinctFx {
         String time = Mth.ceil(aura.left / 20f) + "s";
         g.drawString(mc.font, time, 153 - mc.font.width(time), 15, 0xFFFFFFFF);
         int amount = Mth.floor(79 * Mth.clamp(ClientState.energy / ClientState.maxEnergy, 0, 1));
-        g.fill(74, 34, 153, 39, 0xFF323E60);
-        g.fillGradient(74, 34, 74 + amount, 39, 0xFFDAFAFF, 0xFF6988F9);
+        g.fill(74, 34, 153, 39, 0xFF234833);
+        g.fillGradient(74, 34, 74 + amount, 39, 0xFFD8FFE6, 0xFF49E780);
         for (int i = 0; i < MAX_FOCUS; i++) {
             int cx = 21 + 13 * i, y = 36;
             for (int dy = -4; dy <= 4; dy++) {
                 int r = 4 - Math.abs(dy);
-                g.fill(cx - r, y + dy, cx + r + 1, y + dy + 1, i < aura.focus ? 0xFF88BDFF : 0xFF7587B0);
+                g.fill(cx - r, y + dy, cx + r + 1, y + dy + 1, i < aura.focus ? 0xFF88FFBB : 0xFF719988);
                 if (r > 0) g.fill(cx - r + 1, y + dy, cx + r, y + dy + 1,
-                        i < aura.focus ? (dy < 1 ? 0xFFFFFFFF : accent) : 0xFF242942);
+                        i < aura.focus ? (dy < 1 ? 0xFFFFFFFF : accent) : 0xFF1D3629);
             }
         }
         if (flash > 0) {
@@ -268,7 +268,7 @@ public final class InstinctFx {
             for (int i = 0; i < 13; i++) {
                 int sy = (i * 73 + 19) % h;
                 int len = (int) (w * (.09 + .03 * (i % 5)) * (1 - t));
-                g.fill(edge, sy, edge + slipSide * len, sy + 1, ((int) (155 * (1 - t)) << 24) | 0xB7EFFF);
+                g.fill(edge, sy, edge + slipSide * len, sy + 1, ((int) (155 * (1 - t)) << 24) | 0xB7FFCF);
             }
         }
         return selected;

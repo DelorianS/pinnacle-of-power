@@ -45,7 +45,7 @@ public class ChainLightning extends Power {
     /** Entity -> game time its charge expires. Server thread only. */
     private static final Map<LivingEntity, Long> CHARGED = new WeakHashMap<>();
 
-    public ChainLightning() { super("chain_lightning", 25, 100, 0xFF66D9FF); }
+    public ChainLightning() { super("chain_lightning", 25, 100, 0xFFBBFF76); }
 
     private record Node(Vec3 pos, LivingEntity entity) {}
 

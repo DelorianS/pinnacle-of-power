@@ -42,7 +42,7 @@ final class AbilityFx {
         if (data.length!=10 || data[0]<0 || data[0]>=TYPES.length) return;
         var c=new Cue(data);
         if (c.actor>=0 && level.getEntity(c.actor)==null && c.kind!=DRAIN) return;
-        if (c.kind==PLATE || c.kind==SURGE || c.kind==MARK || c.kind==READ)
+        if (c.kind==CONJURE || c.kind==PLATE || c.kind==SURGE || c.kind==MARK || c.kind==READ)
             active.removeIf(old -> old.actor==c.actor && old.kind==c.kind);
         if (active.size()>=48) {
             // Preserve field boundaries when a crowd takes simultaneous damage.
@@ -52,6 +52,8 @@ final class AbilityFx {
             active.remove(i==active.size() ? 0 : i);
         }
         active.add(c);
+        if (c.kind==CONJURE && active.size()<=16 && Minecraft.getInstance().options.particles().get()==ParticleStatus.ALL)
+            Witchfire.mist(level.getEntity(c.actor));
     }
 
     static void tick(ClientLevel level) {
@@ -66,8 +68,15 @@ final class AbilityFx {
 
     static void light(GlowBatch g,float partial,Vec3 camera) {
         var mc=Minecraft.getInstance();
-        if (mc.options.particles().get()!=ParticleStatus.ALL) return;
+        var quality=mc.options.particles().get();
+        if (quality==ParticleStatus.MINIMAL) return;
         for (var c:active) {
+            if (c.kind==CONJURE) {
+                Witchfire.draw(g,mc.level.getEntity(c.actor),camera,c.age+partial,partial,c.color,
+                        quality==ParticleStatus.ALL && active.size()<=16);
+                continue;
+            }
+            if (quality!=ParticleStatus.ALL) continue;
             float strength=1-(c.age+partial)/7;
             if (strength<=0 || c.kind==MARK || c.kind==READ || c.kind==CONTACT || c.kind==DRAIN || c.kind==SURGE || camera.distanceToSqr(c.at)>225) continue;
             if (c.kind==BANK || c.kind==CUT || c.kind==SHATTER) g.halo(c.at,.64f,c.color,.72f*strength);
@@ -81,6 +90,7 @@ final class AbilityFx {
         var mc=Minecraft.getInstance();
         var quality=mc.options.particles().get();
         for (var c:active) {
+            if (c.kind==CONJURE) continue;
             Entity actor=c.actor<0 ? null : mc.level.getEntity(c.actor);
             if (c.actor>=0 && actor==null) continue;
             boolean self=actor!=null && actor==mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();

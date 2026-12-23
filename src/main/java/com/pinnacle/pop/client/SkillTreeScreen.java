@@ -29,7 +29,7 @@ public class SkillTreeScreen extends DatapadPage {
     private static final String ID = PinnacleOfPower.MODID;
 
     private static final String[] TABS = {"sorcery", "force", "assassin"};
-    private static final int[] TAB_TINT = {0xFFD49AFF, 0xFF62E6FF, 0xFFFF9A62};
+    private static final int[] TAB_TINT = {0xFF8AFF94, 0xFF62E6FF, 0xFFFF9A62};
     private String tab = Powers.get(ClientState.selected).disciplineKey();
     private int left, top, colW, nodeW, rowH;
 
@@ -68,6 +68,7 @@ public class SkillTreeScreen extends DatapadPage {
     }
 
     private static int accent(Power power) {
+        if ("sorcery".equals(power.disciplineKey())) return power.color;
         if (!lesson(power)) return power.tier.color;
         return switch (ForcePath.requirement(power)) {
             case SITH -> 0xFFFF5275;
@@ -183,7 +184,7 @@ public class SkillTreeScreen extends DatapadPage {
             for (String id : p.requires) {
                 Power r = Powers.byId(id);
                 if (r == null) continue;
-                int col = unlocked(r) && unlocked(p) ? p.tier.color : unlocked(r) ? 0xFFDDDDDD : 0xFF444444;
+                int col = unlocked(r) && unlocked(p) ? accent(p) : unlocked(r) ? 0xFFDDDDDD : 0xFF444444;
                 link(g, nodeX(r) + nodeW, nodeY(r) + NODE_H / 2, nodeX(p), nodeY(p) + NODE_H / 2, col);
             }
         }

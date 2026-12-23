@@ -21,7 +21,7 @@ public class StasisField extends Power {
     private static final double RADIUS = 8;
     public static final int DURATION = 100;
 
-    public StasisField() { super("stasis_field", 40, 300, 0xFFE0C3FC); }
+    public StasisField() { super("stasis_field", 40, 300, 0xFF64E78D); }
 
     @Override
     public boolean cast(ServerPlayer p, ServerLevel level) {

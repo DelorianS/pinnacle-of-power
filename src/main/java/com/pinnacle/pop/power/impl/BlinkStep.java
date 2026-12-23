@@ -17,7 +17,7 @@ import net.minecraft.world.level.ClipContext;
 public class BlinkStep extends Power {
     private static final double RANGE = 12;
 
-    public BlinkStep() { super("blink_step", 15, 40, 0xFF8A5CFF); }
+    public BlinkStep() { super("blink_step", 15, 40, 0xFF43EF76); }
 
     @Override
     public boolean cast(ServerPlayer p, ServerLevel level) {
@@ -36,7 +36,7 @@ public class BlinkStep extends Power {
         }
         if (dest == null) return false;
 
-        CombatCue.BLINK.travel(level,start,dest);
+        CombatCue.BLINK.travel(level,start,dest,color);
 
         // Slash everything along the path.
         AABB sweep = new AABB(start, dest).inflate(1.2, 1.0, 1.2);

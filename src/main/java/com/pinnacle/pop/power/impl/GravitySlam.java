@@ -33,7 +33,7 @@ public class GravitySlam extends Power {
     private static final double DIVE_SPEED = 2.4;
     private static final Set<UUID> ACTIVE = new HashSet<>();
 
-    public GravitySlam() { super("gravity_slam", 30, 160, 0xFF9B6BFF); }
+    public GravitySlam() { super("gravity_slam", 30, 160, 0xFF7EFF95); }
 
     private enum Phase { ASCEND, HOVER, DIVE }
 

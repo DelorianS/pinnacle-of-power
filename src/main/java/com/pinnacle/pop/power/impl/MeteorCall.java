@@ -36,7 +36,7 @@ public class MeteorCall extends Power {
     private static final double CRATER_RADIUS = 3.5;
     private static final double RANGE = 48;
 
-    public MeteorCall() { super("meteor_call", 50, 400, 0xFFFF7A2E); }
+    public MeteorCall() { super("meteor_call", 50, 400, 0xFF9BFF39); }
 
     @Override
     public boolean cast(ServerPlayer p, ServerLevel level) {

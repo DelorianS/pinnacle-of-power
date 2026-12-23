@@ -13,18 +13,23 @@ public enum CombatCue {
     SCAN(0xFFAC42,18), SHELTER(0x48BBFF,21), DRAIN(0xFF254E,13),
     FOCUS(0x79ABFF,20), REPULSE(0xFF8546,12), RALLY(0xFFD36D,22),
     WARD(0x61CEFF,18), INSPIRE(0xFFCC57,16), BLINK(0xBA77FF,10),
-    CUT(0xC195FF,7), FROST(0x74E8FF,15), ICE(0x6ACDFF,11),
-    STASIS(0xAD85FF,com.pinnacle.pop.power.impl.StasisField.DURATION),
-    SURGE(0xFF2646,com.pinnacle.pop.power.impl.VampiricSurge.DURATION), MARK(0xFF652B,11),
+    CUT(0x43EF76,7), FROST(0xAAFFCA,15), ICE(0x74FFB8,11),
+    STASIS(0x64E78D,com.pinnacle.pop.power.impl.StasisField.DURATION),
+    SURGE(0x79E444,com.pinnacle.pop.power.impl.VampiricSurge.DURATION), MARK(0xFF652B,11),
     PLATE(0xBF92FF,6), RELIC(0xFFBA55,10), BANK(0xFFB34F,6), VENOM(0xAAFF51,9),
-    READ(0xFF5023,6), CONTACT(0xFFAC42,13), SHATTER(0x42D3FF,10), COMMIT(0xFF5023,6);
+    READ(0xFF5023,6), CONTACT(0xFFAC42,13), SHATTER(0x42D3FF,10), COMMIT(0xFF5023,6),
+    CONJURE(0x8BFF76,18);
 
     public final int color, ticks;
     CombatCue(int color,int ticks) { this.color=color; this.ticks=ticks; }
 
     public void on(LivingEntity actor) {
+        on(actor,color);
+    }
+
+    public void on(LivingEntity actor,int tint) {
         if (actor.level() instanceof ServerLevel level)
-            send(level,actor.position(),actor.getId(),actor.getLookAngle(),0,color);
+            send(level,actor.position(),actor.getId(),actor.getLookAngle(),0,tint);
     }
 
     public void burst(ServerLevel level,Vec3 at,int tint) {
@@ -45,11 +50,19 @@ public enum CombatCue {
     }
 
     public void travel(ServerLevel level,Vec3 from,Vec3 to) {
-        send(level,from,-1,to,0,color);
+        travel(level,from,to,color);
+    }
+
+    public void travel(ServerLevel level,Vec3 from,Vec3 to,int tint) {
+        send(level,from,-1,to,0,tint);
     }
 
     public void drain(ServerPlayer owner,LivingEntity victim) {
-        send(owner.serverLevel(),victim.getBoundingBox().getCenter(),owner.getId(),owner.getBoundingBox().getCenter(),0,color);
+        drain(owner,victim,color);
+    }
+
+    public void drain(ServerPlayer owner,LivingEntity victim,int tint) {
+        send(owner.serverLevel(),victim.getBoundingBox().getCenter(),owner.getId(),owner.getBoundingBox().getCenter(),0,tint);
     }
 
     // The relic's challenge indicator is private to its owner.

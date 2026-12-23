@@ -81,12 +81,12 @@ final class InstinctEchoes {
             ps.translate(0, -0.75, 0);
             var type = RenderType.entityTranslucentEmissive(e.skin, false);
             model.renderToBuffer(ps, buffers.getBuffer(type), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                    0.60f + 0.3f * t, 0.92f - 0.48f * t, 1, alpha);
+                    0.76f - 0.5f * t, 1, 0.83f - 0.42f * t, alpha);
             buffers.endBatch(type);
             var wash = RenderType.entityTranslucentEmissive(InstinctLight.WHITE, false);
             ps.scale(1.012f, 1.012f, 1.012f);
             model.renderToBuffer(ps, buffers.getBuffer(wash), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                    .54f, .86f, 1, alpha * .32f);
+                    .42f, 1, .56f, alpha * .32f);
             buffers.endBatch(wash);
             ps.popPose();
         }

@@ -75,7 +75,7 @@ public final class SilverInstinct extends Power {
 
     private final Map<ServerPlayer, Form> forms = new IdentityHashMap<>();
 
-    public SilverInstinct() { super("silver_instinct", 55, 640, 0xFFBDEBFF); }
+    public SilverInstinct() { super("silver_instinct", 55, 640, 0xFFD6FFE1); }
 
     @Override
     public boolean cast(ServerPlayer p, ServerLevel level) {
