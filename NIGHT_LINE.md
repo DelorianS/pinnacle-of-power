@@ -20,6 +20,19 @@ Five trains serve the line. At normal tick speed, each platform gets a train in 
 
 In existing worlds, the city checks each affected chunk against its previous layout. A block edit in the construction area skips that chunk, so the line may be interrupted there.
 
+## Above the line
+
+From the skyport, look for these silhouettes on the two rows of buildings framing the civic district. Each has a public crossing at Y 84. The upper stories shape the skyline and are visible on approach from orbit.
+
+| Landmark | X | Z | Profile |
+|---|---:|---:|---|
+| Garden terraces | 48 | −96 | Planted decks step out on alternating sides. |
+| Relay tower | 240 | −96 | Three lit dishes surround the transmitter mast. |
+| Transit exchange | −48 | 96 | Two office piers frame a tall arch with a gold lining. |
+| Hangar | 192 | 96 | Silver ribs cross the curved roof above a blue skylight. |
+
+These profiles also appear throughout newly generated city districts. In older saves, fly beyond the existing skyline to find new towers.
+
 ## Sound below the skyline
 
 The industrial hum fades in below Y 27. Freight engines and pressure valves punctuate it on foot. The machinery recedes inside a Night Line car. Listen for a passenger after the doors shut. The next voice comes from a rider and follows the car. Use **Ambient/Environment** to adjust machinery and **Friendly Creatures** to adjust chatter.

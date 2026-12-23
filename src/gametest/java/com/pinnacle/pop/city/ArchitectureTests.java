@@ -42,7 +42,10 @@ public class ArchitectureTests {
             h.assertTrue(highest == plan.top() && highest < 319, "Unexpected peak "+highest+" for "+plan);
         }
         h.assertTrue(low >= 64 && high >= 12 && high < 48, "Lost skyline contrast across 256 lots");
-        h.assertTrue(seen.size() >= 8, "Missing tower profiles");
+        var expected=java.util.EnumSet.allOf(TowerPlan.Form.class);
+        expected.remove(TowerPlan.Form.RESIDENCE); // Only on the two designated precinct lots.
+        expected.removeAll(seen);
+        h.assertTrue(expected.isEmpty(), "Missing tower profiles "+expected);
         h.succeed();
     }
 

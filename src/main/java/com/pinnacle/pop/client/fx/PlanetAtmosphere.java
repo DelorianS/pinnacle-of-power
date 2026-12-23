@@ -103,9 +103,7 @@ public final class PlanetAtmosphere {
             if (exposure > .5f) {
                 double a = level.random.nextDouble()*Math.PI*2;
                 var call=world.call;
-                if (world==PlanetProfile.TATOOINE && Math.abs(here.getZ()-TatooineTowns.LATITUDE)<80
-                        && Math.min(Math.abs(here.getX()-TatooineTowns.EISLEY),Math.abs(here.getX()-TatooineTowns.ESPA))<80)
-                    call=MARKET;
+                if (world==PlanetProfile.TATOOINE && TatooineTowns.inTown(here)) call=MARKET;
                 if (world==PlanetProfile.NABOO && level.getSkyDarken(1)<.5f) call=FROGS;
                 if (world==PlanetProfile.ENDOR && level.random.nextBoolean()) call=TRUNK;
                 double distance=world.suit() ? 0 : 6+level.random.nextDouble()*4;

@@ -53,8 +53,21 @@ public class NightLineTests {
     @GameTest(template="arena",batch="night_line")
     public static void rushHour(GameTestHelper h) {
         var level=Galaxy.level(h.getLevel().getServer(),Coruscant.CITY);
-        level.getChunk(9,1);
-        level.getChunk(8,1);
+        // The two train doors straddle a chunk boundary. Entity lookups need both sides ticking.
+        boolean west=level.setChunkForced(8,1,true);
+        boolean east=level.setChunkForced(9,1,true);
+        h.startSequence().thenWaitUntil(()->h.assertTrue(level.isPositionEntityTicking(new BlockPos(140,-57,20))
+                && level.isPositionEntityTicking(new BlockPos(148,-57,20)), "Platform loading"))
+                .thenExecute(()->{
+                    try { checkBoarding(h,level); }
+                    finally {
+                        if (west) level.setChunkForced(8,1,false);
+                        if (east) level.setChunkForced(9,1,false);
+                    }
+                }).thenSucceed();
+    }
+
+    private static void checkBoarding(GameTestHelper h,net.minecraft.server.level.ServerLevel level) {
         var train=ModEntities.NIGHT_TRAIN.get().create(level);
         train.moveTo(144.5,-57,21.5,0,0);
         var origin=train.position();
@@ -86,7 +99,6 @@ public class NightLineTests {
             for (var guest:guests) guest.discard();
             train.discard();
         }
-        h.succeed();
     }
 
     @GameTest(template="arena",batch="night_line",timeoutTicks=400)

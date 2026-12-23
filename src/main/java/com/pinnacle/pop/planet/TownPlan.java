@@ -14,13 +14,13 @@ import static net.minecraft.world.level.block.Blocks.*;
 final class TownPlan {
     static final class Eisley { static final TownPlan PLAN = new TownPlan(true); }
     static final class Espa { static final TownPlan PLAN = new TownPlan(false); }
-    private static final int R = 72;
+    private final int rx, north;
     private static final Block PLASTER = SMOOTH_SANDSTONE, TRIM = CUT_SANDSTONE, CLAY = TERRACOTTA;
     private static final Block RUST = WAXED_EXPOSED_CUT_COPPER, TEAL = OXIDIZED_CUT_COPPER;
     private static final Block GLASS = GRAY_STAINED_GLASS, LIGHT = OCHRE_FROGLIGHT;
     private static final Block[] CLOTH = {RED_WOOL, CYAN_WOOL, ORANGE_WOOL, BROWN_WOOL, YELLOW_WOOL};
     private final boolean port;
-    private final Column[][] columns = new Column[2*R+1][2*R+1];
+    private final Column[][] columns;
 
     static final class Column {
         private final BlockState[] blocks = new BlockState[48];
@@ -38,11 +38,11 @@ final class TownPlan {
         }
     }
 
-    Column column(int x, int z) { return columns[x+R][z+R]; }
+    Column column(int x, int z) { return columns[x+rx][z+north]; }
 
-    private void set(int x, int y, int z, BlockState state) {
+    void set(int x, int y, int z, BlockState state) {
         Column col = column(x, z);
-        if (col == null) columns[x+R][z+R] = col = new Column();
+        if (col == null) columns[x+rx][z+north] = col = new Column();
         col.set(y, state);
     }
 
@@ -101,6 +101,9 @@ final class TownPlan {
 
     private TownPlan(boolean port) {
         this.port = port;
+        rx=port ? TatooineTowns.EISLEY_RADIUS : TatooineTowns.EDGE;
+        north=port ? TatooineTowns.NORTH : TatooineTowns.EDGE;
+        columns=new Column[2*rx+1][north+TatooineTowns.EDGE+1];
         // Worn cart tracks through the central souk and the east-west caravan road.
         for (int z=port ? 6 : -10;z<=71;z++) for (int x=-6;x<=6;x++) {
             int a=Math.abs(x);
@@ -143,6 +146,7 @@ final class TownPlan {
         }
         if (port) {
             cantina(-24,25);
+            EisleyDistricts.build(this);
             house(24,21,7,8,9,3);
             vaporator(20,35);
             vaporator(24,34);
@@ -242,7 +246,7 @@ final class TownPlan {
         put(x+side*8,23,z,LIGHTNING_ROD);
     }
 
-    private void vaporator(int x,int z) {
+    void vaporator(int x,int z) {
         disk(x,1,z,1.25,port ? MUD_BRICKS : TRIM);
         put(x,2,z,iron());
         if (VAPORATOR != LIGHTNING_ROD) put(x,3,z,VAPORATOR);
@@ -253,7 +257,7 @@ final class TownPlan {
         }
     }
 
-    private void tower(int x,int z,int h,Block band) {
+    void tower(int x,int z,int h,Block band) {
         disk(x,1,z,4.4,soot());
         if (port) {
             for (int i=-4;i<=4;i++) for (int j=-4;j<=4;j++) {
@@ -283,7 +287,7 @@ final class TownPlan {
         }
     }
 
-    private void house(int x,int z,int w,int d,int h,int style) {
+    void house(int x,int z,int w,int d,int h,int style) {
         Block skin = port ? switch (style%4) {
             case 0 -> salt();
             case 1 -> sun();

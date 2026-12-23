@@ -22,12 +22,13 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
     public static final int COURT_Z = LATITUDE - 256;
     private static final int COURT_X_RADIUS = 34, COURT_Z_RADIUS = 29, CELLAR = 4;
     public static final BlockPos APPROACH = new BlockPos(EISLEY, 0, LATITUDE + 60);
-    private static final int EDGE = 72, BLEND = 32;
+    static final int EDGE = 72, EISLEY_RADIUS = 152, NORTH = 136;
+    private static final int BLEND = 32, CORNER = 24;
 
     public TatooineTowns() { super(NoneFeatureConfiguration.CODEC); }
 
     static boolean reserved(BlockPos pos, int margin) {
-        return near(pos, EDGE + BLEND + margin) || court(pos,margin) || campAt(pos, margin) != null;
+        return near(pos, BLEND + margin) || court(pos,margin) || campAt(pos, margin) != null;
     }
 
     private static boolean court(BlockPos pos,int margin) {
@@ -58,29 +59,35 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
                 level,source.randomState())-1,level.getMinBuildHeight()+12,level.getMaxBuildHeight()-45);
     }
 
-    private static boolean near(BlockPos pos, int radius) {
-        return Math.abs(pos.getZ() - LATITUDE) <= radius
-                && Math.min(Math.abs(pos.getX() - EISLEY), Math.abs(pos.getX() - ESPA)) <= radius;
+    // Only the two flanks and northern caravan road grow. Keep the airfield approach to the south.
+    private static boolean near(BlockPos pos,int margin) {
+        int z=pos.getZ()-LATITUDE;
+        return z<=EDGE+margin && ((z>=-NORTH-margin && Math.abs(pos.getX()-EISLEY)<=EISLEY_RADIUS+margin)
+                || (z>=-EDGE-margin && Math.abs(pos.getX()-ESPA)<=EDGE+margin));
+    }
+
+    static double edgeDistance(boolean port,int x,int z) {
+        int side=port ? EISLEY_RADIUS : EDGE;
+        int end=port && z<0 ? NORTH : EDGE;
+        return Math.hypot(Math.max(0,Math.abs(x)-side+CORNER),Math.max(0,Math.abs(z)-end+CORNER))-CORNER;
     }
 
     public static boolean inTown(BlockPos pos) {
-        return near(pos, EDGE);
+        return near(pos,0);
     }
 
     public static boolean street(ServerLevel level, BlockPos floor) {
         var block = level.getBlockState(floor);
-        return block.is(Blocks.SAND) || block.is(Blocks.SMOOTH_STONE)
+        return block.is(Blocks.SAND) || block.is(Blocks.SMOOTH_STONE) || block.is(PlanetRegistry.HARDPAN.get())
                 || ((block.is(PlanetMaterials.OCHRE) || block.is(Blocks.CUT_SANDSTONE))
                 && level.getBlockState(floor.below()).is(Blocks.SANDSTONE));
     }
 
     public static String districtName(int x, int z) {
         int dz = z - LATITUDE;
-        if (Math.abs(dz) <= EDGE) {
-            if (Math.abs(x - EISLEY) <= EDGE)
-                return Math.hypot(x - EISLEY, dz + 20) <= 25 ? "dock" : "eisley";
-            if (Math.abs(x - ESPA) <= EDGE) return dz < -10 ? "circuit" : "espa";
-        }
+        if (dz>=-NORTH && dz<=EDGE && Math.abs(x-EISLEY)<=EISLEY_RADIUS)
+            return Math.hypot(x-EISLEY,dz+20)<=25 || EisleyDistricts.freight(x-EISLEY,dz) ? "dock" : "eisley";
+        if (Math.abs(dz)<=EDGE && Math.abs(x-ESPA)<=EDGE) return dz < -10 ? "circuit" : "espa";
         return "dunes";
     }
 
@@ -101,33 +108,33 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
     private static final class Plans {
         static final TownPlan.Column[][] COURT = read("desert_court", COURT_X_RADIUS, COURT_Z_RADIUS, CELLAR);
         static final TownPlan.Column[][] CAMP = read("tusken_camp", CAMP_RADIUS, CAMP_RADIUS, 1);
+    }
 
-        static TownPlan.Column[][] read(String name, int rx, int rz, int cellar) {
-            var plan = new TownPlan.Column[2*rx+1][2*rz+1];
-            try (var stream = Plans.class.getResourceAsStream("/data/pinnacleofpower/structures/"+name+".nbt")) {
-                if (stream == null) throw new IllegalStateException("Missing " + name);
-                var root=net.minecraft.nbt.NbtIo.readCompressed(stream);
-                var size=root.getList("size",3);
-                if (size.getInt(0)!=plan.length || size.getInt(1)>42+cellar || size.getInt(2)!=plan[0].length)
-                    throw new IllegalStateException("Unexpected "+name+" template bounds: "+size);
-                var entries=root.getList("palette",10);
-                var palette=new net.minecraft.world.level.block.state.BlockState[entries.size()];
-                for (int i=0;i<entries.size();i++) {
-                    palette[i]=net.minecraft.nbt.NbtUtils.readBlockState(
-                            net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(),entries.getCompound(i));
-                }
-                var blocks=root.getList("blocks",10);
-                for (int i=0;i<blocks.size();i++) {
-                    var cell=blocks.getCompound(i);
-                    var pos=cell.getList("pos",3);
-                    int x=pos.getInt(0), z=pos.getInt(2);
-                    if (plan[x][z]==null) plan[x][z]=new TownPlan.Column();
-                    plan[x][z].set(pos.getInt(1)-cellar,palette[cell.getInt("state")]);
-                }
-                return plan;
-            } catch (java.io.IOException ex) {
-                throw new java.io.UncheckedIOException(ex);
+    static TownPlan.Column[][] read(String name, int rx, int rz, int cellar) {
+        var plan = new TownPlan.Column[2*rx+1][2*rz+1];
+        try (var stream = Plans.class.getResourceAsStream("/data/pinnacleofpower/structures/"+name+".nbt")) {
+            if (stream == null) throw new IllegalStateException("Missing " + name);
+            var root=net.minecraft.nbt.NbtIo.readCompressed(stream);
+            var size=root.getList("size",3);
+            if (size.getInt(0)!=plan.length || size.getInt(1)>42+cellar || size.getInt(2)!=plan[0].length)
+                throw new IllegalStateException("Unexpected "+name+" template bounds: "+size);
+            var entries=root.getList("palette",10);
+            var palette=new net.minecraft.world.level.block.state.BlockState[entries.size()];
+            for (int i=0;i<entries.size();i++) {
+                palette[i]=net.minecraft.nbt.NbtUtils.readBlockState(
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(),entries.getCompound(i));
             }
+            var blocks=root.getList("blocks",10);
+            for (int i=0;i<blocks.size();i++) {
+                var cell=blocks.getCompound(i);
+                var pos=cell.getList("pos",3);
+                int x=pos.getInt(0), z=pos.getInt(2);
+                if (plan[x][z]==null) plan[x][z]=new TownPlan.Column();
+                plan[x][z].set(pos.getInt(1)-cellar,palette[cell.getInt("state")]);
+            }
+            return plan;
+        } catch (java.io.IOException ex) {
+            throw new java.io.UncheckedIOException(ex);
         }
     }
 
@@ -140,10 +147,10 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
         TownPlan.Column column=null;
         if(Math.abs(dx)<=COURT_X_RADIUS && Math.abs(z-COURT_Z)<=COURT_Z_RADIUS)
             column=Plans.COURT[dx+COURT_X_RADIUS][z-COURT_Z+COURT_Z_RADIUS];
-        else if(Math.abs(dz)<=EDGE) {
+        else if(dz>=-NORTH && dz<=EDGE) {
             boolean eisley=x<(EISLEY+ESPA)/2;
             dx=x-(eisley?EISLEY:ESPA);
-            if(Math.hypot(Math.max(0,Math.abs(dx)-48),Math.max(0,Math.abs(dz)-48))<=EDGE-48)
+            if(edgeDistance(eisley,dx,dz)<=0)
                 column=(eisley?TownPlan.Eisley.PLAN:TownPlan.Espa.PLAN).column(dx,dz);
         }
         if(column==null) for(var camp:CAMPS) {
@@ -180,7 +187,7 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
                 double distance = camp != null
                         ? Math.hypot(Math.max(0, Math.abs(dx)-CAMP_RADIUS), Math.max(0, Math.abs(dz)-CAMP_RADIUS))
                         : palace ? Math.hypot(Math.max(0,Math.abs(dx)-COURT_X_RADIUS),Math.max(0,Math.abs(dz)-COURT_Z_RADIUS))-5
-                        : Math.hypot(Math.max(0, Math.abs(dx) - 48), Math.max(0, Math.abs(dz) - 48)) - (EDGE - 48);
+                        : edgeDistance(town==EISLEY,dx,dz);
                 if (distance >= BLEND) continue;
                 int top = region.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
                 double t = Math.max(0, distance / BLEND);

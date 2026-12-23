@@ -456,6 +456,10 @@ public final class CityColumn implements TemplePlan.Column {
         int edge = octagon(a,b);
         drum(edge,Math.min(a,b),podium,base,width,lot,trim);
         switch (plan.form()) {
+            case EXCHANGE -> exchange(a,b,base,top,lot,trim);
+            case RELAY -> relay(a,b,r,base,top,lot,trim);
+            case GARDENS -> gardens(dx,b,base,top,lot,trim);
+            case HANGAR -> hangar(a,b,base,top,trim);
             case ROTUNDA -> saucer(a,b,base,top,width,lot,trim);
             case TERRACES -> terraces(dx,dz,base,top,lot,trim);
             case LANTERN -> {
@@ -514,6 +518,102 @@ public final class CityColumn implements TemplePlan.Column {
                 vault(a-9,b-9,base,tier+(dx < 0 ? 20 : -12),4,lot,trim);
             }
         }
+    }
+
+    /** A transit exchange with two office piers framing a tall, open arch. */
+    private void exchange(int a,int b,int base,int top,int lot,BlockState trim) {
+        int bevel=Math.max(0,b-5);
+        if (b>8 || a+bevel>16) return;
+        int rise=top-base;
+        int roof=top-a/2-bevel*2;
+        int sill=a>=9 ? base+1 : top-rise/4-a*a*rise/390;
+        boolean frame=a+bevel==16 || a==9 || a==0 || a==13;
+        if (b==8 && !frame) return;
+        fill(sill,roof,frame ? trim : DARK);
+        if (!frame && (b==7 || a==15 || a==10)) {
+            for (int y=sill+3;y<roof-4;y+=6) {
+                fill(y,y+2,windows(lot,y,a+b));
+                set(y+3,NIGHT);
+            }
+        }
+        if (a<9) {
+            // Tie the stepped soffit together even on the tallest arches.
+            int next=a==0 ? sill : top-rise/4-(a-1)*(a-1)*rise/390;
+            fill(sill,next+1,b>=6 ? GOLD : b==3 ? ICE : SLATE);
+        }
+        if (a==9 && b==6) fill(base+1,top-rise/4-1,GOLD);
+        set(roof-3,b>=6 ? AMBER : SMOKE);
+        set(roof-1,GOLD);
+        set(roof,trim);
+    }
+
+    /** Staggered residential decks. The planted side changes with each cantilever. */
+    private void gardens(int dx,int b,int base,int top,int lot,BlockState trim) {
+        int levels=(top-base)/11;
+        int a=Math.abs(dx);
+        if (a<=5 && b<=7) fill(base+1,top,DARK);
+        for (int n=0;n<levels;n++) {
+            int start=base+(top-base)*n/levels;
+            int end=base+(top-base)*(n+1)/levels;
+            int sign=(n%2==0 ? 1 : -1);
+            int u=dx*sign-4;
+            int side=Math.abs(u);
+            int edge=Math.max(side,b+2);
+            if (edge>13 || side+b>21) continue;
+            if (edge<=12) {
+                set(start+1,SLATE);
+                fill(start+2,end-2,NIGHT);
+                if (edge==12 || side+b>=19) {
+                    for (int y=start+3;y<end-3;y+=5) fill(y,y+1,windows(lot,y,side+b));
+                    if ((side==12 ? b : side)%6==2) fill(start+2,end-2,trim);
+                }
+            }
+            if (edge==13 && (b==3 || side==4)) fill(start+1,end-1,GOLD);
+            set(end-1,trim);
+            set(end,edge==13 ? SILVER : u>=5 ? GREEN : STONE);
+            if (n+1<levels && u>=7 && b>=3 && b<=7) {
+                set(end+1,GREEN);
+                if (side==9 || side==10) fill(end+2,end+3,GREEN);
+                if (side==11 && b==5) set(end+2,LAMP);
+            }
+        }
+    }
+
+    /** Three flared receivers on one spindle, a lit gap between each pair. */
+    private void relay(int a,int b,int r,int base,int top,int lot,BlockState trim) {
+        if (r>17) return;
+        int hub=top-34;
+        drum(r,Math.min(a,b),base,hub,6,lot,trim);
+        if (r<=8) {
+            fill(hub+1,hub+4,SLATE);
+            fill(hub+5,top-7-3*r,Math.min(a,b)==0 ? trim : NIGHT);
+        }
+        if (r<=1) fill(top-10,top-2,GOLD);
+        if (r==0) fill(top-1,top,EMBER);
+        for (int n=0;n<3;n++) {
+            int rim=hub-n*17;
+            int radius=n==1 ? 17 : 11+n;
+            if (r>radius) continue;
+            int low=rim-8+Math.max(0,r-6)/2;
+            boolean fin=Math.min(a,b)<=1 || Math.abs(a-b)<=1;
+            fill(low,rim-2,fin ? trim : DARK);
+            fill(rim-1,rim,fin ? GOLD : n==1 ? ICE : AMBER);
+            set(rim+1,r==radius ? SILVER : SLATE);
+        }
+    }
+
+    /** A low hangar with a glazed barrel roof and raised transverse ribs. */
+    private void hangar(int a,int b,int base,int top,BlockState trim) {
+        if (a>16 || b>12) return;
+        boolean rib=b%6==0;
+        int roof=base+3+(int)((top-base-3)*Math.sqrt(1-a*a/289.0));
+        int y=roof-(rib ? 0 : 1);
+        if (b==12 || a==16) {
+            fill(base+1,y-1,b==12 && a%5!=0 ? NIGHT : trim);
+            if (b==12 && a%5!=0) set(base+2,AMBER);
+        }
+        fill(y-1,y,rib ? trim : a<=3 ? ICE : a==4 ? GOLD : SMOKE);
+        if (rib && a==0) set(y,GOLD);
     }
 
     /** A slotted crown. The inclined inner edges sweep away from each other towards the tips. */

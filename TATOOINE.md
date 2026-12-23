@@ -5,11 +5,19 @@ Choose **Tatooine** on the ship's galaxy map. A direct jump from another planet 
 | Destination | X | Z | What to look for |
 | --- | ---: | ---: | --- |
 | Mos Eisley | -2040 | 1032 | Follow the towers to the circular berth. The north and south stairs lead to the landing pad. |
+| West freight dock | -2150 | 1011 | Turn west onto the caravan road at Z 1040. Follow the twin tracks north between the repair garages. |
+| East freight dock | -1932 | 935 | Head east past the cantina, then turn north at X -1932. Four stairways descend to the yellow landing cross. |
+| Eastern market | -1933 | 1055 | Look for the orange and blue canopy just south of the caravan road. |
+| North cistern | -2064 | 941 | Leave Dock 94 by the north stairs. Look for the tall water tower west of the palace road. |
 | Mos Eisley airfield | -2040 | 1224 | Follow the inset lights south of town to the transit gate. The long strip serves Venators, and the eight numbered bays are to the east. |
 | Jabba’s palace | -2040 | 776 | Follow the tall watchtower north of Mos Eisley. Enter from the south at Z 801. |
 | Cantina | -2064 | 1057 | Look west from the stalls for a blue and white sign. Enter through the east or south arch. |
 | Mos Espa | -1528 | 1032 | Travel 512 blocks east from Mos Eisley. Follow the striped sails north through the bazaar. |
 | Boonta Circuit | -1528 | 1005 | Right-click the finish stripe with an empty hand or use `/pod` to enter a race. |
+
+Mos Eisley now spans **305 blocks east to west and 209 north to south**. The northern cross street at Z 963 links the two freight districts. Follow the lamps at X −2040 to leave town in the direction of the palace. The original cantina, story entrance and southern runway are still in place.
+
+The expanded districts generate in new terrain. Use a fresh world to see the entire layout together. Existing chunks retain their previous streets and player builds.
 
 Right-click a Veli guide with an empty hand for directions. Orri brokers offer the exchange. Street residents use the local population cap and require mob spawning to be enabled.
 
