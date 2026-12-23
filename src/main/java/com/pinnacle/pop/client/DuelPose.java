@@ -2,6 +2,7 @@ package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.pinnacle.pop.combat.BladeForm;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.compat.SaberClash;
 import com.pinnacle.pop.item.SaberItem;
@@ -17,18 +18,21 @@ import static com.pinnacle.pop.combat.BladeLock.*;
 
 /** Blade contact on vanilla humanoid models and the vanilla first-person hand. Epic Fight plays its own clips. */
 public final class DuelPose {
-    private enum Role { CATCH, PRESS, PARRY, RECOIL, REEL, BIND }
-    private record Beat(Role role, float side, int start, int life) {}
+    private enum Role { CATCH, PRESS, PARRY, RECOIL, REEL, KNEEL, BIND }
+    private record Beat(Role role, float side, BladeForm form, int start, int life) {}
     private static final WeakHashMap<LivingEntity, Beat> beats = new WeakHashMap<>();
 
     private DuelPose() {}
 
     /** {@code attacker} struck, {@code defender} answered. */
-    public static void contact(LivingEntity attacker, LivingEntity defender, int kind, int beat, int winner) {
-        float side = beat == 2 ? -1 : 1;
+    public static void contact(LivingEntity attacker, LivingEntity defender, int kind, int form, int winner) {
+        var line = BladeForm.of(form);
+        float side = line.side < 0 ? -1 : 1;
+        DuelFlourish.stop(attacker);
+        DuelFlourish.stop(defender);
         switch (kind) {
             case GUARD -> {
-                set(defender, Role.CATCH, beat == 3 ? 0 : side, beat == 3 ? 10 : 8);
+                beats.put(defender, new Beat(Role.CATCH, side, line, defender.tickCount, line == BladeForm.HIGH || line == BladeForm.LOW ? 11 : 9));
                 set(attacker, Role.PRESS, side, 6);
             }
             case PARRY -> {
@@ -44,7 +48,7 @@ public final class DuelPose {
                 beats.remove(defender);
             }
             case STAGGER -> {
-                set(defender, Role.REEL, 1, 26);
+                beats.put(defender, new Beat(line == BladeForm.HIGH && form > 0 ? Role.KNEEL : Role.REEL, 1, line, defender.tickCount, 26));
                 set(attacker, Role.PRESS, 1, 6);
             }
             case BREAK -> {
@@ -64,7 +68,7 @@ public final class DuelPose {
     }
 
     private static void set(LivingEntity fighter, Role role, float side, int life) {
-        beats.put(fighter, new Beat(role, side, fighter.tickCount, life));
+        beats.put(fighter, new Beat(role, side, BladeForm.RIGHT, fighter.tickCount, life));
     }
 
     private static Beat live(LivingEntity fighter, float partial) {
@@ -85,10 +89,20 @@ public final class DuelPose {
         part.zRot = Mth.lerp(weight, part.zRot, z);
     }
 
+    // Legs without knees: split the stance and leave the hips alone.
+    private static void brace(HumanoidModel<?> model, LivingEntity fighter, float knee, int lead, float partial) {
+        float split = .52f * knee * (1 - Mth.clamp(fighter.walkAnimation.speed(partial) * 1.8f, 0, 1));
+        model.rightLeg.xRot -= split * lead;
+        model.leftLeg.xRot += split * lead;
+    }
+
     public static void apply(LivingEntity fighter, HumanoidModel<?> model, float partial) {
-        if (beats.isEmpty() || Compat.epicFight()) return;
+        if (Compat.epicFight()) return;
         var beat = live(fighter, partial);
-        if (beat == null) return;
+        if (beat == null) {
+            DuelFlourish.apply(fighter, model, partial);
+            return;
+        }
         float age = Math.max(0, fighter.tickCount + partial - beat.start), t = age / beat.life;
         float weight = Math.min(ease((age + .7f) / 1.4f), ease((beat.life - age) / 3.2f));
         float give = (1 - t) * (1 - t), shiver = .035f * Mth.sin(age * 5.1f) * give;
@@ -97,11 +111,21 @@ public final class DuelPose {
         var left = model.leftArm;
         switch (beat.role) {
             case CATCH -> {
-                boolean high = side == 0;
-                model.body.yRot += weight * (high ? .06f : -.24f * side) * give;
-                aim(right, weight, (high ? -2.25f : -1.52f) + .28f * give + shiver, high ? -.42f : -.50f * side - .12f, .10f);
-                aim(left, weight, (high ? -2.10f : -1.42f) + .28f * give + shiver, high ? .52f : .62f - .28f * side, -.10f);
-                model.head.xRot -= high ? .18f * give * weight : 0;
+                var form = beat.form;
+                float circle = form == BladeForm.WRAP ? 2 * Mth.PI * ease(t / .62f) : 0;
+                model.body.yRot -= weight * form.turn * give;
+                aim(right, weight, form.armX + .28f * give + shiver - .30f * Mth.sin(circle), form.armY + .30f * (1 - Mth.cos(circle)), .10f);
+                aim(left, weight, form.armX * .92f + .28f * give + shiver, .62f + form.armY * .5f, -.10f);
+                model.head.xRot -= form == BladeForm.HIGH ? .18f * give * weight : 0;
+                brace(model, fighter, form.knee * weight * (.6f + .4f * give), form.lead, partial);
+            }
+            case KNEEL -> {
+                float down = ease(t / .16f) * (1 - ease((t - .66f) / .34f));
+                aim(right, weight, -2.05f + .05f * Mth.sin(t * 74), -.45f, .10f);
+                aim(left, weight, -1.95f, .55f, -.10f);
+                model.body.xRot += .22f * down;
+                model.head.xRot -= .30f * down;
+                brace(model, fighter, 1.5f * down, -1, partial);
             }
             case PRESS -> {
                 model.body.yRot += .16f * side * give * weight;
@@ -126,6 +150,7 @@ public final class DuelPose {
                 model.head.xRot += .26f * reel;
                 aim(right, weight, -2.05f * reel - .45f, .30f, 1.12f * reel + .12f);
                 aim(left, weight, -.72f * reel - .20f, 0, -1.05f * reel - .10f);
+                brace(model, fighter, .9f * reel, -1, partial);
             }
             case BIND -> {
                 float push = Math.max(0, 1 - Math.abs(age - BEAT) / 5);
@@ -134,6 +159,7 @@ public final class DuelPose {
                 model.body.xRot += (.08f * strain + .10f * push) * weight;
                 aim(right, weight, -1.56f - .16f * push + shake, -.36f, .04f);
                 aim(left, weight, -1.48f - .16f * push + shake, .54f, -.04f);
+                brace(model, fighter, .8f * strain, 1, partial);
             }
         }
         model.hat.copyFrom(model.head);
@@ -141,6 +167,8 @@ public final class DuelPose {
             player.rightSleeve.copyFrom(right);
             player.leftSleeve.copyFrom(left);
             player.jacket.copyFrom(model.body);
+            player.rightPants.copyFrom(model.rightLeg);
+            player.leftPants.copyFrom(model.leftLeg);
         }
     }
 
@@ -175,9 +203,18 @@ public final class DuelPose {
         float guard = motion == null ? 0 : ease(motion.guard(partial));
         var beat = live(p, partial);
         float age = beat == null ? 0 : Math.max(0, p.tickCount + partial - beat.start), t = beat == null ? 1 : age / beat.life;
-        float give = (1 - t) * (1 - t), across = 0, lift = 0, wild = 0;
+        float give = (1 - t) * (1 - t), across = 0, lift = 0, wild = 0, roll = .72f, sink = 0;
         if (beat != null) switch (beat.role) {
-            case CATCH -> { across = .35f * beat.side; lift = beat.side == 0 ? .55f : .12f; guard = Math.max(guard, ease((beat.life - age) / 3)); }
+            case CATCH -> {
+                // Whole-wrist answers: upright, across, level, hanging, or a circle around a thrust.
+                float meet = Math.min(ease((age + .7f) / 1.5f), ease((beat.life - age) / 4));
+                roll = Mth.lerp(meet, .72f, beat.form.roll);
+                lift = beat.form.lift * meet;
+                if (beat.form == BladeForm.WRAP) roll += 2 * Mth.PI * ease(t / .62f);
+                if (beat.form == BladeForm.LOW) sink = meet;
+                guard = Math.max(guard, ease((beat.life - age) / 3));
+            }
+            case KNEEL -> { roll = 1.42f; lift = .55f; guard = ease((beat.life - age) / 5); sink = .35f * guard; }
             case PARRY -> { across = Mth.lerp(ease(t / .5f), .75f, -.70f); guard = Math.max(guard, ease((beat.life - age) / 3)); }
             case BIND -> { guard = 1; lift = .10f * Mth.sin(Mth.PI * t); across = .03f * Mth.sin(age * 4.7f); }
             case RECOIL -> wild = .7f * Mth.sin(Mth.PI * Math.min(1, t * 1.1f));
@@ -185,10 +222,11 @@ public final class DuelPose {
             case PRESS -> wild = .16f * give;
         }
         if (guard > 0) {
-            pose.translate(-side * guard * (.17 + .12 * across), guard * (.13 + .17 * lift - .05 * give), -guard * (.12 - .12 * give));
-            pose.mulPose(Axis.ZP.rotation(side * guard * (.72f + .52f * across + .30f * lift)));
+            pose.translate(-side * guard * (.17 + .12 * across), guard * (.13 + .17 * lift - .05 * give - .16 * sink), -guard * (.12 - .12 * give));
+            pose.mulPose(Axis.ZP.rotation(side * (roll > Mth.PI ? roll * Math.min(1, guard * 4) : guard * roll) + side * guard * .52f * across));
             pose.mulPose(Axis.XP.rotation(guard * .17f * give));
         }
+        if (beat == null && guard < .05f) DuelFlourish.hand(pose, p, side, partial);
         if (beat == null && guard < .05f && Compat.epicFight()) cut(pose, p, side, partial);
         if (wild > 0) {
             pose.translate(side * .20 * wild, .12 * wild, .16 * wild);

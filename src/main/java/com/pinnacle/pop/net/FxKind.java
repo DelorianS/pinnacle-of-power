@@ -43,7 +43,7 @@ public final class FxKind {
     public static final int RIFT = 37; // position, aim, color, tilt, width
     public static final int PLASMA = 38; // position, direction, color, intensity, shooter (-1 for impact)
 
-    public static final int BLADE_CLASH = 39; // fighter ids, blade colors, kind, contact xyz, axis xyz, start tick, optional winner id
+    public static final int BLADE_CLASH = 39; // fighter ids, blade colors, kind, contact xyz, axis xyz, start tick, optional winner id, beat, BladeForm code
     public static final int FORCE_ART = 40; // technique, caster, target, origin xyz, direction xyz, charges
 
     public static final int ONLY_THE_FORCE = 57; // player id, ticks remaining
@@ -68,6 +68,7 @@ public final class FxKind {
     public static final int NANO_BUILD = 52; // owner id and welding target
     public static final int HURL = 53; // SLING layout, full-size terrain blocks
     public static final int ASSASSIN_CLOAK = 54; // player id, ticks
-    public static final int DUEL_STATE = 55; // one duelist only: opponent id, poise, poise ceiling, ticks open
+    public static final int DUEL_STATE = 55; // one duelist only: opponent id, poise, poise ceiling, ticks open, ticks left to riposte
+    public static final int SABER_FLOURISH = 56; // fighter id, Flourish ordinal
     private FxKind() {}
 }

@@ -97,6 +97,13 @@ public final class Meridian {
                 new Key(.19f, .28f,-.29f,-.45f, -1.06f,-.28f,-.56f),
                 new Key(.25f, .45f,-.16f,-.43f, -.22f,.17f,-.02f),
                 new Key(.33f, .65f,.08f,-.30f, .35f,1.05f,.52f)),
+        /** Off a caught blade: roll the wrists over the bind and cut back down the open line. */
+        RIPOSTE(.19f,.30f,.46f, 1.28f, CATCH, LOW_LEFT, .22f,
+                new Key(.05f, .02f,-.02f,-.44f, -.20f,1.62f,-.10f),
+                new Key(.11f, .20f,.10f,-.30f, .96f,1.88f,.54f),
+                new Key(.17f, .19f,.07f,-.32f, 1.02f,1.22f,.52f),
+                new Key(.235f, -.02f,-.13f,-.52f, -.06f,.26f,-.04f),
+                new Key(.32f, -.24f,-.35f,-.35f, -1.18f,-.44f,-.60f)),
         /** Drops into a level sweep. */
         HORIZON(.31f,.43f,.56f, 1.12f, HIGH_RIGHT, LEFT, .05f,
                 new Key(.18f, .27f,-.07f,-.18f, 1.74f,.36f,.86f),

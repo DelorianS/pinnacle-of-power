@@ -81,6 +81,7 @@ public final class WeaponMotion {
     }
 
     static final class Motion {
+        /** Zero, or the BladeForm of the last catch. */
         int braceAt = -100, beat, caughtUntil;
         int aimUntil, raisedUntil, shotAt=-100, shotAtR=-100, shotAtL=-100, hitAt=-100, contact, reserve=100, broken;
         float power, horizontal, vertical, angle, oldX, oldY, oldRoll, oldAim, oldGuard, aim, guard;
@@ -120,9 +121,9 @@ public final class WeaponMotion {
         m.aim = m.oldAim = 1;
     }
 
-    public static void brace(Player player, int beat) {
+    public static void brace(Player player, int form) {
         var m = state(player);
-        m.beat = beat;
+        m.beat = form;
         m.braceAt = player.tickCount;
     }
 
@@ -144,7 +145,7 @@ public final class WeaponMotion {
         m.broken = p.tickCount+(int)data[7];
         if (data[8]>2) {
             // Caught without a raised guard. The arms answer, the camera and the held pose do not.
-            m.caughtUntil = p.tickCount+8;
+            m.caughtUntil = p.tickCount+9;
             m.targetX = m.targetY = m.targetRoll = 0;
             m.precise = false;
             m.hitAt = p.tickCount;

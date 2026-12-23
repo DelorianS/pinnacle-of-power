@@ -1,5 +1,6 @@
 package com.pinnacle.pop.compat;
 
+import com.pinnacle.pop.combat.BladeForm;
 import com.pinnacle.pop.combat.BladeLock;
 import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberItem;
@@ -19,32 +20,34 @@ import static com.pinnacle.pop.compat.SaberStance.rotate;
 
 /**
  * The blade is already across the line when a cut arrives, gives under the weight, then presses back.
- * Three catches alternate sides and finish high. A parry sweeps through instead of absorbing.
+ * Each catch answers the line it met, see {@link BladeForm}. A parry sweeps through instead of absorbing.
  */
 final class ParryPose extends GuardAnimation {
     enum Move {
-        RIGHT(9, .20f, -.13f, -.62f), LEFT(9, -.13f, -.19f, .84f), HIGH(11, .15f, .13f, 1.24f),
-        PARRY(8, .10f, -.10f, .70f), TURNED(10, .34f, -.28f, -1.35f), STAGGER(27, .42f, .02f, -1.10f);
+        RIGHT(9, BladeForm.RIGHT), LEFT(9, BladeForm.LEFT), HIGH(11, BladeForm.HIGH), HANG(10, BladeForm.HANG),
+        LOW(10, BladeForm.LOW), WRAP(10, BladeForm.WRAP), PARRY(8, null), SPIN(14, null),
+        TURNED(10, null), STAGGER(27, null), KNEEL(27, null);
 
         final int ticks;
-        final float x, y, tilt;
-        Move(int ticks, float x, float y, float tilt) {
+        final BladeForm form;
+        Move(int ticks, BladeForm form) {
             this.ticks = ticks;
-            this.x = x;
-            this.y = y;
-            this.tilt = tilt;
+            this.form = form;
         }
+        boolean open() { return this == TURNED || this == STAGGER; }
     }
 
-    private static final Move[] CATCHES = {Move.RIGHT, Move.LEFT, Move.HIGH, Move.PARRY};
+    /** The first six follow {@link BladeForm#code()}. */
+    private static final Move[] CATCHES = {Move.RIGHT, Move.LEFT, Move.HIGH, Move.HANG, Move.LOW, Move.WRAP, Move.PARRY, Move.SPIN};
+    static final int PARRY = 7, SPIN = 8;
     @SuppressWarnings("unchecked")
     static final AnimationAccessor<ParryPose>[] catches = new AnimationAccessor[CATCHES.length];
-    static AnimationAccessor<ParryPose> turned, stagger;
+    static AnimationAccessor<ParryPose> turned, stagger, kneel;
 
     private final Move move;
 
     private ParryPose(AnimationAccessor<ParryPose> id, Move move) {
-        super(move == Move.STAGGER ? .07f : .04f, id, Armatures.BIPED);
+        super(move.ticks == 27 ? .07f : .04f, id, Armatures.BIPED);
         this.move = move;
     }
 
@@ -54,14 +57,15 @@ final class ParryPose extends GuardAnimation {
             catches[i] = builder.nextAccessor("saber/catch_" + move.name().toLowerCase(java.util.Locale.ROOT), a -> new ParryPose(a, move));
         }
         turned = builder.nextAccessor("saber/turned", a -> new ParryPose(a, Move.TURNED));
+        kneel = builder.nextAccessor("saber/kneel", a -> new ParryPose(a, Move.KNEEL));
         stagger = builder.nextAccessor("saber/stagger", a -> new ParryPose(a, Move.STAGGER));
     }
 
     static AnimationAccessor<ParryPose> pick(int beat) { return catches[Mth.clamp(beat, 1, CATCHES.length) - 1]; }
 
     @Override public void loadAnimation() {
-        animationClip = (move == Move.STAGGER ? Animations.GREATSWORD_GUARD_BREAK : Animations.LONGSWORD_GUARD)
-                .get().getAnimationClip();
+        // Every body path here is authored below. Clips with their own hip travel would lift the feet.
+        animationClip = Animations.LONGSWORD_GUARD.get().getAnimationClip();
     }
 
     @Override public float getPlaySpeed(LivingEntityPatch<?> patch, DynamicAnimation animation) {
@@ -82,24 +86,54 @@ final class ParryPose extends GuardAnimation {
         float push = bump(t, .28f, .95f);
         float settle = (float) Mth.smoothstep(Mth.clamp((t - .62f) / .38f, 0, 1));
         float shiver = .03f * Mth.sin(t * 61) * give;
-        float side = Math.signum(move.tilt);
-        float x = move.x, y = move.y, z = -.41f + .13f * give - .07f * push, tilt = move.tilt + shiver;
-        float weight = 1 - .85f * settle;
+        float x = .10f, y = -.10f, z = -.41f + .13f * give - .07f * push, tilt = .70f, pitch = 1.30f - .16f * give;
+        float weight = 1 - .85f * settle, legs = 1 - settle;
         switch (move) {
-            case RIGHT, LEFT -> {
-                rotate(pose, "Torso", -.07f * give + .10f * push, -.24f * side * give + .12f * side * push, -.09f * side * give);
-                rotate(pose, "Chest", shiver, -.20f * side * give, 0);
-                rotate(pose, "Head", .05f * give, .27f * side * give, 0);
+            case RIGHT, LEFT, HIGH, HANG, LOW, WRAP -> {
+                var form = move.form;
+                x = form.x;
+                y = form.y - (form == BladeForm.HIGH ? .10f : .03f) * give + .04f * push;
+                z += form.z + .41f;
+                tilt = form.tilt + shiver;
+                if (move == Move.WRAP) {
+                    // Draw the point around in a tightening circle, then lead it off the line.
+                    float turn = 2 * Mth.PI * (float) Mth.smoothstep(Mth.clamp(t / .62f, 0, 1));
+                    float radius = .13f * (1 - settle);
+                    x += radius * Mth.sin(turn);
+                    y += radius * (Mth.cos(turn) - 1);
+                    tilt += .62f * Mth.sin(turn);
+                    pitch = .92f + .52f * Mth.cos(turn);
+                }
+                Footing.lunge(pose, form.knee * (.72f + .28f * give), form.lead, legs);
+                Footing.shoulders(pose, form, give, push);
             }
-            case HIGH -> {
-                // Knees take the weight of an overhead cut.
-                rotate(pose, "Torso", .16f * give - .05f * push, .10f * give, 0);
-                rotate(pose, "Chest", -.10f * give + shiver, 0, 0);
-                rotate(pose, "Head", -.24f * give, 0, 0);
-                rotate(pose, "Thigh_R", -.30f * give, 0, .07f);
-                rotate(pose, "Leg_R", .46f * give, 0, 0);
-                rotate(pose, "Thigh_L", -.24f * give, 0, -.07f);
-                rotate(pose, "Leg_L", .40f * give, 0, 0);
+            case SPIN -> {
+                // Roll off the bind through a full turn and come out facing the opponent.
+                float turn = (float) Mth.smoothstep(Mth.clamp((t - .14f) / .72f, 0, 1));
+                float whirl = Mth.sin(Mth.PI * turn);
+                x = .20f + .16f * whirl;
+                y = -.13f - .10f * whirl;
+                z = -.41f + .12f * whirl;
+                tilt = -.62f - .88f * whirl;
+                rotate(pose, "Root", 0, -2 * Mth.PI * turn, 0);
+                rotate(pose, "Torso", .14f * whirl, -.32f * whirl, -.10f * whirl);
+                // The head whips round last, eyes back on the opponent.
+                rotate(pose, "Head", 0, .85f * Mth.sin(2 * Mth.PI * turn) + .2f * whirl, 0);
+                Footing.lunge(pose, .30f + .34f * (1 - whirl), 1, legs);
+            }
+            case KNEEL -> {
+                // Beaten down onto one knee under a level blade, then driven back up.
+                float down = (float) Mth.smoothstep(Mth.clamp(t / .16f, 0, 1)) * (1 - (float) Mth.smoothstep(Mth.clamp((t - .66f) / .34f, 0, 1)));
+                float shake = .05f * Mth.sin(t * 74) * down;
+                x = .20f;
+                y = -.05f + .20f * down + shake;
+                z = -.36f;
+                tilt = 1.36f + shake;
+                weight = Mth.clamp(down * 1.6f + (1 - t), 0, 1);
+                Footing.kneel(pose, down, weight);
+                rotate(pose, "Torso", .26f * down, .18f * down, .06f * down);
+                rotate(pose, "Chest", .10f * down + shake, 0, 0);
+                rotate(pose, "Head", -.40f * down, -.12f * down, 0);
             }
             case PARRY -> {
                 float sweep = (float) Mth.smoothstep(Mth.clamp(t / .45f, 0, 1));
@@ -109,6 +143,7 @@ final class ParryPose extends GuardAnimation {
                 z = -.36f - .11f * bump(t, 0, .7f);
                 rotate(pose, "Torso", .08f * push, Mth.lerp(sweep, .30f, -.31f) * (1 - settle), 0);
                 rotate(pose, "Head", 0, Mth.lerp(sweep, -.23f, .25f) * (1 - settle), 0);
+                Footing.lunge(pose, .50f, 1, legs);
             }
             case TURNED -> {
                 // The spent blade is carried out and down, dragging the shoulder after it.
@@ -118,7 +153,7 @@ final class ParryPose extends GuardAnimation {
                 tilt = -.45f - 1.12f * drag;
                 rotate(pose, "Torso", .14f * drag, -.52f * drag, -.12f * drag);
                 rotate(pose, "Head", 0, .38f * drag, .08f * drag);
-                rotate(pose, "Thigh_R", .26f * drag, 0, .08f * drag);
+                Footing.lunge(pose, .55f, -1, drag);
             }
             case STAGGER -> {
                 float reel = (1 - t) * Mth.clamp(t / .09f, 0, 1);
@@ -130,18 +165,19 @@ final class ParryPose extends GuardAnimation {
                 rotate(pose, "Torso", -.30f * reel, -.27f * reel, .10f * reel);
                 rotate(pose, "Head", .20f * reel, .16f * reel, -.12f * reel);
                 rotate(pose, "Arm_L", -.50f * reel, 0, -.78f * reel);
-                rotate(pose, "Thigh_L", .34f * reel, 0, 0);
+                // One foot thrown back to stay upright.
+                Footing.lunge(pose, .62f, -1, reel);
             }
         }
         boolean paired = SaberItem.lit(fighter.getOffhandItem()), staff = saber.design == Design.VESPER;
-        var axis = new Quaternionf().rotateZ(tilt).rotateX(1.30f - .16f * give);
+        var axis = new Quaternionf().rotateZ(tilt).rotateX(pitch);
         var hand = new Vector3f(x, y, z);
         GripSolver.arm(patch.getArmature(), pose, 1, hand, axis, weight);
         if (paired) {
             // Cross the second blade under the first, opening as the pair pushes away.
             var left = new Vector3f(-x * .7f - .13f, y - .05f, z + .03f);
             GripSolver.arm(patch.getArmature(), pose, -1, left, new Quaternionf().rotateZ(-tilt * .82f).rotateX(1.22f), weight);
-        } else if (move != Move.STAGGER && move != Move.TURNED && (saber.design != Design.SOLSTICE
+        } else if (!move.open() && move != Move.SPIN && (move == Move.KNEEL || saber.design != Design.SOLSTICE
                 || saber.form == SaberForm.MERIDIAN || saber.form == SaberForm.DOMINION || saber.form == SaberForm.STILLWATER)) {
             var support = axis.transform(new Vector3f(0, 0, staff ? -.21f : .19f)).add(hand);
             GripSolver.arm(patch.getArmature(), pose, -1, support, axis, weight);

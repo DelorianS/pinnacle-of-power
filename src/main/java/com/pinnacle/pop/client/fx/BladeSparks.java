@@ -1,6 +1,7 @@
 package com.pinnacle.pop.client.fx;
 
 import com.pinnacle.pop.client.WeaponMotion;
+import com.pinnacle.pop.combat.BladeForm;
 import com.pinnacle.pop.combat.BladeLock;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.item.SaberItem;
@@ -28,16 +29,18 @@ final class BladeSparks {
 
     static final class Contact {
         final int a, b, first, second, kind, beat, life;
+        final BladeForm form;
         final Vec3 hit, axis;
         int age;
 
-        Contact(int a, int b, int first, int second, int kind, int beat, Vec3 hit, Vec3 axis) {
+        Contact(int a, int b, int first, int second, int kind, int beat, int form, Vec3 hit, Vec3 axis) {
             this.a = a;
             this.b = b;
             this.first = first;
             this.second = second;
             this.kind = kind;
             this.beat = beat;
+            this.form = form > 0 ? BladeForm.of(form) : kind == BladeLock.PARRY ? BladeForm.RIGHT : BladeForm.HIGH;
             this.hit = hit;
             this.axis = axis;
             life = kind == BladeLock.GUARD ? (beat == 3 ? 8 : 6) :
@@ -59,12 +62,13 @@ final class BladeSparks {
                 Vec3 at = ForceVisuals.lockContact(one, partial);
                 return at == null ? hit : at;
             }
-            // The blade slides in toward the defender and climbs toward the brow on the third beat.
+            // The blade slides in toward the defender along the line that met it.
             double t = (age + partial) / life;
             Vec3 front = one.getPosition(partial).subtract(two.getPosition(partial)).multiply(1,0,1).normalize();
             Vec3 center = two.getPosition(partial).lerp(one.getPosition(partial), .5);
-            double sign = beat == 2 ? -1 : 1;
-            double height = (beat == 3 ? .14 : beat == 2 ? -.16 : .01) + .12 * Math.sin(Math.PI * t);
+            double sign = form.side;
+            // A hanging blade sheds the cut downward. The others carry it up and away.
+            double height = form.height + (form == BladeForm.HANG ? -.20 : .12) * Math.sin(Math.PI * t);
             return center.add(0, (one.getEyeHeight() + two.getEyeHeight()) * .5 + height, 0)
                     .add(front.cross(UP).scale(-.23 + sign * (.19 - .34 * t)))
                     .add(front.scale((kind == BladeLock.PARRY ? .21 : -.07) * Math.sin(Math.PI * t)));
@@ -81,14 +85,14 @@ final class BladeSparks {
         return null;
     }
 
-    static Vec3 collide(ClientLevel level, int a, int b, int first, int second, int kind, int beat, Vec3 hit, Vec3 axis, int lockAge) {
+    static Vec3 collide(ClientLevel level, int a, int b, int first, int second, int kind, int beat, int form, Vec3 hit, Vec3 axis, int lockAge) {
         contacts.removeIf(c -> c.involves(a) || c.involves(b));
         if (kind == BladeLock.CANCEL) return hit;
-        var c = new Contact(a, b, first, second, kind, beat, hit, axis);
+        var c = new Contact(a, b, first, second, kind, beat, form, hit, axis);
         if (kind == BladeLock.LOCK) c.age = lockAge;
         contacts.add(c);
         if (kind == BladeLock.GUARD && level.getEntity(b) instanceof Player p)
-            WeaponMotion.brace(p, beat);
+            WeaponMotion.brace(p, form);
         Vec3 at = c.point(level, 0);
         int count = switch (kind) {
             case BladeLock.GUARD -> 16 + beat * 4;

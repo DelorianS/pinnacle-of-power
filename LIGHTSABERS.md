@@ -67,7 +67,8 @@ Every fighter has 100 poise. The five guard segments under your crosshair show y
 | What happens | Poise lost |
 | --- | --- |
 | You catch a cut without guarding | 6–30, rising with the damage |
-| You catch it on a raised guard (**Z**) | 12–19, half that for an aligned advanced guard |
+| You catch it on a raised guard (**Z**) | 5–17, half that for an aligned advanced guard |
+| Your cut lands on a raised guard | 7 |
 | Both blades meet mid-swing | 8 each |
 | You bat away a thrown saber | 20 |
 | You take a kick | 25 |
@@ -86,11 +87,27 @@ Heavy moves in Epic Fight add a little more. Catching again and again without sw
 
 **OPENING** appears above the crosshair with a line counting down the time you have. One clean hit ends the opening and gives the victim a short shelter to recover, so nobody is cut down in a single string. A clean hit through an opening deals 35% more to a duelist. Between players the usual limit of eight damage per hit applies.
 
+### Guard and riposte
+
+Your blade catches cuts on its own, but holding **Z** does it better. A raised guard against a lit saber:
+
+- costs about half as much poise as an automatic catch and gives half the ground
+- takes 7 poise from the attacker
+- opens a **riposte** for 1.2 seconds
+
+**RIPOSTE** appears above the crosshair and two marks close in on it. Attack that same opponent before they meet. The counter costs them 70% more poise than the same cut would, and a duelist reading your rhythm cannot turn it aside. In Epic Fight battle mode your basic attack becomes a quick counter cut with its own animation. You get one riposte per guarded catch, and a perfect parry earns one too.
+
+Guard does not win by itself. Heavy strings still wear it down, and an opponent will break it if you never answer.
+
 ### How duelists fight
 
 Duelists catch your cuts and most often answer with one of their own. They chain attacks, press an opening and give ground when they are tired. They also study your rhythm. Three or four light cuts in a row draw a ring and a hiss. The next light cut is turned aside and countered. Jedi Masters and Tide Duelists read you after two. Break the pattern with a heavy cut, a kick or a pause.
 
-Each contact throws sparks from the point where the blades cross. Repeated catches move between the right side, the left side and high across the face. A broken guard throws the blade wide with a deeper crack. In first person your blade crosses the view for catches, locks and your own cuts, with or without Epic Fight.
+Each contact throws sparks from the point where the blades cross. The defender answers the line of the cut: upright on either side, level overhead, hanging point down, low across the legs, or circling around a thrust. The knees and shoulders take the weight. A broken guard throws the blade wide with a deeper crack, and a heavy overhead blow can drive a fighter to one knee.
+
+Duelists also fight for the look of it. They open with a salute, a slow menacing draw or a staff wheel. They twirl the blade while backing off, spin into some attacks and catches, and lower the saber after a win. You do the same after winning a duel. A spinning attack has a longer tell, so watch for the turned back.
+
+A flourish never blocks, hits or delays anything. In first person your blade crosses the view for catches, locks and your own cuts, with or without Epic Fight.
 
 The numbers live together at the top of `BladeDuel.java`.
 
@@ -125,7 +142,7 @@ When a player faces another player or a duelist and both have lit sabers, Epic F
 
 ## Blade clashes
 
-Hold **Z** and face an Ash Knight or Tide Duelist to fight on the back foot. The first two cuts slide across opposite sides of your guard. The third drives the saber high across your face with a deeper crack. Each catch costs 12–19 guard strength before the advanced guard discount. Sneak to plant your feet. Release and raise **Z** on the next cut to parry and take the initiative. The attacker has a recovery window after a complete string.
+Hold **Z** and face an Ash Knight or Tide Duelist to fight on the back foot. The first two cuts slide across opposite sides of your guard. The third drives the saber high across your face with a deeper crack. Each catch costs 5–17 guard strength before the advanced guard discount. Sneak to plant your feet. Release and raise **Z** on the next cut to parry and take the initiative. The attacker has a recovery window after a complete string.
 
 In rear third person, raising your guard slides the camera over your shoulder. FOV Effects controls this movement. Watch the white flash where the blades meet. Sparks pick up both crystal colors, bounce off the floor and fade. A fast blade grazing a wall or the ground throws a smaller spray. In a sustained lock, the flare travels with the blades and brightens on the timing beat.
 

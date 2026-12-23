@@ -3,6 +3,7 @@ package com.pinnacle.pop.entity;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.compat.DuelistPatch;
 import com.pinnacle.pop.combat.BladeDuel;
+import com.pinnacle.pop.combat.Flourish;
 import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.registry.ForceSounds;
@@ -111,6 +112,9 @@ public final class SaberDuelist extends Monster {
         if (scout() || getTarget() != attacker || random.nextFloat() > (heavy() ? .55f : .75f)) return;
         answer = true;
     }
+
+    /** Now and then a light second cut is rolled off through a full turn. Heavy fighters stand their ground. */
+    public boolean spins() { return !scout() && !heavy() && !isNoAi() && random.nextFloat() < .3f; }
 
     /** A kick or a broken guard loses the rhythm. */
     public void unsettled() {
@@ -327,7 +331,7 @@ public final class SaberDuelist extends Monster {
         private boolean feint;
 
         private final DuelFootwork feet = new DuelFootwork();
-        private int nextFlank;
+        private int nextFlank, nextSalute = -1;
 
         private void cancelWindup() {
             windup = 0;
@@ -365,7 +369,8 @@ public final class SaberDuelist extends Monster {
                 step = 0;
             } else {
                 if (Compat.epicFight()) {
-                    DuelistPatch.strike(SaberDuelist.this, step, feint);
+                    if (feint || !SaberItem.lit(target.getMainHandItem())) DuelistPatch.strike(SaberDuelist.this, step, feint);
+                    else DuelistPatch.duel(SaberDuelist.this, step);
                 } else {
                     swing(InteractionHand.MAIN_HAND);
                     if (dist < 6.25) doHurtTarget(target);
@@ -387,6 +392,11 @@ public final class SaberDuelist extends Monster {
             opponent = getTarget().getId();
             delay = 8;
             step = 0;
+            if (tickCount > nextSalute && SaberItem.lit(getTarget().getMainHandItem()) && SaberItem.lit(getMainHandItem())
+                    && distanceToSqr(getTarget()) > 12) {
+                nextSalute = tickCount + 600;
+                (master() ? Flourish.WHEEL : heavy() ? Flourish.MENACE : Flourish.SALUTE).play(SaberDuelist.this);
+            }
         }
         @Override public void stop() {
             setAggressive(false);
@@ -483,6 +493,7 @@ public final class SaberDuelist extends Monster {
                     && SaberItem.lit(target.getMainHandItem()) && BladeDuel.poise(SaberDuelist.this) < 35) {
                 nextRetreat = tickCount + FALL_BACK_REST;
                 retreatUntil = tickCount + FALL_BACK;
+                (master() ? Flourish.WHEEL : Flourish.TWIRL).play(SaberDuelist.this);
                 step = 0;
             }
             if (tickCount < retreatUntil) {
@@ -498,6 +509,7 @@ public final class SaberDuelist extends Monster {
             else if (step != 0) delay = Math.min(delay, heavy() ? 3 : 1);
             if (!heavy() && delay == 27 && visible && dist < 20) {
                 guardUntil = tickCount + 12;
+                Flourish.WARD.play(SaberDuelist.this);
                 signal(.69);
             }
             if (tickCount < guardUntil && tickCount % 3 == 0) signal(.47);

@@ -54,6 +54,7 @@ public final class SaberCombat {
     private static AnimationAccessor<StaticAnimation> duelist, paired, highGuard, orbit, kickLeft, kickRight;
 
     static AnimationAccessor<StaticAnimation> vault, roll, catchBlade;
+    static AnimationAccessor<FormStrike> pirouette, riposte;
     static AnimationAccessor<FormStrike> powerCut, spinCut, cinderThrust, cinderEnd;
     static AnimationAccessor<StaticAnimation> dominion, water, fang, halo, meridian;
     static AnimationAccessor<FormStrike> breaker, backhand, hew, sunder;
@@ -122,6 +123,8 @@ public final class SaberCombat {
             horizon = builder.nextAccessor("saber/horizon", a -> new FormStrike(a, Animations.TACHI_AUTO1, Meridian.Cut.HORIZON));
             thrust = builder.nextAccessor("saber/thrust", a -> new FormStrike(a, Animations.LONGSWORD_AUTO2, Meridian.Cut.THRUST));
             sundown = builder.nextAccessor("saber/sundown", a -> new FormStrike(a, Animations.TACHI_AUTO3, Meridian.Cut.SUNDOWN));
+            pirouette = builder.nextAccessor("saber/pirouette", a -> new FormStrike(a, Animations.TACHI_AUTO2, false, false, -1, false));
+            riposte = builder.nextAccessor("saber/riposte", a -> new FormStrike(a, Animations.LONGSWORD_AUTO1, Meridian.Cut.RIPOSTE));
             // Use the same windup and keyed poses for native chains and form variants.
             sunrise = builder.nextAccessor("saber/sunrise", a -> new FormStrike(a, Animations.SWORD_AUTO1, false, false, 1, false));
             sunset = builder.nextAccessor("saber/sunset", a -> new FormStrike(a, Animations.SWORD_AUTO2, false, false, -1, false));
@@ -250,6 +253,15 @@ public final class SaberCombat {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         var patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
         if (patch == null) return;
+        // A cut straight out of a guarded catch has its own motion. Anything else goes to the ordinary chain.
+        patch.getEventListener().addEventListener(EventType.BASIC_ATTACK_EVENT, GUARD_FEEDBACK, attack -> {
+            var foe = com.pinnacle.pop.combat.BladeDuel.riposteTarget(player);
+            if (foe == null || !player.onGround() || player.isPassenger() || player.distanceToSqr(foe) > 14
+                    || !(player.getMainHandItem().getItem() instanceof SaberItem saber)) return;
+            patch.playAnimationSynchronized(saber.design == Design.VESPER ? returnCut
+                    : SaberItem.lit(player.getOffhandItem()) ? cross : riposte, 0);
+            attack.setCanceled(true);
+        });
         // Priority -1 observes the result even after Epic Fight's guard cancels the attack.
         patch.getEventListener().addEventListener(EventType.TAKE_DAMAGE_EVENT_ATTACK, GUARD_FEEDBACK, attack -> {
             if (attack.getResult() != AttackResult.ResultType.BLOCKED

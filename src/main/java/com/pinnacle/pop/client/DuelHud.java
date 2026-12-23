@@ -11,7 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 public final class DuelHud {
     private static final int LINGER = 60, FADE = 14, HALF = 27;
     private static int foe = -1, poise, ceiling, open;
-    private static long at, openUntil;
+    private static long at, openUntil, riposteUntil;
     private static float shown = 100;
 
     private DuelHud() {}
@@ -26,6 +26,7 @@ public final class DuelHud {
         open = (int)d[3];
         at = level.getGameTime();
         openUntil = at + open;
+        riposteUntil = at + (d.length > 4 ? (int)d[4] : 0);
     }
 
     static void draw(Minecraft mc, GuiGraphics g, int x, int centre, boolean prompt) {
@@ -49,6 +50,14 @@ public final class DuelHud {
             if (!prompt) g.drawCenteredString(mc.font, Component.translatable("hud.pinnacleofpower.opening"),
                     x, y - 11, alpha | 0xFFE6A0);
             return;
+        }
+        float answer = riposteUntil - now;
+        if (answer > 0) {
+            // Two marks close on the crosshair while the counter is there to take.
+            int gap = 9 + Math.round(answer * .7f);
+            for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 4; i++)
+                g.fill(x + side * (gap + i) - (side < 0 ? 1 : 0), centre - i, x + side * (gap + i) + (side < 0 ? 0 : 1), centre + 1 + i, 0xE08CF3FF);
+            if (!prompt) g.drawCenteredString(mc.font, Component.translatable("hud.pinnacleofpower.riposte"), x, y - 11, 0xFFB9F7FF);
         }
         int half = Math.round(HALF * shown / 100), cap = Math.round(HALF * ceiling / 100f);
         g.fill(x - half, y, x + half, y + 1, alpha | (shown < 30 ? 0xFF7A4A : 0xD8E6F2));

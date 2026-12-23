@@ -200,10 +200,10 @@ public final class BladeBind {
     }
 
     // Preserve the defender's strafe. Skip the forced step at a wall or an unsupported edge.
-    static void giveGround(LivingEntity defender, LivingEntity attacker, int beat) {
+    static void giveGround(LivingEntity defender, LivingEntity attacker, int beat, double share) {
         if (!defender.onGround() || defender.isPassenger() || defender.isShiftKeyDown()) return;
         Vec3 away = defender.position().subtract(attacker.position()).multiply(1,0,1).normalize();
-        double impulse = .105 + beat * .045 - Math.max(0, defender.getDeltaMovement().dot(away));
+        double impulse = (.105 + beat * .045) * share - Math.max(0, defender.getDeltaMovement().dot(away));
         if (impulse <= 0) return;
         var landing = defender.getBoundingBox().move(away.scale(.65)).deflate(.08, 0, .08);
         var level = defender.level();
@@ -219,19 +219,21 @@ public final class BladeBind {
     }
 
     /** The guard gives way: the blade is thrown wide and the defender is driven back a step. */
-    static void sunder(LivingEntity attacker, LivingEntity defender) {
-        touch(attacker, defender, STAGGER, attacker.getId(), 0);
+    static void sunder(LivingEntity attacker, LivingEntity defender, BladeForm form) {
+        touch(attacker, defender, STAGGER, attacker.getId(), 0, form);
         Vec3 away = defender.position().subtract(attacker.position()).multiply(1, 0, 1).normalize();
         defender.push(away.x * .24, 0, away.z * .24);
         defender.hurtMarked = true;
     }
 
-    static void touch(LivingEntity a, LivingEntity b, int kind, int winnerId, int beat) {
+    static void touch(LivingEntity a, LivingEntity b, int kind, int winnerId, int beat) { touch(a, b, kind, winnerId, beat, null); }
+
+    static void touch(LivingEntity a, LivingEntity b, int kind, int winnerId, int beat, BladeForm form) {
         ServerLevel level = (ServerLevel) b.level();
         Vec3 at = a.getEyePosition().lerp(b.getEyePosition(), .5).add(0, -.34, 0);
         Vec3 axis = a.position().subtract(b.position()).normalize();
         Fx.send(level, at, 56, FxKind.BLADE_CLASH, a.getId(), b.getId(), color(a), color(b), kind,
-                at.x, at.y, at.z, axis.x, axis.y, axis.z, level.getGameTime(), winnerId, beat);
+                at.x, at.y, at.z, axis.x, axis.y, axis.z, level.getGameTime(), winnerId, beat, form == null ? 0 : form.code());
         impact(a,kind);
         impact(b,kind);
         float friction = kind == GUARD ? .38f + beat * .09f : kind == LOCK ? .78f : .61f;

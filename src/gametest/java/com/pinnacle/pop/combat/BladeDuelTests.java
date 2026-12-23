@@ -138,6 +138,80 @@ public class BladeDuelTests {
     }
 
     @GameTest(template = "arena", batch = "blade_duel")
+    public static void raisedGuardPaysOff(GameTestHelper h) {
+        floor(h);
+        var p = player(h, new Vec3(5.5, 3, 4.5), 0);
+        var q = player(h, new Vec3(1.5, 3, 4.5), 0);
+        try {
+            var foe = foe(h, ModEntities.ASH.get(), p);
+            var other = foe(h, ModEntities.ASH.get(), q);
+            for (float damage : new float[]{1, 5, 8, 14, 30})
+                h.assertTrue(BladeDuel.guardCost(p.damageSources().mobAttack(foe), damage) <= Math.max(BladeDuel.GUARD_MIN,
+                        Math.ceil(Math.min(BladeDuel.CATCH_MAX, BladeDuel.CATCH_BASE + BladeDuel.CATCH_PER_DAMAGE * damage) * .6)),
+                        "Guard is always the cheaper answer at " + damage);
+            BladeGuard.input(p, UP);
+            p.tickCount += 7;
+            BladeGuard.input(p, UP);
+            h.assertTrue(BladeDuel.riposteTarget(p) == null, "Nothing to answer yet");
+            h.assertTrue(met(p, p.damageSources().mobAttack(foe), 10), "Held guard");
+            h.assertTrue(BladeDuel.poise(foe) == 100 - BladeDuel.BITE, "The attacker pays too: " + BladeDuel.poise(foe));
+            h.assertTrue(BladeDuel.riposteTarget(p) == foe, "The counter is ready");
+            // The same cut, with and without a guarded catch behind it.
+            int before = BladeDuel.poise(foe);
+            h.assertTrue(swing(p, foe, 8) && swing(q, other, 8), "Both cuts are met");
+            int riposte = before - BladeDuel.poise(foe), plain = 100 - BladeDuel.poise(other);
+            h.assertTrue(riposte > plain * 1.35, "Riposte " + riposte + " against " + plain);
+            h.assertTrue(BladeDuel.riposteTarget(p) == null, "One answer per catch");
+            h.assertTrue(met(q, q.damageSources().mobAttack(other), 10) && BladeDuel.riposteTarget(q) == null, "Reflexes earn no riposte");
+            p.tickCount += 10;
+            foe.tickCount += 10;
+            BladeGuard.input(p, UP);
+            p.tickCount += 7;
+            BladeGuard.input(p, UP);
+            h.assertTrue(met(p, p.damageSources().mobAttack(foe), 10), "Guard again");
+            p.tickCount += BladeDuel.RIPOSTE;
+            h.assertTrue(BladeDuel.riposteTarget(p) == null, "The moment passes");
+            h.succeed();
+        } finally { remove(h, p); remove(h, q); }
+    }
+
+    @GameTest(template = "arena", batch = "blade_duel")
+    public static void riposteCannotBeRead(GameTestHelper h) {
+        floor(h);
+        var p = player(h, new Vec3(5.5, 3, 4.5), 0);
+        try {
+            var foe = foe(h, ModEntities.JEDI_KNIGHT.get(), p);
+            foe.setTarget(p);
+            foe.setNoAi(false);
+            for (int i = 0; i < 3; i++) {
+                swing(p, foe, 7);
+                p.tickCount += 8;
+                foe.tickCount += 8;
+            }
+            BladeGuard.input(p, UP);
+            p.tickCount += 7;
+            BladeGuard.input(p, UP);
+            h.assertTrue(met(p, p.damageSources().mobAttack(foe), 8), "Guarded");
+            // The fourth light cut in a rhythm would be turned, see duelistReadsRhythm.
+            h.assertTrue(swing(p, foe, 7) && BladeDuel.opening(p, foe) == 0, "The riposte is caught, never turned");
+            h.succeed();
+        } finally { remove(h, p); }
+    }
+
+    @GameTest(template = "arena", batch = "blade_duel")
+    public static void bladesAnswerTheLine(GameTestHelper h) {
+        var random = h.getLevel().getRandom();
+        for (int i = 0; i < 60; i++) for (int beat = 1; beat < 4; beat++) {
+            h.assertTrue(BladeForm.answer(BladeForm.FOREHAND, beat, random).side < 0, "A forehand arrives on the left");
+            h.assertTrue(BladeForm.answer(BladeForm.BACKHAND, beat, random).side > 0, "A backhand arrives on the right");
+            h.assertTrue(BladeForm.answer(BladeForm.OVERHEAD, beat, random) == BladeForm.HIGH, "Overhead");
+            h.assertTrue(BladeForm.answer(BladeForm.THRUST, beat, random) == BladeForm.WRAP, "Thrust");
+        }
+        for (var form : BladeForm.values()) h.assertTrue(BladeForm.of(form.code()) == form, "Codes survive the network");
+        h.succeed();
+    }
+
+    @GameTest(template = "arena", batch = "blade_duel")
     public static void perfectParryOpensAttacker(GameTestHelper h) {
         floor(h);
         var p = player(h, new Vec3(5.5, 3, 4.5), 0);
@@ -379,7 +453,13 @@ public class BladeDuelTests {
 
     /** A player who only stands there still has a blade in hand. They lose, slowly. */
     @GameTest(template = "arena", batch = "idle_duel", timeoutTicks = 1200)
-    public static void idlePlayerIsWornDown(GameTestHelper h) {
+    public static void idlePlayerIsWornDown(GameTestHelper h) { outlast(h, false, 1150, 3); }
+
+    /** Holding guard lasts longer and still loses. The advantage is in the answer. */
+    @GameTest(template = "arena", batch = "turtle_duel", timeoutTicks = 2400)
+    public static void guardAloneIsWornDown(GameTestHelper h) { outlast(h, true, 2350, 6); }
+
+    private static void outlast(GameTestHelper h, boolean guard, int limit, int clashes) {
         ring(h);
         var p = player(h, new Vec3(5.5, 3, 4.5), 0);
         Vec3 start = p.position();
@@ -400,18 +480,19 @@ public class BladeDuelTests {
             p.doTick();
             Vec3 line = foe.position().subtract(p.position());
             p.setYRot((float) Math.toDegrees(Math.atan2(-line.x, line.z)));
+            if (guard && age[0] % 5 == 0) BladeGuard.input(p, UP);
         });
         h.succeedWhen(() -> {
             // A generous limit. The point is that hits come, and that clashes come first.
-            boolean late = age[0] >= 1150;
+            boolean late = age[0] >= limit;
             h.assertTrue(tally.hits[0] >= 1 || late, "Still holding");
             MinecraftForge.EVENT_BUS.unregister(watch);
             if (!p.isRemoved()) {
-                System.out.println("[duel] idle player: first hit after " + age[0] + " ticks, met " + tally.met[0]);
+                System.out.println("[duel] " + (guard ? "guarding" : "idle") + " player: first hit after " + age[0] + " ticks, met " + tally.met[0]);
                 remove(h, p);
             }
             h.assertFalse(late, "Standing still is not a defence");
-            h.assertTrue(tally.met[0] >= 3, "Several clashes before the first hit: " + tally.met[0]);
+            h.assertTrue(tally.met[0] >= clashes, "Several clashes before the first hit: " + tally.met[0]);
         });
     }
 }

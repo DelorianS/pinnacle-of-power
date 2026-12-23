@@ -80,8 +80,12 @@ public class TempoTests {
                 p.tickCount += 8;
                 boolean blocked = MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,source,14));
                 h.assertTrue(blocked,"Every cut meets the held blade, beat "+i);
-                h.assertTrue(BladeDuel.broken(p) == (i==3),"Held guard breaks on fourth cut at 14 damage, beat "+i);
+                h.assertFalse(BladeDuel.broken(p),"A held guard outlasts one full chain at 14 damage, beat "+i);
             }
+            BladeGuard.input(p,held);
+            p.tickCount += 8;
+            h.assertTrue(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,
+                    chain[0].getEpicFightDamageSource(patch,p,chain[0].phases[0]),14)) && BladeDuel.broken(p),"The next cut breaks it");
             p.tickCount += 6;
             h.assertFalse(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,
                     chain[0].getEpicFightDamageSource(patch,p,chain[0].phases[0]),14)),"The cut after the break lands");
@@ -95,6 +99,33 @@ public class TempoTests {
             var last = chain[3];
             h.assertTrue(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,
                     last.getEpicFightDamageSource(patch,p,last.phases[0]),14)) && foe.getDeltaMovement().z > 0,"Perfect parry after rearm");
+            h.succeed();
+        } finally { h.getLevel().removePlayerImmediately(p,Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena",batch="saber_tempo")
+    public static void riposteHasItsOwnCut(GameTestHelper h) {
+        var p = fighter(h);
+        try {
+            var foe = h.spawnWithNoFreeWill(ModEntities.ASH.get(),5,3,6);
+            foe.setPos(p.position().add(0,0,1.75));
+            var patch = EpicFightCapabilities.getEntityPatch(p,ServerPlayerPatch.class);
+            var press = new Object() {
+                boolean taken() {
+                    var event = new yesman.epicfight.world.entity.eventlistener.BasicAttackEvent(patch);
+                    patch.getEventListener().triggerEvents(yesman.epicfight.world.entity.eventlistener
+                            .PlayerEventListener.EventType.BASIC_ATTACK_EVENT,event);
+                    return event.isCanceled();
+                }
+            };
+            h.assertFalse(press.taken(),"An ordinary attack keeps the ordinary chain");
+            var held = new GuardInput(true,false,0,0,0);
+            BladeGuard.input(p,held);
+            p.tickCount += 7;
+            BladeGuard.input(p,held);
+            h.assertTrue(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,p.damageSources().mobAttack(foe),9)),"Guarded");
+            h.assertTrue(press.taken(),"The answer replaces the basic attack");
+            h.assertTrue(SaberCombat.riposte.get().phases[0].preDelay < SaberCombat.slope.get().phases[0].preDelay,"And comes out sooner");
             h.succeed();
         } finally { h.getLevel().removePlayerImmediately(p,Entity.RemovalReason.DISCARDED); }
     }

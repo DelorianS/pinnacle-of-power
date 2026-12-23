@@ -55,9 +55,9 @@ public final class BladeGuard {
     }
 
     /** An automatic catch raises the blade for a moment without entering a guard. */
-    static void reflex(ServerPlayer p, int beat) {
+    static void reflex(ServerPlayer p, BladeForm form) {
         var s = states.computeIfAbsent(p, k -> new State());
-        s.send(p, 2 + beat);
+        s.send(p, 2 + form.code());
     }
 
     /** The guard was beaten open. No blade comes back up until the opening ends. */

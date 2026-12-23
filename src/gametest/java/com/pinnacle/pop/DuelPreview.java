@@ -26,7 +26,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Opt-in saber duel capture in a fresh flat world. Set POP_DUEL_PREVIEW=1 and run the client.
  * Views: two duelists from the side, the player in third person, in first person, then first-person cuts at the air.
- * POP_DUEL_VIEW=3 starts at that view.
+ * POP_DUEL_VIEW=3 starts at that view. POP_DUEL_VIEW=4 is a gallery of single motions, Epic Fight only. POP_DUEL_VIEW=5 guards and ripostes from the side, behind and first person.
  */
 @Mod.EventBusSubscriber(modid="pinnacleofpower",value=Dist.CLIENT)
 public final class DuelPreview {
@@ -118,6 +118,8 @@ public final class DuelPreview {
         }
         if (++wait < 60) return;
         int view = FIRST + (wait-60)/LENGTH, t = (wait-60)%LENGTH;
+        if (FIRST == 4) { gallery(mc, server, id, wait - 60); return; }
+        if (FIRST == 5) { riposte(mc, server, id, wait - 60); return; }
         if (view == 4 || view == 3 && t > 120) { mc.setCameraEntity(mc.player); mc.stop(); return; }
         if (t == 0) {
             mc.options.hideGui = view == 0;
@@ -152,6 +154,78 @@ public final class DuelPreview {
         }
         if (t > 24 && (view == 3 || t % 3 == 0))
             Screenshot.grab(mc.gameDirectory, "duel-"+view+"-"+String.format("%03d",t)+".png", mc.getMainRenderTarget(), c -> {});
+    }
+
+    private static void place(SaberDuelist mob, double z, float yaw) {
+        mob.moveTo(X + .5, Y, Z + z, yaw, 0);
+        mob.setYHeadRot(yaw);
+        mob.setYBodyRot(yaw);
+        mob.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        mob.setHealth(600);
+    }
+
+    private static void gallery(Minecraft mc, net.minecraft.client.server.IntegratedServer server, java.util.UUID id, int t) {
+        final int beat = 40;
+        if (t == 0) {
+            mc.options.hideGui = true;
+            mc.setCameraEntity(mc.level.getEntity(camera));
+            server.execute(() -> {
+                spawn(server.overworld(), id, 0);
+                one.setNoAi(true);
+                two.setNoAi(true);
+                server.overworld().setDayTime(5000);
+                server.overworld().getEntity(camera).teleportTo(X + 4.3, Y - .75, Z + 3.5);
+            });
+        }
+        int step = (t - 40) / beat, frame = (t - 40) % beat;
+        if (t < 40) return;
+        if (step >= com.pinnacle.pop.compat.DuelGallery.COUNT) { mc.setCameraEntity(mc.player); mc.stop(); return; }
+        if (frame == beat - 4 || t == 40) server.execute(() -> {
+            place(one, 5.0, 300);
+            place(two, 2.0, 180);
+        });
+        if (frame == 0) server.execute(() -> com.pinnacle.pop.compat.DuelGallery.play(step, one, two));
+        if (frame % 2 == 0)
+            Screenshot.grab(mc.gameDirectory, "duel-4-"+String.format("%02d%02d",step,frame)+".png", mc.getMainRenderTarget(), c -> {});
+    }
+
+    private static volatile boolean ready;
+
+    private static void riposte(Minecraft mc, net.minecraft.client.server.IntegratedServer server, java.util.UUID id, int t) {
+        final int part = 150;
+        if (t >= part * 3) { mc.setCameraEntity(mc.player); mc.stop(); return; }
+        if (t == 0) server.execute(() -> {
+            spawn(server.overworld(), id, 1);
+            server.overworld().setDayTime(5000);
+        });
+        if (t % part == 0) {
+            mc.options.setCameraType(t == part ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+            mc.setCameraEntity(t == 0 ? mc.level.getEntity(camera) : mc.player);
+            mc.options.hideGui = t == 0;
+        }
+        if (com.pinnacle.pop.compat.Compat.epicFight()) Modes.battle(mc);
+        // The guard stays up. A player should be able to answer straight out of it.
+        // Sent directly because the guard key is ignored while this window is in the background.
+        if (t > 20 && t % 4 == 0) com.pinnacle.pop.net.Network.CH.sendToServer(new com.pinnacle.pop.net.GuardInput(true,false,0,0,0));
+        server.execute(() -> {
+            if (one == null) return;
+            var player = server.getPlayerList().getPlayer(id);
+            one.setTarget(player);
+            var mid = one.position().lerp(player.position(), .5);
+            server.overworld().getEntity(camera).teleportTo(mid.x + 4.2, Y - .3, mid.z);
+            boolean now = com.pinnacle.pop.combat.BladeDuel.riposteTarget(player) != null;
+            if (now != ready) System.out.println("DUEL riposte " + now + " at " + t);
+            ready = now;
+        });
+        var foe = one == null ? null : mc.level.getEntity(one.getId());
+        if (foe != null) {
+            var line = foe.getEyePosition().subtract(mc.player.getEyePosition());
+            mc.player.setYRot((float)Math.toDegrees(Math.atan2(-line.x, line.z)));
+            mc.player.setXRot((float)-Math.toDegrees(Math.atan2(line.y, line.horizontalDistance())));
+        }
+        if (ready && t % 4 == 0) KeyMapping.click(InputConstants.Type.MOUSE.getOrCreate(0));
+        if (t > 20 && t % 2 == 0)
+            Screenshot.grab(mc.gameDirectory, "duel-5-"+String.format("%03d",t)+".png", mc.getMainRenderTarget(), c -> {});
     }
 
     private static final class Modes {

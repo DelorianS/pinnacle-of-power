@@ -3,6 +3,8 @@ package com.pinnacle.pop.client;
 import com.pinnacle.pop.item.BlasterItem;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.item.SaberForm;
+import com.pinnacle.pop.combat.BladeForm;
+import com.pinnacle.pop.compat.Footing;
 import com.pinnacle.pop.compat.Meridian;
 import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.util.Mth;
@@ -30,6 +32,10 @@ public final class EpicWeaponPose {
                 EpicChokePose.apply(owner, (Pose) composed, partial);
                 return;
             }
+        }
+        if (owner != null && owner.getOriginal() instanceof com.pinnacle.pop.entity.SaberDuelist) {
+            if (!owner.getEntityState().hurt()) EpicFlourish.apply(owner, (Pose) composed, partial);
+            return;
         }
         if (!(owner instanceof PlayerPatch<?> patch)) return;
         Player p = patch.getOriginal();
@@ -86,6 +92,8 @@ public final class EpicWeaponPose {
         boolean off = !(main.getItem() instanceof BlasterItem) && p.getOffhandItem().getItem() instanceof BlasterItem;
         var item = off ? p.getOffhandItem().getItem() : main.getItem();
         boolean block = m!=null && SaberItem.lit(main) && m.guard(partial)>0;
+        if (block) DuelFlourish.stop(p);
+        else if (patch.isEpicFightMode() && SaberItem.lit(main) && EpicFlourish.apply(patch,(Pose)composed,partial)) return;
         boolean throwing = m!=null && (m.thrown || p.tickCount-m.catchAt<6 && SaberItem.lit(main));
         boolean brace = item instanceof SaberItem saber && (saber.form==SaberForm.MERIDIAN || Meridian.dominion(saber))
                 && SaberItem.lit(main) && patch.isEpicFightMode() && p.getOffhandItem().isEmpty()
@@ -166,6 +174,8 @@ public final class EpicWeaponPose {
         }
     }
 
+    private static float ease(float t) { return (float)Mth.smoothstep(Mth.clamp(t,0,1)); }
+
     private static void absorb(Armature rig, Pose pose, String joint, int offset, float ticks, float strength, float side) {
         if (!rig.hasJoint(joint)) return;
         var transform = pose.orElseEmpty(joint).copy();
@@ -186,10 +196,13 @@ public final class EpicWeaponPose {
         var design=((SaberItem)p.getMainHandItem().getItem()).design;
         boolean paired=design==Design.SOLSTICE && SaberItem.lit(p.getOffhandItem());
         boolean staff=design==Design.VESPER;
-        // Alternate shoulder catches, then fold the elbows into a high cross on the third impact.
-        float phase = Mth.clamp((age - m.braceAt) / (m.beat == 3 ? 11 : 8),0,1);
-        float brace = Mth.sin(Mth.PI * Mth.sqrt(phase));
-        float side = m.beat == 2 ? -1 : 1;
+        // Meet the incoming line, hold the bind for a moment, then come back to guard.
+        BladeForm catchForm = m.beat==0 ? null : BladeForm.of(m.beat);
+        float since = age-m.braceAt, life = catchForm==BladeForm.HIGH || catchForm==BladeForm.LOW ? 11 : 9;
+        float brace = catchForm==null || since<0 || since>=life ? 0
+                : Math.min(ease((since+.7f)/1.5f), 1-ease((since-life+4.5f)/4.5f));
+        float give = brace<=0 ? 0 : (1-since/life)*(1-since/life);
+        float side = catchForm!=null && catchForm.side<0 ? -1 : 1;
         // Move the shoulders before solving both grips against the hilt.
         SaberForm form = ((SaberItem)p.getMainHandItem().getItem()).form;
         float elapsed = age - Math.max(m.braceAt, m.hitAt);
@@ -197,24 +210,38 @@ public final class EpicWeaponPose {
         float direction = m.precise ? (x < 0 ? -1 : 1) : side;
         if (time >= 0 && time < 10) {
             float strength = weight * switch (form) {
-                case DOMINION -> .64f;
-                case STILLWATER -> .84f;
-                case MERIDIAN -> 1.12f;
-                default -> 1f;
+                case DOMINION -> .42f;
+                case STILLWATER -> .55f;
+                case MERIDIAN -> .73f;
+                default -> .65f;
             };
             absorb(rig,pose,"Torso",0,time,strength,direction);
             absorb(rig,pose,"Chest",3,time,strength,direction);
             absorb(rig,pose,"Head",6,time,strength,direction);
         }
-        if (!m.precise) {
-            x += side * brace * (m.beat == 3 ? .39f : .62f);
-            y += brace * (m.beat == 3 ? .93f : m.beat == 2 ? .24f : .52f);
+        // A fencing stance under a held guard. A catch steps into its own footing while standing still.
+        if (p.onGround() && !p.isCrouching() && !p.isPassenger() && rig.hasJoint("Thigh_R") && rig.hasJoint("Leg_R")) {
+            float still = weight*(1-Mth.clamp(p.walkAnimation.speed(frame)*1.8f,0,1));
+            Footing.lunge(pose,.40f,1,still);
+            if (brace>0) Footing.lunge(pose,catchForm.knee*(.7f+.3f*give),catchForm.lead,still*brace);
         }
-        recoil += brace * .42f;
-        float angle = (m.precise ? roll : (staff ? -1.05f : -.60f) + side * brace * .57f) + recoil*.36f;
+        if (brace>0) Footing.shoulders(pose,catchForm,brace*(.45f+.55f*give),0);
+        float angle = (m.precise ? roll : staff ? -1.05f : -.60f) + recoil*.36f;
         var axis = new Quaternionf(view).rotateZ(-angle).rotateX(1.32f+breath+recoil*.18f);
         var hand = view.transform(new Vector3f((paired?.305f:staff?.075f:.17f)+x*.285f,
                 (staff?-.09f:-.24f)+y*.315f+breath,-.40f+recoil*.2f));
+        if (brace>0 && !m.precise) {
+            float bx=catchForm.x, by=catchForm.y, tilt=catchForm.tilt, tip=1.30f-.16f*give;
+            if (catchForm==BladeForm.WRAP) {
+                float circle=2*Mth.PI*ease(since/(life*.62f));
+                bx+=.13f*Mth.sin(circle);
+                by+=.13f*(Mth.cos(circle)-1);
+                tilt+=.62f*Mth.sin(circle);
+                tip=.92f+.52f*Mth.cos(circle);
+            }
+            hand.lerp(view.transform(new Vector3f(bx+(paired?.08f:0),by-.04f*give,catchForm.z+.13f*give)),brace);
+            axis.slerp(new Quaternionf(view).rotateZ(tilt).rotateX(tip),brace);
+        }
         if (design!=Design.SOLSTICE || !paired && p.getOffhandItem().isEmpty()
                 && (form==SaberForm.MERIDIAN || form==SaberForm.DOMINION)) {
             // Fit one rigid hilt into both arms' reach. Clamping the wrists independently

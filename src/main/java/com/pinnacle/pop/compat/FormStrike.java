@@ -1,6 +1,7 @@
 package com.pinnacle.pop.compat;
 
 import net.minecraft.util.Mth;
+import com.pinnacle.pop.combat.BladeForm;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.world.InteractionHand;
@@ -37,6 +38,20 @@ final class FormStrike extends BasicAttackAnimation {
     }
 
     boolean keyedGrip() { return cut != null; }
+
+    int line() {
+        if (cut != null) return switch (cut) {
+            case BREAKER, SLOPE, RIPOSTE, HORIZON, HEW -> BladeForm.FOREHAND;
+            case BACKHAND -> BladeForm.BACKHAND;
+            case ASCENT, REVERSAL, STAFF_RETURN -> BladeForm.RISING;
+            case THRUST -> BladeForm.THRUST;
+            case SUNDER, SUNDOWN -> BladeForm.OVERHEAD;
+        };
+        if (this == SaberCombat.lance.get() || this == SaberCombat.point.get() || this == SaberCombat.cinderThrust.get()
+                || this == SaberCombat.needle.get()) return BladeForm.THRUST;
+        if (this == SaberCombat.rising.get()) return BladeForm.RISING;
+        return finisher ? BladeForm.OVERHEAD : side > 0 ? BladeForm.FOREHAND : BladeForm.BACKHAND;
+    }
 
     int guardPressure() {
         return cut != null && cut.pressure() ? (finisher ? 13 : 7) : 0;
@@ -119,6 +134,11 @@ final class FormStrike extends BasicAttackAnimation {
                 float contact = phases[0].preDelay;
                 rate *= .74f + .54f*smooth(time,contact-.12f,contact) - .45f*smooth(time,contact+.08f,contact+.22f);
             } else if (cut==null && !finisher) rate *= heavy ? 1.035f : 1.095f;
+        } else if (patch.getOriginal() instanceof com.pinnacle.pop.entity.SaberDuelist && this == SaberCombat.pirouette.get()) {
+            // Eight ticks of turning is the tell. The cut itself comes out at full speed.
+            var track = patch.getAnimator().getPlayerFor(null);
+            float time = track.getAnimation().get() == this && Float.isFinite(track.getElapsedTime()) ? track.getElapsedTime() : 0;
+            if (time < phases[0].preDelay) rate = Math.min(rate, phases[0].preDelay * 20 / 8);
         } else if (patch.getOriginal() instanceof com.pinnacle.pop.entity.SaberDuelist && !finisher) {
             // Keep the windup readable. Accelerate the reset after the blade has passed the target.
             var track = patch.getAnimator().getPlayerFor(null);
@@ -145,6 +165,14 @@ final class FormStrike extends BasicAttackAnimation {
             float coil = Mth.sin(Mth.PI*smooth(time,0,phases[0].contact));
             rotate(pose,"Torso",.18f*coil,-.65f*coil,.24f*coil);
             rotate(pose,"Head",-.11f*coil,.50f*coil,-.16f*coil);
+        }
+        if (this == SaberCombat.pirouette.get()) {
+            // One full turn on the ball of the foot, finished before the blade is live.
+            float turn = smooth(time, 0, phases[0].preDelay), whirl = Mth.sin(Mth.PI * turn);
+            rotate(pose, "Root", 0, -2 * Mth.PI * turn, 0);
+            rotate(pose, "Torso", .16f * whirl, .24f * whirl, .08f * whirl);
+            rotate(pose, "Head", 0, .85f * Mth.sin(2 * Mth.PI * turn), 0);
+            Footing.lunge(pose, .42f, 1, whirl);
         }
         var phase = getPhaseByTime(time);
         if (phase == null) return;

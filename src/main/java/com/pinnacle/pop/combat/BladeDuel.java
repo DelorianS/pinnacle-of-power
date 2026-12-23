@@ -39,7 +39,18 @@ public final class BladeDuel {
     static final int CATCH_MIN = 6, CATCH_MAX = 30;
     /** Each catch in a row without swinging or guarding costs this much more. */
     static final float PASSIVE = .12f, PASSIVE_CAP = .6f;
-    static final int GUARD_MIN = 12, GUARD_MAX = 19;
+
+    /** A raised guard pays this share of the automatic price and gives half the ground. Heavy forms still press in full. */
+    static final float GUARD_SHARE = .55f;
+    static final int GUARD_MIN = 5;
+    /** Every cut stopped by a raised guard also costs the attacker, though it never breaks them. */
+    static final int BITE = 7;
+    /** Then the defender has this long to cut back. A riposte weighs more and cannot be read. */
+    static final int RIPOSTE = 24;
+    static final float RIPOSTE_WEIGHT = 1.7f;
+
+    /** Duelists catch for a living. */
+    static final float PRACTICED = .86f;
     /** Two blades meeting mid-swing tire both fighters and never break a guard on their own. */
     static final int CROSSING_COST = 8;
     static final int THROWN_COST = 20;
@@ -80,6 +91,8 @@ public final class BladeDuel {
         int settled, restAt, brokenAt = -100, brokenUntil = -100, exposedUntil = -100, exposedTo;
         int foe, metAt = -100, contactAt = -1000, beat, shelter = -100, dazedUntil = -100, lockReady = -100;
         int caughtBy, caughtAt = -100, passive;
+        int riposteTo, riposteUntil = -100;
+        BladeForm form = BladeForm.RIGHT;
         long touched = -1000;
         boolean duel, reopen;
 
@@ -197,9 +210,43 @@ public final class BladeDuel {
         return Compat.epicFight() ? SaberClash.pressure(source) : 0;
     }
 
+    private static float catchCost(float damage) {
+        return Mth.clamp(CATCH_BASE + CATCH_PER_DAMAGE * damage, CATCH_MIN, CATCH_MAX);
+    }
+
     static int guardCost(DamageSource source, float damage) {
-        int base = Mth.clamp(13 + Math.round(damage * 1.5f), 16, 50);
-        return Mth.clamp((base + 1) / 2, GUARD_MIN, GUARD_MAX) + pressure(source);
+        return Math.max(GUARD_MIN, Math.round(catchCost(damage) * GUARD_SHARE) + pressure(source));
+    }
+
+    /** The opponent whose cut this player just stopped on a raised guard, while there is still time to answer. */
+    public static LivingEntity riposteTarget(LivingEntity fighter) {
+        var s = stances.get(fighter);
+        return s != null && fighter.tickCount < s.riposteUntil
+                && fighter.level().getEntity(s.riposteTo) instanceof LivingEntity foe && opponents(fighter, foe) ? foe : null;
+    }
+
+    private static int riposteTicks(LivingEntity fighter, LivingEntity foe) {
+        var s = stances.get(fighter);
+        return s == null || s.riposteTo != foe.getId() ? 0 : Math.max(0, s.riposteUntil - fighter.tickCount);
+    }
+
+    // Duelists already answer on their own. This is the player's reward for holding the line.
+    private static void readyRiposte(LivingEntity fighter, LivingEntity foe) {
+        if (!(fighter instanceof Player)) return;
+        var s = stance(fighter);
+        s.riposteTo = foe.getId();
+        s.riposteUntil = fighter.tickCount + RIPOSTE;
+    }
+
+    /** One answer per catch, whatever it meets. */
+    private static boolean spendRiposte(LivingEntity fighter, LivingEntity foe) {
+        boolean ready = riposteTicks(fighter, foe) > 0;
+        if (ready) stance(fighter).riposteUntil = -100;
+        return ready;
+    }
+
+    private static BladeForm form(LivingEntity defender, DamageSource source, int beat) {
+        return BladeForm.answer(Compat.epicFight() ? SaberClash.line(source) : BladeForm.ANY, beat, defender.getRandom());
     }
 
     private static boolean facing(LivingEntity fighter, Vec3 from) {
@@ -269,26 +316,31 @@ public final class BladeDuel {
                 && BladeBind.cross(attacker, defender, false)) return;
         int pressure = pressure(source);
         boolean plain = !Compat.epicFight() || !SaberClash.animated(source);
-        boolean heavy = pressure >= HEAVY || plain && event.getAmount() >= HEAVY_DAMAGE;
+        boolean riposte = spendRiposte(attacker, defender);
+        boolean heavy = riposte || pressure >= HEAVY || plain && event.getAmount() >= HEAVY_DAMAGE;
         if (defender instanceof SaberDuelist duelist) {
             if (duelist.reads(attacker, heavy)) {
                 guarded(defender, source, true);
                 return;
             }
         }
-        float cost = Mth.clamp(CATCH_BASE + CATCH_PER_DAMAGE * event.getAmount(), CATCH_MIN, CATCH_MAX) + pressure;
-        if (defender instanceof SaberDuelist duelist) cost *= duelist.mettle();
+        // A duelist's strings mix in heavy forms for variety. Only a player's are meant to batter a guard down.
+        float cost = catchCost(event.getAmount()) + (attacker instanceof SaberDuelist ? pressure / 3 : pressure);
+        if (riposte) cost *= RIPOSTE_WEIGHT;
+        if (defender instanceof SaberDuelist duelist) cost *= duelist.mettle() * PRACTICED;
         cost *= 1 + Math.min(PASSIVE_CAP, PASSIVE * s.passive++);
         stance(attacker).passive = 0;
         int beat = beat(defender, attacker, s);
+        s.form = form(defender, source, heavy ? 3 : beat);
         if (spend(defender, attacker, cost, true)) return;
-        catching(defender, attacker, heavy ? 3 : beat);
+        boolean spin = beat == 2 && !heavy && defender instanceof SaberDuelist duelist && duelist.spins();
+        catching(defender, attacker, s.form, spin);
         if (beat == 3 && tired(defender, attacker) && BladeBind.canLock(attacker, defender)) {
             BladeBind.lock(attacker, defender);
             return;
         }
-        BladeBind.touch(attacker, defender, BladeLock.GUARD, -1, heavy ? 3 : beat);
-        BladeBind.giveGround(defender, attacker, beat);
+        BladeBind.touch(attacker, defender, BladeLock.GUARD, -1, heavy ? 3 : beat, s.form);
+        BladeBind.giveGround(defender, attacker, beat, 1);
         if (defender instanceof SaberDuelist duelist) duelist.caught(attacker);
         if (attacker instanceof SaberDuelist duelist) duelist.pressGuard(defender, beat);
     }
@@ -307,11 +359,11 @@ public final class BladeDuel {
         return s.beat;
     }
 
-    private static void catching(LivingEntity defender, LivingEntity attacker, int beat) {
+    private static void catching(LivingEntity defender, LivingEntity attacker, BladeForm form, boolean spin) {
         if (defender instanceof ServerPlayer p) {
-            BladeGuard.reflex(p, beat);
+            BladeGuard.reflex(p, form);
         }
-        if (Compat.epicFight()) SaberClash.act(defender, SaberClash.Act.CATCH, beat);
+        if (Compat.epicFight()) SaberClash.act(defender, spin ? SaberClash.Act.SPIN : SaberClash.Act.CATCH, form.code());
         else BladeBind.recover(attacker);
     }
 
@@ -320,8 +372,8 @@ public final class BladeDuel {
         var s = stance(defender);
         if (open(defender, owner, blade.position(), s)) return false;
         spend(defender, owner, THROWN_COST, true);
-        if (defender instanceof ServerPlayer p) BladeGuard.reflex(p, 2);
-        else if (Compat.epicFight()) SaberClash.act(defender, SaberClash.Act.CATCH, 2);
+        if (defender instanceof ServerPlayer p) BladeGuard.reflex(p, BladeForm.LEFT);
+        else if (Compat.epicFight()) SaberClash.act(defender, SaberClash.Act.CATCH, BladeForm.LEFT.code());
         blade.batted(defender);
         return true;
     }
@@ -377,9 +429,9 @@ public final class BladeDuel {
         s.shelter = -100;
         if (defender instanceof ServerPlayer p) BladeGuard.shatter(p);
         if (attacker == null) return;
-        BladeBind.sunder(attacker, defender);
+        BladeBind.sunder(attacker, defender, s.form);
         if (defender instanceof SaberDuelist duelist) duelist.opened();
-        if (Compat.epicFight()) SaberClash.act(defender, SaberClash.Act.STAGGER, 0);
+        if (Compat.epicFight()) SaberClash.act(defender, SaberClash.Act.STAGGER, s.form.code());
         report(attacker, defender);
     }
 
@@ -422,12 +474,23 @@ public final class BladeDuel {
             else duelist.pressGuard(defender, beat);
         }
         if (!perfect) {
-            BladeBind.giveGround(defender, attacker, beat);
-            BladeBind.touch(attacker, defender, BladeLock.GUARD, -1, beat);
+            BladeBind.giveGround(defender, attacker, beat, .5);
+            s.form = form(defender, source, beat);
+            BladeBind.touch(attacker, defender, BladeLock.GUARD, -1, beat, s.form);
+            spendRiposte(attacker, defender);
+            readyRiposte(defender, attacker);
+            var spent = stance(attacker);
+            spent.poise = Math.max(1, spent.poise - BITE);
+            spent.restAt = Math.max(spent.restAt, attacker.tickCount + REST);
+            spent.duel = true;
+            spent.contactAt = attacker.tickCount;
+            report(defender, attacker);
             report(attacker, defender);
             return true;
         }
         s.beat = 0;
+        spendRiposte(attacker, defender);
+        readyRiposte(defender, attacker);
         BladeBind.touch(attacker, defender, BladeLock.PARRY, -1, 0);
         if (Compat.epicFight()) {
             SaberClash.forget(attacker);
@@ -467,6 +530,8 @@ public final class BladeDuel {
         if (now < s.brokenUntil) s.brokenUntil = Math.min(s.brokenUntil, now + HIT_CLOSES);
         s.exposedUntil = Math.min(s.exposedUntil, now + HIT_CLOSES);
         s.reopen = false;
+        s.riposteUntil = -100;
+        spendRiposte(attacker, victim);
         s.poise = Math.max(s.poise, POISE_AFTER_HIT);
         s.ceiling = Math.max(s.ceiling, FRESH);
         s.shelter = now + SHELTER;
@@ -476,6 +541,20 @@ public final class BladeDuel {
         var winner = stance(attacker);
         winner.poise = Math.min(winner.ceiling, winner.poise + HIT_REWARD);
         report(attacker, victim);
+    }
+
+    /** The last cut of a duel gets a moment to breathe. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void won(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        var fallen = event.getEntity();
+        if (!(fallen.level() instanceof ServerLevel level) || !(event.getSource().getEntity() instanceof LivingEntity winner)
+                || winner == fallen || !SaberItem.lit(winner.getMainHandItem())) return;
+        var s = stances.get(fallen);
+        if (s == null || !s.duel || fallen.tickCount - s.contactAt > CALM) return;
+        com.pinnacle.pop.util.Scheduler.later(11, () -> {
+            if (winner.isAlive() && !winner.isRemoved() && winner.level() == level && winner.hurtTime == 0
+                    && SaberItem.lit(winner.getMainHandItem())) Flourish.CLOSE.play(winner);
+        });
     }
 
     // Epic Fight cuts are capped beside their own damage bonuses. This covers vanilla combat.
@@ -495,6 +574,6 @@ public final class BladeDuel {
         if (!(watcher instanceof ServerPlayer p)) return;
         var s = stance(foe);
         Network.CH.send(PacketDistributor.PLAYER.with(() -> p), new FxPacket(FxKind.DUEL_STATE,
-                foe.getId(), Math.round(s.poise), Math.round(s.ceiling), opening(foe, p)));
+                foe.getId(), Math.round(s.poise), Math.round(s.ceiling), opening(foe, p), riposteTicks(p, foe)));
     }
 }

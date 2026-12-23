@@ -2,6 +2,7 @@ package com.pinnacle.pop.compat;
 
 import com.pinnacle.pop.combat.BladeBind;
 import com.pinnacle.pop.combat.BladeDuel;
+import com.pinnacle.pop.combat.BladeForm;
 import com.pinnacle.pop.combat.BladeLock;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.util.Scheduler;
@@ -116,7 +117,7 @@ public final class SaberClash {
     }
 
     /** What a fighter's body does when blades meet. Players keep their own reflexes for catches. */
-    public enum Act { CATCH, PARRY, TURNED, REBOUND, STAGGER, LOCK, WIN }
+    public enum Act { CATCH, SPIN, PARRY, TURNED, REBOUND, STAGGER, LOCK, WIN }
 
     public static void act(LivingEntity fighter, Act act, int beat) {
         if (act == Act.REBOUND || act == Act.LOCK || act == Act.WIN) {
@@ -138,16 +139,18 @@ public final class SaberClash {
         if (fighter instanceof ServerPlayer p) {
             if (!epic(p)) return;
             // A caught cut never takes the player's own swing away from them.
-            if (act == Act.CATCH || act == Act.PARRY) return;
+            if (act == Act.CATCH || act == Act.SPIN || act == Act.PARRY) return;
         }
         boolean hurt = patch.getEntityState().hurt();
         boolean twin = SaberItem.lit(fighter.getOffhandItem());
         var clip = switch (act) {
             case CATCH -> hurt ? null : ParryPose.pick(beat);
-            case PARRY -> hurt ? null : ParryPose.pick(4);
+            case SPIN -> hurt ? null : ParryPose.pick(ParryPose.SPIN);
+            case PARRY -> hurt ? null : ParryPose.pick(ParryPose.PARRY);
             case REBOUND -> hurt ? null : twin ? ClashRebound.paired : ClashRebound.single;
             case TURNED -> hurt ? null : ParryPose.turned;
-            case STAGGER -> ParryPose.stagger;
+            // Beat down by a high cut, the legs go first.
+            case STAGGER -> beat == BladeForm.HIGH.code() ? ParryPose.kneel : ParryPose.stagger;
             case LOCK -> LockPose.pose;
             case WIN -> LockPose.release;
         };
@@ -162,6 +165,14 @@ public final class SaberClash {
     public static boolean animated(DamageSource source) {
         return source instanceof EpicFightDamageSource damage && damage.getAnimation() != null
                 && damage.getAnimation().get() instanceof AttackAnimation && !kick(source);
+    }
+
+    /** The line a cut travels, for the defender's answer. */
+    public static int line(DamageSource source) {
+        if (!(source instanceof EpicFightDamageSource damage) || damage.getAnimation() == null) return BladeForm.ANY;
+        var clip = damage.getAnimation().get();
+        if (clip instanceof FormStrike strike) return strike.line();
+        return clip instanceof ReversalCut ? BladeForm.RISING : clip instanceof FinishingCut ? BladeForm.OVERHEAD : BladeForm.ANY;
     }
 
     /** Extra weight a cut carries into a guard. */

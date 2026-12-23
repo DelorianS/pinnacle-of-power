@@ -110,4 +110,27 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
         };
         patch.playAnimationSynchronized(clip, 0);
     }
+
+    /** Against another blade the strings change from pass to pass. Everyone else sees the usual three cuts. */
+    public static void duel(SaberDuelist mob, int step) {
+        var patch = EpicFightCapabilities.getEntityPatch(mob, DuelistPatch.class);
+        if (patch == null || !(mob.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem saber)) {
+            strike(mob, step);
+            return;
+        }
+        var string = switch (saber.design) {
+            case VESPER -> List.of(List.of(SaberCombat.lance, SaberCombat.orbitCut),
+                    List.of(SaberCombat.sweep, SaberCombat.returnCut), List.of(SaberCombat.eclipse, SaberCombat.flourish));
+            case CINDERWAKE -> List.of(List.of(SaberCombat.hammer, SaberCombat.breaker, SaberCombat.tower),
+                    List.of(SaberCombat.scythe, SaberCombat.backhand), List.of(SaberCombat.rupture, SaberCombat.hew, SaberCombat.pirouette));
+            case SOLSTICE -> mob.getOffhandItem().isEmpty()
+                    ? List.of(List.of(SaberCombat.sunrise, SaberCombat.draw, SaberCombat.slope),
+                            List.of(SaberCombat.sunset, SaberCombat.reverse, SaberCombat.ascent),
+                            List.of(SaberCombat.zenith, SaberCombat.arc, SaberCombat.pirouette))
+                    : List.of(List.of(SaberCombat.flick, SaberCombat.cleave),
+                            List.of(SaberCombat.wheel, SaberCombat.rake), List.of(SaberCombat.needle, SaberCombat.rising, SaberCombat.crush));
+        };
+        var cuts = string.get(Math.min(step, 2));
+        patch.playAnimationSynchronized(cuts.get(mob.getRandom().nextInt(cuts.size())), 0);
+    }
 }

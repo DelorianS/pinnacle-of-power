@@ -336,7 +336,7 @@ public final class ForceVisuals {
         if (level.getEntity(b) instanceof net.minecraft.world.entity.LivingEntity second) BladeLock.impact(second,kind);
         if (level.getEntity(a) instanceof net.minecraft.world.entity.LivingEntity one
                 && level.getEntity(b) instanceof net.minecraft.world.entity.LivingEntity two)
-            com.pinnacle.pop.client.DuelPose.contact(one, two, kind, d.length > 13 ? (int)d[13] : 0, d.length > 12 ? (int)d[12] : -1);
+            com.pinnacle.pop.client.DuelPose.contact(one, two, kind, d.length > 14 ? (int)d[14] : 0, d.length > 12 ? (int)d[12] : -1);
         DuelCamera.contact(a, b, kind, d.length > 11 ? (long)d[11] : level.getGameTime(), d.length > 12 ? (int)d[12] : -1);
         if (kind == BladeLock.LOCK || kind == BladeLock.BREAK || kind == BladeLock.CANCEL) {
             arcs.removeIf(arc -> arc.type == STRAIN && arc.owner == a && arc.target == b);
@@ -348,7 +348,7 @@ public final class ForceVisuals {
         boolean caught = kind == BladeLock.GUARD || kind == BladeLock.PARRY;
         int lockAge = kind == BladeLock.LOCK ? (int)Mth.clamp(level.getGameTime() - (long)d[11], 0L, BladeLock.DURATION-1L) : 0;
         Vec3 hit = caught || kind == BladeLock.CANCEL || !com.pinnacle.pop.compat.Compat.epicFight() ? pos : blades(level, a, b, pos);
-        Vec3 at = BladeSparks.collide(level,a,b,(int)d[2],(int)d[3],kind,beat,hit,axis,lockAge);
+        Vec3 at = BladeSparks.collide(level,a,b,(int)d[2],(int)d[3],kind,beat,d.length > 14 ? (int)d[14] : 0,hit,axis,lockAge);
         if (kind == BladeLock.CANCEL) return;
         boolean close = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(at) < 2.25;
         boolean heavy = kind == BladeLock.BREAK || kind == BladeLock.PLUNGE || kind == BladeLock.STAGGER;
