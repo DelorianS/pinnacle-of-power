@@ -21,7 +21,7 @@ import static com.pinnacle.pop.story.Chapters.Action.*;
 final class Chapters {
     enum Action {
         CLOSE, BACK, NEXT, START, FOLLOW, FLEE, TAKE_CARGO, TAKE_BOUNTY, SEEK_COVEN,
-        VISIT_COVEN, VISIT_TOMB, FIND_ESCORT, ACCEPT_ESCORT, ILUM, STORM, RETURN_PORT, EARTH, JOURNAL, QUESTS, RESUME, DARK_OATH, KEEP_OATH, ARCHIVE, FRONT, TESTIMONY, REVIEW, DECODE, BROADCAST, SEAL_LOG, TRUST, DOUBT, TRAINING, COOLING, SPECIALTY, STARLIGHT, FIRST, SECOND
+        VISIT_COVEN, VISIT_TOMB, FIND_ESCORT, ACCEPT_ESCORT, ILUM, STORM, RETURN_PORT, EARTH, JOURNAL, QUESTS, RESUME, DARK_OATH, KEEP_OATH, ARCHIVE, FRONT, TESTIMONY, REVIEW, DECODE, BROADCAST, SEAL_LOG, TRUST, DOUBT, TRAINING, COOLING, SPECIALTY, STARLIGHT, FIRST, SECOND, ENGAGE, CANCEL_ROUTE
     }
     record Option(String label,Action action) {}
     record Page(int branch,String scene,String chapter,String speaker,String text,String objective,List<Option> options) {
@@ -31,7 +31,7 @@ final class Chapters {
     }
     static Option choice(String label,Action action) { return new Option(label,action); }
     static final Option CLOSE_BOOK=choice("Back to the world",CLOSE);
-    static final Option PORT=choice("Passage to Mos Eisley",RETURN_PORT);
+    static final Option PORT=choice("Chart Mos Eisley",RETURN_PORT);
     static final Option TASKS=choice("Open quest journal",QUESTS);
     static final Option TRIALS=choice("Open Jedi trials",JOURNAL);
 
@@ -39,6 +39,14 @@ final class Chapters {
         return new Page(branch,art,name,voice,dialogue,task,List.of(choices));
     }
     static Page page(ServerPlayer p,int branch) {
+        if (data(p).contains("course") && p.getVehicle() instanceof com.pinnacle.pop.entity.Starship ship
+                && ship.getControllingPassenger()==p) {
+            var target=net.minecraft.resources.ResourceLocation.tryParse(data(p).getString("course"));
+            if (target!=null) return scene(0,"escape","Flight plan","Navicomputer  /  "+target.getPath().replace('_',' '),
+                    "Climb clear of the rooftops. Keep the pilot seat through the jump, then bring the ship down at the marked approach.",
+                    "Plot locked. Check your clearance before engaging the drive.",
+                    choice("Engage hyperdrive",ENGAGE),choice("Clear flight plan",CANCEL_ROUTE),CLOSE_BOOK);
+        }
         if (tombVisit(p)) return tomb(p);
         Page story = chapter(p,branch);
         if (Bounties.onContract(p) || Smuggling.carrying(p)) return story;
@@ -126,15 +134,15 @@ final class Chapters {
         boolean onSea=at(p,TrialGenerator.KAMINO);
         boolean onTomb=p.level().dimension()==MORABAND;
         boolean onTree=p.level().dimension()==DATHOMIR;
-        Option home=nearPort ? choice("Passage to the Overworld",EARTH) : PORT;
+        Option home=nearPort ? choice("Chart the Overworld",EARTH) : PORT;
         if (step==LEGACY && !onTree) return scene(0,"suns","The buried transmission","A recording from home",
-                "The tape still smells of engine oil. Your father's voice breaks through the static. Starting this story takes you to Tatooine and ties Force access to your path. Your saved training stays on file.",
+                "The tape still smells of engine oil. Your father's voice breaks through the static. Fly to the south gate at Mos Eisley and reopen Story there to commit to your path. Your saved training stays on file.",
                 "Keep free study or enter the campaign permanently.",
                 choice("Begin the story on Tatooine",START),choice("Visit Dathomir for Sorcery",VISIT_COVEN),CLOSE_BOOK);
         if (step==CALL) {
             if (!nearPort || data(p).getBoolean("arrival")) return scene(0,"suns","Passage home","Port dispatcher",
-                    "Your family is waiting at the south gate. There's room on the next shuttle if you travel on foot.",
-                    "Return to the gate at Mos Eisley.",choice("Land on Tatooine",START));
+                    "Your family is waiting at the south gate. Chart the port, take the pilot seat and use /story fly above the rooftops.",
+                    "Return to the gate at Mos Eisley.",choice("Chart Tatooine",START));
             if (branch==0) return scene(0,"suns","I   The falling engine","Master Irin  /  To your parents",
                     "Mara. Jori. That engine weighed three tonnes. I saw your child hold it in the air until every mechanic crawled free. In forty years with the Jedi I have never felt such power in the Force.",
                     "Mos Eisley   /   The last shuttle before dusk",choice("Listen at the doorway",NEXT));
@@ -144,7 +152,7 @@ final class Chapters {
             return scene(2,"jedi","The last boarding call","Jori  /  Your father",
                     "My first ship. Berth seven. The number's nearly worn away. The Jedi can teach you what to do with those hands. Or the night crew can get you past the gate. Either way, you get to choose.",
                     "Irin leads to the Jedi or Sith. Slip away for freight, bounties or the coven. This choice is permanent.",
-                    choice("Board with Irin  /  Jedi",FOLLOW),choice("Slip away  /  Runaway",FLEE));
+                    choice("Follow Irin  /  Jedi",FOLLOW),choice("Slip away  /  Runaway",FLEE));
         }
         if (step==RUNAWAY) return scene(0,"escape","II   Berth seven","Ves  /  Night dispatcher",
                 "Jori's kid? Keep your head down. A freighter needs a pilot. The Guild needs a tracker. And that green light on the far pad means the women of Dathomir have heard about the engine.",
@@ -222,13 +230,13 @@ final class Chapters {
                         case FOCUS -> "Face the blue lens and hold Sneak.";
                         case KYBER -> "Cross the ice to the north dais. Hold Sneak to draw kyber.";
                         case FORGE -> "Forge your saber with /trials at the dais or the hall bench.";
-                        case STRIKE -> p.getX()<90 ? "Enter the hall with /trials at the dais or entrance font." : "Strike the cyan eye in the training ring.";
-                        case GUARD -> "Face the amber pulse and guard.";
+                        case STRIKE -> p.getX()<90 ? "Follow the lanterns east at Z 48, then north at X 160." : "Land three strikes on the cyan eye in the training ring.";
+                        case GUARD -> "Guard two pulses. Follow the eye as it moves.";
                         case RETURN -> "Guard the pulse, then strike on cyan.";
                         case SCOUT -> "Build your scout at the south bench.";
-                        default -> "Take the oath at the north font. Keep one slot free for your cloak.";
+                        default -> "Repeat the three lights at the north font. Leave room for your cloak.";
                     } : "Ilum  /  Follow the blue light.",
-                    onIce ? TRIALS : choice("Passage to Ilum",ILUM),home);
+                    onIce ? TRIALS : choice("Chart Ilum",ILUM),home);
         }
         if (step==KNIGHT) {
             var mission=Shatterpoint.mission(p);

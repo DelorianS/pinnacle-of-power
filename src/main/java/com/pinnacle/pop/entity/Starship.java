@@ -111,6 +111,25 @@ public final class Starship extends Entity {
     public void requestBoost(boolean held) { boostUntil = held && jumpTicks()==0 ? tickCount+12 : 0; }
 
     private ResourceLocation course;
+    private BlockPos storyFix;
+    private UUID storyPilot;
+
+    /** The server journal supplies the fix, including story-only systems absent from the shop chart. */
+    public boolean storyJump(ServerPlayer pilot, ResourceLocation id, BlockPos fix) {
+        var target=Galaxy.level(pilot.server,id);
+        if (getControllingPassenger()!=pilot || jumpTicks()>0 || target==null || target==level()
+                || !target.getWorldBorder().isWithinBounds(fix)) return false;
+        if (level().getHeight(Heightmap.Types.MOTION_BLOCKING,getBlockX(),getBlockZ())+6>getY()) {
+            pilot.displayClientMessage(Component.literal("Climb six blocks above the roofline, then /story fly"),true);
+            return false;
+        }
+        course=id;
+        storyFix=fix;
+        storyPilot=pilot.getUUID();
+        ArrivalChunks.approach(target,level().dimension().location(),fix);
+        entityData.set(JUMP,JUMP_TICKS);
+        return true;
+    }
     private UUID owner, vesselId;
     private boolean jumping;
     private double sampledAltitude=Double.NaN;
@@ -653,6 +672,7 @@ public final class Starship extends Entity {
             abort();
             return;
         }
+        if (storyPilot!=null && !storyPilot.equals(pilot.getUUID())) { abort(); return; }
         int left = jumpTicks() - 1;
         Vec3 tail = local(fighter() ? exhaust(0) : isShuttle() ? new Vec3(0,1.35,-5.2) : isFalcon() ? new Vec3(0,2.8,-10.9) : new Vec3(0, .8, -3.3));
         level.sendParticles(ParticleTypes.END_ROD, tail.x, tail.y, tail.z, 4, .5, .4, .5, .06);
@@ -661,6 +681,12 @@ public final class Starship extends Entity {
         var to = Galaxy.destination(level.getServer(), course);
         ServerLevel target = Galaxy.level(level.getServer(), course);
         course = null;
+        if (storyFix!=null) {
+            var fix=storyFix;
+            abort();
+            if (target!=null && target!=level) travel(target,fix);
+            return;
+        }
         if (to == null || target == null || target == level) return;
         // Fare is taken at departure, so an aborted countdown costs nothing.
         if (!Galaxy.freeTravel(pilot) && !Credits.spend(pilot, Galaxy.fare(level, to))) {
@@ -671,12 +697,16 @@ public final class Starship extends Entity {
     }
 
     private void abort() {
+        storyFix=null;
+        storyPilot=null;
         course = null;
         entityData.set(JUMP, 0);
     }
 
     /** Moves the ship and everyone aboard, arriving in open air above the surface. */
-    public Starship travel(ServerLevel target) {
+    public Starship travel(ServerLevel target) { return travel(target,null); }
+
+    private Starship travel(ServerLevel target, BlockPos fix) {
         Starship next = ModEntities.STARSHIP.get().create(target);
         if (next == null) return null;
         var border = target.getWorldBorder();
@@ -684,6 +714,7 @@ public final class Starship extends Entity {
         double z = Mth.clamp(getZ(), border.getMinZ() + 32, border.getMaxZ() - 32);
         var id=target.dimension().location();
         var destination=ArrivalChunks.fixed(target,level().dimension().location());
+        if (destination==null && fix!=null) destination=fix;
         boolean capital=destination!=null && id.equals(Coruscant.CITY);
         boolean naboo=destination!=null && id.equals(Naboo.WORLD);
         boolean bespin=destination!=null && id.equals(Bespin.WORLD);
@@ -726,7 +757,7 @@ public final class Starship extends Entity {
         next.restoreFrom(this);
         next.entityData.set(JUMP, 0);
         next.setDeltaMovement(Vec3.ZERO);
-        boolean faceNorth = yavin || kessel || mandalore || bespin || naboo || tatooine || expedition;
+        boolean faceNorth = fix!=null || yavin || kessel || mandalore || bespin || naboo || tatooine || expedition;
         float arriveYaw = capital ? 90 : faceNorth ? 180 : getYRot();
         float arrivePitch = yavin ? 7 : kessel ? 35 : mandalore ? 42 : bespin ? 22 : capital ? 19 : naboo ? 14 : tatooine ? 31 : orbitalJump ? 62 : expedition ? 29 : 0;
         if (pad!=null) {

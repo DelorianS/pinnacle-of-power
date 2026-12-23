@@ -155,6 +155,9 @@ public class ModEntities {
             EntityType.Builder.of(TempleJedi::new, MobCategory.CREATURE).sized(.6f,1.95f)
                     .clientTrackingRange(7).noSave().noSummon().build("temple_jedi"));
 
+    public static final RegistryObject<EntityType<com.pinnacle.pop.city.LiftCar>> LIFT_CAR = ENTITIES.register("lift_car", () ->
+            EntityType.Builder.of(com.pinnacle.pop.city.LiftCar::new, MobCategory.MISC).sized(.98f,.25f)
+                    .clientTrackingRange(6).updateInterval(1).noSummon().fireImmune().build("lift_car"));
     public static final RegistryObject<EntityType<NightTrain>> NIGHT_TRAIN = ENTITIES.register("night_train", () ->
             EntityType.Builder.of(NightTrain::new, MobCategory.MISC).sized(2.1f,2.5f)
                     .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune().build("night_train"));

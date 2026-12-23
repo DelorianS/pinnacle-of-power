@@ -80,13 +80,13 @@ public final class Starlight {
     private static final List<Mission> JEDI=List.of(
             new Mission(Quest.ALLIANCES,Coruscant.PORT,List.of(CONTACT,BOMB,MARKSMAN,AID)),
             new Mission(Quest.FALLEN_FRIEND,24,WEST_RUIN,EAST_RUIN,DESERTER,WARBLADE),
-            new Mission(Quest.SIEGE,26,BOARDERS,BULKHEAD,BREACH),
+            new Mission(Quest.SIEGE,HangarLift.APPROACH,List.of(BOARDERS,BULKHEAD,BREACH)),
             new Mission(Quest.MASTER_OF_DAWN,41,MEMORY,DEBT,NAME,ASCENDANT,STORM,OVERLOAD,HEART),
             new Mission(Quest.A_NEW_DAWN,18,LEGACY));
     private static final List<Mission> SITH=List.of(
             new Mission(Quest.OBSIDIAN,ExileWorlds.landing(ExileWorlds.MORABAND),List.of(RYN,APPRENTICE,CALL)),
             new Mission(Quest.MAGMA,29,PATROL,WEST_FURNACE,EAST_FURNACE,LEVIATHAN,FOUNDRY),
-            new Mission(Quest.ECLIPSE,26,MASTER,POD,USURPER),
+            new Mission(Quest.ECLIPSE,HangarLift.APPROACH,List.of(MASTER,POD,USURPER)),
             new Mission(Quest.LORD_OF_ASH,41,MEMORY,DEBT,NAME,FRIENDS,HEART),
             new Mission(Quest.IRON_CROWN,18,LEGACY));
     private static final String KEY="starlight", END="starlightEnding";
@@ -142,6 +142,7 @@ public final class Starlight {
         Beat b=beat(p);
         if (b==null) return "";
         if (!begun(p) || !here(p,b)) return "Open Story  •  "+mission(p).place.planet()+"  /  "+b.objective;
+        if (HangarLift.onRoof(p)) return "Flight deck  •  Take the lift at X 0 Z 26 down to the hangar";
         if (b.kind==RUN && !target(p).equals(b.pos)) return "Relight the spark  •  "+target(p).getX()+", "+target(p).getZ();
         String instruction=switch(b.kind) {
             case CHOICE -> "Open Story";

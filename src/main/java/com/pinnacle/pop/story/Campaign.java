@@ -164,7 +164,7 @@ public final class Campaign {
         if (data(p).getBoolean("arrival")) {
             // Transfer after the login handshake, outside both dimensions' entity tick loops.
             Scheduler.later(2,() -> {
-                if (!p.hasDisconnected() && p.isAlive() && data(p).getBoolean("arrival")) begin(p);
+                if (!p.hasDisconnected() && p.isAlive() && data(p).getBoolean("arrival")) spawnCharacter(p);
             });
         } else if (stage(p)==CALL || stage(p)==RUNAWAY) session(p).openAt=p.tickCount+55;
         else hint(p,"Open your chronicle with /story or Player ID → Story.");
@@ -182,13 +182,21 @@ public final class Campaign {
     @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
             clear(p);
+            if (!PowerData.root(p).contains(KEY)) return;
+            if (e.getTo().location().toString().equals(data(p).getString("course"))) {
+                data(p).remove("course");
+                if (e.getTo()==ExileWorlds.MORABAND && needsEscort(stage(p)) && tombVisit(p))
+                    session(p).escortUntil=p.tickCount+400;
+                if (e.getTo().location().equals(TatooineTowns.WORLD) && needsEscort(stage(p)))
+                    hint(p,"Meet Varo on foot at X "+TatooineTowns.EISLEY+" Z "+escortPosition(p).getZ()+". Open /story there.");
+            }
             if (e.getFrom()==ExileWorlds.MORABAND) data(p).remove("tombVisit");
         }
     }
     @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
             refresh(p);
-            hint(p,"Your chronicle is safe. Open /story for the next passage.");
+            hint(p,"Your chronicle is safe. Open /story to chart your next course.");
         }
     }
     static void clear(ServerPlayer p) {
@@ -205,7 +213,15 @@ public final class Campaign {
             s.nextRequest=p.tickCount+4;
             open(p,0);
             return 1;
-        }).then(Commands.literal("guide").executes(ctx -> {
+        }).then(Commands.literal("fly").executes(ctx -> fly(ctx.getSource().getPlayerOrException()) ? 1 : 0))
+                .then(Commands.literal("clear").executes(ctx -> {
+                    var p=ctx.getSource().getPlayerOrException();
+                    data(p).remove("course");
+                    StoryGuide.sync(p,session(p));
+                    hint(p,"Flight plan cleared.");
+                    return 1;
+                }))
+                .then(Commands.literal("guide").executes(ctx -> {
             var p=ctx.getSource().getPlayerOrException();
             boolean hidden=!data(p).getBoolean("hideGuide");
             data(p).putBoolean("hideGuide",hidden);
@@ -284,6 +300,11 @@ public final class Campaign {
         var action=page.options().get(index).action();
         switch (action) {
             case CLOSE -> { }
+            case ENGAGE -> fly(p);
+            case CANCEL_ROUTE -> {
+                data(p).remove("course");
+                StoryGuide.sync(p,s);
+            }
             case STARLIGHT -> Starlight.travel(p);
             case FIRST, SECOND -> Starlight.decide(p,action==Chapters.Action.FIRST);
             case JOURNAL -> JediTrials.open(p);
@@ -337,8 +358,8 @@ public final class Campaign {
             case FIND_ESCORT -> {
                 if (!canVisit(p)) return;
                 if (atEscort(p)) open(p,1);
-                // Let the dimension load and Varo appear before opening his dialogue.
-                else if (port(p)) session(p).openAt=p.tickCount+30;
+                else if (at(p,TatooineTowns.WORLD)) hint(p,"Meet Varo at X "+TatooineTowns.EISLEY+" Z "+escortPosition(p).getZ()+".");
+                else port(p);
             }
             case VISIT_TOMB, ACCEPT_ESCORT -> {
                 if (!canVisit(p)) return;
@@ -347,8 +368,7 @@ public final class Campaign {
                 if (!passage(p,ExileWorlds.MORABAND.location(),ExileWorlds.landing(ExileWorlds.MORABAND))) return;
                 if (stage(p)!=KNIGHT) data(p).putBoolean("tombVisit",true);
                 if (escorted) {
-                    session(p).escortUntil=p.tickCount+200;
-                    hint(p,"Varo  /  Past those red lights lies Bane’s tomb. From here you walk alone.");
+                    hint(p,"Varo  /  Fly the coordinates I sent. I’ll meet you on the other side.");
                 }
             }
             case ILUM -> passage(p,TrialGenerator.ILUM,JediTrials.landing(p));
@@ -368,18 +388,52 @@ public final class Campaign {
         }
     }
 
-    static boolean passage(ServerPlayer p,ResourceLocation id,BlockPos target) {
-        if (p.isPassenger() || p.isSpectator() || p.isSleeping() || Police.detained(p)
+    private static boolean grounded(ServerPlayer p) {
+        return !p.isAlive() || p.isSpectator() || p.isSleeping() || Police.detained(p)
                 || JediTrials.inBattle(p) || Bounties.onContract(p) || Smuggling.carrying(p)
-                || p.getLastHurtByMob()!=null && p.tickCount-p.getLastHurtByMobTimestamp()<100) {
-            hint(p,"Travel on foot, out of combat and custody. Finish active contracts first.");
+                || p.getLastHurtByMob()!=null && p.tickCount-p.getLastHurtByMobTimestamp()<100;
+    }
+
+    /** Journal choices only write a server-approved flight plan. Only the pilot can engage it. */
+    public static boolean passage(ServerPlayer p,ResourceLocation id,BlockPos target) {
+        if (grounded(p)) {
+            hint(p,"Finish combat, active contracts and customs before plotting a course.");
             return false;
         }
-        if (!data(p).getBoolean("arrival") && !p.isCreative() && !p.onGround()) { hint(p,"Stand on solid ground for passage."); return false; }
-        if (!JediTrials.travel(p,id,target)) return false;
-        clear(p);
-        if (active(p) && !opening(p) && stage(p)!=RUNAWAY) p.displayClientMessage(Component.literal("§6/story   §fObjectives and return passage"),true);
+        var level=Galaxy.level(p.server,id);
+        if (level==null || !level.getWorldBorder().isWithinBounds(target)
+                || com.pinnacle.pop.compat.AdAstraCompat.hiddenWorlds().contains(id.toString())) {
+            hint(p,"Route unavailable on this server.");
+            return false;
+        }
+        var d=data(p);
+        d.remove("course");
+        if (level==p.level()) {
+            hint(p,"Already on site. Travel to X "+target.getX()+"  Z "+target.getZ()+".");
+            return true;
+        }
+        d.putString("course",id.toString());
+        d.putLong("fix",target.asLong());
+        if (!d.getBoolean("flightKit")) {
+            d.putBoolean("flightKit",true);
+            if (!(p.getVehicle() instanceof com.pinnacle.pop.entity.Starship)
+                    && p.getInventory().countItem(SpaceRegistry.STARSHIP.get())==0)
+                gift(p,new ItemStack(SpaceRegistry.STARSHIP.get()));
+        }
+        hint(p,"Charted "+id.getPath().replace('_',' ')+". Deploy your ship outside, climb above the roofline and reopen Story to engage the drive.");
         return true;
+    }
+
+    static boolean fly(ServerPlayer p) {
+        var d=data(p);
+        if (!d.contains("course")) { hint(p,"Chart a destination in /story or /trials first."); return false; }
+        if (grounded(p) || !(p.getVehicle() instanceof com.pinnacle.pop.entity.Starship ship)
+                || ship.getControllingPassenger()!=p) {
+            hint(p,"Take the pilot seat and clear combat and contracts first.");
+            return false;
+        }
+        var id=ResourceLocation.tryParse(d.getString("course"));
+        return id!=null && ship.storyJump(p,id,BlockPos.of(d.getLong("fix")));
     }
     static boolean needsEscort(Stage step) { return step==SMUGGLER || step==HUNTER; }
     static boolean atEscort(ServerPlayer p) {
@@ -397,13 +451,26 @@ public final class Campaign {
         if (level==null) { hint(p,"Tatooine is unavailable. Check the server's planet data packs."); return false; }
         return passage(p,TatooineTowns.WORLD,portPosition(level));
     }
+    // Initial world placement is only invoked by the new-character login handshake.
+    private static void spawnCharacter(ServerPlayer p) {
+        var port=Galaxy.level(p.server,TatooineTowns.WORLD);
+        if (port==null) return;
+        var gate=portPosition(port);
+        if (port.noCollision(new net.minecraft.world.phys.AABB(gate).expandTowards(0,1,0).deflate(.08))) {
+            p.teleportTo(port,gate.getX()+.5,gate.getY(),gate.getZ()+.5,180,-5);
+            p.resetFallDistance();
+        }
+        begin(p);
+    }
+
     private static void begin(ServerPlayer p) {
-        boolean fresh=data(p).getBoolean("arrival");
-        if (!port(p)) {
-            hint(p,"Open /story to retry your Tatooine landing.");
+        if (!at(p,TatooineTowns.WORLD) || !portPosition(p.serverLevel()).closerToCenterThan(p.position(),16)) {
+            port(p);
             return;
         }
+        boolean fresh=data(p).getBoolean("arrival");
         data(p).remove("arrival");
+        if (!data(p).contains("watch")) data(p).putInt("watch",0);
         data(p).putLong("gate",p.blockPosition().asLong());
         data(p).putString("stage",CALL.name());
         if (fresh) {
@@ -513,6 +580,7 @@ public final class Campaign {
     @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e) {
         if (e.phase!=TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p instanceof FakePlayer
                 || !p.isAlive() || p.isSpectator() || !PowerData.root(p).contains(KEY)) return;
+        FirstWatch.tick(p);
         if (p.tickCount%10==0) {
             advance(p);
             StoryGuide.sync(p,session(p));

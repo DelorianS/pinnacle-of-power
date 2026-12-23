@@ -95,6 +95,7 @@ public final class SpaceClient {
             e.registerEntityRenderer(ModEntities.CLONE_CREW.get(), CloneCrewRenderer::new);
             e.registerEntityRenderer(ModEntities.FIGHTER.get(), FleetModels.DockRenderer::new);
             e.registerEntityRenderer(ModEntities.POD.get(), PodRenderer::new);
+            e.registerEntityRenderer(ModEntities.LIFT_CAR.get(), LiftRenderer::new);
             e.registerEntityRenderer(ModEntities.NIGHT_TRAIN.get(), NightTrainRenderer::new);
             e.registerEntityRenderer(ModEntities.STARSHIP.get(), StarshipRenderer::new);
         }

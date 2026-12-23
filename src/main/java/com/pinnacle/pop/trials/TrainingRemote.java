@@ -62,7 +62,7 @@ public final class TrainingRemote extends Mob {
     private static final int RIPOSTE_TICKS = 74;
     private UUID learner;
     private Vec3 center, bearing;
-    private int round, countdown = 44, opening;
+    private int round, countdown = 44, opening, hits, recover;
     private float oldExtension, extension;
 
     private TrainingRemote(EntityType<? extends TrainingRemote> type, Level level) {
@@ -136,7 +136,13 @@ public final class TrainingRemote extends Mob {
             setDeltaMovement(Vec3.ZERO);
             setPos(position().lerp(destination(p), opening > 0 ? .24 : .14));
         }
-        if (round == 0) return;
+        if (round == 0) {
+            if (recover>0 && --recover==0) {
+                entityData.set(SIGNAL,CYAN);
+                playSound(SoundEvents.AMETHYST_BLOCK_CHIME,.7f,1.2f+hits*.2f);
+            }
+            return;
+        }
         if (opening > 0) {
             if (--opening == 0) {
                 entityData.set(SIGNAL, AMBER);
@@ -195,6 +201,16 @@ public final class TrainingRemote extends Mob {
         p.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 16, .23, .23, .23, .14);
         p.serverLevel().sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 9, .12, .12, .12, .06);
         playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, .65f, 1 + .35f * round);
+        int required=3-round;
+        if (++hits<required) {
+            bearing=bearing.yRot(hits==1 ? 1.04f : -1.68f);
+            entityData.set(SIGNAL,AMBER);
+            if (round==0) recover=16;
+            else countdown=32;
+            JediTrials.tip(p,"§b"+"◆".repeat(hits)+"§7"+"◇".repeat(required-hits)
+                    +(round==0 ? "   §fFollow the eye • strike on cyan" : "   §fTurn with it • guard the second pulse"));
+            return;
+        }
         discard();
         JediTrials.trainingSuccess(p, round);
     }

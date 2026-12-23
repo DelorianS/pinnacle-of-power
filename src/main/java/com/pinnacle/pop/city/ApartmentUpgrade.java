@@ -82,7 +82,12 @@ public final class ApartmentUpgrade {
                 if (!HomePlan.covers(side,u,v,y)) continue;
                 var state = states[y-CityColumn.MIN];
                 var now = world.apply(cursor.set(x,y,z));
-                if (now == state) continue;
+                if (now == state || side<0 && LiftShaft.residentialCell(u,v,y,now)) continue;
+                if (side<0 && y==HomePlan.LOBBY && ((u==5 && v==5 && now.is(Coruscant.LIFT.get()))
+                        || (u==0 && v==0 && now.is(Coruscant.TITANIUM.get())))) {
+                    out.add(new Change(cursor.immutable(),state));
+                    continue;
+                }
                 if (old == null) {
                     old = new BlockState[4][];
                     for (int k = 0; k < 4; k++) old[k] = past[k/2].build(x,z,true,k%2 == 0).clone();

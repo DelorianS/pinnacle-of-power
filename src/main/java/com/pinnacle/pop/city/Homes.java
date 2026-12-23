@@ -167,10 +167,8 @@ public final class Homes extends SavedData {
         if (!level.getWorldBorder().isWithinBounds(hall)
                 || !level.getBlockState(hall.below()).isFaceSturdy(level,hall.below(),net.minecraft.core.Direction.UP)
                 || !level.noCollision(p,box) || level.containsAnyLiquid(box)) return Deal.BLOCKED;
-        p.teleportTo(level,dest.x,dest.y,dest.z,unit.sv()>0 ? 0 : 180,0);
-        p.resetFallDistance();
-        level.playSound(null,hall,SoundEvents.BEACON_ACTIVATE,SoundSource.BLOCKS,.5f,1.6f);
-        p.displayClientMessage(Component.translatable("homes.pinnacleofpower.arrived",name(unit)),true);
+        p.sendSystemMessage(Component.literal("§6"+name(unit).getString()+"  §f•  "+hall.toShortString()
+                +(hall.getY()>HomePlan.LOBBY ? "  §bResidents’ lift • 96, 84, -96" : "  §bTake the public lift to the Works")));
         return null;
     }
 

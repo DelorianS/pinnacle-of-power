@@ -51,6 +51,7 @@ public final class JediTrials {
         boolean jumped;
         final Gathering gathering = new Gathering();
         int pull, lastTarget = -1, cooldown, vows;
+        final CouncilEcho echo=new CouncilEcho();
         TrialWire.View previous;
     }
 
@@ -142,8 +143,7 @@ public final class JediTrials {
         var d = data(p);
         var v = new TrialWire.View(stage(p),action(p),Gathering.step(p),s.pull>0 ? s.lastTarget : -1,s.pull,d.getInt("crystal"),d.getInt("paint"),d.getBoolean("dock"),
                 StormSiege.score(p),StormSiege.seconds(p),d.getInt("best"),StormSiege.wave(p),open,
-                isSite(p.level()) && (d.contains("home") || (on(p,KAMINO) && d.getBoolean("shuttle"))
-                        || (on(p,ILUM) && p.getX()>110 && p.getX()<210 && Math.abs(p.getZ())<65)));
+                isSite(p.level()) && !StormSiege.fighting(p));
         if (open || !v.equals(s.previous)) {
             v.send(p);
             s.previous = v;
@@ -166,38 +166,20 @@ public final class JediTrials {
             return;
         }
         if (requested == Action.LEAVE && isSite(p.level())) {
-            if (!d.contains("home")) {
-                if (d.getBoolean("shuttle") && on(p,KAMINO) && travel(p,ILUM,PORT)) d.remove("shuttle");
-                else if (on(p,ILUM) && p.getX()>110 && p.getX()<210 && Math.abs(p.getZ())<65) travel(p,ILUM,PORT);
-                return;
-            }
-            if (StormSiege.fighting(p)) StormSiege.leave(p);
-            BlockPos pos = BlockPos.of(d.getLong("home"));
-            if (!travel(p,Galaxy.HOME,pos)) {
-                ServerLevel level = p.server.overworld();
-                BlockPos spawn = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                        level.getSharedSpawnPos());
-                travel(p,Galaxy.HOME,spawn);
-            }
-            if (p.level().dimension().equals(Level.OVERWORLD)) d.remove("home");
+            if (StormSiege.fighting(p)) return;
+            com.pinnacle.pop.story.Campaign.passage(p,Galaxy.HOME,p.server.overworld().getSharedSpawnPos());
             return;
         }
         if (requested != action(p)) return;
         switch (requested) {
-            case EMBARK -> {
-                long home = p.blockPosition().asLong();
-                if (!p.onGround() && !p.isCreative()) { tip(p,"Stand on solid ground to embark."); return; }
-                if (travel(p,ILUM,landing(p))) d.putLong("home",home);
-            }
-            case HALL -> travel(p,ILUM,Sanctuary.ENTRY);
-            case CROSS -> {
-                if (travel(p,KAMINO,PORT) && !d.contains("home")) d.putBoolean("shuttle",true);
-            }
+            case EMBARK -> com.pinnacle.pop.story.Campaign.passage(p,ILUM,PORT);
+            case HALL -> tip(p,"Walk south out of the glacier, then follow the eastern lanterns at Z 48.");
+            case CROSS -> com.pinnacle.pop.story.Campaign.passage(p,KAMINO,PORT);
             case FORGE -> {
                 if (!give(p,blade(choice,d.getInt("crystal")))) return;
                 d.putString("design",Sabers.Design.values()[choice].id);
                 advance(p,Stage.STRIKE);
-                if (near(p,Ilum.DAIS,7)) tip(p,"Saber forged  •  Open /trials to enter the training hall");
+                if (near(p,Ilum.DAIS,7)) tip(p,"Saber forged  •  Exit south to Z 48, then follow the lanterns east");
                 com.pinnacle.pop.mmo.GalacticProfile.addReputation(p,com.pinnacle.pop.mmo.GalacticFaction.JEDI_ORDER,80,"Lightsaber forged");
                 p.playNotifySound(Sabers.IGNITE.get(),SoundSource.PLAYERS,.7f,1.2f);
             }
@@ -206,7 +188,10 @@ public final class JediTrials {
                 advance(p,Stage.COUNCIL);
                 ScoutDroid.follow(p,choice+1);
             }
-            case VOW -> session.vows = 64;
+            case VOW -> {
+                session.echo.begin(p);
+                session.vows=65;
+            }
             case FIGHT -> StormSiege.join(p);
             default -> { }
         }
@@ -226,30 +211,6 @@ public final class JediTrials {
     }
 
     static void tip(ServerPlayer p, String line) { p.displayClientMessage(Component.literal(line),true); }
-
-    public static boolean travel(ServerPlayer p, ResourceLocation world, BlockPos at) {
-        var level = Galaxy.level(p.server,world);
-        if (level == null || (!world.equals(Galaxy.HOME) && AdAstraCompat.hiddenWorlds().contains(world.toString())) || !level.getWorldBorder().isWithinBounds(at)) {
-            tip(p,"That route is unavailable here.");
-            return false;
-        }
-        level.getChunkAt(at);
-        for (int i=0; i<8; i++) {
-            var pos = at.above(i);
-            if (!level.getBlockState(pos.below()).isFaceSturdy(level,pos.below(),net.minecraft.core.Direction.UP)
-                    || !level.getFluidState(pos).isEmpty() || !level.getFluidState(pos.above()).isEmpty()
-                    || !level.noCollision(new AABB(pos).expandTowards(0,1,0).deflate(.08))) continue;
-            if (com.pinnacle.pop.planet.PlanetProfile.find(world)!=null)
-                com.pinnacle.pop.net.FlightTransit.passage(p,level,pos);
-            p.teleportTo(level,pos.getX()+.5,pos.getY(),pos.getZ()+.5,180,-5);
-            p.setDeltaMovement(Vec3.ZERO);
-            p.resetFallDistance();
-            p.playNotifySound(SoundEvents.BEACON_ACTIVATE,SoundSource.PLAYERS,.6f,1.25f);
-            return p.level()==level;
-        }
-        tip(p,"The landing is obstructed.");
-        return false;
-    }
 
     public static boolean leap(ServerPlayer p) {
         if (!com.pinnacle.pop.story.Campaign.canTrain(p) || !on(p,ILUM) || p.getX() > 90 || p.onGround() || p.onClimbable() || p.isInWaterOrBubble()
@@ -317,6 +278,7 @@ public final class JediTrials {
 
     private static void ceremony(ServerPlayer p, Session s) {
         if (stage(p)!=Stage.COUNCIL || !near(p,Sanctuary.SEAL,6) || !on(p,ILUM)) { s.vows=0; return; }
+        if (s.vows==65 && !s.echo.tick(p)) return;
         int ticks=--s.vows;
         double a=ticks*.19;
         for (int i=0; i<4; i++,a+=Math.PI/2) {
@@ -353,6 +315,7 @@ public final class JediTrials {
         if (s.vows>0) ceremony(p,s);
         Stage step=stage(p);
         if (on(p,ILUM)) {
+            if (step==Stage.STRIKE && p.tickCount%4==0) EastWalk.listen(p);
             if (step==Stage.FOCUS || step==Stage.KYBER && !s.gathering.tick(p,Gathering.step(p))) channel(p,s,step);
             if (p.tickCount%20==0) {
                 int round=step.ordinal()-Stage.STRIKE.ordinal();

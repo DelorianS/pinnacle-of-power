@@ -28,6 +28,11 @@ public record StoryGuide(String title, String task) {
     static final StoryGuide NONE = new StoryGuide("", "");
 
     static StoryGuide current(ServerPlayer p) {
+        if (data(p).contains("course")) {
+            var target=net.minecraft.resources.ResourceLocation.tryParse(data(p).getString("course"));
+            if (target!=null && !at(p,target))
+                return new StoryGuide("Flight plan  /  "+target.getPath().replace('_',' '),"Climb above the roofs • Story → Engage hyperdrive");
+        }
         if (tombVisit(p)) {
             if (p.level().getDifficulty()==Difficulty.PEACEFUL)
                 return new StoryGuide("The Rule of Two","The spirit sleeps in Peaceful. Open Story to return.");
@@ -48,7 +53,7 @@ public record StoryGuide(String title, String task) {
         return switch (step) {
             case CALL -> {
                 if (!at(p,TatooineTowns.WORLD) || data(p).getBoolean("arrival"))
-                    yield new StoryGuide("Twin Suns", "Choose Land on Tatooine");
+                    yield new StoryGuide("Twin Suns", "Chart Tatooine • Fly to Mos Eisley");
                 int page = bookmark(p);
                 yield new StoryGuide("Twin Suns   " + (page+1) + "/3", switch (page) {
                     case 1 -> "Turn over Jori’s docking token";
@@ -58,7 +63,7 @@ public record StoryGuide(String title, String task) {
             }
             case RUNAWAY -> new StoryGuide("Berth Seven", "Choose a life with Ves");
             case INITIATE, PADAWAN -> at(p,TrialGenerator.ILUM) ? NONE :
-                    new StoryGuide("Jedi trials", "Choose Passage to Ilum");
+                    new StoryGuide("Jedi trials", "Open Story and chart Ilum");
             case WITCH, LEGACY -> sorcery(p) ? NONE : p.level().dimension()==ExileWorlds.DATHOMIR
                     ? new StoryGuide("Veil tree",Visions.directions(p))
                     : step==Stage.WITCH ? new StoryGuide("Veil tree","Return to Dathomir") : NONE;
@@ -120,7 +125,7 @@ public record StoryGuide(String title, String task) {
         boolean palace=count>=3;
         String task=palace ? "Take a live file at Jabba’s palace" : "Find Gingar in the cantina";
         return new StoryGuide(palace ? "Living proof" : "Guild files   "+count+"/3",at(p,TatooineTowns.WORLD)
-                ? task+" at "+Contract.deskX(palace)+", "+Contract.deskZ(palace) : "Book passage to Mos Eisley");
+                ? task+" at "+Contract.deskX(palace)+", "+Contract.deskZ(palace) : "Chart Mos Eisley");
     }
 
     static void sync(ServerPlayer p, Session s) {

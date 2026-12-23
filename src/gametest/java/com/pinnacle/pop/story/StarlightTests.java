@@ -114,6 +114,15 @@ public class StarlightTests {
                 if (!begun(p) || !here(p,current)) {
                     p.setOnGround(true);
                     answer(p,0);
+                    if (!here(p,current)) {
+                        var level=Galaxy.level(p.server,mission(p).place.world());
+                        var dock=net.minecraft.core.BlockPos.of(data(p).getLong("fix"));
+                        flyCourse(h,p,level,dock);
+                        if (level.getChunkSource().getGenerator() instanceof StorySite) {
+                            int surface=level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,dock.getX(),dock.getZ());
+                            h.assertTrue(surface<=dock.getY()+1,"Open landing at "+current+" (surface "+surface+")");
+                        }
+                    }
                     h.assertTrue(here(p,current) && begun(p),"Passage to "+current);
                 }
                 var previous=mission(p);

@@ -110,15 +110,6 @@ public final class HomePlan {
         return null;
     }
 
-    /** Residents' lift: gallery lobby, lower penthouses, upper penthouses. Null when this is a public turbolift. */
-    static int[] nextLift(int x, int y, int z) {
-        int u = x-X, v = z+Z;
-        if (y == LOBBY && u == 5 && v == 5) return new int[]{X, DECKS[0], -Z};
-        if (u != 0 || v != 0) return null;
-        if (y == DECKS[0]) return new int[]{X, DECKS[1], -Z};
-        return y == DECKS[1] ? new int[]{X+5, LOBBY, 5-Z} : null;
-    }
-
     private static String facing(String block, String way) { return ID+block+"[facing="+way+"]"; }
     private static String styled(String block, String way, int style) { return ID+block+"[facing="+way+",style="+style+"]"; }
 
@@ -206,7 +197,7 @@ public final class HomePlan {
         if (lot > 0 || r > 9) return null;
         if (h == -1) return DARK;
         if (h == 0) {
-            if (u == 5 && v == 5) return LIFT;
+            if (u == 0 && v == 0) return LIFT;
             return r == 9 || Math.abs(u-5) <= 1 && Math.abs(v-5) <= 1 ? GOLD : Math.min(a,b) == 0 || r == 4 ? SILVER : FLOOR;
         }
         if (h == 8) return SILVER;

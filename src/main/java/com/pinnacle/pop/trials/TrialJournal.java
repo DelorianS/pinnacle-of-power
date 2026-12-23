@@ -70,8 +70,8 @@ public final class TrialJournal extends Screen {
                 && com.pinnacle.pop.client.ClientState.path!=com.pinnacle.pop.power.ForcePath.LEGACY)
             return "Open /story for your assignment";
         if (v.seconds()>0) return v.wave()==0 ? "Incoming • Move to the pad" : "Wave "+v.wave()+"   /   "+v.score()+" down   /   "+v.seconds()+"s";
-        if (!ocean() && Minecraft.getInstance().player.getX()<90 && v.stage().ordinal()>=Stage.FORGE.ordinal() && v.action()==Action.NONE) return "Return to the entrance font";
-        if (v.action()==Action.HALL) return "Open /trials to reach the hall";
+        if (!ocean() && Minecraft.getInstance().player.getX()<90 && v.stage().ordinal()>=Stage.FORGE.ordinal() && v.action()==Action.NONE) return "Exit south • Follow Z 48 east to X 160";
+        if (v.action()==Action.HALL) return "South to Z 48 • East to X 160";
         if (v.action()==Action.CROSS) return "Open /trials for Kamino";
         if (v.action()==Action.FIGHT) return "Use the font to start defence";
         if (ocean()) return v.stage().ordinal() < Stage.DEFENCE.ordinal() ?
@@ -80,8 +80,8 @@ public final class TrialJournal extends Screen {
             case FOCUS -> "Aim at blue lens • Hold Sneak";
             case KYBER -> "North dais • Sneak to pull";
             case FORGE -> "Open /trials to forge";
-            case STRIKE -> "Strike cyan in the central ring";
-            case GUARD -> "Face amber • Guard with "+guard();
+            case STRIKE -> "Three cyan strikes • X 160 Z 14";
+            case GUARD -> "Two guards • Face amber • "+guard();
             case RETURN -> "Guard, then strike cyan";
             case SCOUT -> "Build a scout at the south font";
             case COUNCIL -> "Take vows in the north rotunda";
@@ -97,7 +97,7 @@ public final class TrialJournal extends Screen {
         }
         if (ocean() && view.stage().ordinal()<Stage.DEFENCE.ordinal()) return "The defence needs a knight. Fly to Ilum and seek the blue light in the ice sanctuary before joining this crew.";
         if (view.gathering()!=Gathering.Step.NONE) return view.gathering().details;
-        if (view.action()==Action.HALL) return color(view.crystal())+" kyber is bound to you. Enter the hall to continue your training.";
+        if (view.action()==Action.HALL) return color(view.crystal())+" kyber is bound to you. Exit south, walk east along Z 48 to X 160 and enter the hall from the south.";
         if (view.action()==Action.CROSS) return "A distress call cuts through the storm on Kamino. Cross to the landing pad and gather your crew around its font.";
         if (ocean()) return view.seconds()>0 ? "Stay on deck. After eight team kills, run through the three cyan rings to bring the shuttle up to 30 seconds early." :
                 "Use the south font to join the defence on Easy or higher. Stay on deck. Eight kills earn your team a victory. Personal best • "+view.best();
@@ -105,11 +105,11 @@ public final class TrialJournal extends Screen {
             case FOCUS -> "Walk north past the font. Look up at the suspended light and hold Sneak until the lens sings. Tap Jump again in midair to leap.";
             case KYBER -> "Follow the lit ledges north. From the far dais, look at a cyan, violet or amber spire and hold Sneak to pull your crystal free.";
             case FORGE -> "Your "+color(view.crystal()).toLowerCase(java.util.Locale.ROOT)+" kyber will power a swift dueling saber, a heavy crossguard or a double blade. Choose once at the dais or the hall forge.";
-            case STRIKE -> "Equip your saber. Walk into the centre of the ring and strike the moving cyan remote. Its practice pulses are harmless.";
-            case GUARD -> "Stay inside the ring and face the amber eye. Hold "+guard()+" with your saber lit to catch the pulse.";
+            case STRIKE -> "Take the lantern trail east at Z 48. In the ring, land three saber hits. Track the remote as it retreats and strike when the eye reopens.";
+            case GUARD -> "Stay inside the ring and face the amber eye. Hold "+guard()+" with your saber lit to catch both pulses. The second shot comes early from a new angle.";
             case RETURN -> "Guard an incoming pulse and strike while the iris is cyan. A perfectly timed return can end the lesson instantly.";
             case SCOUT -> "Return to the south font. Choose an enamel for your Kestrel scout. Its twin rotors keep it aloft while it mends you on Kamino.";
-            case COUNCIL -> "Walk north through the gallery. Stand beside the council font for the oath. Leave one inventory slot free for your Dawn cloak.";
+            case COUNCIL -> "Walk north through the gallery. Start at the council font. Watch three lights, then face each in order and tap Sneak. Leave room for your cloak.";
             case DEFENCE, KNIGHT -> "The council has opened the way to Kamino. Use the northern font to depart for the ocean station.";
         };
     }
@@ -139,10 +139,10 @@ public final class TrialJournal extends Screen {
             for (int i=0;i<3;i++) button(names[i],12+93*i,159,90,a,i);
         } else {
             String name=switch (a) {
-                case EMBARK -> "Depart for Ilum";
-                case HALL -> "Enter the training hall";
-                case CROSS -> "Answer the signal";
-                case VOW -> "Take the oath";
+                case EMBARK -> "Chart Ilum";
+                case HALL -> "Show walking route";
+                case CROSS -> "Chart Kamino";
+                case VOW -> "Begin the oath";
                 case FIGHT -> "Defend the platform";
                 default -> "Back to the trial";
             };
@@ -150,7 +150,7 @@ public final class TrialJournal extends Screen {
         }
         button("Close",12,187,57,Action.NONE,0);
         if (view.paint()>0) button(view.docked()?"Call scout":"Dock scout",75,187,96,Action.DOCK,0);
-        if (view.canReturn()) button("Return",177,187,111,Action.LEAVE,0);
+        if (view.canReturn()) button("Chart home",177,187,111,Action.LEAVE,0);
     }
 
     @Override public boolean isPauseScreen() { return false; }

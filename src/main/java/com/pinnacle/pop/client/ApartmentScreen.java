@@ -143,7 +143,7 @@ public final class ApartmentScreen extends Screen {
         buy.active = !pending && sale && !limit && after>=0 && view.counter();
         if (!buy.active) confirming = false;
         tour.active = !pending && view.counter() && row.open() && (sale || row.mine() || row.guest());
-        tour.setMessage(confirming ? Component.translatable("gui.cancel") : text(row.mine() ? "ride" : row.guest() ? "visit" : "tour"));
+        tour.setMessage(confirming ? Component.translatable("gui.cancel") : Component.literal("Directions"));
         buy.setMessage(confirming ? text("confirm",SpaceClient.credits(due)) : pending ? text("pending")
                 : !sale ? text(row.mine() ? "yours" : row.owner().isEmpty() ? "unavailable" : "sold")
                 : limit ? text("held") : !view.counter() ? text("counter") : text("buy",SpaceClient.credits(due)));

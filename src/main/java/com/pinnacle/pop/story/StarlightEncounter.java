@@ -44,12 +44,17 @@ public final class StarlightEncounter {
         Beat b=beat(p);
         if (b==null || !begun(p) || !p.isAlive() || p.isSpectator() || p.isSleeping() || p.isPassenger()
                 || !here(p,b)) return;
+        if (HangarLift.onRoof(p)) return;
         if (at(p,StorySite.VAULT)) {
             if (p.tickCount%3==0) sky(p);
             // A hand offered at the ruins or the gate comes back once, even across a reconnect.
             if (p.getY()<91 && p.getDeltaMovement().y<0 && !data(p).getBoolean("caught")
                     && chose(p,sith(p) ? RYN_ALIVE : DAREN)
-                    && JediTrials.travel(p,StorySite.VAULT,new BlockPos(0,97,12))) {
+                    && p.getY()>80) {
+                Vec3 pull=new Vec3(.5,97,12.5).subtract(p.position()).multiply(1,0,1);
+                p.setDeltaMovement(pull.scale(1.0/Math.max(16,pull.length())).add(0,1.65,0));
+                p.hurtMarked=true;
+                p.resetFallDistance();
                 data(p).putBoolean("caught",true);
                 hint(p,sith(p) ? "Ryn  /  An apprentice is good for something after all."
                         : "Daren  /  One hand to catch the fallen. We’re even.");

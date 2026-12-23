@@ -137,6 +137,10 @@ public final class CityColumn implements TemplePlan.Column {
             towers(i,j,u,v,lot);
             if (lived) festoon(i,j,u,v,edge,line);
             lift(Math.abs(u-20),b);
+            if ((j&3)==1 && Math.abs(u-20)<=1 && b<=1) {
+                set(121,u==20 && b==0 ? Coruscant.LIFT.get().defaultBlockState() : GOLD);
+                fill(122,125,AIR);
+            }
         }
         if (market && Math.abs(x-96)<=13 && Math.abs(z)>=35 && Math.abs(z)<=56)
             bazaar(Math.abs(x-96), Math.abs(z));

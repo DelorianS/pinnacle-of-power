@@ -59,6 +59,7 @@ public final class StorySite extends FlatLevelSource {
     private BlockState[] column(BlockState[] out,int x,int z) {
         Arrays.fill(out,AIR.defaultBlockState());
         plan.get().apply(out,x,z,DECK-MIN);
+        if ("eclipse".equals(site)) HangarLift.column(out,x,z);
         return out;
     }
 

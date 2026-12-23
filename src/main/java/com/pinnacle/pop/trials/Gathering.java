@@ -4,6 +4,7 @@ import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.power.PowerManager;
 import com.pinnacle.pop.story.Campaign;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -58,6 +59,22 @@ public final class Gathering {
     private int hold, side;
     private boolean release;
     private Vec3 still;
+    private int chordUntil;
+    private BlockPos lastLight;
+
+    private void choir(ServerPlayer p,BlockPos goal) {
+        if (p.tickCount%3!=0) return;
+        boolean linked=chordUntil>p.tickCount && lastLight!=null;
+        Vec3 end=Vec3.atCenterOf(goal);
+        if (linked) {
+            double t=1-(chordUntil-p.tickCount)%30/30d;
+            var spark=Vec3.atCenterOf(lastLight).lerp(end,t).add(0,Math.sin(t*Math.PI)*1.8,0);
+            p.serverLevel().sendParticles(p,ParticleTypes.END_ROD,true,spark.x,spark.y,spark.z,3,.06,.06,.06,.018);
+            if (p.tickCount%12==0) tip(p,"§bIce Choir  •  Reach the light in "+((chordUntil-p.tickCount+19)/20)+"s for a bonus");
+        }
+        double a=p.tickCount*.19;
+        p.serverLevel().sendParticles(p,ParticleTypes.SNOWFLAKE,true,end.x+Math.sin(a),end.y,end.z+Math.cos(a),4,.1,.3,.1,.02);
+    }
     private static void say(ServerPlayer p,String line) {
         p.sendSystemMessage(Component.literal("§b✦  §f"+line));
     }
@@ -71,10 +88,25 @@ public final class Gathering {
         var goal=step.goal();
         if (!goal.closerToCenterThan(p.position(),36)) { hold=0; return true; }
         if (step==Step.FIRST || step==Step.SECOND || step==Step.THIRD) {
+            choir(p,goal);
             if (!p.onGround() || !goal.closerToCenterThan(p.position(),1.96)) return true;
             int n=step.ordinal();
             data(p).putInt("crossing",n);
             say(p,MEMORY[n-1]);
+            if (n==1 || lastLight!=null && p.tickCount<chordUntil) {
+                chordUntil=p.tickCount+120;
+                lastLight=goal;
+                if (n==3) {
+                    data(p).putBoolean("choir",true);
+                    com.pinnacle.pop.space.Credits.add(p,75);
+                    say(p,"Sera  •  All three at once! I felt the whole ridge sing.   §6+75 credits");
+                }
+            } else lastLight=null;
+            for (int i=0;i<16;i++) {
+                double a=Math.PI*i/8;
+                p.serverLevel().sendParticles(p,ParticleTypes.END_ROD,true,goal.getX()+.5+Math.sin(a)*1.4,
+                        goal.getY()+.18,goal.getZ()+.5+Math.cos(a)*1.4,3,.04,.13,.04,.055);
+            }
             p.playNotifySound(SoundEvents.NOTE_BLOCK_CHIME.value(),SoundSource.PLAYERS,.9f,.6f+n*.26f);
             sync(p,false);
             return true;
@@ -96,6 +128,16 @@ public final class Gathering {
         int duration=mirror ? 60 : 40;
         if (hold++%20==0) p.playNotifySound(mirror ? SoundEvents.WARDEN_HEARTBEAT : SoundEvents.AMETHYST_BLOCK_RESONATE,
                 SoundSource.PLAYERS,.9f,.74f+hold*.012f);
+        if (mirror && hold%3==0) {
+            // The reflection's orbit collapses into the student's palm over three breaths.
+            double r=1.6*(duration-hold)/duration;
+            Vec3 point=left.lerp(p.getEyePosition().add(0,-.45,0),hold/(double)duration);
+            for (int i=0;i<3;i++) {
+                double a=hold*.17+i*2*Math.PI/3;
+                p.serverLevel().sendParticles(p,ParticleTypes.SOUL_FIRE_FLAME,true,
+                        point.x+Math.cos(a)*r,point.y+Math.sin(a)*r,point.z,1,0,0,0,0);
+            }
+        }
         int n=hold*10/duration;
         tip(p,(mirror ? "Breathe" : aim==1 ? "Lift Daren" : "Claim shard")+"   "+"◆".repeat(n)+"◇".repeat(10-n));
         if (hold<duration) return true;

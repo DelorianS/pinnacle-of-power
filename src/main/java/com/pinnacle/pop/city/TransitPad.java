@@ -2,12 +2,13 @@ package com.pinnacle.pop.city;
 
 import com.pinnacle.pop.bespin.Bespin;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.util.RandomSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -20,47 +21,68 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Public turbolifts share the same X/Z on all three decks. The residents' lift links the penthouses to their lobby. The next stop must still be intact. */
 final class TransitPad extends Block {
+    private static final BooleanProperty OPEN=BooleanProperty.create("open");
+
     TransitPad() {
         super(Properties.of().mapColor(MapColor.COLOR_CYAN).strength(4,8).sound(SoundType.METAL)
+                .noOcclusion().isSuffocating((s,l,p)->!s.getValue(OPEN)).isViewBlocking((s,l,p)->!s.getValue(OPEN))
                 .lightLevel(s -> 13).emissiveRendering((s,l,p) -> true));
+        registerDefaultState(defaultBlockState().setValue(OPEN,false));
+    }
+
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder) {
+        builder.add(OPEN);
+    }
+    // Keep a collision floor for bystanders even as the platform passes through.
+    @Override public RenderShape getRenderShape(BlockState state) {
+        return state.getValue(OPEN) ? RenderShape.INVISIBLE : RenderShape.MODEL;
+    }
+    static void retract(ServerLevel level, BlockPos pos) {
+        var state=level.getBlockState(pos);
+        if (!state.is(Coruscant.LIFT.get())) return;
+        if (!state.getValue(OPEN)) level.setBlock(pos,state.setValue(OPEN,true),2);
+        level.scheduleTick(pos,state.getBlock(),6);
+    }
+    static void close(ServerLevel level, BlockPos pos) {
+        var state=level.getBlockState(pos);
+        if (state.is(Coruscant.LIFT.get()) && state.getValue(OPEN)) level.setBlock(pos,state.setValue(OPEN,false),2);
+    }
+    @Override public void tick(BlockState state,ServerLevel level,BlockPos pos,RandomSource random) {
+        if (level.getEntitiesOfClass(LiftCar.class,new net.minecraft.world.phys.AABB(pos).inflate(0,3,0)).isEmpty())
+            close(level,pos);
+        else level.scheduleTick(pos,this,6);
     }
 
     @Override public InteractionResult use(BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
         boolean bespin = Bespin.WORLD.equals(level.dimension().location());
-        if ((!bespin && !level.dimension().location().equals(Coruscant.CITY)) || player.isPassenger()) return InteractionResult.PASS;
+        boolean eclipse=com.pinnacle.pop.story.StorySite.ECLIPSE.equals(level.dimension().location());
+        if ((!bespin && !eclipse && !level.dimension().location().equals(Coruscant.CITY)) || player.isPassenger()) return InteractionResult.PASS;
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
-        BlockPos next = bespin ? cloudStop(level,pos,p.isShiftKeyDown()) : cityStop(pos);
-        var dest = net.minecraft.world.phys.Vec3.atBottomCenterOf(next.above());
-        if (next.equals(pos) || !level.getBlockState(next).is(this) || !level.getWorldBorder().isWithinBounds(next)
-                || !level.noCollision(p,p.getDimensions(p.getPose()).makeBoundingBox(dest))) {
-            p.displayClientMessage(Component.translatable("city.pinnacleofpower.closed"),true);
+        if (!bespin && pos.equals(new BlockPos(HomePlan.X+5,HomePlan.LOBBY,5-HomePlan.Z))) {
+            BlockPos center=pos.offset(-5,0,-5);
+            if (level.getBlockState(center).is(Coruscant.TITANIUM.get())) {
+                server.setBlockAndUpdate(center,defaultBlockState());
+                server.setBlockAndUpdate(pos,Coruscant.GOLD.get().defaultBlockState());
+            }
+            p.displayClientMessage(Component.literal("Residents’ lift • center of the lobby"),true);
             return InteractionResult.CONSUME;
         }
-        flash(server,pos);
-        p.connection.teleport(dest.x,dest.y,dest.z,p.getYRot(),p.getXRot());
-        p.resetFallDistance();
-        flash(server,next);
-        if (!bespin && pos.getX()==96 && pos.getZ()==26 && next.getY()<0)
-            p.displayClientMessage(Component.literal(next.getY()==-15
-                    ? "§bNight Line  §7•  §fUse lift again for trains & shops"
-                    : "§bSkyport Central  §7•  §fNight Line  §6◆  §fDexter’s Diner one stop east"),true);
-        else p.displayClientMessage(Component.translatable("city.pinnacleofpower.floor",next.getY()+1),true);
+        if (!p.blockPosition().below().equals(pos)) {
+            p.displayClientMessage(Component.literal("Stand on the lift • Use to ride • Sneak to reverse"),true);
+            return InteractionResult.CONSUME;
+        }
+        boolean up=bespin || pos.getX()==HomePlan.X && pos.getZ()==-HomePlan.Z;
+        BlockPos next=nextStop(level,pos,up==p.isShiftKeyDown());
+        var dest=net.minecraft.world.phys.Vec3.atBottomCenterOf(next.above());
+        if (next.equals(pos) || !level.getWorldBorder().isWithinBounds(next)
+                || !level.noCollision(p,p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(dest))
+                || !LiftCar.board(server,pos,next,p))
+            p.displayClientMessage(Component.translatable("city.pinnacleofpower.closed"),true);
         return InteractionResult.CONSUME;
     }
 
-    private static BlockPos cityStop(BlockPos pos) {
-        int[] homes = HomePlan.nextLift(pos.getX(),pos.getY(),pos.getZ());
-        if (homes != null) return new BlockPos(homes[0],homes[1],homes[2]);
-        return pos.atY(switch (pos.getY()) {
-            case 84 -> -15;
-            case -15 -> -58;
-            case -58 -> 84;
-            default -> pos.getY();
-        });
-    }
-
-    private BlockPos cloudStop(Level level, BlockPos pos, boolean down) {
+    private BlockPos nextStop(Level level, BlockPos pos, boolean down) {
         // Each shaft stays in one chunk. Cycle intact stops, sneaking to reverse.
         int height = level.getHeight(), min = level.getMinBuildHeight();
         var cursor = pos.mutable();
@@ -69,10 +91,5 @@ final class TransitPad extends Block {
             if (level.getBlockState(cursor).is(this)) return cursor.immutable();
         }
         return pos;
-    }
-
-    private static void flash(ServerLevel level, BlockPos pad) {
-        level.playSound(null,pad,SoundEvents.BEACON_ACTIVATE,SoundSource.BLOCKS,.62f,1.6f);
-        level.sendParticles(ParticleTypes.END_ROD,pad.getX()+.5,pad.getY()+1.2,pad.getZ()+.5,18,.4,.25,.4,.12);
     }
 }

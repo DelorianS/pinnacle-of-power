@@ -10,7 +10,14 @@ The twin suns in the upper left show which of the three opening pages you reache
 
 Existing characters keep their location, items and training. Use `/story` to enter the campaign on Tatooine, or stay in free study and visit Dathomir for Sorcery. Starting the campaign changes which techniques are available. Earlier purchases and Jedi trial progress stay on file. The choice of career and the oath on Moraband are permanent per character. Rank, ritual checkpoints and mission rewards survive death. Normal inventory rules still apply.
 
-The book offers passage for your current objective. Travel on foot on solid ground, outside combat and custody, with no active bounty or spice consignment. You can take the shuttle back to Mos Eisley and reach the Overworld from there. New characters get an initial respawn at the gate. Existing characters keep their own respawn point.
+## Flying a story route
+
+Choose **Chart** in Story or the Jedi journal. The first course supplies a Wayfarer if you need one. Deploy it outside, take the pilot seat and climb six blocks above the rooftops. Press **.** to reopen Story and choose **Engage hyperdrive**, or use `/story fly`. Stay aboard during the charge. Fly the approach and disembark to continue. Clear an unused plan with `/story clear`. Finish combat, custody and active bounty or freight contracts before plotting a route. Existing characters start the campaign at the Mos Eisley south gate after landing.
+
+The yard recorder plays six fragments starting at 0:40, 3:20, 6:00, 8:40, 11:20 and 14:00 of active story time. An incoming fragment waits while you are aboard a vehicle, sleeping or recovering from an attack. Follow the spark, reach cover, duck, jump, trace two signals and kneel to transmit. Each fragment pays 25 credits. Recover at least four to earn another 100 at the end. Missing one leaves the main story intact.
+
+Stand on a cyan lift and use it to board. Sneak with an empty hand and use it to reverse direction. At the Coruscant skyport, the lifts at **96, 84, ±26** descend to the Works and then the Night Line. Look for gold trim in the residents’ lobby at **96, 84, −96**, copper along public shafts and teal in Cloud City. On the Eclipse, land on the roof, walk south to **0, 112, 26** and ride the red lift to the hangar.
+
 
 ## Galactic levels
 
@@ -52,7 +59,7 @@ Reading pages, traveling and repeating a claim give no Galactic XP. Enemy spawne
 
 | Milestone | What to do | Reward |
 | --- | --- | --- |
-| Initiate | Leave with Irin. Choose passage to Ilum. | Trial Holocron, Push, 1 skill point |
+| Initiate | Leave with Irin. Chart Ilum and fly there. | Trial Holocron, Push, 1 skill point |
 | Padawan | Complete [the Gathering](JEDI_TRIALS.md#listen-to-the-ice), choose what to save and forge a blade. | Pull, 2 points |
 | Knight | Finish the three remote lessons, build a scout and take the council oath. | Dawn cloak, Sling, 3 points |
 | The Stolen Chart | Help Sera on Coruscant, recover Vex on Geonosis and bring the evidence to Ilum. | Passage to Moraband |
@@ -69,7 +76,7 @@ Daybreak and Ashfall are separate workshop-compatible sabers. Your first lightsa
 
 ## The Starlight Vault
 
-Open **Story** after the Ilum vigil or the Sith oath. Existing Masters and Sith Lords can continue from their current saves. The book offers passage to each mission. A trip to the tomb pauses the campaign until you choose Resume.
+Open **Story** after the Ilum vigil or the Sith oath. Existing Masters and Sith Lords can continue from their current saves. The book charts each mission for your pilot. A trip to the tomb pauses the campaign until you choose Resume.
 
 * **The Beacon of Hope** starts with Sera on Coruscant. Protect the Alderaanian delegation, carry the old oath across Tython and hold the Eclipse against a boarding party. Who got the rescue recording affects the bomb timer. Daren remembers which hand you extended on Ilum. Your last order on the gun deck determines who reaches the ring.
 * **The Iron Crown** starts with Ryn at the Ashen Gate. Answer Sera, take the Mustafar foundry and discover what Vaelis ordered his engineers to build. During the boarding action you decide what becomes of your old master before facing your new one.
@@ -104,7 +111,7 @@ Run away to choose one of three careers.
 
 * **Smuggler** — Deploy the Wayfarer in open space and press **M** while piloting. Travel to Theed on Naboo. Take a contract from the Freight Fixer at -6, 124, 44, pack the cargo and fly to Coruscant. Three new [deliveries](SPICE.md) earn a Falcon.
 * **Bounty hunter** — Collect your Westar and jetpack. Meet Gingar in the Mos Eisley cantina at X -2056, Z 1057. Turn in three new live or elimination contracts for matched Westars.
-* **Witch** — Take the shuttle to Dathomir. Kneel in the green wisps at X 0, Z 28, 14 and 0, in order. Hold Sneak for two seconds at each, or track the moving gold wisp while sneaking for a faster finish and 15 extra XP per thread. The Veil Tree grants Sorcery, an ash cloak and four skill points. After initiation you can use Sorcery off-world.
+* **Witch** — Fly to Dathomir. Kneel in the green wisps at X 0, Z 28, 14 and 0, in order. Hold Sneak for two seconds at each, or track the moving gold wisp while sneaking for a faster finish and 15 extra XP per thread. The Veil Tree grants Sorcery, an ash cloak and four skill points. After initiation you can use Sorcery off-world.
 
 Your first new freight or hunting job earns an additional 350 credits. Story counts completed contracts from the day you chose that career. The [quest journal](QUESTS.md) tracks the current career under Hunter and lifetime contracts under Jobs. After earning the matched pair, return a live palace target to Jabba to complete the Hunter route.
 
@@ -117,7 +124,7 @@ Between jobs, open **Story → Field training** as a hunter or smuggler. Each sk
 
 ## Darth Bane’s tomb
 
-The tomb is available in free study, after the Jedi investigation or after the witch initiation. **Smugglers and bounty hunters** must finish three career jobs, then choose **Meet Varo in Mos Eisley** in the book and accept the corrupt Jedi’s escort for each crossing. He leaves you at the landing. During the visit, Story shows the tomb objective. Choose **Resume** to return to your current chapter, or take passage home. Free study visitors can return to the Overworld directly. Walk north past the three echoes and through the Ashen Gate. Under the eclipse, stand beside the sarcophagus and **sneak + right-click** the glowing rune at **0, 83, -27** with an empty main hand. The optional solo duel is available on Easy or higher. It leaves the oath at the gate untouched.
+The tomb is available in free study, after the Jedi investigation or after the witch initiation. **Smugglers and bounty hunters** must finish three career jobs, then choose **Meet Varo in Mos Eisley** in the book and accept the corrupt Jedi’s escort for each crossing. He leaves you at the landing. During the visit, Story shows the tomb objective. Choose **Resume** to return to your current chapter, or chart a course home. Free study visitors can chart the Overworld. Walk north past the three echoes and through the Ashen Gate. Under the eclipse, stand beside the sarcophagus and **sneak + right-click** the glowing rune at **0, 83, -27** with an empty main hand. The optional solo duel is available on Easy or higher. It leaves the oath at the gate untouched.
 
 Bane has 420 health and starts chaining two attacks at 280 health and three at 140. Sidestep the lightning lane, leave the triangular death mark and move behind his raised claw. For the **Rule of Two**, step outside the four-block ring for the Master, then rush inside for the Apprentice. Each hit he lands with the ring restores 8 health. Dodge both to expose him for 1.8 seconds and deal 75% extra damage. If he knocks you into the doorway, get back inside within three seconds.
 

@@ -163,6 +163,78 @@ public class CampaignTests {
         h.succeed();
     }
 
+    static void flyCourse(GameTestHelper h,ServerPlayer p,ServerLevel target,BlockPos gate) {
+        var start=p.serverLevel();
+        h.assertTrue(start!=target && data(p).getString("course").equals(target.dimension().location().toString())
+                && !fly(p),"Charting cannot move a pedestrian");
+        var ship=com.pinnacle.pop.registry.ModEntities.STARSHIP.get().create(start);
+        ship.moveTo(p.getX(),285,p.getZ(),0,0);
+        start.addFreshEntity(ship);
+        h.assertTrue(p.startRiding(ship,true),"Pilot takes the seat");
+        open(p,0);
+        h.assertTrue(visuals(p).page.options().get(0).action()==Chapters.Action.ENGAGE,"Pilot can engage from Story");
+        answer(p,0);
+        h.assertTrue(ship.jumpTicks()==com.pinnacle.pop.entity.Starship.JUMP_TICKS,"Pilot engages course");
+        for (int i=1;i<com.pinnacle.pop.entity.Starship.JUMP_TICKS;i++) ship.tick();
+        h.assertTrue(p.level()==start && ship.jumpTicks()==1,"Full countdown required");
+        ship.tick();
+        h.assertTrue(p.level()==target && p.getVehicle()!=null && !data(p).contains("course"),"Ship and pilot arrive together");
+        var next=p.getVehicle();
+        p.stopRiding();
+        next.discard();
+        p.moveTo(Vec3.atBottomCenterOf(gate));
+        p.setOnGround(true);
+    }
+
+    @GameTest(template="arena",batch="chronicle")
+    public static void liftRide(GameTestHelper h) {
+        var level=Galaxy.level(h.getLevel().getServer(),com.pinnacle.pop.city.Coruscant.CITY);
+        var p=actor(level,Stage.LEGACY);
+        var pad=new BlockPos(96,84,-26);
+        try {
+            p.moveTo(Vec3.atBottomCenterOf(pad.above()));
+            var hit=new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pad),net.minecraft.core.Direction.UP,pad,false);
+            level.getBlockState(pad).use(level,p,InteractionHand.MAIN_HAND,hit);
+            var car=p.getVehicle();
+            h.assertTrue(car instanceof com.pinnacle.pop.city.LiftCar && p.getY()==85,"Board at the actual dock");
+            var saved=new net.minecraft.nbt.CompoundTag();
+            h.assertTrue(car.save(saved) && saved.getInt("Destination")==-15,"Save the occupied car");
+            car.discard();
+            saved.putLong("Elapsed",108);
+            var restored=com.pinnacle.pop.registry.ModEntities.LIFT_CAR.get().create(level);
+            restored.load(saved);
+            level.addFreshEntity(restored);
+            p.startRiding(restored,true);
+            restored.tick();
+            h.assertTrue(Math.abs(restored.getY()-35.5)<.01,"Resume halfway after reconnect");
+            restored.discard();
+        } finally { discard(p); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="chronicle")
+    public static void recorder(GameTestHelper h) {
+        var p=actor(h.getLevel(),CALL);
+        try {
+            p.moveTo(0,100,0,0,0);
+            int start=Credits.get(p);
+            data(p).putInt("watch",0);
+            for (int i=0;i<18000;i++) {
+                int cue=(i-FirstWatch.FIRST)/FirstWatch.INTERVAL;
+                p.setOnGround(true);
+                p.setShiftKeyDown(cue==2 || cue==5);
+                FirstWatch.tick(p);
+            }
+            h.assertTrue(data(p).getInt("played")==6 && data(p).getInt("recovered")>=2,
+                    "Recorder offers six playable fragments in fifteen minutes");
+            h.assertTrue(Credits.get(p)>=start+50,"Pay for recovered fragments");
+            int paid=Credits.get(p);
+            for (int i=0;i<400;i++) FirstWatch.tick(p);
+            h.assertTrue(Credits.get(p)==paid,"No repeat payout");
+        } finally { discard(p); }
+        h.succeed();
+    }
+
     @GameTest(template="arena",batch="chronicle")
     public static void corruptJediPassage(GameTestHelper h) {
         var port=Galaxy.level(h.getLevel().getServer(),TatooineTowns.WORLD);
@@ -180,9 +252,11 @@ public class CampaignTests {
                 int meet=options.size()-1;
                 h.assertTrue(options.get(meet).action()==Chapters.Action.FIND_ESCORT,"Find Varo");
                 answer(p,meet);
+                flyCourse(h,p,port,gate);
                 h.assertTrue(p.level()==port && atEscort(p),"Meet at Mos Eisley before crossing");
                 p.tickCount+=30;
-                tick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END,p));
+                open(p,0);
+                answer(p,meet);
                 h.assertTrue(visuals(p).page.options().get(0).action()==Chapters.Action.ACCEPT_ESCORT,"Escort offered");
                 p.moveTo(Vec3.atBottomCenterOf(gate.south(15)));
                 answer(p,0);
@@ -191,10 +265,11 @@ public class CampaignTests {
                 answer(p,meet);
                 p.setOnGround(true);
                 answer(p,0);
+                flyCourse(h,p,p.server.getLevel(ExileWorlds.MORABAND),ExileWorlds.landing(ExileWorlds.MORABAND));
                 h.assertTrue(p.level().dimension()==ExileWorlds.MORABAND && stage(p)==step,"Escorted crossing for "+step);
                 Visions.tick(p,step,visuals(p));
                 h.assertTrue(visuals(p).actors!=null,"Varo accompanies the player");
-                p.tickCount+=200;
+                p.tickCount+=410;
                 Visions.tick(p,step,visuals(p));
                 h.assertTrue(visuals(p).actors==null,"Varo leaves the landing");
                 h.assertTrue(Chapters.page(p,0).options().stream().anyMatch(o -> o.action()==Chapters.Action.RETURN_PORT),"Free return");

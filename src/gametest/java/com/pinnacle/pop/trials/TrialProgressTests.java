@@ -101,9 +101,73 @@ public class TrialProgressTests {
                 focus(p,choice,85);
                 h.assertTrue(stage(p)==Stage.FORGE && Gathering.helped(p)==(side==0) && Gathering.keptShard(p)==(side==1)
                         && com.pinnacle.pop.power.PowerData.skillPoints(p)==start+side,"One outcome per player");
-                h.assertTrue(landing(p).equals(Sanctuary.ENTRY),"Return directly to the hall after binding");
+                h.assertTrue(landing(p).equals(Sanctuary.ENTRY),"The chart records the hall after binding");
                 h.assertTrue(action(p)==Action.FORGE,"Forge without leaving the dais");
                 h.assertTrue(p.position().equals(center),"The Gathering never moves the player");
+            } finally { ice.removePlayerImmediately(p,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED); }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="jedi_trials")
+    public static void trackTheEye(GameTestHelper h) {
+        var ice=com.pinnacle.pop.space.Galaxy.level(h.getLevel().getServer(),TrialGenerator.ILUM);
+        var chunks=new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
+        for (int x=9;x<=10;x++) for (int z=0;z<=1;z++) {
+            if (ice.setChunkForced(x,z,true)) chunks.add(new net.minecraft.world.level.ChunkPos(x,z));
+        }
+        h.startSequence().thenWaitUntil(()->{
+            for (int x=9;x<=10;x++) for (int z=0;z<=1;z++)
+                h.assertTrue(ice.isPositionEntityTicking(new net.minecraft.core.BlockPos(x*16,96,z*16)),"Ring loading");
+        }).thenExecute(()->{
+            try { checkRemote(h,ice); }
+            finally { for (var chunk:chunks) ice.setChunkForced(chunk.x,chunk.z,false); }
+        }).thenSucceed();
+    }
+
+    private static void checkRemote(GameTestHelper h,net.minecraft.server.level.ServerLevel ice) {
+        var p=apprentice(ice,"pivot");
+        p.moveTo(160.5,96,14.5,180,0);
+        ice.addNewPlayer(p);
+        try {
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,blade(0,1));
+            data(p).putString("stage",Stage.STRIKE.name());
+            h.assertTrue(trainingActive(p,0),"Student in the ring");
+            TrainingRemote.train(p,Sanctuary.RING,0);
+            var eyes=ice.getEntitiesOfClass(TrainingRemote.class,p.getBoundingBox().inflate(8),r->r.student()==p);
+            h.assertTrue(eyes.size()==1,"One remote for this apprentice");
+            var remote=eyes.get(0);
+            for (int i=0;i<3;i++) {
+                var start=remote.position();
+                h.assertTrue(remote.hurt(p.damageSources().playerAttack(p),2),"Cyan strike "+i);
+                if (i==2) break;
+                h.assertTrue(stage(p)==Stage.STRIKE && !remote.hurt(p.damageSources().playerAttack(p),2),"No spam strikes");
+                for (int k=0;k<16;k++) remote.tick();
+                h.assertTrue(remote.open() && start.distanceTo(remote.position())>1,"Remote changes angle");
+            }
+            h.assertTrue(remote.isRemoved() && stage(p)==Stage.GUARD,"Three clean contacts complete the first lesson");
+        } finally { ice.removePlayerImmediately(p,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED); }
+    }
+
+    @GameTest(template="arena",batch="jedi_trials")
+    public static void callAndResponse(GameTestHelper h) {
+        var ice=com.pinnacle.pop.space.Galaxy.level(h.getLevel().getServer(),TrialGenerator.ILUM);
+        for (int route=0;route<2;route++) {
+            var p=apprentice(ice,"echo"+route);
+            try {
+                p.moveTo(160.5,96,-23.5,180,0);
+                p.setOnGround(true);
+                data(p).putString("stage",Stage.COUNCIL.name());
+                data(p).putInt("crystal",route==0 ? 1 : 6);
+                data(p).putBoolean("shard",route==1);
+                request(p,Action.VOW,0);
+                focus(p,CouncilEcho.light(1),78);
+                focus(p,CouncilEcho.light(1),2);
+                h.assertTrue(stage(p)==Stage.COUNCIL,"Wrong first note replays the call");
+                focus(p,CouncilEcho.light(1),75);
+                for (int note=0;note<3;note++) focus(p,CouncilEcho.light(route==0 ? note : 2-note),2);
+                focus(p,CouncilEcho.light(1),70);
+                h.assertTrue(stage(p)==Stage.DEFENCE,"Answer the oath on path "+route);
             } finally { ice.removePlayerImmediately(p,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED); }
         }
         h.succeed();

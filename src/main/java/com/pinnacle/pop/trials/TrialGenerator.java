@@ -48,10 +48,20 @@ public final class TrialGenerator extends FlatLevelSource {
     }
 
     public static BlockState[] column(BlockState[] states, int x, int z, boolean ocean) {
-        java.util.Arrays.fill(states, Blocks.AIR.defaultBlockState());
-        if (ocean) Kamino.fill(states, x, z);
-        else if (!Sanctuary.fill(states, x, z)) Ilum.fill(states, x, z);
+        if (ocean) {
+            java.util.Arrays.fill(states, Blocks.AIR.defaultBlockState());
+            Kamino.fill(states, x, z);
+        }
+        else {
+            glacier(states,x,z);
+            EastWalk.carve(states,x,z);
+        }
         return states;
+    }
+
+    static void glacier(BlockState[] states,int x,int z) {
+        java.util.Arrays.fill(states, Blocks.AIR.defaultBlockState());
+        if (!Sanctuary.fill(states,x,z)) Ilum.fill(states,x,z);
     }
 
     @Override protected Codec<? extends ChunkGenerator> codec() { return CODEC; }

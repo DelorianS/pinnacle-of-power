@@ -86,7 +86,8 @@ public class ApartmentTests {
             WorksDispatch.deliver(first,terminal);
             WorksDispatch.deliver(first,terminal);
             h.assertTrue(WorksDispatch.fund(first)==120 && Credits.get(first)==price+180,"One payout per parcel");
-            h.assertTrue(Homes.visit(first,1)==null && first.getBlockX()==92,"Tour arrives in the public hall");
+            var before=first.position();
+            h.assertTrue(Homes.visit(first,1)==null && before.equals(first.position()),"Directions leave the visitor at the terminal");
             h.assertTrue(Homes.buy(first,1,price)==Homes.Deal.REPRICED && WorksDispatch.fund(first)==120,"Stale quote preserves credit");
             h.assertTrue(Homes.buy(first,1,price-120)==Homes.Deal.SOLD && WorksDispatch.fund(first)==0
                     && Credits.get(first)==300,"Housing credit applied once");
