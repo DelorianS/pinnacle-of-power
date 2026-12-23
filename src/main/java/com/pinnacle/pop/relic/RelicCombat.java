@@ -1,10 +1,10 @@
 package com.pinnacle.pop.relic;
 
+import com.pinnacle.pop.net.CombatCue;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.PlasmaBolt;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.power.PowerData;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -48,7 +48,7 @@ public final class RelicCombat {
         var s=Attunement.get(p);
         long now=p.level().getGameTime();
         s.lockUntil=now+100;
-        if (s.has(WIND)) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,80,1));
+        if (s.has(WIND)) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,80,1,false,false,true));
         if (s.has(CHIME)) PowerData.addMana(p,12);
         if (s.has(REPLY)) s.combo.blade=now+80;
         if (s.has(MANDATE)) s.combo.bolt=now+100;
@@ -62,7 +62,7 @@ public final class RelicCombat {
     }
     private static void flash(ServerPlayer p,ForceRelic r) {
         p.displayClientMessage(Component.literal("✦  "+r.title).withStyle(s->s.withColor(r.stat.color&0xFFFFFF)),true);
-        p.serverLevel().sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY()+1,p.getZ(),10,.35,.5,.35,.025);
+        CombatCue.RELIC.burst(p.serverLevel(),p.position(),r.stat.color);
         p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,.42f,1.65f);
     }
 
@@ -148,11 +148,11 @@ public final class RelicCombat {
             s.data.putLong("secondReady",now+1800);
             event.setAmount(Math.max(0,p.getHealth()-2));
             if (p.getHealth()<2) p.setHealth(2);
-            p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,80,1));
+            p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,80,1,false,false,true));
             flash(p,SECOND);
         } else if (s.has(CARAPACE) && now>=s.data.getLong("shellReady")) {
             s.data.putLong("shellReady",now+600);
-            p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION,120,0));
+            p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION,120,0,false,false,true));
             flash(p,CARAPACE);
         }
     }
@@ -172,11 +172,11 @@ public final class RelicCombat {
         }
         if (s.has(TIDE)) PowerData.addMana(p,5);
         if (s.has(HUNGER)) p.heal(1);
-        if (s.has(COMET)) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,80,1));
+        if (s.has(COMET)) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,80,1,false,false,true));
         if (s.has(CHAIN)) {
             p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
             p.removeEffect(MobEffects.WEAKNESS);
-            p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,60,0));
+            p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,60,0,false,false,true));
         }
         if (s.has(VAULT)) {
             var c=s.combo;

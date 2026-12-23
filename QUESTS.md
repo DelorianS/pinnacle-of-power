@@ -50,6 +50,8 @@ Equip one field ability. The default key is **semicolon**. Pressing it with an e
 | The Last Mask | **Clan's Reckoning** adds 5 melee damage with no other hostile within 6 blocks | **Hold the Line** knocks back visible foes within 5 blocks and grants Resistance II for 6s. 32s |
 | Spearhead | **Last Horizon** adds 6 damage against mobs beyond 18 blocks at full aim | **Rally Beacon** heals 3 hearts and grants Speed II and Resistance I for 8s. 45s |
 
+Look for amber brackets when Echo Sweep reveals a target. Blue panels mark protection, gold chevrons mark a rally, and red trails flow from enemies hit by Hollow Grasp. On Minimal particles, field boundaries and enemy attack warnings remain visible.
+
 Shelter and Rally Beacon include you, scoreboard allies and fellow campaign participants within 10 blocks. [Plating links](ARMOR.md#field-ability-links) trigger on successful casts.
 
 With **Star Wars Expansion** installed, Dust Cutter uses a vibroblade, Dead Letter uses an EE-3 and Static Rod uses a MagnaGuard staff. Without it you get an iron sword, a DL-44 and a diamond sword. Clan's Reckoning uses the **SW Planets** Darksaber when available and a netherite sword otherwise. The named perks and quest requirements stay the same.

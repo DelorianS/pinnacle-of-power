@@ -304,6 +304,9 @@ public class QuestTests {
             p.getInventory().clearContent();
             h.assertTrue(Technique.equip(p,first) && Technique.activate(p) && !Technique.activate(p)
                     && p.hasEffect(MobEffects.MOVEMENT_SPEED), "Cast once");
+            var speed=p.getEffect(MobEffects.MOVEMENT_SPEED);
+            h.assertTrue(!speed.isVisible() && speed.showIcon() && speed.getDuration()==80 && speed.getAmplifier()==2,
+                    "Breakaway keeps its duration, strength and status icon without potion particles");
             h.assertTrue(Quests.complete(p,Quest.FIELD_TEST) && Quests.claim(p,Quest.FIELD_TEST)
                     && Technique.equip(p,Quest.FIELD_TEST), "Equip a different ability");
             p.setHealth(10);
@@ -425,6 +428,8 @@ public class QuestTests {
             p.setHealth(10);
             h.assertTrue(castEarned(p,Technique.TRACE) && enemy.hasEffect(MobEffects.GLOWING)
                     && !other.hasEffect(MobEffects.GLOWING),"Echo Sweep only marks hostiles");
+            h.assertTrue(!enemy.getEffect(MobEffects.GLOWING).isVisible()
+                    && !enemy.getEffect(MobEffects.MOVEMENT_SLOWDOWN).isVisible(),"No potion particles on scanned targets");
             h.assertTrue(castEarned(p,Technique.DRAIN) && p.getHealth()==12 && enemy.getHealth()==before-4
                     && other.getHealth()==other.getMaxHealth(),"Hollow Grasp heals for hits on hostiles");
             h.assertTrue(castEarned(p,Technique.STAND) && p.hasEffect(MobEffects.DAMAGE_RESISTANCE),

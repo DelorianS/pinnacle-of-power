@@ -152,7 +152,7 @@ public enum WeaponCache {
         switch (cache) {
             case KNIFE -> { if (target.getHealth()>=target.getMaxHealth()) e.setAmount(e.getAmount()+3); }
             case STAFF -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,40,1));
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,40,1,false,false,true));
             case LIGHT -> {
                 if (focus.getOrDefault(p,0L)<=p.level().getGameTime()) {
                     com.pinnacle.pop.power.PowerManager.grantMana(p,3,0,false);

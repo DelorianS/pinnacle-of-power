@@ -29,6 +29,7 @@ public final class FxRender {
         ForceLightningFx.tick(mc.level);
         SaberFx.tick(mc.level);
         ForceVisuals.tick();
+        AbilityFx.tick(mc.level);
         SlingFx.tick(mc.level);
         Cataclysm.tick(mc.level);
     }
@@ -48,12 +49,13 @@ public final class FxRender {
         float partial = e.getPartialTick();
         ps.pushPose();
         if (solid) {
-            boolean needHalos = SaberFx.hasHalos() || ForceLightningFx.hasHalos() || BladeSparks.active();
-            boolean needEmissive = GlowBatch.OCULUS && (Bolts.hasActive() || ForceLightningFx.hasEmissive());
+            boolean needHalos = AbilityFx.active() || SaberFx.hasHalos() || ForceLightningFx.hasHalos() || BladeSparks.active();
+            boolean needEmissive = AbilityFx.active() || GlowBatch.OCULUS && (Bolts.hasActive() || ForceLightningFx.hasEmissive());
             if (needHalos || needEmissive) {
                 var batch = new GlowBatch(buffers, ps.last().pose(), cam);
                 if (needHalos) {
                     batch.begin(true);
+                    AbilityFx.light(batch,partial,cam);
                     if (SaberFx.hasHalos()) SaberFx.halos(batch, partial);
                     if (BladeSparks.active()) BladeSparks.draw(batch, partial);
                     if (ForceLightningFx.hasHalos()) ForceLightningFx.halos(batch, ps, partial);
@@ -61,8 +63,9 @@ public final class FxRender {
                 }
                 if (needEmissive) {
                     batch.begin(false);
-                    if (Bolts.hasActive()) Bolts.emissive(batch, partial);
-                    if (ForceLightningFx.hasEmissive()) ForceLightningFx.emissive(batch, partial);
+                    AbilityFx.draw(batch,partial,cam);
+                    if (GlowBatch.OCULUS && Bolts.hasActive()) Bolts.emissive(batch, partial);
+                    if (GlowBatch.OCULUS && ForceLightningFx.hasEmissive()) ForceLightningFx.emissive(batch, partial);
                     batch.end();
                 }
             }
@@ -96,7 +99,7 @@ public final class FxRender {
             GlowBatch.clear();
             ForceLightningFx.clear();
             InstinctFx.clear();
-            SaberFx.clear(); ForceVisuals.clear(); SlingFx.clear();
+            SaberFx.clear(); ForceVisuals.clear(); SlingFx.clear(); AbilityFx.clear();
             Cataclysm.clear();
         }
     }
@@ -107,7 +110,7 @@ public final class FxRender {
         GlowBatch.clear(); ForceLightningFx.clear(); Bolts.clear(); Decals.clear();
         Cataclysm.clear();
         InstinctFx.clear();
-        SaberFx.clear(); ForceVisuals.clear(); SlingFx.clear();
+        SaberFx.clear(); ForceVisuals.clear(); SlingFx.clear(); AbilityFx.clear();
         com.pinnacle.pop.client.ClientState.channelingSent = false;
     }
 

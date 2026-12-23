@@ -7,11 +7,10 @@ import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.registry.ForceSounds;
 import com.pinnacle.pop.net.FxKind;
-import net.minecraft.core.particles.DustParticleOptions;
+import com.pinnacle.pop.net.CombatCue;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 import com.pinnacle.pop.item.SaberStyle;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.registry.Arsenal;
@@ -35,8 +34,6 @@ import java.util.EnumSet;
 import java.util.function.Predicate;
 
 public final class SaberDuelist extends Monster {
-    private static final DustParticleOptions EMBERS = new DustParticleOptions(new Vector3f(1, .16f, .035f), .8f);
-    private static final DustParticleOptions SPRAY = new DustParticleOptions(new Vector3f(.12f, .8f, 1), .8f);
     // A mission owns its opponents and removes them on exit. Ordinary roaming duelists have no roster.
     private Predicate<ServerPlayer> opponents;
 
@@ -245,14 +242,7 @@ public final class SaberDuelist extends Monster {
     }
 
     private void signal(double radius) {
-        Vec3 front = getLookAngle();
-        Vec3 side = front.cross(new Vec3(0, 1, 0)).normalize();
-        Vec3 center = getEyePosition().add(front.scale(.7)).add(0, -.35, 0);
-        for (int i = 0; i < 10; i++) {
-            double angle = tickCount * .32 + i * Math.PI / 5;
-            Vec3 pos = center.add(side.scale(Math.cos(angle) * radius)).add(0, Math.sin(angle) * radius, 0);
-            ((ServerLevel) level()).sendParticles(heavy() || scout() ? EMBERS : SPRAY, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
-        }
+        CombatCue.READ.guard(this,radius,heavy() || scout() ? 0xFF4B1D : 0x45DDFF);
     }
 
     @Override protected void registerGoals() {
@@ -337,7 +327,7 @@ public final class SaberDuelist extends Monster {
             if (windup == 6) {
                 committed = target.position().subtract(position()).multiply(1, 0, 1).normalize();
                 Vec3 start = position().add(0, .16, 0);
-                Fx.line((ServerLevel) level(), heavy() ? EMBERS : SPRAY, start, start.add(committed.scale(2.5)), .25);
+                CombatCue.COMMIT.lane((ServerLevel)level(),start,committed,heavy() ? 0xFF4B1D : 0x45DDFF);
             }
         }
 

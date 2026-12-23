@@ -1,11 +1,11 @@
 package com.pinnacle.pop.relic;
 
+import com.pinnacle.pop.net.CombatCue;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.exile.BaneRelics;
 import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.power.PowerData;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -77,13 +77,12 @@ public final class RelicArts {
             m.getNavigation().stop();
         }
         p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY,60,0,false,false,true));
-        smoke(p);
+        veil(p);
         return true;
     }
 
-    private static void smoke(ServerPlayer p) {
-        p.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE,p.getX(),p.getY()+1,p.getZ(),34,.34,.65,.34,.04);
-        p.serverLevel().sendParticles(ParticleTypes.SOUL,p.getX(),p.getY()+1,p.getZ(),18,.28,.58,.28,.09);
+    private static void veil(ServerPlayer p) {
+        CombatCue.VEIL.burst(p.serverLevel(),p.position(),CombatCue.VEIL.color);
     }
 
     /** Require a visible hostile and a walkable landing behind it. Never cross a solid wall. */
@@ -106,22 +105,21 @@ public final class RelicArts {
                 || WalkNodeEvaluator.getBlockPathTypeStatic(world,feet.mutable())!=net.minecraft.world.level.pathfinder.BlockPathTypes.WALKABLE
                 || !clear(world,p,from,end.add(0,p.getEyeHeight(),0))
                 || !clear(world,p,p.position().add(0,.2,0),end.add(0,.2,0))) return false;
-        smoke(p);
+        CombatCue.BLINK.travel(p.serverLevel(),p.position(),end);
         p.connection.teleport(end.x,end.y,end.z,foe.getYRot(),0);
         p.fallDistance=0;
-        smoke(p);
         return true;
     }
 
     public static void molt(ServerPlayer p) {
         p.removeEffect(MobEffects.POISON);
         p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-        p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,300,0));
+        p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,300,0,false,false,true));
         for (var m:p.level().getEntitiesOfClass(Mob.class,p.getBoundingBox().inflate(4),
                 m->hostile(p,m) && m.distanceToSqr(p)<=16 && p.hasLineOfSight(m))) {
             m.knockback(1.35,p.getX()-m.getX(),p.getZ()-m.getZ());
         }
-        p.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK,p.getX(),p.getY()+.8,p.getZ(),12,1,.1,1,0);
+        CombatCue.REPULSE.field(p.serverLevel(),p.position(),4);
         p.playSound(SoundEvents.RAVAGER_ROAR,.45f,1.75f);
     }
 
@@ -143,7 +141,7 @@ public final class RelicArts {
             p.getCooldowns().addCooldown(BaneRelics.HELMET.get(),240);
             e.setAmount(e.getAmount()+8);
             p.heal(Math.min(6,foe.getHealth()));
-            p.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME,foe.getX(),foe.getY()+1,foe.getZ(),38,.45,.7,.45,.1);
+            CombatCue.DRAIN.drain(p,foe);
             p.playNotifySound(SoundEvents.WARDEN_SONIC_BOOM,SoundSource.PLAYERS,.55f,1.6f);
             p.displayClientMessage(Component.literal("§6Rule of Two   ◆   Life stolen"),true);
         } else if (distance>=16 && foe.getHealth()>e.getAmount()) {
@@ -154,7 +152,7 @@ public final class RelicArts {
     }
 
     private static void signal(ServerPlayer p,Mob m,long ticks) {
-        p.serverLevel().sendParticles(p,ParticleTypes.FLAME,true,m.getX(),m.getY()+m.getBbHeight()+.3,m.getZ(),7,.16,.12,.16,.015);
+        CombatCue.MARK.mark(p,m);
         p.displayClientMessage(Component.literal("§6Rule of Two   §f"+m.getName().getString()+"   §6Melee inside 4m   "+((ticks+19)/20)+"s"),true);
     }
 

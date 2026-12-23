@@ -1,5 +1,6 @@
 package com.pinnacle.pop.entity;
 
+import com.pinnacle.pop.net.CombatCue;
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.net.FxPacket;
 import com.pinnacle.pop.net.Network;
@@ -165,7 +166,7 @@ public final class PlasmaBolt extends ThrowableProjectile {
         Vec3 aim=target.getBoundingBox().getCenter().subtract(start).normalize();
         next.shoot(aim.x,aim.y,aim.z,3,0);
         if (!world.addFreshEntity(next)) return false;
-        world.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,start.x,start.y,start.z,18,.08,.08,.08,.19);
+        CombatCue.BANK.burst(world,start,color());
         Fx.soundVar(world,start,net.minecraft.sounds.SoundEvents.TRIDENT_HIT_GROUND,.9f,1.8f);
         return true;
     }

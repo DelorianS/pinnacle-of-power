@@ -120,7 +120,7 @@ public class ChainLightning extends Power {
 
     private void shock(ServerPlayer p, LivingEntity t, double dmg) {
         hurtMagic(p, t, dmg);
-        t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 1, false, true));
+        t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 1, false, false, true));
         Compat.stun(t, Compat.Stun.SHORT, 0.5f);
     }
 

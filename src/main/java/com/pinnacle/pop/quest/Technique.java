@@ -1,5 +1,6 @@
 package com.pinnacle.pop.quest;
 
+import com.pinnacle.pop.net.CombatCue;
 import com.pinnacle.pop.armor.Plating;
 import com.pinnacle.pop.campaigns.FrontTrooper;
 import com.pinnacle.pop.law.Police;
@@ -7,7 +8,6 @@ import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.power.PowerManager;
 import com.pinnacle.pop.registry.QuestSounds;
 import com.pinnacle.pop.util.Reward;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -114,13 +114,23 @@ public enum Technique {
             return false;
         }
         if (WeaponCache.read(p.getMainHandItem())==WeaponCache.GUILD)
-            p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING,100));
+            p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING,100,0,false,false,true));
         int delay=art.recoveryTicks(p);
         if (Plating.Link.MEDIC.active(p)) p.heal(2);
         if (Plating.Link.GUARD.active(p) && !p.hasEffect(MobEffects.ABSORPTION) && p.getAbsorptionAmount()==0)
-            p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION,100,0));
+            p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION,100,0,false,false,true));
         Quests.data(p).putLong(READY,now+delay);
-        p.serverLevel().sendParticles(ParticleTypes.END_ROD,p.getX(),p.getY(.5),p.getZ(),14,.45,.35,.45,.05);
+        switch (art) {
+            case BREAKAWAY -> CombatCue.BREAKAWAY.on(p);
+            case TRIAGE -> CombatCue.DRESSING.on(p);
+            case VEIL -> CombatCue.VEIL.burst(p.serverLevel(),p.position(),CombatCue.VEIL.color);
+            case TRACE -> CombatCue.SCAN.field(p.serverLevel(),p.position(),16);
+            case STAND -> CombatCue.REPULSE.field(p.serverLevel(),p.position(),5);
+            case SHELTER -> CombatCue.SHELTER.field(p.serverLevel(),p.position(),10);
+            case SIGNAL -> CombatCue.RALLY.field(p.serverLevel(),p.position(),10);
+            case FOCUS -> CombatCue.FOCUS.on(p);
+            case DRAIN -> { /* Only successful hits have a return trail. */ }
+        }
         p.playNotifySound(SoundEvents.BEACON_POWER_SELECT,SoundSource.PLAYERS,.48f,1.4f);
         Reward.SKILL.flash(p,art.title,Component.literal("Recovery  "+(delay+19)/20+"s"));
         Quests.sync(p,false);
@@ -130,8 +140,8 @@ public enum Technique {
     private boolean perform(ServerPlayer p) {
         switch (this) {
             case BREAKAWAY -> {
-                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,80,2));
-                p.addEffect(new MobEffectInstance(MobEffects.JUMP,80,1));
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,80,2,false,false,true));
+                p.addEffect(new MobEffectInstance(MobEffects.JUMP,80,1,false,false,true));
             }
             case VEIL -> p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY,120,0,false,false));
             case TRIAGE -> {
@@ -141,8 +151,8 @@ public enum Technique {
             }
             case FOCUS -> {
                 if (p.getHealth()>=p.getMaxHealth() && PowerData.mana(p)>=PowerData.maxMana(p)) return false;
-                PowerManager.grantMana(p,30,0,true);
-                p.addEffect(new MobEffectInstance(MobEffects.REGENERATION,80,1));
+                PowerManager.grantMana(p,30,0,false);
+                p.addEffect(new MobEffectInstance(MobEffects.REGENERATION,80,1,false,false,true));
             }
             case TRACE, STAND, DRAIN -> {
                 int radius=this==TRACE ? 16 : this==DRAIN ? 6 : 5;
@@ -153,19 +163,21 @@ public enum Technique {
                     int hits=0;
                     for (var m:targets) {
                         if (!m.hurt(p.damageSources().indirectMagic(p,p),4)) continue;
-                        p.serverLevel().sendParticles(ParticleTypes.SOUL,m.getX(),m.getY(.6),m.getZ(),6,.2,.3,.2,.03);
+                        CombatCue.DRAIN.drain(p,m);
                         if (++hits==3) break;
                     }
                     if (hits>0) p.heal(2*hits);
                     return hits>0;
                 }
                 if (this==TRACE && targets.isEmpty()) return false;
-                if (this==STAND) p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,120,1));
+                if (this==STAND) p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,120,1,false,false,true));
+                int marked=0;
                 for (var m:targets) {
                     if (this==STAND) m.knockback(1.2,p.getX()-m.getX(),p.getZ()-m.getZ());
                     else {
-                        m.addEffect(new MobEffectInstance(MobEffects.GLOWING,160));
-                        m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,60,1));
+                        if (marked++<12) CombatCue.CONTACT.mark(p,m);
+                        m.addEffect(new MobEffectInstance(MobEffects.GLOWING,160,0,false,false,true));
+                        m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,60,1,false,false,true));
                     }
                 }
             }
@@ -175,15 +187,15 @@ public enum Technique {
                             || ally!=p && !p.isAlliedTo(ally) && !com.pinnacle.pop.campaigns.Campaigns.squadmates(p,ally)) continue;
                     if (this==SHELTER) {
                         ally.clearFire();
-                        ally.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,140));
-                        ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,140,1));
-                        p.serverLevel().sendParticles(ParticleTypes.END_ROD,ally.getX(),ally.getY(.8),ally.getZ(),10,.3,.2,.3,0);
+                        ally.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,140,0,false,false,true));
+                        ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,140,1,false,false,true));
+                        CombatCue.WARD.on(ally);
                         continue;
                     }
                     ally.heal(6);
-                    ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,160,1));
-                    ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,160));
-                    p.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER,ally.getX(),ally.getY(.8),ally.getZ(),10,.3,.2,.3,0);
+                    ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,160,1,false,false,true));
+                    ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,160,0,false,false,true));
+                    CombatCue.INSPIRE.on(ally);
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.pinnacle.pop.power;
 
+import com.pinnacle.pop.net.CombatCue;
 import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.Config;
 import com.pinnacle.pop.net.FxKind;
@@ -315,11 +316,7 @@ public class PowerManager {
                 && p.level().getGameTime() < PowerData.surgeUntil(p)) {
             float heal = e.getAmount() * 0.25f;
             p.heal(heal);
-            if (p.level() instanceof ServerLevel l) {
-                var t = e.getEntity();
-                l.sendParticles(net.minecraft.core.particles.ParticleTypes.DAMAGE_INDICATOR,
-                        t.getX(), t.getY(0.6), t.getZ(), 4, 0.3, 0.3, 0.3, 0.1);
-            }
+            CombatCue.DRAIN.drain(p,e.getEntity());
         }
     }
 }

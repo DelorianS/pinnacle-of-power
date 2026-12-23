@@ -1,5 +1,6 @@
 package com.pinnacle.pop.power.impl;
 
+import com.pinnacle.pop.net.CombatCue;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.PlasmaBolt;
 import com.pinnacle.pop.net.FxKind;
@@ -7,7 +8,6 @@ import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.registry.Arsenal;
 import com.pinnacle.pop.util.Fx;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -76,7 +76,7 @@ public final class AssassinArt extends Power {
             mob.setTarget(null);
         // Armour and held items still draw on an invisible player, so clients skip the whole model.
         Fx.send(level, p.position(), 96, FxKind.ASSASSIN_CLOAK, p.getId(), CLOAK_TICKS);
-        smoke(level, p.position());
+        veil(level, p.position());
         Fx.soundVar(level, p.position(), SoundEvents.ILLUSIONER_MIRROR_MOVE, .8f, 1.3f);
         return true;
     }
@@ -90,9 +90,10 @@ public final class AssassinArt extends Power {
 
     /** Applied by the dart once it has actually dealt damage. Poison cannot kill, so a mark stays alive. */
     public static void envenom(LivingEntity target) {
-        target.addEffect(new MobEffectInstance(MobEffects.POISON, 120, 1));
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 1));
-        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0));
+        CombatCue.VENOM.on(target);
+        target.addEffect(new MobEffectInstance(MobEffects.POISON, 120, 1,false,false,true));
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 1,false,false,true));
+        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0,false,false,true));
     }
 
     private static boolean step(ServerPlayer p, ServerLevel level) {
@@ -108,7 +109,7 @@ public final class AssassinArt extends Power {
                 AABB box = p.getDimensions(p.getPose()).makeBoundingBox(spot);
                 if (!level.noCollision(p, box) || level.containsAnyLiquid(box) || !level.getWorldBorder().isWithinBounds(box)
                         || level.noCollision(p, box.move(0, -1.5, 0))) continue;
-                smoke(level, p.position());
+                CombatCue.BLINK.travel(level,p.position(),spot);
                 p.stopRiding();
                 Vec3 look = target.getEyePosition().subtract(spot.add(0, p.getEyeHeight(), 0));
                 float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
@@ -116,7 +117,6 @@ public final class AssassinArt extends Power {
                 p.teleportTo(level, spot.x, spot.y, spot.z, yaw, pitch);
                 p.setDeltaMovement(Vec3.ZERO);
                 p.fallDistance = 0;
-                smoke(level, spot);
                 Fx.soundVar(level, spot, SoundEvents.ENDERMAN_TELEPORT, .55f, 1.6f);
                 return true;
             }
@@ -150,8 +150,8 @@ public final class AssassinArt extends Power {
         return false;
     }
 
-    private static void smoke(ServerLevel level, Vec3 at) {
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + 1, at.z, 24, .3, .6, .3, .02);
+    private static void veil(ServerLevel level, Vec3 at) {
+        CombatCue.VEIL.burst(level,at,CombatCue.VEIL.color);
     }
 
     private static void reveal(ServerPlayer p) {

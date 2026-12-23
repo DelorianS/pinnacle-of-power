@@ -1,5 +1,6 @@
 package com.pinnacle.pop.armor;
 
+import com.pinnacle.pop.net.CombatCue;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.compat.SaberClash;
@@ -8,7 +9,6 @@ import com.pinnacle.pop.item.SaberItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -266,8 +266,7 @@ public enum Plating {
             for (var stack : wearer.getArmorSlots()) if (type.installed(stack)) pieces++;
             if (pieces==0 || !type.protects(event.getSource())) continue;
             amount *= 1 - type.percent * Math.min(pieces,4) / 100f;
-            if (type==PHRIK) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, wearer.getX(), wearer.getY(.6),
-                    wearer.getZ(), 2+pieces, .3,.4,.3,.08);
+            if (type==PHRIK) CombatCue.PLATE.on(wearer);
         }
         if (amount<event.getAmount()) event.setAmount(amount);
     }

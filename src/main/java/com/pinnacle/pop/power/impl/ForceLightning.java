@@ -1,5 +1,6 @@
 package com.pinnacle.pop.power.impl;
 
+import com.pinnacle.pop.net.CombatCue;
 import com.pinnacle.pop.Config;
 import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.compat.Compat;
@@ -183,8 +184,7 @@ public class ForceLightning extends Power {
         for (ServerPlayer ally : level.getPlayers(other -> other != p && other.isAlive() && !other.isSpectator()
                 && p.isAlliedTo(other) && p.distanceToSqr(other) <= HEAL_RADIUS * HEAL_RADIUS && p.hasLineOfSight(other))) {
             ally.heal(amount);
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
-                    ally.getX(), ally.getY(.55), ally.getZ(), 12, .35, .5, .35, .02);
+            CombatCue.DRESSING.on(ally);
         }
         Fx.send(level, p.position(), 64, FxKind.EMERALD_RELEASE, p.getId(), HEAL_RADIUS);
         Fx.soundVar(level, p.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1, 1.25f);

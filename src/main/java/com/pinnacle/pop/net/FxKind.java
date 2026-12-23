@@ -67,5 +67,6 @@ public final class FxKind {
     public static final int HURL = 53; // SLING layout, full-size terrain blocks
     public static final int ASSASSIN_CLOAK = 54; // player id, ticks
     public static final int DUEL_STATE = 55; // one duelist only: opponent id, poise, poise ceiling, ticks open
+    public static final int COMBAT_CUE = 56; // cue, actor (-1 fixed), origin xyz, direction or end xyz, radius, tint
     private FxKind() {}
 }

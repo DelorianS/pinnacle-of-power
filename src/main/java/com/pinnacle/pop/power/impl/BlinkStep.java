@@ -1,8 +1,8 @@
 package com.pinnacle.pop.power.impl;
 
+import com.pinnacle.pop.net.CombatCue;
 import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.util.Fx;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -36,8 +36,7 @@ public class BlinkStep extends Power {
         }
         if (dest == null) return false;
 
-        Fx.line(level, ParticleTypes.REVERSE_PORTAL, start.add(0, 1, 0), dest.add(0, 1, 0), 0.35);
-        level.sendParticles(ParticleTypes.PORTAL, start.x, start.y + 1, start.z, 40, 0.3, 0.8, 0.3, 0.6);
+        CombatCue.BLINK.travel(level,start,dest);
 
         // Slash everything along the path.
         AABB sweep = new AABB(start, dest).inflate(1.2, 1.0, 1.2);
@@ -47,14 +46,13 @@ public class BlinkStep extends Power {
             double t = Math.max(0, Math.min(1, c.subtract(start).dot(ab) / ab.lengthSqr()));
             if (c.distanceTo(start.add(ab.scale(t))) < 1.6) {
                 hurtMelee(p, e, 6);
-                level.sendParticles(ParticleTypes.SWEEP_ATTACK, c.x, c.y, c.z, 1, 0, 0, 0, 0);
+                CombatCue.CUT.burst(level,c,CombatCue.CUT.color);
             }
         }
 
         p.teleportTo(dest.x, dest.y, dest.z);
         p.fallDistance = 0;
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 10, 4, false, false));
-        level.sendParticles(ParticleTypes.PORTAL, dest.x, dest.y + 1, dest.z, 40, 0.3, 0.8, 0.3, 0.6);
         Fx.sound(level, start, SoundEvents.ENDERMAN_TELEPORT, 0.8f, 1.4f);
         Fx.sound(level, dest, SoundEvents.PLAYER_ATTACK_SWEEP, 1f, 1.2f);
         Fx.impact(level, dest, 24, 0.25f, 5, 0.1f);
