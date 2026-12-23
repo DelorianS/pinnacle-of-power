@@ -1,0 +1,6 @@
+{
+  "parent": "pinnacleofpower:block/neon_case",
+  "textures": {
+    "glass": "pinnacleofpower:block/pink_sign_b"
+  }
+}

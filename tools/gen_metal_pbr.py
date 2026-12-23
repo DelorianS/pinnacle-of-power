@@ -132,7 +132,8 @@ def bezel(rgb):
 
 
 WINDOW = [(colors('1b202c'), FRAME), (colors('555c65'), SILL)]
-SIGN = [(colors('121425'), HOUSING)]
+SIGNS = [key + '_sign' + suffix for key in ('cyan','pink','orange') for suffix in ('','_a','_b')]
+SIGN = [(outside(6, 0, 57, 63), HOUSING)]
 BRASS = colors('f5cd7b', 'c38a4d', 'ad774a', 'dfa95e', '946045', 'ffe9a0')
 COURT_BRONZE = colors('8b6340', '7c5331', '7d4120')
 METAL = {
@@ -143,7 +144,7 @@ METAL = {
     'gold_panel': [(everything, BRONZE)],
     'dark_panel': [(everything, POLISHED)],
     'amber_windows': WINDOW, 'ice_windows': WINDOW, 'night_windows': WINDOW,
-    'cyan_sign': SIGN, 'pink_sign': SIGN, 'orange_sign': SIGN,
+    **dict.fromkeys(SIGNS, SIGN),
     'transit_pad': [(colors('112736'), DECK)],
     'apartment_steel': [(everything, SATIN_DARK)],
     'apartment_trim': [(everything, BRUSHED)],
@@ -197,7 +198,7 @@ MATERIAL = {
     'spice_vein': [(everything, ROCK), (warm_light, CRYSTAL)], 'shift_lock': RUBBER,
     # Coruscant.
     'amber_windows': GLASS, 'ice_windows': GLASS, 'night_windows': GLASS,
-    'cyan_sign': ENAMEL, 'pink_sign': ENAMEL, 'orange_sign': ENAMEL, 'transit_pad': GLASS,
+    **dict.fromkeys(SIGNS, ENAMEL), 'transit_pad': GLASS,
     'apartment_black': RUBBER, 'apartment_ivory': ENAMEL, 'apartment_pale_panel': ENAMEL,
     'apartment_cushion': FABRIC, 'apartment_cup': CERAMIC, 'apartment_worn': PLASTER, 'apartment_pale_floor': CONCRETE,
     'apartment_glow': GLASS, 'apartment_tube': GLASS, 'apartment_glow_panel': [(everything, GLASS), (colors('b0b4b0'), ENAMEL)],
@@ -219,14 +220,16 @@ GLOW = {
     'rime_bloom': (6, lambda rgb: rgb.mean(-1) > 180), 'lantern_fern': (8, colors('9fe07a', 'e9ffb0', 'c5f27f')),
     'amber_windows': (9, colors('f1ae4a', 'ffcf6b', 'e5a23e', 'db9834')),
     'ice_windows': (8, colors('77c8ed', '98e9ff', '6bbce1', '61b2d7')),
-    'cyan_sign': (14, colors('29cefd', '62ffff')), 'pink_sign': (14, colors('ff3584', 'ff6ebd')),
-    'orange_sign': (14, colors('ff5b18', 'ff9451')), 'transit_pad': (13, colors('20bace', '6deeff', 'c4feff')),
+    **dict.fromkeys(SIGNS, (14, lambda rgb: rgb.max(-1) > 150)),
+    'transit_pad': (13, colors('20bace', '6deeff', 'c4feff')),
     'apartment_glow': (15, everything), 'apartment_tube': (15, everything), 'apartment_haze_window': (11, everything),
     'apartment_glow_panel': (14, lambda rgb: rgb.mean(-1) > 220),
 }
 
 # Textures whose maps another generator draws by hand.
-OWNED = {'bespin_fittings': 'gen_bespin_fittings.py', **{f'kamino/kamino_{n}': 'gen_kamino.py' for n in (
+OWNED = {**dict.fromkeys(('archive_light', 'midnight_marble', 'sunstone_marble', 'temple_bronze',
+                          'temple_flute', 'temple_light', 'temple_travertine'), 'gen_temple.py'),
+         'bespin_fittings': 'gen_bespin_fittings.py', **{f'kamino/kamino_{n}': 'gen_kamino.py' for n in (
     'beacon', 'console', 'grate', 'plating', 'rib', 'runway', 'shell', 'stripe')}}
 
 

@@ -35,3 +35,8 @@ option.VALE_METEORS.comment=Occasional bright streaks cross the night sky. Look 
 option.VALE_INTERVAL=Meteor Interval
 option.VALE_INTERVAL.comment=Seconds between meteors across the whole sky. Some pass outside your field of view.
 suffix.VALE_INTERVAL= s
+
+option.VALE_VOLUME=Local Colored Light
+option.VALE_VOLUME.comment=Use the Vale Light client add-on to spread light from nearby blocks. Native voxel lighting takes priority when enabled.
+option.VALE_VOLUME_I=Color Strength
+suffix.VALE_VOLUME_I=%

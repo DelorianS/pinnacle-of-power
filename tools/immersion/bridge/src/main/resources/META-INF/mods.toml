@@ -1,0 +1,9 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="valelight"
+version="1.0.0"
+displayName="Vale Light"
+displayTest="IGNORE_ALL_VERSION"
+description="Client-side local colored light volume for Vale."

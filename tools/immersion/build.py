@@ -7,8 +7,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 ORIGINAL = "f40440916515ce17ce51f86a974b3fcbf40b29a776138ab2d31d3a2a6cc5a928"
-EFFECTS = ["LIGHT", "CIRRUS", "MIST", "GUSTS", "RIPPLES", "FIREFLIES", "STARS", "METEORS"]
-SLIDERS = ["LIGHT", "CIRRUS", "MIST", "GUSTS", "RIPPLES", "FIREFLIES", "STARS"]
+EFFECTS = ["VOLUME", "LIGHT", "CIRRUS", "MIST", "GUSTS", "RIPPLES", "FIREFLIES", "STARS", "METEORS"]
+SLIDERS = ["VOLUME", "LIGHT", "CIRRUS", "MIST", "GUSTS", "RIPPLES", "FIREFLIES", "STARS"]
 
 
 def patch(files):
@@ -41,7 +41,10 @@ def patch(files):
         option = "VALE_" + effect
         controls.append(option)
         definitions.append("    #define " + option)
-        if effect in SLIDERS:
+        if effect == "VOLUME":
+            controls.append("VALE_VOLUME_I")
+            definitions.append("    #define VALE_VOLUME_I 100 //[25 50 75 100]")
+        elif effect in SLIDERS:
             controls.append(option + "_I")
             definitions.append("    #define " + option + "_I 100 //[25 50 75 100 125 150 175 200]")
         else:
@@ -66,6 +69,26 @@ def patch(files):
     def include(name):
         return f'\n#include "/lib/vale/{name}.glsl"\n'
 
+    insert("shaders.properties", "texture.noise=lib/textures/noise.png",
+           "\n    customTexture.valeVolume=valelight:volume")
+    main = "lib/lighting/mainLighting.glsl"
+    insert(main, "//Lighting Includes//", include("volume"))
+    insert(main, "vec3 blockLighting = lightmapXM * blocklightCol;", """
+    #ifdef VALE_VOLUME_ACTIVE
+        blockLighting = ValeBlockLight(blockLighting, playerPos, worldGeoNormal, lightmap.x, lightmapXM);
+    #endif
+""")
+    files["shaders/block.properties"] += (
+        b"\nblock.19996=pinnacleofpower:cyan_sign pinnacleofpower:pink_sign pinnacleofpower:orange_sign\n")
+    insert("program/gbuffers_terrain.glsl", '#include "/lib/materials/materialHandling/terrainMaterials.glsl"', """
+    if (mat == 19996) {
+        float tube = smoothstep(0.42,0.87,max(colorP.r,max(colorP.g,colorP.b)));
+        color.rgb = colorP;
+        emission = 2.35 * tube;
+        lmCoordM.x *= 0.32;
+        noDirectionalShading = true;
+    }
+""")
     lighting = "lib/colors/lightAndAmbientColors.glsl"
     insert(lighting, "        vec3 lightColor   = mix(clearLightColor", """
         #ifdef VALE_IMMERSION

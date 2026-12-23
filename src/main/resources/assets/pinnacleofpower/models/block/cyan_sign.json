@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "pinnacleofpower:block/neon_case",
   "textures": {
-    "all": "pinnacleofpower:block/cyan_sign"
+    "glass": "pinnacleofpower:block/cyan_sign"
   }
 }

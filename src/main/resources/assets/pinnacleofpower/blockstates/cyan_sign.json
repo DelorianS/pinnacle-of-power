@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "pinnacleofpower:block/cyan_sign"
-    }
+    "": [
+      {
+        "model": "pinnacleofpower:block/cyan_sign"
+      },
+      {
+        "model": "pinnacleofpower:block/cyan_sign_a"
+      },
+      {
+        "model": "pinnacleofpower:block/cyan_sign_b"
+      }
+    ]
   }
 }

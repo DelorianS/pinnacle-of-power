@@ -15,7 +15,7 @@ The builder checks the source ZIP hash and each insertion point before writing t
 
 ## Tune
 
-Select Vale in Oculus and open **Shader Pack Settings → Immersion**. The master switch preserves the individual controls. All eight effects start enabled.
+Select Vale in Oculus and open **Shader Pack Settings → Immersion**. The master switch preserves the individual controls. All nine effects start enabled. Local Colored Light needs the optional client add-on below.
 
 - **Sun & Shade** and **High Wisps** affect daylight and sunset. Wisps are independent of the main clouds.
 - **Valley Mist** responds to terrain depth, altitude, weather and time of day. Lower its density to see distant terrain more clearly.
@@ -23,6 +23,35 @@ Select Vale in Oculus and open **Shader Pack Settings → Immersion**. The maste
 - **Fireflies** appear on clear nights in outdoor areas in biomes that receive rain. **Starlight** uses the existing star amount. **Shooting Stars** cross a random part of the sky at the selected interval.
 
 For a quick comparison, stand by a lake with grass and trees in a test world. Check clear sunrise, midday rain and a clear night. Look across the water for mist, downward for rings and up for meteors. Toggle the master switch without changing the performance profile. Try disabling mist and fireflies first if frame time increases.
+
+## Vale Neon and Coruscant
+
+Build Vale as above using `Vale-Neon.zip` for the output. For the lightweight
+preset, place a copy of [Flight's settings](presets/Vale-Flight.zip.txt)
+beside it as `Vale-Neon.zip.txt`. To build the companion with Java 17, run
+`.\gradlew.bat -p tools\immersion\bridge build` from the repository root.
+This also tests color mixing, walls, corners and removal of stale light.
+Copy `tools/immersion/bridge/build/libs/vale-light.jar` to the client's
+`mods` folder. Select Vale Neon in Oculus and use **Immersion → Local Colored
+Light** and **Color Strength** to tune the effect.
+
+The client samples a 48 × 32 × 48 region of already loaded blocks. Nearby
+signs, windows, lamps, fire and several other emitters spread color through
+open cells for up to seven steps. Opaque cells block propagation. Partial
+blocks use their occlusion flag. The shader filters the grid at the surface
+and keeps the game's lightmap for brightness. Color fades near the edge of
+the grid. This approximation uses no compute shaders or ray tracing and
+leaves server light levels and spawning unchanged. The grid refreshes every
+six ticks or after four blocks of movement and skips unchanged uploads.
+Selecting a shader without the volume sampler stops further scans.
+
+The sign models ship with the main mod. Existing cyan, pink and orange signs
+pick one of three designs per color using Minecraft's position seed. Run
+`python tools/gen_neon.py` with Pillow and NumPy to regenerate the models,
+textures and LabPBR maps. Check them with `python tools/gen_metal_pbr.py --check`.
+For a night check, visit Coruscant's market around X 98, Y 85 and Z ±39.
+Look toward the stalls on the east side and compare the light on the metal
+counter with Local Colored Light on and off.
 
 ## Lightsaber materials in Integrated PBR
 

@@ -2,6 +2,7 @@
 from pathlib import Path
 from random import Random
 import json
+import gen_neon
 import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -20,13 +21,17 @@ def write(path, obj):
 
 
 def block(name, image):
-    blocks.append('pinnacleofpower:' + name)
     path = assets / 'textures/block' / (name + '.png')
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path)
     model = 'pinnacleofpower:block/' + name
     write(assets / 'blockstates' / (name+'.json'), {'variants': {'': {'model': model}}})
     write(assets / 'models/block' / (name+'.json'), {'parent': 'minecraft:block/cube_all', 'textures': {'all': model}})
+    block_item(name, model)
+
+
+def block_item(name, model):
+    blocks.append('pinnacleofpower:' + name)
     write(assets / 'models/item' / (name+'.json'), {'parent': model})
     write(data / 'loot_tables/blocks' / (name+'.json'), {'type': 'minecraft:block', 'pools': [
         {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': blocks[-1]}],
@@ -63,15 +68,10 @@ for key, light in [('amber',(255,188,88)), ('ice',(133,214,251)), ('night',(42,6
     pen.line((0,14,15,14),fill=(85,92,101))
     block(key+'_windows',image)
 
-for key, light in [('pink',(255,53,132)), ('cyan',(41,206,253)), ('orange',(255,91,24))]:
-    image = Image.new('RGB',(16,16),(18,20,37))
-    pen = ImageDraw.Draw(image)
-    pen.rectangle((1,0,14,15),fill=tuple(c//4 for c in light))
-    pen.line((1,0,1,15),fill=light)
-    pen.line((14,0,14,15),fill=light)
-    pen.line((4,4,7,2,11,2,11,6,5,6,5,10,9,13),fill=light,width=2)
-    pen.line((8,9,11,12),fill=shade(light,57),width=2)
-    block(key+'_sign',image)
+gen_neon.generate()
+for key in gen_neon.TUBES:
+    name = key + '_sign'
+    block_item(name, 'pinnacleofpower:block/' + name)
 write(root/'data/minecraft/tags/blocks/mineable/pickaxe.json', {'replace':False,'values':blocks})
 
 # The fixed platform is infrastructure. It has no item or loot.

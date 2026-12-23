@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "pinnacleofpower:block/orange_sign"
-    }
+    "": [
+      {
+        "model": "pinnacleofpower:block/orange_sign"
+      },
+      {
+        "model": "pinnacleofpower:block/orange_sign_a"
+      },
+      {
+        "model": "pinnacleofpower:block/orange_sign_b"
+      }
+    ]
   }
 }

@@ -1,0 +1,16 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+}
+base { archivesName = 'vale-light' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+minecraft { mappings channel:'official', version:'1.20.1' }
+dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.0' }
+jar.finalizedBy 'reobfJar'
+
+tasks.register('gridCheck', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'vale.GridCheck'
+}
+check.dependsOn gridCheck
