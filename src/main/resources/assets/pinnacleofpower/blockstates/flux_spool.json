@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "pinnacleofpower:block/night/flux_spool"
+  },
+  "axis=z": {
+   "model": "pinnacleofpower:block/night/flux_spool",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "pinnacleofpower:block/night/flux_spool",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

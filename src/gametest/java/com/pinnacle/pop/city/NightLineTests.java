@@ -16,6 +16,35 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class NightLineTests {
     @GameTest(template="arena",batch="night_line")
+    public static void marketRefit(GameTestHelper h) {
+        var level=Galaxy.level(h.getLevel().getServer(),Coruscant.CITY);
+        var chunk=level.getChunk(6,1);
+        var city=new CityColumn();
+        var cursor=new BlockPos.MutableBlockPos();
+        for (int x=96;x<112;x++) for (int z=16;z<32;z++) {
+            var states=city.beforeBazaar(x,z);
+            int j=Math.floorDiv(z+24,48), u=x-96, v=z-j*48;
+            Underworld.build(states,x,z,2,j,u,v,Math.max(u,Math.abs(v)),Math.min(u,Math.abs(v)),CityColumn.hash(2,j),true);
+            for (int y=-58;y<=-43;y++) level.setBlock(cursor.set(x,y,z),states[y-CityColumn.MIN],18);
+        }
+        var mark=new BlockPos(100,-53,19);
+        var track=new BlockPos(97,-58,21);
+        var old=level.getBlockState(mark);
+        level.setBlock(mark,Blocks.EMERALD_BLOCK.defaultBlockState(),18);
+        UnderlevelUpgrade.retrofitBazaar(level,chunk,true);
+        h.assertTrue(level.getBlockState(mark).is(Blocks.EMERALD_BLOCK) && level.getBlockState(track).is(Coruscant.TITANIUM.get()),
+                "Refit touched a decorated station");
+        level.setBlock(mark,old,18);
+        UnderlevelUpgrade.retrofitBazaar(level,chunk,true);
+        h.assertTrue(level.getBlockState(mark)==Furnishings.state("pinnacleofpower:skyport_beacon"),"Missing Skyport emblem");
+        var registry=net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+        var plating=registry.getOptional(net.minecraft.resources.ResourceLocation.tryParse("ad_astra:encased_steel_block"));
+        h.assertTrue(level.getBlockState(track).is(plating.orElse(Coruscant.TITANIUM.get())),"Wrong profile finish");
+        h.assertTrue(level.getBlockState(new BlockPos(96,-58,26)).is(Coruscant.LIFT.get()),"Lost lift in refit");
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="night_line")
     public static void concourse(GameTestHelper h) {
         var city=new CityColumn();
         int base=NightLine.FLOOR-CityColumn.MIN;
@@ -75,11 +104,11 @@ public class NightLineTests {
         var square=new BlockPos(48,-57,32);
         var old=level.getBlockState(edit);
         level.setBlock(edit,Blocks.EMERALD_BLOCK.defaultBlockState(),18);
-        UnderlevelUpgrade.retrofitBazaar(level,chunk);
+        UnderlevelUpgrade.retrofitBazaar(level,chunk,false);
         h.assertTrue(level.getBlockState(edit).is(Blocks.EMERALD_BLOCK) && !level.isEmptyBlock(square),
                 "Edited arcade changed during retrofit");
         level.setBlock(edit,old,18);
-        UnderlevelUpgrade.retrofitBazaar(level,chunk);
+        UnderlevelUpgrade.retrofitBazaar(level,chunk,false);
         h.assertTrue(level.isEmptyBlock(square),"Arcade failed to open on untouched save");
         h.assertTrue(StreetFood.cabinet(level,new BlockPos(55,-56,36)),"Food kiosk lost its menu");
         h.succeed();

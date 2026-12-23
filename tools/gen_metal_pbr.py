@@ -227,7 +227,7 @@ GLOW = {
 }
 
 # Textures whose maps another generator draws by hand.
-OWNED = {**dict.fromkeys(('archive_light', 'midnight_marble', 'sunstone_marble', 'temple_bronze',
+OWNED = {'night_fittings': 'gen_night_fittings.py', **dict.fromkeys(('archive_light', 'midnight_marble', 'sunstone_marble', 'temple_bronze',
                           'temple_flute', 'temple_light', 'temple_travertine'), 'gen_temple.py'),
          'bespin_fittings': 'gen_bespin_fittings.py', **{f'kamino/kamino_{n}': 'gen_kamino.py' for n in (
     'beacon', 'console', 'grate', 'plating', 'rib', 'runway', 'shell', 'stripe')}}

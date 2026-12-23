@@ -399,6 +399,11 @@ public class Render {
         if (n.equals("redstone_lamp")) return p.containsKey("lit") ? 15 : 0;
         if (n.endsWith("lantern") || n.endsWith("torch") || n.equals("campfire") || n.equals("glowstone") || n.equals("shroomlight")
                 || n.equals("lava") || n.equals("fire") || n.endsWith("froglight") || n.equals("end_rod") || n.equals("beacon") || n.equals("jack_o_lantern")) return n.endsWith("torch") || n.equals("end_rod") ? 14 : 15;
+        if (n.endsWith("_beacon")) return 12;
+        if (n.equals("route_lamp")) return 9;
+        if (n.equals("dispatch_scope")) return 8;
+        if (n.equals("flux_spool")) return 10;
+        if (n.equals("exhaust_rotor")) return 3;
         if (n.equals("glow_lichen")) return 7;
         if (n.equals("enchanting_table") || n.equals("ender_chest")) return 7;
         if (n.equals("amethyst_cluster")) return 5;

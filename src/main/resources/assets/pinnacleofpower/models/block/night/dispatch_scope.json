@@ -1,0 +1,213 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "pinnacleofpower:block/night_fittings",
+  "skin": "pinnacleofpower:block/night_fittings"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    2,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#skin",
+     "uv": [
+      8,
+      0,
+      12,
+      4
+     ]
+    },
+    "west": {
+     "texture": "#skin",
+     "uv": [
+      8,
+      0,
+      12,
+      4
+     ]
+    },
+    "east": {
+     "texture": "#skin",
+     "uv": [
+      8,
+      0,
+      12,
+      4
+     ]
+    },
+    "south": {
+     "texture": "#skin",
+     "uv": [
+      8,
+      0,
+      12,
+      4
+     ]
+    },
+    "up": {
+     "texture": "#skin",
+     "uv": [
+      8,
+      0,
+      12,
+      4
+     ]
+    },
+    "down": {
+     "texture": "#skin",
+     "uv": [
+      8,
+      0,
+      12,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    1,
+    2,
+    1
+   ],
+   "to": [
+    15,
+    14,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#skin",
+     "uv": [
+      12,
+      4,
+      16,
+      8
+     ]
+    },
+    "west": {
+     "texture": "#skin",
+     "uv": [
+      12,
+      4,
+      16,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#skin",
+     "uv": [
+      12,
+      4,
+      16,
+      8
+     ]
+    },
+    "south": {
+     "texture": "#skin",
+     "uv": [
+      12,
+      4,
+      16,
+      8
+     ]
+    },
+    "up": {
+     "texture": "#skin",
+     "uv": [
+      0,
+      0,
+      4,
+      4
+     ]
+    },
+    "down": {
+     "texture": "#skin",
+     "uv": [
+      0,
+      0,
+      4,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    14,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#skin",
+     "uv": [
+      4,
+      0,
+      8,
+      4
+     ]
+    },
+    "west": {
+     "texture": "#skin",
+     "uv": [
+      4,
+      0,
+      8,
+      4
+     ]
+    },
+    "east": {
+     "texture": "#skin",
+     "uv": [
+      4,
+      0,
+      8,
+      4
+     ]
+    },
+    "south": {
+     "texture": "#skin",
+     "uv": [
+      4,
+      0,
+      8,
+      4
+     ]
+    },
+    "up": {
+     "texture": "#skin",
+     "uv": [
+      12,
+      4,
+      16,
+      8
+     ]
+    },
+    "down": {
+     "texture": "#skin",
+     "uv": [
+      12,
+      4,
+      16,
+      8
+     ]
+    }
+   }
+  }
+ ]
+}

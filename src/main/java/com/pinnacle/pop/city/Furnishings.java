@@ -66,6 +66,18 @@ public final class Furnishings {
         add(blocks,items,"equipment_case",() -> new Faced(loose(0),Block.box(1,0,3,15,9,13)));
         for (String name : List.of("air_duct", "ceiling_joist"))
             add(blocks,items,name,() -> new RotatedPillarBlock(loose(0)));
+        for (String mark : List.of("coupler", "rootlight", "skyport", "noodle", "curio"))
+            add(blocks,items,mark+"_beacon",() -> new Block(loose(12)));
+        add(blocks,items,"route_lamp",() -> new Block(solid(9)));
+        add(blocks,items,"dispatch_scope",() -> new Block(loose(8)));
+        add(blocks,items,"exhaust_rotor",() -> new Block(solid(3)));
+        add(blocks,items,"coolant_bundle",() -> new RotatedPillarBlock(loose(0)));
+        add(blocks,items,"flux_spool",() -> new RotatedPillarBlock(loose(10)));
+        add(blocks,items,"bazaar_lantern",() -> new Block(loose(14)) {
+            @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+                return Block.box(1,0,1,15,16,15);
+            }
+        });
         blocks.register("residence_terminal", Terminal::new);
     }
 

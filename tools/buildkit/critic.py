@@ -190,7 +190,7 @@ def faults(b):
                 k, v = kv.split("=")
                 if k in props and v not in props[k]: f.append((f"{k} cannot be {v}, only {sorted(props[k])}", n, p))
         below, above = b.name_at((p[0], p[1]-1, p[2])), b.name_at((p[0], p[1]+1, p[2]))
-        if n.endswith("lantern") and n != "sea_lantern" and n != "jack_o_lantern":
+        if n.endswith("lantern") and "hanging" in props:
             if "hanging=true" in s and (above == "air" or short_plant(above)): f.append(("hangs from nothing", n, p))
             if "hanging=true" not in s and (below in ("air", "composter", "cauldron", "lectern", "campfire") or below.endswith(("chest", "_bed", "leaves")) or short_plant(below)): f.append((f"cannot stand on {below}", n, p))
         if short_plant(n) and not any(k in below for k in ("dirt", "grass_block", "moss_block", "podzol", "mud", "farmland", "mycelium")) and "half=upper" not in s:

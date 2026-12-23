@@ -26,12 +26,27 @@ def split(name):
     return name.split(":", 1) if ":" in name else ("minecraft", name)
 
 
+_extra = []
+
+
+def add_jar(path):
+    """Register a mod's blockstates and textures before inspecting a design."""
+    archive = zipfile.ZipFile(path)
+    _extra.append(archive)
+    for item in archive.namelist():
+        parts = item.split('/')
+        if len(parts)==4 and parts[0]=='assets' and parts[2]=='blockstates' and item.endswith('.json'):
+            every().add(parts[1]+':'+parts[3][:-5])
+
+
 def asset(kind, name, ext):
     ns, path = split(name)
     own = MOD/ns/kind/(path+ext)
     if own.exists(): return own.read_bytes()
-    try: return _zip().read(f"assets/{ns}/{kind}/{path}{ext}")
-    except KeyError: return None
+    for archive in (_zip(), *_extra):
+        try: return archive.read(f"assets/{ns}/{kind}/{path}{ext}")
+        except KeyError: pass
+    return None
 
 
 @functools.lru_cache(None)

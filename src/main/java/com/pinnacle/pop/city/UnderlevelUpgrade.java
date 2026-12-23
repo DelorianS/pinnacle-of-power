@@ -28,6 +28,7 @@ public final class UnderlevelUpgrade extends SavedData {
 
     private final LongOpenHashSet stations = new LongOpenHashSet();
 
+    private final LongOpenHashSet originalBazaars = new LongOpenHashSet();
     private final LongOpenHashSet bazaars = new LongOpenHashSet();
     private final LongOpenHashSet temple = new LongOpenHashSet();
 
@@ -50,7 +51,8 @@ public final class UnderlevelUpgrade extends SavedData {
         for (long pos : tag.getLongArray("Temple")) data.temple.add(pos);
         for (long pos : tag.getLongArray("Civic")) data.civic.add(pos);
         for (long pos : tag.getLongArray("Stations")) data.stations.add(pos);
-        for (long pos : tag.getLongArray("Bazaars")) data.bazaars.add(pos);
+        for (long pos : tag.getLongArray("Bazaars")) data.originalBazaars.add(pos);
+        for (long pos : tag.getLongArray("NeonBazaars")) data.bazaars.add(pos);
         return data;
     }
 
@@ -59,7 +61,8 @@ public final class UnderlevelUpgrade extends SavedData {
         tag.putLongArray("Temple",temple.toLongArray());
         tag.putLongArray("Civic",civic.toLongArray());
         tag.putLongArray("Stations",stations.toLongArray());
-        tag.putLongArray("Bazaars",bazaars.toLongArray());
+        tag.putLongArray("Bazaars",originalBazaars.toLongArray());
+        tag.putLongArray("NeonBazaars",bazaars.toLongArray());
         return tag;
     }
 
@@ -124,7 +127,7 @@ public final class UnderlevelUpgrade extends SavedData {
                     QUEUE.add(pos);
                     return;
                 }
-                retrofitBazaar(level,chunk);
+                retrofitBazaar(level,chunk,data.originalBazaars.remove(pos));
                 data.bazaars.add(pos);
                 data.setDirty();
             }
@@ -172,7 +175,7 @@ public final class UnderlevelUpgrade extends SavedData {
 
     /** Check every affected column before writing any of them. Reuse the old cross section
      * for the new layout so upgrades never have to generate the skyline twice. */
-    static void retrofitBazaar(ServerLevel level, LevelChunk chunk) {
+    static void retrofitBazaar(ServerLevel level, LevelChunk chunk, boolean previousBazaar) {
         var city = new CityColumn();
         var cursor = new BlockPos.MutableBlockPos();
         var pos = chunk.getPos();
@@ -186,6 +189,7 @@ public final class UnderlevelUpgrade extends SavedData {
             if (!Underworld.concourse(x,z) && !(edge<=20 && Underworld.court(i,j))
                     && !(line>=20 && line<=21 && edge>=21 && !StreetMarks.portal(i,j))) continue;
             var old=city.beforeBazaar(x,z);
+            if (previousBazaar) Underworld.build(old,x,z,i,j,u,v,edge,line,CityColumn.hash(i,j),true);
             var next=Arrays.copyOf(old,base+Underworld.HEIGHT);
             Underworld.build(next,x,z,i,j,u,v,edge,line,CityColumn.hash(i,j));
             if (Arrays.equals(old,base,next.length,next,base,next.length)) continue;

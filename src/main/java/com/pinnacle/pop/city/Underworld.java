@@ -4,6 +4,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -20,12 +21,37 @@ final class Underworld {
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
     private static final class Concourse {
-        static final BlockState[][][] LINE = read("underworld/night_bazaar", WIDTH, DEPTH, HEIGHT);
+        static final BlockState[][][] LINE = read("underworld/neon/night_bazaar", WIDTH, DEPTH, HEIGHT);
     }
 
     private static final class Courts {
-        static final BlockState[][][][] PLANS = Arrays.stream(new String[]{"compressor","exchange","nursery"})
-                .map(name -> read("underworld/"+name,41,41,15)).toArray(BlockState[][][][]::new);
+        static final BlockState[][][][] PLANS = courts("underworld/neon/");
+    }
+
+    // Original structures are only read while checking a pre-refit save.
+    private static final class Previous {
+        static final BlockState[][][] LINE = read("underworld/night_bazaar", WIDTH, DEPTH, HEIGHT);
+        static final BlockState[][][][] PLANS = courts("underworld/");
+    }
+
+    private static BlockState[][][][] courts(String directory) {
+        return Arrays.stream(new String[]{"compressor","exchange","nursery"})
+                .map(name -> read(directory+name,41,41,15)).toArray(BlockState[][][][]::new);
+    }
+
+    private static BlockState material(CompoundTag entry) {
+        // All optional finishes are single, inert blocks. Resolve only once per palette entry.
+        if (entry.contains("ProfileBlock")) {
+            var key = ResourceLocation.tryParse(entry.getString("ProfileBlock"));
+            if (key!=null) {
+                var block = BuiltInRegistries.BLOCK.getOptional(key);
+                if (block.isPresent()) {
+                    var state = block.get().defaultBlockState();
+                    if (!state.isAir() && !state.hasBlockEntity()) return state;
+                }
+            }
+        }
+        return NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(),entry);
     }
 
     /** A missing template cell means open air, including space cut out of a previously solid tower. */
@@ -37,8 +63,7 @@ final class Underworld {
             var size = tag.getList("size",3);
             if (size.getInt(0)!=width || size.getInt(1)!=height || size.getInt(2)!=depth)
                 throw new IllegalStateException("Unexpected structure dimensions in "+file);
-            var palette = tag.getList("palette",10).stream().map(t ->
-                    NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(),(CompoundTag)t)).toList();
+            var palette = tag.getList("palette",10).stream().map(t -> material((CompoundTag)t)).toList();
             for (var row : plan) for (var column : row) Arrays.fill(column,AIR);
             for (var raw : tag.getList("blocks",10)) {
                 var cell = (CompoundTag)raw;
@@ -59,12 +84,16 @@ final class Underworld {
     }
 
     static void build(BlockState[] column,int x,int z,int i,int j,int u,int v,int edge,int line,int lot) {
+        build(column,x,z,i,j,u,v,edge,line,lot,false);
+    }
+
+    static void build(BlockState[] column,int x,int z,int i,int j,int u,int v,int edge,int line,int lot,boolean previous) {
         if (concourse(x,z)) {
-            System.arraycopy(Concourse.LINE[x-WEST][z-NORTH],0,column,BASE,HEIGHT);
+            System.arraycopy((previous ? Previous.LINE : Concourse.LINE)[x-WEST][z-NORTH],0,column,BASE,HEIGHT);
         } else if (edge<=20 && court(i,j)) {
             // Keep the street lift and its corner lights, with an unobstructed approach from the square.
             if (u>=19 && Math.abs(v)<=1) return;
-            var cells = Courts.PLANS[lot>>9 & 7][u+20][v+20];
+            var cells = (previous ? Previous.PLANS : Courts.PLANS)[lot>>9 & 7][u+20][v+20];
             System.arraycopy(cells,0,column,BASE,cells.length);
         } else if (line>=20 && line<=21 && edge>=21 && !StreetMarks.portal(i,j)) {
             // Open the former solid checkpoints at intersections. Alternate low and tall trusses.

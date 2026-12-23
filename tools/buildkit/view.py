@@ -66,11 +66,11 @@ def standard(b, front="south"):
     return s
 
 
-def render(structure, shots, folder, offset=(0, 0, 0), size=(960, 540), quality="draft", ground=None, light=None, sun=None, biome=None, sheet=True):
+def render(structure, shots, folder, offset=(0, 0, 0), size=(960, 540), quality="draft", ground=None, light=None, sun=None, biome=None, sheet=True, resource_jars=()):
     """Writes one PNG per shot and sheet.png with all of them. quality: draft, good or final."""
     folder = pathlib.Path(folder); folder.mkdir(parents=True, exist_ok=True)
     ss, rays = {"draft": (2, 2), "good": (3, 4), "final": (4, 8)}[quality]; files = []
-    job = dict(structure=str(structure), assets=[str(B.MOD), B.jar()], shots=[])
+    job = dict(structure=str(structure), assets=[str(B.MOD), B.jar(), *map(str,resource_jars)], shots=[])
     if ground is not None: job["ground"] = ground+1-offset[1]
     if sun: job["sun_yaw"], job["sun_height"] = sun
     if biome == "cherry": job["grass"] = job["foliage"] = "B6DB61"

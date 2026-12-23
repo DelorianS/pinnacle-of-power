@@ -22,6 +22,10 @@ Cross above the tracks on the pedestrian bridges at **X 24** and **X 120**. The 
 
 Look north from the train for the suspended engine at Coil & Coupler, the hanging garden at Rootlight, the illuminated globe at Central, the red diner marquee and the crystal displays at Violet Orbit. Across the tracks, steam rises from the service stacks behind the stalls. At **Z 36**, use a double-height neon food panel with an empty hand to check its price. Sneak and use it again to buy a snack.
 
+Follow the illuminated symbols on the boarding signs. The amber coil marks the workshop, the green sprout leads to Rootlight, and the cyan planet marks the public lift. Look for a red bowl at the diner and a violet gem at the curio stalls.
+
+With the Swass profile, the line uses Ad Astra plating, Star Wars Expansion crates and cantina lighting, and stone from Star Wars Planets. Each material has a local substitute for generation when its mod is absent. The eleven new Night Line fixtures are also available under Functional Blocks in Creative.
+
 The streets beyond the stations now run through the old checkpoints. Look for open compressor yards, trading squares and nurseries under the towers. The public lifts still connect to the Works and the surface.
 
 Five trains serve the line. At normal tick speed, each platform gets a train in each available direction every 15.2 seconds. Boarding lasts 4.5 seconds. There is no need to load distant chunks to keep the timetable running.

@@ -1,0 +1,77 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "pinnacleofpower:block/night_fittings",
+  "skin": "pinnacleofpower:block/night_fittings"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#skin",
+     "uv": [
+      8,
+      4,
+      12,
+      8
+     ]
+    },
+    "west": {
+     "texture": "#skin",
+     "uv": [
+      8,
+      4,
+      12,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#skin",
+     "uv": [
+      8,
+      4,
+      12,
+      8
+     ]
+    },
+    "south": {
+     "texture": "#skin",
+     "uv": [
+      8,
+      4,
+      12,
+      8
+     ]
+    },
+    "up": {
+     "texture": "#skin",
+     "uv": [
+      8,
+      12,
+      12,
+      16
+     ]
+    },
+    "down": {
+     "texture": "#skin",
+     "uv": [
+      8,
+      12,
+      12,
+      16
+     ]
+    }
+   }
+  }
+ ]
+}
