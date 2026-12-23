@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="All Rights Reserved"
+[[mods]]
+modId="outland_arsenal"
+version="1.0.0"
+displayName="Outland Arsenal"
+description="Epic Fight styles and 3D equipment for Star Wars Expansion."
+[[dependencies.outland_arsenal]]
+modId="star_wars_expansion"
+mandatory=true
+versionRange="[4.3.0,5)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.outland_arsenal]]
+modId="epicfight"
+mandatory=true
+versionRange="[20.15,21)"
+ordering="NONE"
+side="BOTH"

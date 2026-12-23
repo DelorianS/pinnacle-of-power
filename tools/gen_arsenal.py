@@ -2,7 +2,6 @@
 from pathlib import Path
 import json
 import numpy as np
-import soundfile as sf
 from PIL import Image
 
 assets = Path(__file__).resolve().parents[1] / "src/main/resources/assets/pinnacleofpower"
@@ -630,6 +629,7 @@ def resample_pitch(sig, factor):
 
 
 def build_blaster_shots_from_upload(out, rate):
+    import soundfile as sf
     y, sr = sf.read(UPLOADED_BLASTER, dtype="float64")
     mono = y.mean(axis=1) if y.ndim > 1 else y
     if sr != rate:
@@ -674,6 +674,7 @@ def build_blaster_shots_from_upload(out, rate):
 
 
 def synth():
+    import soundfile as sf
     rate = 44100
     t = np.arange(rate * 2) / rate
     rng = np.random.default_rng(183)
