@@ -16,6 +16,76 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class NightLineTests {
     @GameTest(template="arena",batch="night_line")
+    public static void concourse(GameTestHelper h) {
+        var city=new CityColumn();
+        int base=NightLine.FLOOR-CityColumn.MIN;
+        for (int x=-9;x<=201;x++) {
+            for (int z=20;z<=25;z++) {
+                var lane=city.build(x,z);
+                h.assertTrue(lane[base].isSolid(),"Missing track bed");
+                for (int y=1;y<=5;y++) h.assertTrue(lane[base+y].isAir(),"Low clearance at "+x+","+z);
+            }
+        }
+        for (int x : new int[]{24,120}) for (int dx=-2;dx<=2;dx++) for (int z=11;z<=34;z++) {
+            int height=Math.min(6,Math.min(z-11,34-z));
+            var path=city.build(x+dx,z);
+            h.assertTrue(!path[base+height].isAir() && path[base+height+1].isAir()
+                    && path[base+height+2].isAir(),"Broken footbridge at "+x+","+z);
+        }
+        for (var stop : NightLine.STOPS) {
+            for (int dx=-8;dx<=8;dx++) for (int z : new int[]{17,18,19,26,27,29,31,32}) {
+                var path=city.build(stop.x()+dx,z);
+                h.assertTrue(path[base].isSolid() && path[base+1].isAir() && path[base+2].isAir(),
+                        "Platform obstruction at "+stop+" "+dx+","+z);
+            }
+            for (int dx : new int[]{-7,7}) {
+                var cabinet=city.build(stop.x()+dx,36);
+                h.assertTrue(cabinet[base+1].is(Coruscant.DARK.get()) && cabinet[base+2]==cabinet[base+3]
+                        && cabinet[base+4].is(Coruscant.DARK.get()),"Missing street food at "+stop);
+            }
+        }
+        int seen=0;
+        for (int i=10;i<100 && seen!=7;i++) {
+            if (!Underworld.court(i,3)) continue;
+            int kind=CityColumn.hash(i,3)>>9 & 7;
+            seen|=1<<kind;
+            h.assertTrue(city.build(48*i+20,144)[base].is(Coruscant.LIFT.get()),"Lost street lift");
+            for (int d=-24;d<24;d++) {
+                var path=city.build(48*i+d,148);
+                h.assertTrue(path[base+1].isAir() && path[base+2].isAir(),"Blocked through route");
+                var intersection=city.build(48*i+d,168);
+                for (int y=1;y<=4;y++) h.assertTrue(intersection[base+y].isAir(),"Closed intersection");
+            }
+        }
+        h.assertTrue(seen==7,"Missing courtyard variants");
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="night_line")
+    public static void previousLine(GameTestHelper h) {
+        var level=Galaxy.level(h.getLevel().getServer(),Coruscant.CITY);
+        var chunk=level.getChunk(3,2);
+        var city=new CityColumn();
+        var cursor=new BlockPos.MutableBlockPos();
+        for (int x=48;x<64;x++) for (int z=32;z<48;z++) {
+            var states=city.beforeBazaar(x,z);
+            for (int y=-58;y<=-43;y++) level.setBlock(cursor.set(x,y,z),states[y-CityColumn.MIN],18);
+        }
+        var edit=new BlockPos(63,-44,39);
+        var square=new BlockPos(48,-57,32);
+        var old=level.getBlockState(edit);
+        level.setBlock(edit,Blocks.EMERALD_BLOCK.defaultBlockState(),18);
+        UnderlevelUpgrade.retrofitBazaar(level,chunk);
+        h.assertTrue(level.getBlockState(edit).is(Blocks.EMERALD_BLOCK) && !level.isEmptyBlock(square),
+                "Edited arcade changed during retrofit");
+        level.setBlock(edit,old,18);
+        UnderlevelUpgrade.retrofitBazaar(level,chunk);
+        h.assertTrue(level.isEmptyBlock(square),"Arcade failed to open on untouched save");
+        h.assertTrue(StreetFood.cabinet(level,new BlockPos(55,-56,36)),"Food kiosk lost its menu");
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="night_line")
     public static void service(GameTestHelper h) {
         var city=new CityColumn();
         int floor=NightLine.FLOOR-CityColumn.MIN;

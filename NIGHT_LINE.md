@@ -14,7 +14,15 @@ When **BOARD** lights up, right-click the open center car. Three players can rid
 | Dexter’s Diner | 144 | Wheat, raw beef, sugar | Nerf Steak, Night Shift Stew, Sunset Slice, Amber Fizz |
 | Violet Orbit | 192 | Lapis, gold, emeralds | Amethyst, spyglasses, glow ink, tinted glass |
 
-All stops share the same street at Y −57. The eastbound lane runs beside the shops at Z 21 and the westbound lane at Z 24. Walk north through a marquee and right-click the attendant to trade. The four dishes use the food properties of steak, rabbit stew, pumpkin pie and bottled honey.
+All stops share the same street at Y −57. The eastbound lane runs beside the shops at Z 21 and the westbound lane at Z 24. Walk north into the market and right-click the attendant behind the counter to trade. The four dishes use the food properties of steak, rabbit stew, pumpkin pie and bottled honey.
+
+## The night bazaar
+
+Cross above the tracks on the pedestrian bridges at **X 24** and **X 120**. The lit floor marks lead to the platform doors. Both platforms have a continuous walking route along the outside of the barriers.
+
+Look north from the train for the suspended engine at Coil & Coupler, the hanging garden at Rootlight, the illuminated globe at Central, the red diner marquee and the crystal displays at Violet Orbit. Across the tracks, steam rises from the service stacks behind the stalls. At **Z 36**, use a double-height neon food panel with an empty hand to check its price. Sneak and use it again to buy a snack.
+
+The streets beyond the stations now run through the old checkpoints. Look for open compressor yards, trading squares and nurseries under the towers. The public lifts still connect to the Works and the surface.
 
 Five trains serve the line. At normal tick speed, each platform gets a train in each available direction every 15.2 seconds. Boarding lasts 4.5 seconds. There is no need to load distant chunks to keep the timetable running.
 

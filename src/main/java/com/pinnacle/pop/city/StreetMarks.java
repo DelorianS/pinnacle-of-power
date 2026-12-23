@@ -36,7 +36,7 @@ public final class StreetMarks {
         return !lift(i,j,face) && (bay(i,j,face,side) & 7) < 5;
     }
 
-    /** Every mark belonging to one 48 block city lot and the two gates on its far corner. */
+    /** Every mark belonging to one 48 block city lot. */
     public static List<Mark> at(int i, int j) {
         if (portal(i, j)) return List.of();
         var out = new ArrayList<Mark>();
@@ -57,19 +57,12 @@ public final class StreetMarks {
                     out.add(tag(h>>17,acrossX,wall+18*sign,sign,along+(side>0 ? 3 : -2),-13.7,3.6));
             }
         }
-        // Gate walls close each street at the crossings. Both sides are too good to leave bare.
-        for (int road=0; road<2; road++) for (int side=-1; side<=1; side+=2) {
-            boolean acrossX = road == 1;
-            int h = CityColumn.hash(i*2+road+4001, j*2+side);
-            int wall = (acrossX ? i : j)*48, along = (acrossX ? j : i)*48;
-            double middle = along+24.5;
-            if ((h & 7) < 6) out.add(mural(h>>3,acrossX,wall+20*side,-side,middle,-56.8,6.2));
-            if ((h>>9 & 3) != 0) out.add(tag(h>>11,acrossX,wall+21*side,side,middle+((h>>16)%5-2)*.2,-56,3.4));
-        }
-        // Station fronts and the opened gate walls no longer carry the old street murals.
-        if (j==0 && i>=-1 && i<=4)
-            out.removeIf(m -> m.bottom < -51 && (m.acrossX ? m.along>19 && m.wall>=-9 && m.wall<=201
-                    : m.wall>=17 && m.along>=-9 && m.along<=201));
+        // Checkpoints are open now. Keep the upper-deck art, but never project a street
+        // mural over an entrance, a new shop, or the open side of a courtyard.
+        boolean open = Underworld.court(i,j);
+        out.removeIf(m -> m.bottom < -41 && (open || Underworld.concourse(
+                m.acrossX ? m.wall : (int)Math.floor(m.along),
+                m.acrossX ? (int)Math.floor(m.along) : m.wall)));
         return out;
     }
 

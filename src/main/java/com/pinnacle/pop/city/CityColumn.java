@@ -93,6 +93,14 @@ public final class CityColumn implements TemplePlan.Column {
     }
 
     BlockState[] build(int wx, int wz, boolean market, boolean lived) {
+        return build(wx,wz,market,lived,true);
+    }
+
+    BlockState[] beforeBazaar(int wx,int wz) {
+        return build(wx,wz,true,true,false);
+    }
+
+    private BlockState[] build(int wx,int wz,boolean market,boolean lived,boolean bazaar) {
         Arrays.fill(blocks,AIR);
         x = wx;
         z = wz;
@@ -134,7 +142,10 @@ public final class CityColumn implements TemplePlan.Column {
             bazaar(Math.abs(x-96), Math.abs(z));
         int tower = homes ? HomePlan.lot(x,z) : 0;
         if (tower != 0) apartments(tower);
-        if (homes && lived) NightLine.build(blocks,x,z);
+        if (homes && lived) {
+            if (bazaar) Underworld.build(blocks,x,z,i,j,u,v,edge,line,lot);
+            else NightLine.legacy(blocks,x,z);
+        }
         return blocks;
     }
 

@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.TickEvent;
@@ -14,6 +15,8 @@ import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import java.util.Arrays;
 
 /** Stagger the independent street and civic upgrades, checking for edits before each pass. */
 @Mod.EventBusSubscriber(modid="pinnacleofpower")
@@ -25,6 +28,7 @@ public final class UnderlevelUpgrade extends SavedData {
 
     private final LongOpenHashSet stations = new LongOpenHashSet();
 
+    private final LongOpenHashSet bazaars = new LongOpenHashSet();
     private final LongOpenHashSet temple = new LongOpenHashSet();
 
     private static boolean temple(long pos) {
@@ -46,6 +50,7 @@ public final class UnderlevelUpgrade extends SavedData {
         for (long pos : tag.getLongArray("Temple")) data.temple.add(pos);
         for (long pos : tag.getLongArray("Civic")) data.civic.add(pos);
         for (long pos : tag.getLongArray("Stations")) data.stations.add(pos);
+        for (long pos : tag.getLongArray("Bazaars")) data.bazaars.add(pos);
         return data;
     }
 
@@ -54,6 +59,7 @@ public final class UnderlevelUpgrade extends SavedData {
         tag.putLongArray("Temple",temple.toLongArray());
         tag.putLongArray("Civic",civic.toLongArray());
         tag.putLongArray("Stations",stations.toLongArray());
+        tag.putLongArray("Bazaars",bazaars.toLongArray());
         return tag;
     }
 
@@ -75,10 +81,11 @@ public final class UnderlevelUpgrade extends SavedData {
         level.getServer().execute(() -> {
             var data = data(level);
             if (!fresh) {
-                if (!data.visited.contains(pos) || precinct(pos) && !data.civic.contains(pos)
+                if (!data.visited.contains(pos) || !data.bazaars.contains(pos) || precinct(pos) && !data.civic.contains(pos)
                         || temple(pos) && !data.temple.contains(pos)
                         || rail(pos) && !data.stations.contains(pos)) QUEUE.add(pos);
             } else {
+                if (data.bazaars.add(pos)) data.setDirty();
                 if (data.visited.add(pos)) data.setDirty();
                 if (temple(pos) && data.temple.add(pos)) data.setDirty();
                 if (precinct(pos) && data.civic.add(pos)) data.setDirty();
@@ -108,6 +115,17 @@ public final class UnderlevelUpgrade extends SavedData {
                 }
                 retrofitRail(level,chunk);
                 data.stations.add(pos);
+                data.setDirty();
+            }
+            if (!data.bazaars.contains(pos)) {
+                if (level.players().stream().anyMatch(p -> p.getBoundingBox().intersects(
+                        chunk.getPos().getMinBlockX(),BOTTOM,chunk.getPos().getMinBlockZ(),
+                        chunk.getPos().getMaxBlockX()+1,BOTTOM+Underworld.HEIGHT,chunk.getPos().getMaxBlockZ()+1))) {
+                    QUEUE.add(pos);
+                    return;
+                }
+                retrofitBazaar(level,chunk);
+                data.bazaars.add(pos);
                 data.setDirty();
             }
             boolean renewTemple = temple(pos) && !data.temple.contains(pos);
@@ -141,7 +159,7 @@ public final class UnderlevelUpgrade extends SavedData {
             for (int x=pos.getMinBlockX(); x<=pos.getMaxBlockX(); x++)
                 for (int z=pos.getMinBlockZ(); z<=pos.getMaxBlockZ(); z++) {
                     if (!NightLine.contains(x,z)) continue;
-                    var column = (pass==0 ? old : fresh).build(x,z);
+                    var column = pass==0 ? old.build(x,z) : fresh.beforeBazaar(x,z);
                     for (int y=-58; y<=-51; y++) {
                         var state=column[y-CityColumn.MIN];
                         cursor.set(x,y,z);
@@ -150,6 +168,41 @@ public final class UnderlevelUpgrade extends SavedData {
                         level.setBlock(cursor,state,Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                     }
                 }
+    }
+
+    /** Check every affected column before writing any of them. Reuse the old cross section
+     * for the new layout so upgrades never have to generate the skyline twice. */
+    static void retrofitBazaar(ServerLevel level, LevelChunk chunk) {
+        var city = new CityColumn();
+        var cursor = new BlockPos.MutableBlockPos();
+        var pos = chunk.getPos();
+        var plan = new BlockState[256][];
+        int base = BOTTOM-CityColumn.MIN;
+        for (int n=0;n<256;n++) {
+            int x=pos.getMinBlockX()+(n&15), z=pos.getMinBlockZ()+(n>>4);
+            int i=Math.floorDiv(x+24,48), j=Math.floorDiv(z+24,48);
+            int u=x-i*48, v=z-j*48;
+            int edge=Math.max(Math.abs(u),Math.abs(v)), line=Math.min(Math.abs(u),Math.abs(v));
+            if (!Underworld.concourse(x,z) && !(edge<=20 && Underworld.court(i,j))
+                    && !(line>=20 && line<=21 && edge>=21 && !StreetMarks.portal(i,j))) continue;
+            var old=city.beforeBazaar(x,z);
+            var next=Arrays.copyOf(old,base+Underworld.HEIGHT);
+            Underworld.build(next,x,z,i,j,u,v,edge,line,CityColumn.hash(i,j));
+            if (Arrays.equals(old,base,next.length,next,base,next.length)) continue;
+            for (int y=base;y<next.length;y++) {
+                if (chunk.getBlockState(cursor.set(x,y+CityColumn.MIN,z))!=old[y]) return;
+            }
+            plan[n]=next;
+        }
+        for (int n=0;n<256;n++) {
+            if (plan[n]==null) continue;
+            int x=pos.getMinBlockX()+(n&15), z=pos.getMinBlockZ()+(n>>4);
+            for (int y=base;y<plan[n].length;y++) {
+                var state=plan[n][y];
+                if (chunk.getBlockState(cursor.set(x,y+CityColumn.MIN,z))!=state)
+                    level.setBlock(cursor,state,Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
     }
 
     private static boolean civicColumn(int x,int z) {

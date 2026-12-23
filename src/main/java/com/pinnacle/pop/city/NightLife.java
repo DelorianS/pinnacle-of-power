@@ -39,6 +39,13 @@ public final class NightLife {
                 var pitch=PITCHES[i/2];
                 staff(level,stop,i,CROWD[(stop.ordinal()+i)%CROWD.length],i%2==0 ? -pitch[0] : pitch[0],pitch[1]);
             }
+            // Alternate the exhaust stacks. Check the cap so a removed vent stays quiet.
+            int side = ((level.getGameTime()/20+stop.ordinal())&1)==0 ? 16 : -16;
+            var vent = new BlockPos(stop.x()+side,NightLine.FLOOR+6,36);
+            if (level.isPositionEntityTicking(vent)
+                    && level.getBlockState(vent)==Furnishings.state("pinnacleofpower:corrugated_panel")
+                    && level.isEmptyBlock(vent.above()))
+                level.sendParticles(ParticleTypes.CLOUD,vent.getX()+.5,vent.getY()+1.2,36.5,3,.1,.16,.1,.018);
             if (stop==NightLine.Stop.DINER && level.getBlockState(new BlockPos(stop.x(),-57,8)).isSolid())
                 level.sendParticles(ParticleTypes.POOF,stop.x()+3.5,-55.7,5.5,1,.1,.02,.1,.004);
         }
@@ -102,7 +109,7 @@ public final class NightLife {
             local.addTag(LOCAL);
             local.getPersistentData().putLong("platform",local.blockPosition().asLong());
             local.getPersistentData().putLong("arrived",level.getGameTime());
-            local.getNavigation().moveTo(train.getX()+Math.signum(local.getX()-train.getX()),-57,15.5,1.04);
+            local.getNavigation().moveTo(train.getX()+Math.signum(local.getX()-train.getX()),-57,train.getZ()<23 ? 15.5 : 29.5,1.04);
         }
         if (phase!=28 && phase!=52 && phase!=61) return;
         double z=train.getZ()<23 ? 20 : 26;
@@ -124,14 +131,18 @@ public final class NightLife {
         var origin=BlockPos.of(local.getPersistentData().getLong("platform"));
         int x=48*Math.floorDiv(origin.getX()+24,48);
         int side=origin.getX()<x ? -1 : 1;
+        // Commuters stay on the side where they boarded or arrived. Leave the crossing to the bridges.
+        if (origin.getZ()>=25) {
+            int z=local.getRandom().nextInt(4)==0 ? 32 : 26;
+            return Vec3.atBottomCenterOf(new BlockPos(x+side*(3+local.getRandom().nextInt(4)),-57,z));
+        }
         boolean outside=local.getZ()>18;
         if (origin.getZ()>=19 && local.getRandom().nextInt(5)!=0) {
             // Mill along the waiting strip instead of all crossing the tracks together.
-            int lane=origin.getZ()>=25 ? 26 : 20;
-            return Vec3.atBottomCenterOf(new BlockPos(x+side*(3+local.getRandom().nextInt(4)),-57,lane));
+            return Vec3.atBottomCenterOf(new BlockPos(x+side*(3+local.getRandom().nextInt(4)),-57,20));
         }
         if (local.getRandom().nextBoolean()) return Vec3.atBottomCenterOf(new BlockPos(x+side, -57, outside ? 13 : 19));
-        return Vec3.atBottomCenterOf(new BlockPos(x+side*(2+local.getRandom().nextInt(3)),-57,outside ? 26 : 12));
+        return Vec3.atBottomCenterOf(new BlockPos(x+side*(2+local.getRandom().nextInt(3)),-57,outside ? 15 : 12));
     }
 
     private NightLife() {}

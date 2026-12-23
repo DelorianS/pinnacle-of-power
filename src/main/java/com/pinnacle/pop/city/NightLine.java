@@ -1,16 +1,9 @@
 package com.pinnacle.pop.city;
 
 import com.pinnacle.pop.life.Species;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-
-import java.io.IOException;
-import java.io.UncheckedIOException;
 
 /** Station centres lie under successive 48-block city lots. Local y=0 is the street surface. */
 public final class NightLine {
@@ -46,19 +39,7 @@ public final class NightLine {
     private static final class Rooms {
         static final BlockState[][][][] ALL = java.util.Arrays.stream(STOPS).map(Rooms::read).toArray(BlockState[][][][]::new);
         static BlockState[][][] read(Stop stop) {
-            String file="/data/pinnacleofpower/structures/night_line/"+stop.name().toLowerCase(java.util.Locale.ROOT)+".nbt";
-            var room = new BlockState[19][16][8];
-            try (var in = java.util.Objects.requireNonNull(NightLine.class.getResourceAsStream(file),file)) {
-                var tag = NbtIo.readCompressed(in);
-                var palette = tag.getList("palette",10).stream().map(t ->
-                        NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(),(CompoundTag)t)).toList();
-                for (var raw : tag.getList("blocks",10)) {
-                    var cell = (CompoundTag)raw;
-                    var pos = cell.getList("pos",3);
-                    room[pos.getInt(0)][pos.getInt(2)][pos.getInt(1)] = palette.get(cell.getInt("state"));
-                }
-                return room;
-            } catch (IOException e) { throw new UncheckedIOException(e); }
+            return Underworld.read("night_line/"+stop.name().toLowerCase(java.util.Locale.ROOT),19,16,8);
         }
     }
 
@@ -66,12 +47,13 @@ public final class NightLine {
         return x>=FIRST && x<=LAST && z>=4 && z<=27 && (z>=20 || Math.abs(Math.floorMod(x+24,48)-24)<=9);
     }
 
-    static void build(BlockState[] column,int x,int z) {
+    /** Original storefronts are still needed to recognize untouched saves. */
+    static void legacy(BlockState[] column,int x,int z) {
         if (!contains(x,z)) return;
         int station=(x+24)/48, dx=Math.abs(x-station*48), base=FLOOR-CityColumn.MIN;
         if (z<20) {
             var room=Rooms.ALL[station][x-station*48+9][z-4];
-            for (int i=0;i<8;i++) column[base+i]=room[i]==null ? Blocks.AIR.defaultBlockState() : room[i];
+            System.arraycopy(room,0,column,base,room.length);
             return;
         }
         if (dx<=1 && station==2 && z>=26) return; // existing turbolift

@@ -33,6 +33,11 @@ public class PlaceTests {
             var tag = NbtIo.readCompressed(file);
             var template = new StructureTemplate();
             template.load(BuiltInRegistries.BLOCK.asLookup(),tag);
+            // Long designs can cross the edge of the prepared spawn area. Finish generating
+            // the footprint and its neighbor-update margin before lighting the first block.
+            for (int x=(at.getX()-1)>>4; x<=(at.getX()+template.getSize().getX())>>4; x++)
+                for (int z=(at.getZ()-1)>>4; z<=(at.getZ()+template.getSize().getZ())>>4; z++)
+                    level.getChunk(x,z);
             template.placeInWorld(level,at,at,new StructurePlaceSettings(),RandomSource.create(1),3);
             placed.put(file,at);
             compare(level,at,tag,file,"on placing",report);

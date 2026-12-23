@@ -437,7 +437,11 @@ public class Render {
         if (n.equals("air") || n.equals("cave_air") || n.equals("void_air") || n.equals("structure_void") || n.equals("barrier") || n.equals("light") || n.equals("jigsaw")) { if (n.equals("light")) l.light = emission(n,p); return l; }
         l.light = emission(n,p);
         var quads = new ArrayList<Quad>();
-        if (entity(n,p,quads)) { l.all.add(quads); return l; }
+        // Coruscant neon cases have ordinary block models, despite ending in "_sign".
+        boolean neon = id.equals("pinnacleofpower:cyan_sign") || id.equals("pinnacleofpower:orange_sign")
+                || id.equals("pinnacleofpower:pink_sign");
+        if (neon) l.light = 14;
+        if (!neon && entity(n,p,quads)) { l.all.add(quads); return l; }
         if (n.equals("water") || n.equals("lava")) {
             box("block/"+n+"_still",new double[]{0,0,0},new double[]{16,14.2,16},0,quads);
             for (int i=0; i<6; i++) { quads.get(i).cull = i; quads.get(i).tint = n.equals("water") ? tint(n) : null; quads.get(i).glow = l.light/15.; }
