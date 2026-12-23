@@ -29,7 +29,8 @@ public final class DuelCamera {
     private static final int FINISH = 7, REVERSAL = 8;
     private static int cue = CANCEL, result, opponent;
     private static long start;
-    private static float direction;
+    private static float direction, weight = 1;
+    private static long beat = -100;
     private static int playerId;
 
     public static void clear() { cue = CANCEL; }
@@ -45,6 +46,11 @@ public final class DuelCamera {
         }
         if (kind != LOCK && kind != BREAK && (cue == LOCK || cue == BREAK) && age(p, 0) < lifetime()) return;
         if (kind != LOCK && kind != BREAK && kind != REVERSAL && cue != CANCEL && age(p, 0) < 6) return;
+        // A flurry of catches must not pump the lens. Only the first beat of an exchange moves it fully.
+        long now = p.level().getGameTime();
+        weight = kind == LOCK || kind == BREAK || kind == FINISH || kind == REVERSAL || kind == STAGGER
+                || now - beat > 32 || now < beat ? 1 : .3f;
+        beat = now;
         cue = kind;
         playerId = p.getId();
         opponent = a == playerId ? b : a;
@@ -104,13 +110,14 @@ public final class DuelCamera {
             case GUARD -> -.028f * ease(t/2) * (1-ease((t-2)/7));
             case LOCK -> -.205f * pressure(t);
             case BREAK -> -.16f * (1-ease(t/4)) + .065f * ease(t/4) * (1-ease((t-4)/7));
+            case STAGGER -> -.105f * ease(t/1.5f) * (1-ease((t-2)/7));
             case FINISH -> -.092f * ease(t/2) * (1-ease((t-2)/8));
             case REVERSAL -> -.085f * ease(t/1.5f) * (1-ease((t-1.5f)/3))
                     + .045f * ease((t-2)/3) * (1-ease((t-5)/5));
             default -> -.057f * ease(t/2) * (1-ease((t-2)/6));
         };
         double factor = mc.options.fovEffectScale().get() * (mc.options.getCameraType().isFirstPerson() ? .46 : 1);
-        event.setFOV(event.getFOV() * (1 + delta * factor));
+        event.setFOV(event.getFOV() * (1 + delta * weight * factor));
     }
 
     @SubscribeEvent
@@ -133,16 +140,17 @@ public final class DuelCamera {
             float blend = cue == LOCK ? pressure(t) : cue==BREAK ? .78f * (1-ease(t/9))
                     : cue == REVERSAL ? .31f * ease(t/2) * (1-ease((t-2)/8))
                     : .105f * ease(t/2) * (1-ease((t-2)/6));
-            shoulder(mc, event, blend * mc.options.fovEffectScale().get().floatValue());
+            shoulder(mc, event, blend * weight * mc.options.fovEffectScale().get().floatValue());
         }
         float angle = switch (cue) {
             case GUARD -> -.65f * Mth.sin(Mth.PI * Math.min(1,t/8));
             case LOCK -> pressure(t) * (2.3f - 1.4f*ease((t-BEAT)/4));
             case BREAK -> .7f*(1-ease(t/3)) - 2.6f*Mth.sin(Mth.PI * Math.min(1,t/9));
+            case STAGGER -> 1.15f * Mth.sin(Mth.PI * Math.min(1,t/9));
             case REVERSAL -> -1.65f * Mth.sin(Mth.PI * Math.min(1,t/8));
             default -> .48f*Mth.sin(Mth.PI * Math.min(1,t/8));
         };
-        event.setRoll(event.getRoll() + angle * direction * mc.options.damageTiltStrength().get().floatValue());
+        event.setRoll(event.getRoll() + angle * weight * direction * mc.options.damageTiltStrength().get().floatValue());
     }
 
     // Forge exposes camera angles but Camera.setPosition(Vec3) is protected in 1.20.1.

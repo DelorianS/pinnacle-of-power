@@ -51,6 +51,8 @@ public final class PowerFx {
                     com.pinnacle.pop.client.WallFlip.step(player,(int)d[1],d[2],d[3]);
             }
             case FxKind.BLASTER_CONTACT -> com.pinnacle.pop.client.BlasterSight.contact(d[0]>0,d[1]>0);
+            case FxKind.ASSASSIN_CLOAK -> com.pinnacle.pop.client.CloakedPlayers.hide((int)d[0], (int)d[1]);
+            case FxKind.DUEL_STATE -> com.pinnacle.pop.client.DuelHud.receive(d);
             case FxKind.GUARD_POSE -> com.pinnacle.pop.client.WeaponMotion.guard(level, d);
             case FxKind.SLING, FxKind.HURL -> SlingFx.receive(level, d, kind == FxKind.HURL);
             case FxKind.BLADE_CLASH -> ForceVisuals.clash(level, d, v(d, 5), v(d, 8));

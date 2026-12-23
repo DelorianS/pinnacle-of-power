@@ -25,3 +25,14 @@ The first dose teaches the Bacta Tank recipe. Use a crafting table.
 Place the tank on a solid floor with two blocks of vertical space. Walk into the side marked with a medical cross and remain inside for five uninterrupted seconds. The tank clears the toxin and heals you. Leaving early resets the treatment. The tank can be reused.
 
 Creative players can find it under Functional Blocks or use `/give @s pinnacleofpower:bacta_tank`.
+
+## Assassin arts
+
+Bounty Hunters have their own tab in the skill tree (**O**). Free-study worlds open it after your first closed contract. Arts use mana and skill points like Sorcery. Select one in the tree, then cast and cycle with your usual power keys.
+
+| Art | Requires | Effect |
+| --- | --- | --- |
+| Shadow Cloak | Free | 8 seconds unseen. Pursuing mobs lose you. Your next hit deals 50% more and reveals you. |
+| Venom Dart | Shadow Cloak | Light damage, then 6 seconds of poison, slowness and weakness. |
+| Shadowstep | Shadow Cloak | Move behind the target in your sights, up to 18 blocks. |
+| Death Mark | Venom Dart, Shadowstep | The target glows and takes 35% more damage from you for 10 seconds. |

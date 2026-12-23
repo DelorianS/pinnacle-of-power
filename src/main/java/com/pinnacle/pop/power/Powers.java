@@ -24,6 +24,11 @@ public class Powers {
     public static final SaberTriad SABER_TRIAD = new SaberTriad();
     public static final ForceHurl FORCE_HURL = new ForceHurl();
 
+    public static final AssassinArt SHADOW_CLOAK = new AssassinArt(AssassinArt.Move.CLOAK, 30, 400, 0xFF9AA7C7);
+    public static final AssassinArt VENOM_DART = new AssassinArt(AssassinArt.Move.DART, 20, 140, 0xFF8DFF4A);
+    public static final AssassinArt SHADOW_STEP = new AssassinArt(AssassinArt.Move.STEP, 25, 160, 0xFFB48CFF);
+    public static final AssassinArt DEATH_MARK = new AssassinArt(AssassinArt.Move.MARK, 35, 360, 0xFFFF5A4D);
+
     static {
         // Selection is saved by index. Append new powers to preserve existing saves.
         // Skill tree: tier column, row, prerequisites. Starters are unlocked for everyone.
@@ -50,6 +55,10 @@ public class Powers {
         add(EMERALD_LIGHTNING, Tier.GOD, 4, "force_restrain");
         add(SABER_TRIAD, Tier.GOD, 2);
         add(FORCE_HURL, Tier.COSMIC, 2);
+        starter(add(SHADOW_CLOAK, Tier.MORTAL, 2));
+        add(VENOM_DART, Tier.ADEPT, 1, "shadow_cloak");
+        add(SHADOW_STEP, Tier.ADEPT, 3, "shadow_cloak");
+        add(DEATH_MARK, Tier.ASCENDANT, 2, "venom_dart", "shadow_step");
     }
 
     private static Power add(Power p, Tier tier, int row, String... requires) {

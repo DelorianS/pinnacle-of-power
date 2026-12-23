@@ -365,7 +365,11 @@ public class SaberTests {
             tide.move(MoverType.SELF, new Vec3(.3, 0, -2));
             h.assertTrue(tide.getZ() - player.getZ() > 1 && tide.getX() > player.getX() + .29,
                     "Unguarded lunge preserves spacing and lateral movement");
-            h.assertFalse(blocked(player, source, 6), "Released guard lets the next strike through");
+            player.tickCount += 8;
+            h.assertTrue(blocked(player, source, 6), "A lowered blade still meets a frontal cut by reflex");
+            player.setYRot(180);
+            player.tickCount += 8;
+            h.assertFalse(blocked(player, source, 6), "Nothing covers the back");
             h.succeed();
         } finally {
             level.removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);

@@ -155,6 +155,12 @@ public final class BlasterItem extends Item {
 
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player p, InteractionHand hand) {
         ItemStack stack = p.getItemInHand(hand);
+        // The sniper scopes with use and fires with attack, even while it recovers or vents.
+        if (sniper && hand == InteractionHand.MAIN_HAND) {
+            if (level.isClientSide) net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> com.pinnacle.pop.client.WeaponMotion.scopeUsed());
+            return InteractionResultHolder.consume(stack);
+        }
         if (p.getCooldowns().isOnCooldown(this) || !venting(p).isEmpty() || ventLeft(stack,level)>0) return InteractionResultHolder.fail(stack);
         // When akimbo dual-wielding, let mainhand own the alternating firing loop cleanly.
         if (hand == InteractionHand.OFF_HAND && isDualWielding(p)) {
@@ -183,6 +189,14 @@ public final class BlasterItem extends Item {
         int ticks = getUseDuration(stack) - remaining;
         if (charged && ticks >= 4 && !level.isClientSide && user instanceof Player p && !p.getCooldowns().isOnCooldown(this))
             fire(p, stack, charge(ticks));
+    }
+
+    /** Attack-button shot for a sniper in the main hand. The server rechecks readiness. */
+    public static void snipe(ServerPlayer p) {
+        ItemStack stack = p.getMainHandItem();
+        if (!(stack.getItem() instanceof BlasterItem gun) || !gun.sniper || p.getCooldowns().isOnCooldown(gun)
+                || ventLeft(stack, p.level()) > 0 || !venting(p).isEmpty()) return;
+        gun.fire(p, stack, 0);
     }
 
     private void fire(Player p, ItemStack stack, float power) {

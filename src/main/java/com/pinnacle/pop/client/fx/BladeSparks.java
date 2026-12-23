@@ -2,6 +2,7 @@ package com.pinnacle.pop.client.fx;
 
 import com.pinnacle.pop.client.WeaponMotion;
 import com.pinnacle.pop.combat.BladeLock;
+import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.item.SaberItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -72,7 +73,8 @@ final class BladeSparks {
 
     static Contact catchFor(ClientLevel level, ItemStack stack) {
         for (var c : contacts) {
-            if (c.kind != BladeLock.GUARD && c.kind != BladeLock.PARRY) continue;
+            boolean crossed = !Compat.epicFight() && (c.kind == BladeLock.REBOUND || c.kind == BladeLock.SCISSOR);
+            if (c.kind != BladeLock.GUARD && c.kind != BladeLock.PARRY && !crossed) continue;
             if (level.getEntity(c.a) instanceof LivingEntity a && level.getEntity(c.b) instanceof LivingEntity b
                     && (a.getMainHandItem() == stack || b.getMainHandItem() == stack)) return c;
         }
@@ -90,7 +92,7 @@ final class BladeSparks {
         Vec3 at = c.point(level, 0);
         int count = switch (kind) {
             case BladeLock.GUARD -> 16 + beat * 4;
-            case BladeLock.BREAK, BladeLock.PLUNGE -> 40;
+            case BladeLock.BREAK, BladeLock.PLUNGE, BladeLock.STAGGER -> 40;
             default -> 27;
         };
         spray(c, at, count, kind == BladeLock.GUARD ? .96f : 1);

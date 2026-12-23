@@ -7,6 +7,8 @@ import java.util.WeakHashMap;
 public final class BladeLock {
     public static final int CANCEL = -1, GUARD = 0, PARRY = 1, REBOUND = 2, LOCK = 3,
             BREAK = 4, SCISSOR = 5, PLUNGE = 6;
+    /** A guard beaten open. 7 and 8 belong to the duel camera. */
+    public static final int STAGGER = 9;
     public static final int DURATION = 28, BEAT = 18, WINDOW = 3;
     public static final int REVERSAL_TICKS = 16;
     // Each logical side owns a separate clock. Never pause the server, camera, input or lock scoring.

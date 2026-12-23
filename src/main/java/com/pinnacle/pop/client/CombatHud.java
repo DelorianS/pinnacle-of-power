@@ -112,6 +112,7 @@ public final class CombatHud {
             g.fill(x-width,top+13,x+width,top+14,0xFFFFB949);
             g.drawCenteredString(mc.font,finisher,x,top+3,0xFFFFE6AB);
         }
+        DuelHud.draw(mc,g,x,h/2,remaining > 0 || finisher != null);
         if (WeaponMotion.draw(mc,g,x,h/2)) return;
         if (linkTicks>0 && held.getItem() instanceof SaberItem blade) {
             var message=Component.translatable("hud.pinnacleofpower.link",WeaponMotion.KICK.getTranslatedKeyMessage(),

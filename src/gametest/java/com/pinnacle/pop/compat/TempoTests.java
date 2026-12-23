@@ -2,6 +2,7 @@ package com.pinnacle.pop.compat;
 
 import com.mojang.authlib.GameProfile;
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.combat.BladeDuel;
 import com.pinnacle.pop.combat.BladeGuard;
 import com.pinnacle.pop.combat.BladeLock;
 import com.pinnacle.pop.net.GuardInput;
@@ -78,8 +79,12 @@ public class TempoTests {
                 BladeGuard.input(p,held);
                 p.tickCount += 8;
                 boolean blocked = MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,source,14));
-                h.assertTrue(blocked == (i<3),"Held guard breaks on fourth cut at 14 damage, beat "+i);
+                h.assertTrue(blocked,"Every cut meets the held blade, beat "+i);
+                h.assertTrue(BladeDuel.broken(p) == (i==3),"Held guard breaks on fourth cut at 14 damage, beat "+i);
             }
+            p.tickCount += 6;
+            h.assertFalse(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,
+                    chain[0].getEpicFightDamageSource(patch,p,chain[0].phases[0]),14)),"The cut after the break lands");
             var tick = new TickEvent.PlayerTickEvent(TickEvent.Phase.END,p);
             for (int i=0;i<40;i++) {
                 p.tickCount++;
@@ -658,12 +663,16 @@ public class TempoTests {
             BladeGuard.input(p,held);
             h.assertTrue(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,source,14))
                     && foe.getDeltaMovement().z > 0 && p.getDeltaMovement().z == 0,"Perfect catch reverses pressure");
-            for (int hit = 0; hit < 3; hit++) {
+            int hits = 0;
+            while (!BladeDuel.broken(p) && hits++ < 5) {
                 p.tickCount += 8;
                 BladeGuard.input(p,held);
-                h.assertTrue(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,source,14)) == (hit < 1),
-                        "Sustained strikes eventually break guard, then prevent immediate rearming");
+                h.assertTrue(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,source,14)),"The breaking blow is still caught");
             }
+            h.assertTrue(BladeDuel.broken(p),"Sustained strikes eventually break guard");
+            p.tickCount += 8;
+            BladeGuard.input(p,held);
+            h.assertFalse(MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(p,source,14)),"A broken guard cannot rearm at once");
             h.succeed();
         } finally {
             foe.discard();

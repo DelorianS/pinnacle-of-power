@@ -29,7 +29,15 @@ public final class SkillTree {
         return isUnlocked(p, power, ForcePath.earned(p), Campaign.sorcery(p));
     }
 
+    /** The Guild career, or a free-study world where the player has already closed a contract. */
+    public static boolean hunter(Player p) {
+        return Playtest.active(p) || Campaign.stage(p) == Campaign.Stage.HUNTER
+                || !Campaign.active(p) && com.pinnacle.pop.bounty.Bounties.wins(p) > 0;
+    }
+
     private static boolean isUnlocked(Player p, Power power, ForcePath path, boolean sorcery) {
+        if (power.isAssassin())
+            return hunter(p) && (!enabled() || power.starter || PowerData.hasUnlocked(p, power));
         if (power == Powers.SABER_TRIAD)
             return path == ForcePath.TEST || path.grants(power) && Powers.SABER_TRIAD.meetsLevel(p);
         // Apply story gates before starter flags, config and admin-granted purchases.
@@ -40,10 +48,14 @@ public final class SkillTree {
 
     private static boolean storyGate(Player p, Power power) {
         if (ForcePath.requiresTraining(power)) return true;
+        if (power.isAssassin()) return !hunter(p);
         return power.isForce() ? ForcePath.current(p) != ForcePath.LEGACY : !Campaign.sorcery(p);
     }
 
+    public static final String HUNTER_GATE = "Sign on as a Bounty Hunter, or close a bounty contract in free study.";
+
     public static String lockReason(Player p, Power power) {
+        if (power.isAssassin() && !hunter(p)) return HUNTER_GATE;
         if (storyGate(p, power)) return ForcePath.instruction(power);
         return "Unlock this power in the skill tree (O).";
     }

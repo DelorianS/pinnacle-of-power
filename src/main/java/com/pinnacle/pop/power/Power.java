@@ -50,8 +50,13 @@ public abstract class Power {
 
     public boolean isForce() { return id.startsWith("force_"); }
 
+    public boolean isAssassin() { return this instanceof com.pinnacle.pop.power.impl.AssassinArt; }
+
+    /** Selection cycling and the skill tree stay within one discipline. */
+    public String disciplineKey() { return isForce() ? "force" : isAssassin() ? "assassin" : "sorcery"; }
+
     public Component discipline() {
-        return Component.translatable("screen.pinnacleofpower." + (isForce() ? "force" : "sorcery"));
+        return Component.translatable("screen.pinnacleofpower." + disciplineKey());
     }
 
     public Component displayName() { return Component.translatable("power." + PinnacleOfPower.MODID + "." + id); }

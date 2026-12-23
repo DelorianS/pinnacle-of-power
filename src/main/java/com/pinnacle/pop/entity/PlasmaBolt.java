@@ -233,6 +233,9 @@ public final class PlasmaBolt extends ThrowableProjectile {
                     guard.hit(p);
                 else if (getOwner() instanceof Player && victim instanceof Constable)
                     victim.hurt(damageSources().thrown(this,getOwner()),6);
+            } else if (getPersistentData().getBoolean("ArtVenom")) {
+                if (strike(victim,damage) && victim instanceof LivingEntity living)
+                    com.pinnacle.pop.power.impl.AssassinArt.envenom(living);
             } else if (strike(victim,damage) && push > 0) {
                 victim.push(dir.x * push, .16 + push * .08, dir.z * push);
                 victim.hurtMarked = true;

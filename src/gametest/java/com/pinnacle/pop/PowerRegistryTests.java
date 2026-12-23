@@ -27,10 +27,10 @@ public class PowerRegistryTests {
         var positions = new HashSet<String>();
         for (var power : Powers.all()) {
             h.assertTrue(Powers.byId(power.id) == power, "Duplicate power " + power.id);
-            h.assertTrue(positions.add(power.isForce() + power.tier.name() + power.row), "Overlapping node " + power.id);
+            h.assertTrue(positions.add(power.disciplineKey() + power.tier.name() + power.row), "Overlapping node " + power.id);
             for (String requirement : power.requires) {
                 h.assertTrue(Powers.byId(requirement) != null, "Missing prerequisite " + requirement);
-                h.assertTrue(Powers.byId(requirement).isForce()==power.isForce(), "Cross-discipline requirement");
+                h.assertTrue(Powers.byId(requirement).disciplineKey().equals(power.disciplineKey()), "Cross-discipline requirement");
             }
         }
         h.succeed();

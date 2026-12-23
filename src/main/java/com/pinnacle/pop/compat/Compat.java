@@ -27,7 +27,9 @@ public final class Compat {
 
     /** Applies an Epic Fight stun (hit reaction / knockdown). No-op without Epic Fight. */
     public static void stun(LivingEntity e, Stun stun, float seconds) {
-        if (!epicFight() || e.level().isClientSide) return;
+        if (e.level().isClientSide) return;
+        com.pinnacle.pop.combat.BladeDuel.daze(e, Math.round(seconds * 20));
+        if (!epicFight()) return;
         try {
             EpicFightCompat.stun(e, stun, seconds);
         } catch (Throwable t) {

@@ -83,23 +83,26 @@ public class ForceTests {
                     case "PADAWAN" -> 2;
                     case "KNIGHT", "LIGHT" -> 3;
                     case "MASTER", "SITH" -> 7;
+                    case "HUNTER" -> 4;
                     default -> 0;
                 };
                 h.assertTrue(count == expected, stage + " granted " + count + " powers");
+                // A hunter's four are assassin arts, not Force lessons.
+                int lessons = stage.equals("HUNTER") ? 0 : expected;
                 h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_HURL) == (stage.equals("MASTER") || stage.equals("SITH")), "Hurl for Masters and Sith");
                 h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_AEGIS) == stage.equals("MASTER"), "Aegis for Masters");
                 h.assertTrue(SkillTree.isUnlocked(p, Powers.EMERALD_LIGHTNING) == stage.equals("MASTER"), "Emerald for Masters");
                 h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_RESTRAIN) == stage.equals("MASTER"), "Restrain for Masters");
                 h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_LIGHTNING) == stage.equals("SITH"), "Lightning for Sith");
-                h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_PUSH) == (expected > 0), "Initiate lesson");
-                h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_PULL) == (expected > 1), "Padawan lesson");
-                h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_SLING) == (expected > 2), "Knight lesson");
+                h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_PUSH) == (lessons > 0), "Initiate lesson");
+                h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_PULL) == (lessons > 1), "Padawan lesson");
+                h.assertTrue(SkillTree.isUnlocked(p, Powers.FORCE_SLING) == (lessons > 2), "Knight lesson");
             }
             h.assertTrue(PowerData.skillPoints(p) == 50, "No points charged for locked powers");
             story.putString("stage", "WITCH");
             story.putBoolean("sorcery", true);
             for (Power power : Powers.all())
-                h.assertTrue(SkillTree.isUnlocked(p, power) == !power.isForce(), "Initiated Witch " + power.id);
+                h.assertTrue(SkillTree.isUnlocked(p, power) == (!power.isForce() && !power.isAssassin()), "Initiated Witch " + power.id);
         } finally { remove(p); }
         h.succeed();
     }
