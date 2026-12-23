@@ -275,6 +275,9 @@ public class JetpackTests {
                 "DLT-19X is registered as a two-handed sniper blaster");
 
         var target = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 3, 2, 10);
+        target.setBaby(false);
+        for (var slot : EquipmentSlot.values()) target.setItemSlot(slot, ItemStack.EMPTY);
+        target.setNoGravity(true); // Keep the standard unarmoured target at the aim point.
         Vec3 aim = target.position().add(0, 1.0, 0).subtract(p.getEyePosition());
         double horiz = Math.hypot(aim.x, aim.z);
         p.setYRot((float) (Math.atan2(-aim.x, aim.z) * 180.0 / Math.PI));

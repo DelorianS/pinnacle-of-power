@@ -378,10 +378,11 @@ public class BladeDuelTests {
     }
 
     /** A player who only stands there still has a blade in hand. They lose, slowly. */
-    @GameTest(template = "arena", batch = "blade_duel_live", timeoutTicks = 1200)
+    @GameTest(template = "arena", batch = "idle_duel", timeoutTicks = 1200)
     public static void idlePlayerIsWornDown(GameTestHelper h) {
         ring(h);
         var p = player(h, new Vec3(5.5, 3, 4.5), 0);
+        Vec3 start = p.position();
         var foe = h.spawn(ModEntities.JEDI_KNIGHT.get(), 5, 3, 7);
         var tally = new Tally(new int[1], new int[1]);
         var watch = watch(p, foe, tally);
@@ -391,6 +392,11 @@ public class BladeDuelTests {
             if (!p.isAlive() || p.isRemoved()) return;
             age[0]++;
             foe.setTarget(p);
+            // A fake player has no client to correct wall clipping after knockback.
+            if (p.isInWall()) {
+                p.setPos(start);
+                p.setDeltaMovement(Vec3.ZERO);
+            }
             p.doTick();
             Vec3 line = foe.position().subtract(p.position());
             p.setYRot((float) Math.toDegrees(Math.atan2(-line.x, line.z)));

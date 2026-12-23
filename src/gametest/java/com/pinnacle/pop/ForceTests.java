@@ -255,6 +255,7 @@ public class ForceTests {
             h.assertTrue(PowerData.mana(p)==100 && PowerData.cooldownLeft(p,Powers.FORCE_RESTRAIN)==0,
                     "No charge for aiming at a civilian");
             var foe = h.spawnWithNoFreeWill(EntityType.HUSK,5,3,7);
+            foe.setBaby(false); // The horizontal eye ray passes over a randomly spawned baby husk.
             double speed = foe.getAttributeValue(Attributes.MOVEMENT_SPEED);
             PowerManager.cast(p);
             h.assertTrue(foe.getAttributeValue(Attributes.MOVEMENT_SPEED)==0 && foe.getHealth()==foe.getMaxHealth()

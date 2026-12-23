@@ -258,18 +258,22 @@ public class SpaceTests {
         // 1. Center of open shaft (96, -240): open drop down to the glowing floor at Y=-58
         int cx = Coruscant.PORTAL.getX(), cz = Coruscant.PORTAL.getZ();
         level.getChunk(cx >> 4, cz >> 4);
-        int centerTop = level.getHeight(height, cx, cz);
+        // A fleet test can install the raised starport at Y=148. Check the actual drop from the rim.
         int centerBase = gen.getBaseHeight(cx, cz, height, level, rand);
-        h.assertTrue(centerTop == centerBase && centerTop <= -55,
-                "Open abyss at portal center: " + centerTop + "/" + centerBase);
+        h.assertTrue(centerBase == -57 && !level.getBlockState(new BlockPos(cx, -58, cz)).isAir(),
+                "Portal floor at Y=-58");
+        for (int y = -57; y <= 85; y++) {
+            h.assertTrue(level.isEmptyBlock(new BlockPos(cx, y, cz)), "Open portal shaft at Y=" + y);
+        }
 
         // 2. South Rim Promenade (96, -180, r=60): walkable deck at Y=84 (surface top = 85)
         int rx = cx, rz = cz + 60;
         level.getChunk(rx >> 4, rz >> 4);
-        int rimTop = level.getHeight(height, rx, rz);
         int rimBase = gen.getBaseHeight(rx, rz, height, level, rand);
-        h.assertTrue(rimTop == rimBase && rimTop == 85,
-                "Walkable portal rim at Y 85: " + rimTop + "/" + rimBase);
+        BlockPos rim = new BlockPos(rx, 84, rz);
+        h.assertTrue(rimBase == 85 && !level.isEmptyBlock(rim)
+                && level.isEmptyBlock(rim.above()) && level.isEmptyBlock(rim.above(2)),
+                "Walkable portal rim at Y 85 with two blocks of headroom");
 
         // 3. South cantilevered upper docking pad (96, -194, r=46): deck Y=62, air Y=63..76, open abyss below
         int px = cx, pz = cz + 46;
