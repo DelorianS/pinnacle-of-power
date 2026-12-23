@@ -17,6 +17,7 @@ import java.util.Optional;
 
 public record HoloFeed(ResourceLocation world, boolean open, boolean sensitive, int shadow, List<BlockPos> relays, List<Card> cards) {
     public record Card(String source,String title,String body,String face,long tick) {
+        public boolean wanted() { return source.equals("PLANETARY WATCH"); }
         Card(String source,String title,String body) { this(source,title,body,"",0); }
         void write(FriendlyByteBuf b) {
             b.writeUtf(source).writeUtf(title).writeUtf(body).writeUtf(face).writeLong(tick);

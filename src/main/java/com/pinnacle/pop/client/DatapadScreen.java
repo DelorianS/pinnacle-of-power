@@ -6,7 +6,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
 
 import static com.pinnacle.pop.client.Wayfinder.Seal.*;
@@ -15,14 +14,12 @@ import static com.pinnacle.pop.client.Wayfinder.Seal.*;
 final class DatapadScreen extends Screen {
     private static final int GOLD = 0xFFFFCE80, ICE = 0xFF8CE8F5;
     private final PlayerIdentity.Snapshot id;
-    private final ResourceLocation skin;
     private final Entry[] entries = new Entry[8];
     private int left, top, span, panel, row, selection;
 
     DatapadScreen(PlayerIdentity.Snapshot id) {
         super(Component.literal("Galactic datapad"));
         this.id = id;
-        skin = PlayerIdScreen.resolveSkin(id);
     }
 
     @Override protected void init() {
@@ -88,13 +85,12 @@ final class DatapadScreen extends Screen {
         String code = "ID  /  " + id.chainCode();
         g.drawString(font, code, right - font.width(code), top - 18, ICE);
         g.fillGradient(left, top, left + panel, bottom, 0xFF123046, 0xFF091727);
-        int size = Math.min(42, row + 4);
-        int face = top + (row * 3 - size) / 2;
-        orbit(g, mid, face + size / 2, Math.min(panel / 3, row + 5));
-        for (int u = 8; u <= 40; u += 32)
-            g.blit(skin, mid-size/2, face, size, size, u, 8f, 8, 8, 64, 64);
-        center(g, id.playerName(), mid, top + 3 * row, 0xFFFFFFFF);
-        center(g, id.affiliation().isBlank() ? "Independent" : id.affiliation(), mid, top + 3 * row + 12, ICE);
+        float time = minecraft.level.getGameTime()%24000 + partial;
+        int nameY=Math.min(bottom-66,top+row*4);
+        HologramRenderer.portrait(g,id.playerName(),mid,nameY-13,nameY-top-21,time,
+                24*(float)Math.sin(time*.024),false);
+        center(g, id.playerName(), mid, nameY, 0xFFFFFFFF);
+        center(g, id.affiliation().isBlank() ? "Independent" : id.affiliation(), mid, nameY + 12, ICE);
         var level = LevelMeter.current();
         String label = level.label();
         if (font.width(label) > panel - 8) label = "Lv. " + level.level() + "  •  "
@@ -110,22 +106,6 @@ final class DatapadScreen extends Screen {
 
     private void center(GuiGraphics g, String text, int x, int y, int color) {
         g.drawCenteredString(font, font.plainSubstrByWidth(text, panel - 8), x, y, color);
-    }
-
-    private void orbit(GuiGraphics g, int x, int y, int r) {
-        for (int i = 0; i < 80; i++) {
-            int sx = left + 3 + i * 157 % (panel - 6), sy = top + 2 + i * i * 23 % (row * 3 - 5);
-            g.fill(sx, sy, sx + 1, sy + 1, i % 4 == 0 ? 0xA5B0EDFF : 0x483D97AB);
-        }
-        double phase = (minecraft.level.getGameTime() % 480) * Math.PI / 240;
-        for (int i = 0; i < 144; i++) {
-            double a = Math.PI * i / 72;
-            int sx = x + (int)Math.round(r * Math.cos(a)), sy = y + (int)Math.round(r * Math.sin(a));
-            g.fill(sx, sy, sx + 1, sy + 1, i % 6 == 0 ? ICE : 0x805CACC3);
-        }
-        int sx = x + (int)(r * Math.cos(phase)), sy = y + (int)(r * Math.sin(phase));
-        g.fill(sx - 2, sy - 2, sx + 3, sy + 3, 0x44FFBD56);
-        g.fill(sx - 1, sy - 1, sx + 2, sy + 2, GOLD);
     }
 
     private final class Entry extends Button {

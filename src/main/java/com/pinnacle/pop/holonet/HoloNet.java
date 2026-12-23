@@ -41,7 +41,7 @@ public final class HoloNet extends SavedData {
     private static final int LIMIT=8;
     private final Deque<Report> reports=new ArrayDeque<>();
     private final Map<ServerPlayer,HoloFeed> last=new WeakHashMap<>();
-    record Report(long tick,String core,String rim,String story) {}
+    record Report(long tick,String core,String rim,String story,String face) {}
 
     static HoloNet get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(HoloNet::load,HoloNet::new,"pop_holonet");
@@ -51,7 +51,7 @@ public final class HoloNet extends SavedData {
         var items=tag.getList("News",10);
         for (int i=0;i<Math.min(items.size(),LIMIT);i++) {
             var t=items.getCompound(i);
-            wire.reports.add(new Report(t.getLong("Time"),t.getString("Core"),t.getString("Rim"),t.getString("Story")));
+            wire.reports.add(new Report(t.getLong("Time"),t.getString("Core"),t.getString("Rim"),t.getString("Story"),t.getString("Face")));
         }
         return wire;
     }
@@ -63,37 +63,38 @@ public final class HoloNet extends SavedData {
             t.putString("Core",r.core);
             t.putString("Rim",r.rim);
             t.putString("Story",r.story);
+            t.putString("Face",r.face);
             items.add(t);
         }
         tag.put("News",items);
         return tag;
     }
 
-    private static void file(ServerLevel level,String core,String rim,String text) {
+    private static void file(ServerLevel level,String face,String core,String rim,String text) {
         var net=get(level);
-        net.reports.addFirst(new Report(level.getGameTime(),core,rim,text));
+        net.reports.addFirst(new Report(level.getGameTime(),core,rim,text,face));
         if (net.reports.size()>LIMIT) net.reports.removeLast();
         net.setDirty();
     }
     public static void battle(ServerLevel level,String site,String news) {
-        file(level,"Fleet dispatch • "+site,"Dock traffic • "+site,news);
+        file(level,"","Fleet dispatch • "+site,"Dock traffic • "+site,news);
     }
     public static void hit(ServerPlayer p,String name,String site) {
-        file(p.serverLevel(),"Killing at "+site,"Guild confirms hit on "+name,
+        file(p.serverLevel(),p.getScoreboardName(),"Killing at "+site,"Guild confirms hit on "+name,
                 "Witnesses report "+name+" dead. A guild transponder logged "+p.getScoreboardName()+" at the scene.");
     }
     public static void escape(ServerPlayer p) {
-        file(p.serverLevel(),"Breach at the spice mines","Three walk free on Kessel",
+        file(p.serverLevel(),p.getScoreboardName(),"Breach at the spice mines","Three walk free on Kessel",
                 "West relay cut. East alarm silent. Three Wookiees crossed the blue gate with "+p.getScoreboardName()+". The shift bosses refuse to release the manifest.");
     }
     public static void convoy(ServerPlayer p,boolean relief) {
-        file(p.serverLevel(),relief?"Medics diverted to the Rim":"Escort reinforced",
+        file(p.serverLevel(),p.getScoreboardName(),relief?"Medics diverted to the Rim":"Escort reinforced",
                 relief?"Nine hospitals hear Sera’s call":"Relief flight rerouted",
                 "Sera Korr has filed the flight plan signed by "+p.getScoreboardName()+". "+
                         (relief?"Field teams are outbound for the hospitals.":"The convoy will shield Rook’s ships."));
     }
     public static void vault(ServerPlayer p,String title) {
-        file(p.serverLevel(),"Starlight transmission","The Vault falls silent",
+        file(p.serverLevel(),p.getScoreboardName(),"Starlight transmission","The Vault falls silent",
                 "A final signal broke through the interference. The last entry names "+p.getScoreboardName()+" as "+title+".");
     }
 
@@ -130,7 +131,7 @@ public final class HoloNet extends SavedData {
         }
         int i=0;
         for (var report:reports) {
-            cards.add(new Card(rim?"FREE RIM RADIO":"REPUBLIC WIRE",rim?report.rim:report.core,report.story,"",report.tick));
+            cards.add(new Card(rim?"FREE RIM RADIO":"REPUBLIC WIRE",rim?report.rim:report.core,report.story,report.face,report.tick));
             if (++i==2) break;
         }
         var now=LocalCycle.at(level,0);
@@ -170,7 +171,7 @@ public final class HoloNet extends SavedData {
                     "Consult /bounty for the current assignment and handover point."));
         }
         cards.add(new Card("SHIPYARDS","Tern shuttle","Make the run in a Tern. Open Vault + Hangar on your datapad to inspect the flight line."));
-        reports.stream().skip(2).forEach(r->cards.add(new Card(rim?"RIM ARCHIVE":"CORE ARCHIVE",rim?r.rim:r.core,r.story,"",r.tick)));
+        reports.stream().skip(2).forEach(r->cards.add(new Card(rim?"RIM ARCHIVE":"CORE ARCHIVE",rim?r.rim:r.core,r.story,r.face,r.tick)));
         return new HoloFeed(id,open,LivingForce.sensitive(p),LivingForce.shadow(p),relays(level),List.copyOf(cards));
     }
 
@@ -179,7 +180,8 @@ public final class HoloNet extends SavedData {
             var p=ctx.getSource().getPlayerOrException();
             get(p.serverLevel()).edition(p,true).send(p);
             return 1;
-        }).then(Commands.literal("report").executes(ctx->Police.report(ctx.getSource().getPlayerOrException()))));
+        }).then(Commands.literal("project").executes(ctx->Holocast.toggle(ctx.getSource().getPlayerOrException())))
+          .then(Commands.literal("report").executes(ctx->Police.report(ctx.getSource().getPlayerOrException()))));
         e.getDispatcher().register(Commands.literal("meditate").executes(ctx->LivingForce.begin(ctx.getSource().getPlayerOrException())));
     }
 

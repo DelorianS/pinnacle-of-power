@@ -12,6 +12,10 @@ A low howl beyond the ritual approach on Moraband signals an Ash Hound. On Tatoo
 
 Open **HoloNet** on the datapad or use `/holonet`. At ports, Night Line platforms and the Mos Eisley cantina, aim at the floating blue bulletin and sneak-right-click. Scroll or use the arrow keys to change channels. Read **Across the galaxy** before you travel. The local channel lists the next change in local time.
 
+**Project** sends a life-size hologram of you to open ground three blocks ahead. Move, crouch or swing and nearby players see your projection follow along. Select **End cast** or use the same toggle command, `/holonet project`. The signal fades after 30 seconds and cuts out if you go invisible or move more than 24 blocks away.
+
+Your datapad shows your own signal. On the HoloNet, move the cursor to turn a portrait. Player stories and Watch notices carry these portraits to street relays too. Offline subjects use a stand-in skin.
+
 The wire remembers the last eight dispatches in your world. Compare the Republic headline for a Kessel escape with the broadcast on Free Rim Radio. Stop by Dexter’s afterward and look for Korruk. His crewmates have their own destinations in Theed and Mos Eisley.
 
 | Destination | When to visit | What to look for |

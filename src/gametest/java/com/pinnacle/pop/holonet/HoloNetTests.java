@@ -47,6 +47,32 @@ public class HoloNetTests {
     }
 
     @GameTest(template="arena",batch="relay")
+    public static void personalSignal(GameTestHelper h) {
+        var level=h.getLevel();
+        var p=actor(level,"MASTER");
+        var base=h.absolutePos(new net.minecraft.core.BlockPos(4,1,4));
+        p.moveTo(base.getX()+.5,base.getY()+1,base.getZ()+.5,0,0);
+        level.addNewPlayer(p);
+        var target=base.south(3);
+        var stone=net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        var air=net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        try {
+            level.setBlockAndUpdate(target,stone);
+            level.setBlockAndUpdate(target.above(2),stone);
+            h.assertTrue(Holocast.toggle(p)==0,"Projected through a wall");
+            level.setBlockAndUpdate(target.above(2),air);
+            h.assertTrue(Holocast.toggle(p)==1,"Projection failed on open ground");
+            var casts=level.getEntitiesOfClass(Holocast.class,p.getBoundingBox().inflate(5));
+            h.assertTrue(casts.size()==1 && casts.get(0).owner()==p && !casts.get(0).getType().canSerialize(),"Invalid mirror");
+            h.assertTrue(Holocast.toggle(p)==1 && casts.get(0).isRemoved(),"Could not end cast");
+            h.assertTrue(Holocast.toggle(p)==0,"Ignored cooldown");
+        } finally {
+            p.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="relay")
     public static void regional(GameTestHelper h) {
         var server=h.getLevel().getServer();
         var p=actor(Galaxy.level(server,Coruscant.CITY),"MASTER");
@@ -63,12 +89,15 @@ public class HoloNetTests {
         h.assertTrue(city.cards().get(0).title().contains("Breach") && mine.cards().get(0).title().contains("free"),"Wrong regional source");
         h.assertTrue(city.cards().get(1).body().contains("Agent 8"),"Archive order");
         h.assertTrue(city.cards().stream().noneMatch(c->c.body().contains("Agent 0")),"Old news still showing");
+        h.assertTrue(city.cards().get(0).face().equals("Envoy") && !city.cards().get(0).wanted(),"Lost news portrait");
+        saved.getList("News",10).getCompound(0).remove("Face");
+        h.assertTrue(HoloNet.load(saved).edition(p,true).cards().get(0).face().isEmpty(),"Legacy report broke");
         var record=new CompoundTag();
         record.putInt("level",2);
         PowerData.root(p).put("planetary_watch",record);
         h.assertTrue(reload.edition(p,true).cards().get(0).face().equals("Envoy"),"No warrant");
         Police.clear(p);
-        h.assertTrue(reload.edition(p,true).cards().stream().allMatch(c->c.face().isEmpty()),"Stale warrant");
+        h.assertTrue(reload.edition(p,true).cards().stream().allMatch(c->!c.wanted()),"Stale warrant");
         h.succeed();
     }
 

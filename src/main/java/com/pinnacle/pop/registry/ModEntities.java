@@ -2,6 +2,7 @@ package com.pinnacle.pop.registry;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.NightTrain;
+import com.pinnacle.pop.holonet.Holocast;
 import com.pinnacle.pop.city.TempleJedi;
 import com.pinnacle.pop.exile.BaneSpirit;
 import com.pinnacle.pop.geonosis.Acklay;
@@ -102,6 +103,10 @@ public class ModEntities {
     public static final RegistryObject<EntityType<DockedFighter>> FIGHTER = ENTITIES.register("interceptor", () ->
             EntityType.Builder.of(DockedFighter::new,MobCategory.MISC).sized(5.2f,3.2f)
                     .clientTrackingRange(12).fireImmune().noSummon().build("interceptor"));
+
+    public static final RegistryObject<EntityType<Holocast>> HOLOCAST = ENTITIES.register("holocast", () ->
+            EntityType.Builder.of(Holocast::new,MobCategory.MISC).sized(.65f,2f)
+                    .noSave().noSummon().fireImmune().clientTrackingRange(3).build("holocast"));
 
     public static final RegistryObject<EntityType<SaberOrbit>> SABER_ORBIT = ENTITIES.register("saber_orbit", () ->
             EntityType.Builder.of(SaberOrbit::new,MobCategory.MISC).sized(.2f,.2f)
