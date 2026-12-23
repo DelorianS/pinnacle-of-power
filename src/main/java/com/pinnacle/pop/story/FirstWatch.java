@@ -1,5 +1,6 @@
 package com.pinnacle.pop.story;
 
+import com.pinnacle.pop.law.Police;
 import com.pinnacle.pop.space.Credits;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -36,6 +37,11 @@ final class FirstWatch {
     static void tick(ServerPlayer p) {
         var d=Campaign.data(p);
         if (!d.contains("watch") || d.getInt("watch")>=FIRST+(COUNT-1)*INTERVAL+WINDOW) return;
+        // The recording asks the player to move to a target, which a sealed cell may put out of reach.
+        if (Police.detained(p)) {
+            d.remove("watchWorld");
+            return;
+        }
         int clock=d.getInt("watch"), elapsed=clock-FIRST;
         int i=elapsed/INTERVAL, t=elapsed%INTERVAL;
         if (elapsed<0 || t>=WINDOW || d.getInt("played")>i) {

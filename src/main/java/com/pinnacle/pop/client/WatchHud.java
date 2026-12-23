@@ -52,9 +52,11 @@ public final class WatchHud {
             default -> 0xFFFF7469;
         };
         boolean held=status.phase()==Phase.HELD;
+        int alert=status.alertSeconds();
+        int height=alert>0 ? 53 : 39;
         String title=status.inPrison() ? "REPUBLIC PRISON" : held ? "IN CUSTODY" : status.capital() ? "CORUSCANT" : "NABOO";
-        g.fill(x,y,x+134,y+39,0xDF0C1623);
-        g.fill(x,y,x+2,y+39,color);
+        g.fill(x,y,x+134,y+height,0xDF0C1623);
+        g.fill(x,y,x+2,y+height,color);
         g.drawString(font,title,x+7,y+5,0xFFEAF2FB);
         if (!held) for (int i=0;i<3;i++) {
             int l=x+88+i*14;
@@ -71,7 +73,16 @@ public final class WatchHud {
             var timer=status.seconds()+"s";
             g.drawString(font,timer,x+126-font.width(timer),y+16,0xFFF6F7FD);
         }
-        if (held) {
+        if (alert>0) {
+            boolean locked=status.lockdown();
+            int accent=locked ? 0xFFFF8074 : 0xFFFFC66A;
+            g.fill(x,y+27,x+134,y+height,locked ? 0x613E131A : 0x61452D09);
+            g.fill(x,y+27,x+2,y+height,accent);
+            g.drawString(font,locked ? "LOCKDOWN" : "RIOT",x+7,y+30,accent);
+            String timer=alert+"s";
+            g.drawString(font,timer,x+126-font.width(timer),y+30,accent);
+            g.drawString(font,locked ? "Confined to cell" : "Guards distracted",x+7,y+41,0xFFEAF2FB);
+        } else if (held) {
             g.drawString(font,status.inPrison() ? "/law  •  Jobs & exits" : "Movement restricted",x+7,y+27,0xFFA2BBCD);
         } else {
             String detail=status.identified() ? "Cover flagged"

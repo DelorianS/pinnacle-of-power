@@ -127,6 +127,25 @@ Serving your time closes active warrants and returns you to the arrest site if i
 
 The chute drops you at Skyport Central on the Night Line. Escape goes on your record and leaves at least a level 2 alert. Stay out of the inspectors’ sight for four seconds to shake pursuit. Customs still wants its bribe or a served sentence.
 
+### Planning a break with other inmates
+
+Friends remember you across sentences. **Sneak and right-click a friend** to invite them on this break. You can recruit either or both. Check `/law` for your crew, next step and riot signal.
+
+| Friend | How to earn their trust | What they do |
+| --- | --- | --- |
+| Nix, northeast cell | Share a spare ration from the north mess. | Brings a wrench, even on later visits, and marks turns in blue. During a riot, Nix can open the laundry vent without a workshop override. |
+| Pell, southwest cell | Bank 8 through 11 in Eleven. Sneak and right-click again after banking to invite Pell. | Loops the scanner feed for your entire run. Take a wrench and workshop override for a quiet escape. |
+
+Use the laundry screen when you're ready. Your friends take a parallel shaft and regroup with you at Skyport Central before splitting up.
+
+### Riots and lockdown
+
+Sneak and right-click the **north mess screen** to bang the trays. With a friend on your crew, you can also signal a riot from anywhere inside the prison with `/law riot`. For a fast break with Nix, get to the **south laundry** first, signal the riot, then use the screen.
+
+Both officers rush to the crowd. **Every inmate gets 20 seconds without scans.** The guards give a five-second warning. Use the exhaust grate before the riot timer expires, even if the fans have time left.
+
+**Lockdown lasts 10 seconds.** The guards recall remaining inmates to their cells, cancel open vent runs and suspend work, trades and visits. Sentences keep counting down. Visitors can still use `/law leave`. After the all-clear, your crew and tools are still available. Each inmate can start one riot per sentence, with a 45-second wait for the whole prison after lockdown.
+
 For previews run `python tools/republic_prison.py`. Append `bake` to validate the routes and rebuild the terrain plan.
 
 ## Watching wildlife

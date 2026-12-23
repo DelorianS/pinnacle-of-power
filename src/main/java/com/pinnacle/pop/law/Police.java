@@ -273,6 +273,7 @@ public final class Police {
 
     @SubscribeEvent public static void commands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("law").executes(c->status(c.getSource().getPlayerOrException()))
+                .then(Commands.literal("riot").executes(c->PrisonAlert.signal(c.getSource().getPlayerOrException(),false)))
                 .then(Commands.literal("leave").executes(c->Prison.leave(c.getSource().getPlayerOrException())))
                 .then(Commands.literal("surrender").executes(c->surrender(c.getSource().getPlayerOrException()))));
         e.getDispatcher().register(Commands.literal("surrender").executes(c->surrender(c.getSource().getPlayerOrException())));
@@ -280,6 +281,8 @@ public final class Police {
 
     @SubscribeEvent public static void clone(PlayerEvent.Clone e) {
         var old=PowerData.root(e.getOriginal());
+        if (old.contains(Breakout.FRIENDS))
+            PowerData.root(e.getEntity()).put(Breakout.FRIENDS,old.getCompound(Breakout.FRIENDS).copy());
         if (old.contains(KEY)) {
             var copy=old.getCompound(KEY).copy();
             copy.remove("located");

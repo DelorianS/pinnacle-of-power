@@ -18,6 +18,17 @@ public record WatchUpdate(Phase phase, int rank, int stun, int seconds, boolean 
     /** Field restraints send rank zero. A cell block keeps the sentencing rank on the same wire format. */
     public boolean inPrison() { return phase==Phase.HELD && rank>0; }
 
+    // Inmates have no stun meter. Its high bit marks lockdown, leaving the sentence timer independent.
+    private static final int LOCKDOWN=0x80;
+
+    static int alert(int seconds,boolean lockdown) {
+        if (seconds<=0) return 0;
+        return lockdown ? LOCKDOWN | Math.min(127,seconds) : Math.min(20,seconds);
+    }
+
+    public int alertSeconds() { return inPrison() ? stun & 0x7F : 0; }
+    public boolean lockdown() { return inPrison() && (stun & LOCKDOWN)!=0; }
+
     static void show(ServerPlayer p, Phase phase, int rank, int stun, int seconds, boolean identified) {
         if (p.connection!=null) Network.CH.send(PacketDistributor.PLAYER.with(()->p),
                 new WatchUpdate(phase,rank,stun,seconds,identified,Police.capital(p.level())));

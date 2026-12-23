@@ -21,11 +21,17 @@ final class PrisonDetail {
     private static final BlockPos[] PADS={Prison.at(16,10,-3),Prison.at(16,10,0),Prison.at(16,10,3)};
     private static final int RUN=25*20;
 
-    static String next(CompoundTag s) {
-        if (s.getInt("run")>0) return "Vent west of laundry • Crouch on red, run on green. Use the grate at the end.";
+    static String next(ServerPlayer p,CompoundTag s) {
+        if (s.getInt("run")>0) return covered(p,s) ? "Scanners down • Run through the vent west of laundry. Use the grate at the end." :
+                "Vent west of laundry • Crouch on red, run on green. Use the grate at the end.";
         if (s.getBoolean("kit")) return "Carry the medkit to the south laundry console.";
-        if (s.getBoolean("favor")) return "Report to Officer Tarn by the central tower, west side.";
+        if (PrisonAlert.phase(p.serverLevel())==PrisonAlert.Phase.RIOT && Breakout.ready(s,true))
+            return "Guards distracted • Use the south laundry console and run!";
         if (s.contains("order")) return "East workshop • Step on the pads in order. "+sequence(s);
+        if (Breakout.Ally.NIX.joined(s) && !s.getBoolean("override") && !s.getBoolean("incited")
+                && PrisonAlert.waitSeconds(p.serverLevel())==0)
+            return "Take the wrench to south laundry and signal a riot, or solve the east workshop circuit for a quiet exit.";
+        if (s.getBoolean("favor")) return "Report to Officer Tarn by the central tower, west side.";
         if (s.getBoolean("tool")) return s.getBoolean("override") ?
                 "Wrench + override • Use the south laundry console to open the vent." :
                 "Wrench secured • Use the east workshop console to override the lock.";
@@ -35,9 +41,11 @@ final class PrisonDetail {
 
     static void use(ServerPlayer p,CompoundTag r,Prison.Station station) {
         var s=r.getCompound("prison");
+        boolean riot=PrisonAlert.phase(p.serverLevel())==PrisonAlert.Phase.RIOT;
         switch (station) {
             case MESS -> {
-                if (s.getBoolean("tool")) say(p,next(s),GOLD);
+                if (p.isShiftKeyDown()) PrisonAlert.signal(p,true);
+                else if (s.getBoolean("tool")) say(p,next(p,s),GOLD);
                 else {
                     s.putBoolean("ration",true);
                     say(p,"Spare ration • Speak to Nix in the northeast cell.",GOLD);
@@ -47,7 +55,7 @@ final class PrisonDetail {
                 if (s.getBoolean("credited")) say(p,"Medical run complete. No more kits this shift.",GRAY);
                 else {
                     if (!s.getBoolean("favor")) s.putBoolean("kit",true);
-                    say(p,next(s),AQUA);
+                    say(p,next(p,s),AQUA);
                 }
             }
             case WORKSHOP -> workshop(p,s);
@@ -56,14 +64,19 @@ final class PrisonDetail {
                     s.remove("kit");
                     s.putBoolean("favor",true);
                     say(p,"Medkit delivered. Report to Officer Tarn west of the tower for 20s off.",GREEN);
-                } else if (s.getBoolean("tool") && s.getBoolean("override")) {
+                } else if (Breakout.ready(s,riot)) {
                     s.putInt("run",RUN);
-                    say(p,"Fans stopped for 25s. Face the console and go right behind the dryers. Sneak during red scans!",GOLD);
+                    s.putLong("ventStart",p.serverLevel().getGameTime());
+                    Breakout.depart(p,s);
+                    say(p,"Face the screen and go right behind the dryers. "+(riot ? "Beat the lockdown!" :
+                            covered(p,s) ? "Scanners down for 25s. Run!" : "Fans off for 25s. Sneak during red scans!"),GOLD);
                     p.playNotifySound(SoundEvents.IRON_TRAPDOOR_OPEN,SoundSource.BLOCKS,.6f,.62f);
-                } else say(p,"Laundry • Bring a medkit from the west, or a wrench and a workshop override.",AQUA);
+                } else if (Breakout.Ally.NIX.joined(s)) say(p,next(p,s),GOLD);
+                else say(p,"Laundry • Bring a medkit from the west, or a wrench and a workshop override.",AQUA);
             }
             case GRATE -> {
-                if (s.getInt("run")>0 && s.getBoolean("tool") && s.getBoolean("override")
+                if (s.getInt("run")>0 && Breakout.ready(s,riot)
+                        && !PrisonAlert.get(p.serverLevel()).sealed(p.serverLevel().getGameTime(),s)
                         && p.getBlockY()==Coruscant.PRISON.getY()+11 && p.getBlockZ()>=Coruscant.PRISON.getZ()+30) {
                     if (!caught(p,s)) Prison.escape(p,r);
                 } else say(p,"Fan lock engaged. Start at the laundry console.",RED);
@@ -138,7 +151,7 @@ final class PrisonDetail {
         for (var p:visitor.serverLevel().players()) {
             if (!Police.detained(p) || !Prison.inside(p.blockPosition()) || visitor.distanceToSqr(p)>16*16) continue;
             var s=Police.record(p).getCompound("prison");
-            if (!s.getBoolean("tool") || !s.getBoolean("override") || s.getBoolean("helped")) continue;
+            if (!Breakout.ready(s,false) || Breakout.Ally.PELL.joined(s) || s.getBoolean("helped")) continue;
             s.putBoolean("helped",true);
             s.putInt("cover",RUN);
             say(p,"A visitor jammed the scanners for 25s. Use the laundry console and run!",GREEN);
@@ -148,8 +161,12 @@ final class PrisonDetail {
                 "Scanner feed looped for 25s. Get out of sight!",AQUA);
     }
 
+    private static boolean covered(ServerPlayer p,CompoundTag s) {
+        return s.getInt("cover")>0 || Breakout.Ally.PELL.joined(s) || PrisonAlert.phase(p.serverLevel())==PrisonAlert.Phase.RIOT;
+    }
+
     private static boolean caught(ServerPlayer p,CompoundTag s) {
-        if (s.getInt("cover")>0 || p.isShiftKeyDown() || s.getInt("run")%120>=40) return false;
+        if (covered(p,s) || p.isShiftKeyDown() || s.getInt("run")%120>=40) return false;
         s.remove("run");
         Prison.toCell(p);
         p.playNotifySound(SoundEvents.ANVIL_LAND,SoundSource.BLOCKS,.4f,.6f);
@@ -176,11 +193,14 @@ final class PrisonDetail {
             }
             if (tunnel && caught(p,s)) return;
             if (run%5==0) {
+                Breakout.guide(p,s);
                 int cycle=run%120;
-                boolean muted=s.getInt("cover")>0;
+                boolean muted=covered(p,s);
                 boolean scan=!muted && cycle<40, warn=!muted && cycle>=40 && cycle<70;
                 if (!muted && cycle==65) p.playNotifySound(SoundEvents.NOTE_BLOCK_BIT.value(),SoundSource.BLOCKS,.65f,.8f);
-                hint(p,"Vent "+((run+19)/20)+"s  •  "+(muted ? "Scanner jammed • Run" : scan ? "RED • Hold sneak" :
+                if (PrisonAlert.phase(p.serverLevel())==PrisonAlert.Phase.RIOT)
+                    hint(p,"Scanners down • Use the grate before lockdown!",GOLD);
+                else hint(p,"Vent "+((run+19)/20)+"s  •  "+(muted ? "Scanner jammed • Run" : scan ? "RED • Hold sneak" :
                         warn ? "Scan coming • Start sneaking" : "Green • Run"),scan ? RED : warn ? GOLD : GREEN);
             }
             return;
@@ -194,7 +214,7 @@ final class PrisonDetail {
             hint(p,"Fan lock • Return to the south laundry console",RED);
             return;
         }
-        rollCall(p,s);
+        if (PrisonAlert.phase(p.serverLevel())!=PrisonAlert.Phase.RIOT) rollCall(p,s);
     }
 
     /** Calls run on the same clock for the whole block. Catch one on the elevated guard bridge. */

@@ -213,4 +213,160 @@ public final class PrisonTests {
         }
         h.succeed();
     }
+
+    private static void book(ServerPlayer p) {
+        var r=Police.record(p);
+        r.putInt("level",3);
+        Custody.begin(p,r,Police.FORCED);
+    }
+
+    private static void recruit(GameTestHelper h,ServerPlayer p) {
+        var s=Police.record(p).getCompound("prison");
+        p.setShiftKeyDown(true);
+        talk(h,p,15,-14);
+        talk(h,p,-15,14);
+        p.setShiftKeyDown(false);
+        h.assertTrue(Breakout.Ally.NIX.joined(s) && Breakout.Ally.PELL.joined(s) && s.getBoolean("tool"),
+                "Both friends commit and Nix brings the wrench");
+    }
+
+    @GameTest(template="arena",batch="prison_riot",timeoutTicks=1200)
+    public static void riotAndLockdown(GameTestHelper h) {
+        var city=Galaxy.level(h.getLevel().getServer(),Coruscant.CITY);
+        var loaded=new ArrayList<ChunkPos>();
+        var center=new ChunkPos(Coruscant.PRISON);
+        for (int x=-2;x<=1;x++) for (int z=-2;z<=2;z++) {
+            var pos=new ChunkPos(center.x+x,center.z+z);
+            if (city.setChunkForced(pos.x,pos.z,true)) loaded.add(pos);
+        }
+        var p=PoliceTests.visitor(city,Coruscant.PORT);
+        var other=PoliceTests.visitor(city,Coruscant.PORT.east(2));
+        var guest=PoliceTests.visitor(city,Prison.at(0,11,11));
+        var yard=new AABB(Coruscant.PRISON).inflate(30);
+        h.startSequence().thenWaitUntil(()->{
+            for (var pos:loaded) h.assertTrue(city.isPositionEntityTicking(pos.getWorldPosition()),"Loading yard");
+        }).thenExecute(()->{
+            book(p);
+            book(other);
+            PrisonCrew.staff(city);
+            var r=Police.record(p);
+            var s=r.getCompound("prison");
+            p.setShiftKeyDown(true);
+            talk(h,p,15,-14);
+            talk(h,p,-15,14);
+            p.setShiftKeyDown(false);
+            h.assertFalse(Breakout.planned(s),"No free allies");
+            h.assertTrue(PrisonAlert.signal(guest,false)==0 && PrisonAlert.signal(p,false)==0,"Require an inside contact");
+            use(h,p,Station.MESS,Prison.at(0,11,-18));
+            talk(h,p,15,-14);
+            s.putInt("dice",9);
+            p.setShiftKeyDown(true);
+            talk(h,p,-15,14);
+            p.setShiftKeyDown(false);
+            h.assertTrue(Breakout.Ally.NIX.friend(p) && Breakout.Ally.PELL.friend(p) && !Breakout.planned(s),
+                    "Trade and game earn trust. Planning is optional");
+            h.assertFalse(Breakout.Ally.NIX.friend(other) || Breakout.Ally.PELL.friend(other),"Private friendships");
+            recruit(h,p);
+            solve(h,p);
+            use(h,p,Station.LAUNDRY,Prison.at(0,11,18));
+            s.putInt("run",35);
+            stand(p,Prison.at(-5,11,24));
+            PrisonDetail.tick(p,s);
+            h.assertTrue(s.getInt("run")==34 && !s.contains("cover"),"Pell loops a red scan without a visitor");
+            r.putInt("custody",1);
+            Custody.hold(p,r);
+            Police.clone(new PlayerEvent.Clone(guest,p,true));
+            h.assertTrue(Breakout.Ally.NIX.friend(guest) && Breakout.Ally.PELL.friend(guest),"Friends survive release and clone");
+            book(p);
+            s=Police.record(p).getCompound("prison");
+            h.assertFalse(Breakout.planned(s),"Each term needs a new agreement");
+            recruit(h,p);
+            use(h,p,Station.LAUNDRY,Prison.at(0,11,18));
+            h.assertFalse(s.contains("run"),"Nix needs a distraction to bypass the circuit");
+            use(h,other,Station.MESS,Prison.at(0,11,-18));
+            talk(h,other,15,-14);
+            solve(h,other);
+            use(h,other,Station.LAUNDRY,Prison.at(1,11,18));
+            var bystander=Police.record(other).getCompound("prison");
+            h.assertTrue(PrisonAlert.signal(p,false)==1 && PrisonAlert.signal(p,false)==0,"Only one alarm");
+            long start=city.getGameTime();
+            var saved=PrisonAlert.load(PrisonAlert.get(city).save(new net.minecraft.nbt.CompoundTag()));
+            h.assertTrue(saved.phase(start+399)==PrisonAlert.Phase.RIOT
+                    && saved.phase(start+400)==PrisonAlert.Phase.LOCKDOWN
+                    && saved.phase(start+600)==PrisonAlert.Phase.QUIET,"Alarm survives a restart with exact deadlines");
+            var status=new WatchUpdate(WatchUpdate.Phase.HELD,3,saved.display(start+400),142,false,true);
+            h.assertTrue(status.lockdown() && status.alertSeconds()==10 && status.seconds()==142,
+                    "Lockdown and release timers are independent");
+            PrisonCrew.staff(city);
+            PrisonCrew.staff(city);
+            h.assertTrue(city.getEntities(p,yard,PrisonCrew::member).size()==16,"One shared riot crowd");
+            bystander.putInt("run",35);
+            stand(other,Prison.at(-5,11,24));
+            PrisonDetail.tick(other,bystander);
+            h.assertTrue(bystander.getInt("run")==34,"Another inmate can run during a red scan");
+            bystander.putInt("run",490);
+            use(h,p,Station.LAUNDRY,Prison.at(0,11,18));
+            h.assertTrue(s.getInt("run")==500 && !s.getBoolean("override"),"Nix trips the lock");
+            use(h,p,Station.GRATE,Prison.at(-2,11,33));
+            h.assertTrue(!Police.detained(p) && Police.underworld(p),"Leave while officers are distracted");
+            var allies=city.getEntities(p,p.getBoundingBox().inflate(9),PrisonCrew::member);
+            h.assertTrue(allies.size()==2 && allies.stream().noneMatch(a->a.shouldBeSaved() || a.isPushable()),
+                    "Both friends emerge at the Night Line");
+            PrisonReunion.meet(p,true,true);
+            h.assertTrue(city.getEntities(p,p.getBoundingBox().inflate(9),PrisonCrew::member).size()==2,"Shared reunion");
+        }).thenExecuteAfter(100,()->{
+            for (var guard:new PrisonCrew.Post[]{PrisonCrew.Post.TARN,PrisonCrew.Post.WATCH}) {
+                var actor=city.getEntity(guard.id);
+                h.assertTrue(actor!=null && actor.getBlockZ()<=guard.feet.getZ()-3,"Guard responds to the crowd");
+            }
+        }).thenExecuteAfter(310,()->{
+            h.assertTrue(PrisonAlert.phase(city)==PrisonAlert.Phase.LOCKDOWN,"Lockdown after instigator escapes");
+            var r=Police.record(other);
+            var s=r.getCompound("prison");
+            int before=r.getInt("custody");
+            use(h,other,Station.GRATE,Prison.at(-2,11,33));
+            Custody.hold(other,r);
+            var cell=other.blockPosition();
+            h.assertTrue(Police.detained(other) && r.getInt("custody")==before-1 && s.contains("lockedCell")
+                    && !s.contains("run") && !s.contains("cover"),"Close the vent and keep counting time");
+            stand(other,Prison.at(0,11,10));
+            Custody.hold(other,r);
+            h.assertTrue(other.blockPosition().equals(cell),"Enforced return to assigned cell");
+            use(h,other,Station.LAUNDRY,Prison.at(0,11,18));
+            h.assertFalse(s.contains("run"),"Laundry is sealed");
+            Custody.hold(other,r);
+            h.assertTrue(!Police.detained(guest) && Prison.leave(guest)==1,"Visitors can still leave");
+            use(h,guest,Station.DESK,Prison.at(0,1,46));
+            h.assertFalse(Prison.inside(guest.blockPosition()),"No new visits");
+            book(guest);
+            Police.record(guest).putInt("custody",1);
+            Custody.hold(guest,Police.record(guest));
+            h.assertFalse(Police.detained(guest) || Prison.inside(guest.blockPosition()),"Release during lockdown");
+        }).thenExecuteAfter(220,()->{
+            try {
+                h.assertTrue(PrisonAlert.phase(city)==PrisonAlert.Phase.QUIET,"All clear");
+                // Restore the snapshot of a player who disconnected mid-run and missed the entire lockdown.
+                var record=Police.record(other);
+                var s=record.getCompound("prison");
+                s.putInt("run",100);
+                s.putInt("cover",100);
+                s.putLong("ventStart",city.getGameTime()-300);
+                use(h,other,Station.GRATE,Prison.at(-2,11,33));
+                Custody.hold(other,record);
+                h.assertTrue(Police.detained(other) && !s.contains("run") && !s.contains("cover")
+                        && other.getBlockZ()!=Prison.at(-2,11,33).getZ(),"No stale vent on reconnect");
+                use(h,other,Station.LAUNDRY,Prison.at(0,11,18));
+                h.assertTrue(Police.record(other).getCompound("prison").getInt("run")==500,"Reopen without losing gear");
+                other.setShiftKeyDown(true);
+                use(h,other,Station.MESS,Prison.at(0,11,-18));
+                h.assertTrue(PrisonAlert.phase(city)==PrisonAlert.Phase.QUIET,"Another player cannot chain riots");
+                h.assertTrue(city.getEntities(other,yard,PrisonCrew::member).size()==8,"Permanent roster restored");
+            } finally {
+                guest.discard();
+                other.discard();
+                p.discard();
+                for (var pos:loaded) city.setChunkForced(pos.x,pos.z,false);
+            }
+        }).thenSucceed();
+    }
 }

@@ -28,12 +28,12 @@ import java.util.WeakHashMap;
 /** The block has one shared crew. Trades and work receipts belong to each prisoner's sentence. */
 @Mod.EventBusSubscriber(modid=PinnacleOfPower.MODID)
 public final class PrisonCrew {
-    private static final String TAG="pop_prison_crew";
+    static final String TAG="pop_prison_crew";
     private static final WeakHashMap<ServerPlayer,CompoundTag> GUEST_GAMES=new WeakHashMap<>();
 
     private PrisonCrew() {}
 
-    private enum Post {
+    enum Post {
         TARN("Officer Tarn",null,-6,0,Direction.WEST),
         WATCH("Officer Rill",null,6,0,Direction.EAST),
         NIX("Nix • Mechanic",Species.RODIAN_MECHANIC,15,-14,Direction.WEST),
@@ -87,25 +87,40 @@ public final class PrisonCrew {
     }
 
     @SubscribeEvent public static void tick(TickEvent.LevelTickEvent event) {
-        if (event.phase==TickEvent.Phase.END && event.level instanceof ServerLevel level
-                && Police.capital(level) && level.getGameTime()%20==0) staff(level);
+        if (event.phase!=TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !Police.capital(level)) return;
+        PrisonAlert.tick(level);
+        if (level.getGameTime()%10==0) {
+            staff(level);
+            PrisonReunion.tick(level);
+        }
     }
 
     static void staff(ServerLevel level) {
         var center=Prison.at(0,11,0);
         boolean open=level.hasNearbyAlivePlayer(center.getX(),center.getY(),center.getZ(),42) && Prison.present(level);
+        var phase=PrisonAlert.phase(level);
         for (var post : Post.values()) {
             var actor=level.getEntity(post.id);
             if (actor==null) {
                 if (open) post.station(level);
-            } else if (member(actor) && (!open || !post.feet.closerToCenterThan(actor.position(),1.5))) actor.discard();
+            } else if (member(actor)) {
+                boolean deployed=post.kind==null && phase!=PrisonAlert.Phase.QUIET && Prison.inside(actor.blockPosition());
+                if (!open || !deployed && !post.feet.closerToCenterThan(actor.position(),1.5)) actor.discard();
+            }
         }
+        PrisonCrowd.tick(level,open,phase);
     }
 
     static boolean talk(ServerPlayer p,Entity actor) {
         if (!member(actor)) return false;
         if (p.isSpectator() || !actor.isAlive() || actor.level()!=p.level() || p.distanceToSqr(actor)>25
                 || !p.hasLineOfSight(actor) || !Prison.present(p.serverLevel())) return true;
+        var phase=PrisonAlert.phase(p.serverLevel());
+        if (phase==PrisonAlert.Phase.LOCKDOWN || phase==PrisonAlert.Phase.RIOT && actor instanceof Constable) {
+            Prison.say(p,phase==PrisonAlert.Phase.LOCKDOWN ? "Lockdown • No visits or trades." :
+                    "The officers are trying to break up the riot!",ChatFormatting.RED);
+            return true;
+        }
         for (var post : Post.values()) {
             if (!post.id.equals(actor.getUUID()) || !post.feet.closerToCenterThan(actor.position(),1.5)) continue;
             if (actor instanceof Inhabitant citizen) citizen.speakToVisitor();
@@ -127,6 +142,7 @@ public final class PrisonCrew {
             if (!prize) return "You banked "+total+". Care for another round?";
             int credit=(total-6)*5;
             game.putBoolean("won",true);
+            Breakout.Ally.PELL.befriend(p);
             Prison.reduce(p,credit);
             return "Banked "+total+". I'll cover your next shift. That's "+credit+"s off.";
         }
@@ -146,7 +162,8 @@ public final class PrisonCrew {
     private static String visitor(ServerPlayer p,Post post) {
         return switch (post) {
             case TARN, WATCH -> "Visitors stay on this floor. Keep the aisles clear for the medics.";
-            case NIX -> "I wired the fans back on in the Works. They charged me for every minute of clean air.";
+            case NIX -> Breakout.Ally.NIX.friend(p) ? "You came back! The crew could use a hand. Sneak + use the laundry screen to loop the scanners." :
+                    "I wired the fans back on in the Works. They charged me for every minute of clean air.";
             case PILOT -> eleven(p,GUEST_GAMES.computeIfAbsent(p,key->new CompoundTag()),false);
             case MEDIC -> "Another dryer burn. I go through more dressings here than I did on the front.";
             case COOK -> "One bowl per inmate. I count the bowls. What goes into them is my business.";
@@ -166,10 +183,15 @@ public final class PrisonCrew {
                 yield "Tevi says the kit arrived. I took 20 seconds off your sentence.";
             }
             case NIX -> {
+                if (p.isShiftKeyDown() && (Breakout.Ally.NIX.friend(p) || !sentence.getBoolean("ration")))
+                    yield Breakout.Ally.NIX.invite(p,sentence);
+                if (!sentence.getBoolean("ration") && Breakout.Ally.NIX.friend(p))
+                    yield "Good to see you. Sneak + use to bring me along. I've still got my wrench.";
                 if (sentence.getBoolean("tool")) yield "My wrench fits the laundry grate. Override the lock in the east workshop first.";
                 if (!sentence.getBoolean("ration")) yield "They locked me up for turning the Works fans back on. Bring me a spare ration from the north mess. I'll trade you my wrench.";
                 sentence.remove("ration");
                 sentence.putBoolean("tool",true);
+                Breakout.Ally.NIX.befriend(p);
                 yield "A hot meal! Take my wrench. Override the lock in the east workshop, then try the laundry grate. You'll hear my fans on the way down.";
             }
             case COOK -> sentence.getBoolean("tool") ? "If Tarn asks, I never saw that wrench." :
@@ -182,7 +204,10 @@ public final class PrisonCrew {
                     "The dryer blew again. Use the laundry console if you've got a medkit.";
             case FOREMAN -> "Use the workshop console. The order on the panel matters. Watch all three signals.";
             case WATCH -> "Tarn handles time credits across the floor. I handle the ones who run.";
-            case PILOT -> eleven(p,sentence,true);
+            case PILOT -> {
+                if (p.isShiftKeyDown() && sentence.getInt("dice")<8) yield Breakout.Ally.PELL.invite(p,sentence);
+                yield eleven(p,sentence,true);
+            }
         };
     }
 }

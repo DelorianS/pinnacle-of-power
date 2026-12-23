@@ -6,6 +6,7 @@ import com.pinnacle.pop.city.NightLine;
 import com.pinnacle.pop.identity.PlayerIdentity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -99,6 +100,30 @@ public final class Prison {
         return move(p,VISITOR,180);
     }
 
+    /** Leave room to move around the bunk, but enforce the assigned threshold on the server. */
+    private static void lockdown(ServerPlayer p,CompoundTag r,CompoundTag s) {
+        s.remove("run");
+        s.remove("cover");
+        s.remove("pressed");
+        var cell=BlockPos.of(s.getLong("lockedCell"));
+        var pos=p.blockPosition().subtract(cell);
+        if (!s.contains("lockedCell") || Math.abs(pos.getX())>2 || Math.abs(pos.getZ())>2
+                || pos.getY()<0 || pos.getY()>3 || p.isInWall()) {
+            if (!toCell(p)) {
+                r.putInt("custody",1);
+                return;
+            }
+            cell=p.blockPosition();
+            s.putLong("lockedCell",cell.asLong());
+        }
+        if (p.tickCount%5==0 && !cell.equals(VISITOR)) {
+            int dx=Integer.signum(Coruscant.PRISON.getX()-cell.getX());
+            int dz=Integer.signum(Coruscant.PRISON.getZ()-cell.getZ());
+            var door=cell.offset(3*dx,1,3*dz).getCenter();
+            p.serverLevel().sendParticles(p,DustParticleOptions.REDSTONE,false,door.x,door.y,door.z,14,.34,.77,.34,0);
+        }
+    }
+
     static boolean inside(BlockPos pos) {
         var local=pos.subtract(Coruscant.PRISON);
         int x=local.getX(), y=local.getY(), z=local.getZ();
@@ -141,6 +166,7 @@ public final class Prison {
             return;
         }
         // Keep open charges and identified disguises. An escape is a new incident, never a pardon.
+        var s=r.getCompound("prison");
         r.remove("prison");
         r.remove("custody");
         r.remove("anchor");
@@ -151,6 +177,7 @@ public final class Prison {
         PlayerIdentity.addCrime(p,"Prison escape - Coruscant");
         WatchUpdate.clear(p);
         p.playNotifySound(SoundEvents.IRON_TRAPDOOR_OPEN,SoundSource.PLAYERS,.7f,.7f);
+        PrisonReunion.meet(p,Breakout.Ally.NIX.joined(s),Breakout.Ally.PELL.joined(s));
         say(p,"Night Line • Lose the Watch for 4s. Stay more than five blocks from inspectors or break sight.",ChatFormatting.GOLD);
     }
 
@@ -163,16 +190,32 @@ public final class Prison {
             r.putInt("custody",Math.min(r.getInt("custody"),Police.FORCED));
             return;
         }
-        if (!inside(p.blockPosition()) || p.isInWall()) {
+        var s=r.getCompound("prison");
+        if (r.getInt("custody")%10==0) update(p,r);
+        var alarm=PrisonAlert.get(p.serverLevel());
+        long now=p.serverLevel().getGameTime();
+        if (alarm.phase(now)==PrisonAlert.Phase.LOCKDOWN) {
+            lockdown(p,r,s);
+            return;
+        }
+        s.remove("lockedCell");
+        boolean missed=s.getInt("run")>0 && alarm.sealed(now,s);
+        if (missed) {
+            s.remove("run");
+            s.remove("cover");
+            say(p,"The guards sealed your vent during lockdown. Start again at laundry.",ChatFormatting.GOLD);
+        }
+        if (missed || !inside(p.blockPosition()) || p.isInWall()) {
             if (!toCell(p)) r.putInt("custody",1);
             return;
         }
-        if (r.getInt("custody")%10==0) update(p,r);
-        PrisonDetail.tick(p,r.getCompound("prison"));
+        PrisonDetail.tick(p,s);
     }
 
-    private static void update(ServerPlayer p,CompoundTag r) {
-        WatchUpdate.show(p,WatchUpdate.Phase.HELD,Math.max(1,Police.heat(r)),0,(r.getInt("custody")+19)/20,false);
+    static void update(ServerPlayer p,CompoundTag r) {
+        var level=p.serverLevel();
+        int alert=PrisonAlert.get(level).display(level.getGameTime());
+        WatchUpdate.show(p,WatchUpdate.Phase.HELD,Math.max(1,Police.heat(r)),alert,(r.getInt("custody")+19)/20,false);
     }
 
     static void reduce(ServerPlayer p,int seconds) {
@@ -188,8 +231,14 @@ public final class Prison {
 
     static void brief(ServerPlayer p,CompoundTag r) {
         say(p,"Republic Prison   •   "+(r.getInt("custody")+19)/20+"s online   •   Inventory secured",ChatFormatting.AQUA);
+        if (PrisonAlert.phase(p.serverLevel())==PrisonAlert.Phase.LOCKDOWN) {
+            say(p,"Lockdown • Stay in your cell. Your release time is unchanged.",ChatFormatting.RED);
+            return;
+        }
         say(p,"Earn time off at the west infirmary or east workshop, or play Eleven with Pell in the southwest cell.",ChatFormatting.WHITE);
-        say(p,PrisonDetail.next(r.getCompound("prison")),ChatFormatting.GOLD);
+        var s=r.getCompound("prison");
+        say(p,PrisonDetail.next(p,s),ChatFormatting.GOLD);
+        Breakout.plan(p,s);
     }
 
     static void directions(ServerPlayer p) {
@@ -210,6 +259,11 @@ public final class Prison {
         for (var station:STATIONS) {
             if (!station.pos.equals(pos) || !station.present(p.level())) continue;
             if (hand!=InteractionHand.MAIN_HAND) return true;
+            var phase=PrisonAlert.phase(p.serverLevel());
+            if (phase==PrisonAlert.Phase.LOCKDOWN || phase==PrisonAlert.Phase.RIOT && station==Station.DESK) {
+                say(p,"Security alert • Visits suspended. Visitors inside can use /law leave.",ChatFormatting.RED);
+                return true;
+            }
             if (Police.detained(p)) {
                 var r=Police.record(p);
                 if (r.contains("prison") && inside(p.blockPosition())) PrisonDetail.use(p,r,station);
