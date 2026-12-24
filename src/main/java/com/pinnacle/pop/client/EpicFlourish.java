@@ -50,6 +50,19 @@ final class EpicFlourish {
                     twin ? new Quaternionf().rotateZ(-.52f).rotateX(1.35f) : axis, weight);
             return true;
         }
+        if (act.style() == Flourish.COIL) {
+            // Weight sinks into the back leg and the blade goes up behind the head.
+            float sink = ease(t / 8) * weight;
+            Footing.lunge(pose, 1.05f * sink, -1, weight * still);
+            turn(pose, "Torso", .26f * sink, -.28f * sink, 0);
+            turn(pose, "Head", -.22f * sink, .26f * sink, 0);
+            var axis = new Quaternionf().rotateZ(-.24f).rotateX(2.35f);
+            var hand = new Vector3f(.17f, .15f, -.16f);
+            GripSolver.arm(rig, pose, 1, hand, axis, weight);
+            if (twin) GripSolver.arm(rig, pose, -1, new Vector3f(-.22f, .10f, -.16f), new Quaternionf().rotateZ(.30f).rotateX(2.25f), weight);
+            else GripSolver.arm(rig, pose, -1, axis.transform(new Vector3f(0, 0, staff ? -.21f : .19f)).add(hand), axis, weight);
+            return true;
+        }
         if (act.style() == Flourish.WHEEL || staff) {
             // Hand over hand through two turns, accelerating and then checked across the body.
             float spin = -2 * TURN * ease(t / (life - 3)) + .70f, open = Mth.sin(Mth.PI * Mth.clamp(t / life, 0, 1));

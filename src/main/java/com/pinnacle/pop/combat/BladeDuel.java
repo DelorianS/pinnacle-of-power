@@ -6,6 +6,7 @@ import com.pinnacle.pop.entity.ReturningSaber;
 import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.net.*;
+import com.pinnacle.pop.util.Fx;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -92,6 +93,7 @@ public final class BladeDuel {
         int foe, metAt = -100, contactAt = -1000, beat, shelter = -100, dazedUntil = -100, lockReady = -100;
         int caughtBy, caughtAt = -100, passive;
         int riposteTo, riposteUntil = -100;
+        int contacts, caught, flurryReady = -100;
         BladeForm form = BladeForm.RIGHT;
         long touched = -1000;
         boolean duel, reopen;
@@ -102,7 +104,10 @@ public final class BladeDuel {
                 poise = Math.max(poise, POISE_AFTER_BREAK);
                 settled = Math.max(settled, brokenUntil);
             }
-            if (now - contactAt > CALM) ceiling = 100;
+            if (now - contactAt > CALM) {
+                ceiling = 100;
+                contacts = caught = 0;
+            }
             int from = Math.max(settled, restAt);
             if (now > from && now >= brokenUntil)
                 poise = Math.min(ceiling, poise + (now - from) * (duel && now - contactAt < CALM ? REGEN : REGEN_IDLE));
@@ -339,6 +344,10 @@ public final class BladeDuel {
             BladeBind.lock(attacker, defender);
             return;
         }
+        if (beat >= 2 && BladeFlurry.ready(attacker, defender)) {
+            BladeFlurry.begin(attacker, defender);
+            return;
+        }
         BladeBind.touch(attacker, defender, BladeLock.GUARD, -1, heavy ? 3 : beat, s.form);
         BladeBind.giveGround(defender, attacker, beat, 1);
         if (defender instanceof SaberDuelist duelist) duelist.caught(attacker);
@@ -356,6 +365,8 @@ public final class BladeDuel {
         s.beat = chain ? s.beat % 3 + 1 : 1;
         s.foe = attacker.getId();
         s.metAt = now;
+        s.contacts++;
+        stance(attacker).contacts++;
         return s.beat;
     }
 
@@ -389,6 +400,8 @@ public final class BladeDuel {
             s.ceiling = Math.max(WORN, s.ceiling - WEAR * pressure);
             touched(defender);
             if (attacker != null) touched(attacker);
+            // Arms tire. Two duelists who read each other perfectly would otherwise fence all day.
+            if (defender instanceof SaberDuelist) cost *= 1 + Math.min(1, Math.max(0, ++s.caught - 12) * .07f);
         }
         s.restAt = now + (saber ? REST : REST_IDLE);
         s.poise = Math.max(0, Math.min(s.poise, s.ceiling) - cost * pressure);
@@ -410,6 +423,7 @@ public final class BladeDuel {
             s.restAt = fighter.tickCount + REST;
             s.contactAt = fighter.tickCount;
             s.duel = true;
+            s.contacts++;
             s.passive = 0;
             s.touched = fighter.level().getGameTime();
         }
@@ -419,6 +433,32 @@ public final class BladeDuel {
 
     static boolean lockReady(LivingEntity fighter) { return fighter.tickCount >= stance(fighter).lockReady; }
     static void lockUsed(LivingEntity fighter) { stance(fighter).lockReady = fighter.tickCount + LOCK_COOLDOWN; }
+
+    /** Enough blade work behind them, and enough breath left, for a flurry. */
+    static boolean warm(LivingEntity fighter) {
+        var s = stance(fighter);
+        return s.contacts >= BladeFlurry.WARM && fighter.tickCount >= s.flurryReady && fighter.tickCount >= s.brokenUntil
+                && s.poise >= 25 && !fighter.isUsingItem() && !fighter.isFallFlying();
+    }
+
+    static void flurried(LivingEntity fighter) {
+        var s = stance(fighter);
+        s.contacts = 0;
+        s.flurryReady = fighter.tickCount + BladeFlurry.COOLDOWN;
+        s.passive = 0;
+        s.duel = true;
+        s.contactAt = s.restAt = fighter.tickCount + BladeFlurry.END;
+        s.touched = fighter.level().getGameTime() + BladeFlurry.END;
+        s.riposteUntil = -100;
+        s.beat = 0;
+    }
+
+    /** Lost a flurry on points: the blade is out of line for a moment and the guard pays for it. */
+    static void outpaced(LivingEntity loser, LivingEntity winner, float cost, int ticks) {
+        expose(loser, winner, ticks);
+        if (loser instanceof SaberDuelist duelist) duelist.parried();
+        spend(loser, winner, cost, true);
+    }
 
     private static void shatter(LivingEntity defender, LivingEntity attacker, Stance s) {
         s.poise = 0;
@@ -473,6 +513,10 @@ public final class BladeDuel {
             if (perfect) duelist.parried();
             else duelist.pressGuard(defender, beat);
         }
+        if (!perfect && beat >= 2 && BladeFlurry.ready(attacker, defender)) {
+            BladeFlurry.begin(attacker, defender);
+            return true;
+        }
         if (!perfect) {
             BladeBind.giveGround(defender, attacker, beat, .5);
             s.form = form(defender, source, beat);
@@ -526,7 +570,7 @@ public final class BladeDuel {
         var s = stance(victim);
         int now = victim.tickCount;
         boolean opened = now < s.brokenUntil || s.exposedTo == attacker.getId() && now < s.exposedUntil;
-        if (opened && !(victim instanceof Player)) event.setAmount(event.getAmount() * CLEAN_HIT);
+        if (opened && !(victim instanceof Player)) event.setAmount(event.getAmount() * CLEAN_HIT * (1 + .06f * Mth.clamp(s.caught - 12, 0, 10)));
         if (now < s.brokenUntil) s.brokenUntil = Math.min(s.brokenUntil, now + HIT_CLOSES);
         s.exposedUntil = Math.min(s.exposedUntil, now + HIT_CLOSES);
         s.reopen = false;
@@ -551,10 +595,37 @@ public final class BladeDuel {
                 || winner == fallen || !SaberItem.lit(winner.getMainHandItem())) return;
         var s = stances.get(fallen);
         if (s == null || !s.duel || fallen.tickCount - s.contactAt > CALM) return;
-        com.pinnacle.pop.util.Scheduler.later(11, () -> {
+        if (fallen instanceof SaberDuelist || fallen instanceof Player) finale(level, winner, fallen);
+        com.pinnacle.pop.util.Scheduler.later(FINALE + 5, () -> {
             if (winner.isAlive() && !winner.isRemoved() && winner.level() == level && winner.hurtTime == 0
                     && SaberItem.lit(winner.getMainHandItem())) Flourish.CLOSE.play(winner);
         });
+    }
+
+    private static final int FINALE = 13;
+
+    // Slow the last cut down for everyone watching. The winner's camera only moves when nobody else is waiting to strike.
+    private static void finale(ServerLevel level, LivingEntity winner, LivingEntity fallen) {
+        BladeLock.slow(winner, FINALE, .22f);
+        BladeLock.slow(fallen, FINALE, .30f);
+        // They drop where they stand.
+        fallen.setDeltaMovement(fallen.getDeltaMovement().multiply(.25, 0, .25));
+        fallen.hurtMarked = true;
+        boolean alone = level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, winner.getBoundingBox().inflate(14),
+                mob -> mob != fallen && mob.isAlive() && mob.getTarget() == winner).isEmpty();
+        Fx.send(level, fallen.position(), 56, FxKind.DUEL_FINALE, winner.getId(), fallen.getId(), alone ? 1 : 0);
+        Fx.sound(level, fallen.getEyePosition(), com.pinnacle.pop.registry.ForceSounds.SUNDER.get(), 1.1f, .62f);
+    }
+
+    /** A fighter who gathers themself again gets most of their guard back. */
+    public static void rally(LivingEntity fighter) {
+        var s = stance(fighter);
+        s.ceiling = Math.max(s.ceiling, 78);
+        s.poise = Math.max(s.poise, 78);
+        s.brokenUntil = Math.min(s.brokenUntil, fighter.tickCount);
+        s.exposedUntil = Math.min(s.exposedUntil, fighter.tickCount);
+        s.reopen = false;
+        s.passive = 0;
     }
 
     // Epic Fight cuts are capped beside their own damage bonuses. This covers vanilla combat.

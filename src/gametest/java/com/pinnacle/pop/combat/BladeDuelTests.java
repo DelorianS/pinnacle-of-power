@@ -68,6 +68,8 @@ public class BladeDuelTests {
             h.setBlock(new BlockPos(0, y, i), Blocks.GLASS);
             h.setBlock(new BlockPos(10, y, i), Blocks.GLASS);
         }
+        // Springs above the test world pour into anything left open, and a current pins fighters to the wall.
+        for (var at : BlockPos.betweenClosed(0, 10, 0, 10, 10, 10)) h.setBlock(at, Blocks.GLASS);
     }
 
     private static SaberDuelist foe(GameTestHelper h, EntityType<SaberDuelist> type, ServerPlayer p) {
@@ -371,6 +373,153 @@ public class BladeDuelTests {
             h.assertFalse(met(p, p.damageSources().mobAttack(foe), 9), "A retracted saber defends nobody");
             h.succeed();
         } finally { remove(h, p); }
+    }
+
+    @GameTest(template = "arena", batch = "blade_duel")
+    public static void flurryTiming(GameTestHelper h) {
+        var score = new BladeFlurry.Score();
+        h.assertTrue(score.press(3) == BladeFlurry.Score.NONE, "Clicks left over from the exchange are free");
+        h.assertTrue(score.press(BladeFlurry.BEATS[0]) == BladeFlurry.Score.BEST, "Dead on the beat");
+        h.assertTrue(score.press(BladeFlurry.BEATS[1] + 2) == BladeFlurry.Score.GOOD, "Two ticks late still counts");
+        h.assertTrue(score.press(BladeFlurry.BEATS[2] - 4) == BladeFlurry.Score.MISS, "Too early spends the beat");
+        h.assertTrue(score.press(BladeFlurry.BEATS[2]) != BladeFlurry.Score.BEST && score.marks[2] == BladeFlurry.Score.MISS, "And cannot be taken back");
+        var mash = new BladeFlurry.Score();
+        for (int t = 0; t < BladeFlurry.END; t += 2) mash.press(t);
+        h.assertTrue(mash.points() <= 4, "Hammering the button earns " + mash.points());
+        for (int style = 0; style < BladeFlurry.STYLES; style++) for (int beat = 0; beat < BladeFlurry.BEATS.length; beat++) {
+            var one = BladeFlurry.line(style, beat, true);
+            var two = BladeFlurry.line(style, beat, false);
+            h.assertTrue(one == two ? one == BladeForm.HIGH || one == BladeForm.LOW : one.side * two.side < 0, "Both sides meet at one point");
+        }
+        h.succeed();
+    }
+
+    /** Blades that meet again and again break into a flurry. Good timing wins the opening, and standing still loses it. */
+    @GameTest(template = "arena", batch = "flurry", timeoutTicks = 160)
+    public static void flurryRewardsTiming(GameTestHelper h) { flurry(h, true); }
+
+    @GameTest(template = "arena", batch = "flurry", timeoutTicks = 160)
+    public static void flurryPunishesSilence(GameTestHelper h) { flurry(h, false); }
+
+    private static void flurry(GameTestHelper h, boolean play) {
+        floor(h);
+        var p = player(h, new Vec3(5.5, 3, 4.5), 0);
+        var foe = foe(h, ModEntities.ASH.get(), p);
+        foe.setNoAi(false);
+        foe.goalSelector.removeAllGoals(g -> true);
+        foe.targetSelector.removeAllGoals(g -> true);
+        foe.setOnGround(true);
+        h.assertFalse(BladeFlurry.ready(foe, p), "Nobody opens a duel with one");
+        for (int i = 0; i < BladeFlurry.WARM && !BladeFlurry.active(p); i++) {
+            BladeGuard.input(p, UP);
+            met(p, p.damageSources().mobAttack(foe), 4);
+            p.tickCount += 7;
+            foe.tickCount += 7;
+        }
+        if (!BladeFlurry.active(p)) met(p, p.damageSources().mobAttack(foe), 4);
+        h.assertTrue(BladeFlurry.active(p) && BladeFlurry.active(foe), "A long exchange opens a flurry");
+        h.assertTrue(met(p, p.damageSources().mobAttack(foe), 4), "Their cuts belong to the choreography");
+        long start = h.getLevel().getGameTime();
+        h.onEachTick(() -> {
+            p.tickCount++;
+            p.setOnGround(true);
+            int age = (int)(h.getLevel().getGameTime() - start);
+            if (play) for (int beat : BladeFlurry.BEATS) if (age == beat) BladeFlurry.press(p);
+        });
+        h.runAfterDelay(BladeFlurry.END + 4, () -> {
+            try {
+                h.assertFalse(BladeFlurry.active(p) || BladeFlurry.active(foe) || BladeBind.locked(p), "Everybody is let go");
+                if (play) h.assertTrue(BladeDuel.opening(foe, p) > 0, "Perfect time opens the opponent");
+                else h.assertTrue(BladeDuel.opening(p, foe) > 0, "Silence leaves the player open");
+                h.assertFalse(BladeFlurry.ready(foe, p), "The next one has to be earned");
+                h.succeed();
+            } finally { remove(h, p); foe.discard(); }
+        });
+    }
+
+    @GameTest(template = "arena", batch = "flurry", timeoutTicks = 60)
+    public static void woundEndsFlurry(GameTestHelper h) {
+        floor(h);
+        var p = player(h, new Vec3(5.5, 3, 4.5), 0);
+        var foe = foe(h, ModEntities.ASH.get(), p);
+        BladeFlurry.begin(foe, p, 0);
+        h.runAfterDelay(5, () -> foe.hurt(h.getLevel().damageSources().magic(), 2));
+        h.runAfterDelay(9, () -> {
+            try {
+                h.assertFalse(BladeFlurry.active(p) || BladeFlurry.active(foe), "A third hand breaks it off");
+                h.assertTrue(BladeDuel.opening(p, foe) == 0 && BladeDuel.opening(foe, p) == 0, "Nobody is punished for it");
+                h.succeed();
+            } finally { remove(h, p); foe.discard(); }
+        });
+    }
+
+    /** Across open floor a duelist coils, leaves the ground and comes down on the blade. */
+    @GameTest(template = "arena", batch = "leap", timeoutTicks = 300)
+    public static void duelistLeaps(GameTestHelper h) {
+        ring(h);
+        var p = player(h, new Vec3(5.5, 3, 1.7), 0);
+        var foe = h.spawn(ModEntities.ASH.get(), 5, 3, 8);
+        foe.setPos(h.absoluteVec(new Vec3(5.5, 3, 8.6)));
+        double floor = foe.getY();
+        double[] top = {0};
+        int[] caught = {0};
+        var watch = new Object() {
+            @net.minecraftforge.eventbus.api.SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
+            public void leapt(LivingAttackEvent e) { if (e.getEntity() == p && e.getSource().getEntity() == foe) caught[0]++; }
+        };
+        MinecraftForge.EVENT_BUS.register(watch);
+        h.onEachTick(() -> {
+            p.tickCount++;
+            foe.setTarget(p);
+            // Keep the distance open until the leap comes.
+            if (top[0] < .5 && foe.distanceToSqr(p) < 25) foe.setPos(h.absoluteVec(new Vec3(5.5, 3, 8.6)));
+            top[0] = Math.max(top[0], foe.getY() - floor);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(top[0] > 1.2, "Height " + top[0]);
+            h.assertTrue(foe.onGround() && caught[0] > 0, "The cut reaches its target on the way down");
+            System.out.println("[duel] leap height " + top[0] + ", landed " + Math.sqrt(foe.distanceToSqr(p)) + " away");
+            MinecraftForge.EVENT_BUS.unregister(watch);
+            remove(h, p);
+        });
+    }
+
+    @GameTest(template = "arena", batch = "leap", timeoutTicks = 120)
+    public static void duelistRalliesOnce(GameTestHelper h) {
+        ring(h);
+        var p = player(h, new Vec3(5.5, 3, 2.5), 0);
+        var foe = h.spawn(ModEntities.JEDI_KNIGHT.get(), 5, 3, 5);
+        foe.setTarget(p);
+        foe.setHealth(foe.getMaxHealth() * .4f);
+        BladeDuel.spend(foe, p, 60, true);
+        double[] far = {0};
+        h.onEachTick(() -> { p.tickCount++; foe.setTarget(p); far[0] = Math.max(far[0], foe.distanceToSqr(p)); });
+        h.runAfterDelay(24, () -> {
+            h.assertTrue(BladeDuel.poise(foe) > 74, "Guard restored: " + BladeDuel.poise(foe));
+            h.assertTrue(far[0] > 16, "Breaks away: " + Math.sqrt(far[0]));
+            BladeDuel.spend(foe, p, 60, true);
+        });
+        h.runAfterDelay(80, () -> {
+            try {
+                h.assertTrue(BladeDuel.poise(foe) < 74, "Only once");
+                h.succeed();
+            } finally { remove(h, p); foe.discard(); }
+        });
+    }
+
+    @GameTest(template = "arena", batch = "blade_duel", timeoutTicks = 80)
+    public static void bladeDiesWithItsOwner(GameTestHelper h) {
+        floor(h);
+        var foe = h.spawnWithNoFreeWill(ModEntities.ASH.get(), 5, 3, 6);
+        foe.setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0);
+        foe.hurt(h.getLevel().damageSources().genericKill(), 1000);
+        h.runAfterDelay(14, () -> {
+            h.assertFalse(SaberItem.lit(foe.getMainHandItem()), "The blade goes out");
+            h.assertFalse(foe.isRemoved(), "The body is still falling");
+        });
+        if (com.pinnacle.pop.compat.Compat.epicFight())
+            h.runAfterDelay(40, () -> h.assertFalse(foe.isRemoved(), "It stays until it has landed"));
+        h.succeedWhen(() -> h.assertTrue(foe.isRemoved(), "Then it is gone"));
     }
 
     private static int totalMet, totalHits, finished;

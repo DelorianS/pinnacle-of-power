@@ -2,6 +2,7 @@ package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.pinnacle.pop.combat.BladeFlurry;
 import com.pinnacle.pop.combat.BladeForm;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.compat.SaberClash;
@@ -33,7 +34,13 @@ public final class DuelPose {
         switch (kind) {
             case GUARD -> {
                 beats.put(defender, new Beat(Role.CATCH, side, line, defender.tickCount, line == BladeForm.HIGH || line == BladeForm.LOW ? 11 : 9));
-                set(attacker, Role.PRESS, side, 6);
+                int style = DuelFlurry.style(attacker);
+                if (style < 0) set(attacker, Role.PRESS, side, 6);
+                else {
+                    // Both sides of a flurry carry their own half of the crossing.
+                    var mirror = BladeFlurry.line(style, DuelFlurry.beat(attacker), DuelFlurry.leads(attacker));
+                    beats.put(attacker, new Beat(Role.CATCH, mirror.side < 0 ? -1 : 1, mirror, attacker.tickCount, 8));
+                }
             }
             case PARRY -> {
                 set(defender, Role.PARRY, 1, 9);

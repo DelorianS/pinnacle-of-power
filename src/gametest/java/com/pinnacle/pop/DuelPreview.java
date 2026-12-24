@@ -119,6 +119,7 @@ public final class DuelPreview {
         if (++wait < 60) return;
         int view = FIRST + (wait-60)/LENGTH, t = (wait-60)%LENGTH;
         if (FIRST == 4) { gallery(mc, server, id, wait - 60); return; }
+        if (FIRST >= 6) { film(mc, server, id, wait - 60); return; }
         if (FIRST == 5) { riposte(mc, server, id, wait - 60); return; }
         if (view == 4 || view == 3 && t > 120) { mc.setCameraEntity(mc.player); mc.stop(); return; }
         if (t == 0) {
@@ -187,6 +188,75 @@ public final class DuelPreview {
         if (frame == 0) server.execute(() -> com.pinnacle.pop.compat.DuelGallery.play(step, one, two));
         if (frame % 2 == 0)
             Screenshot.grab(mc.gameDirectory, "duel-4-"+String.format("%02d%02d",step,frame)+".png", mc.getMainRenderTarget(), c -> {});
+    }
+
+    // 6: each flurry between two duelists from the side, then a leap and a death. 7: the player keeps time in third person,
+    // then wins the duel. 8: the same in first person.
+    private static long flurryAt = -1;
+    private static void film(Minecraft mc, net.minecraft.client.server.IntegratedServer server, java.util.UUID id, int t) {
+        int view = FIRST;
+        final int part = 90;
+        int step = t / part, frame = t % part;
+        int parts = view == 6 ? 6 : view == 8 ? 4 : 3;
+        if (step >= parts) { mc.setCameraEntity(mc.player); mc.stop(); return; }
+        if (t == 0) {
+            mc.options.setCameraType(view != 7 ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+            mc.setCameraEntity(view == 6 ? mc.level.getEntity(camera) : mc.player);
+            mc.options.hideGui = view == 6;
+        }
+        if (view > 6 && com.pinnacle.pop.compat.Compat.epicFight()) Modes.battle(mc);
+        if (frame == 0) server.execute(() -> {
+            var l = server.overworld();
+            var p = server.getPlayerList().getPlayer(id);
+            spawn(l, id, view == 6 ? 0 : 1);
+            l.setDayTime(view == 6 ? 5000 : 13000);
+            one.goalSelector.removeAllGoals(g -> true);
+            one.targetSelector.removeAllGoals(g -> true);
+            if (two != null) {
+                two.goalSelector.removeAllGoals(g -> true);
+                two.targetSelector.removeAllGoals(g -> true);
+                place(one, 4.7, 180);
+                place(two, 2.3, 0);
+            } else {
+                place(one, 3.9, 180);
+                p.teleportTo(l, X + .5, Y, Z + 1.5, 0, 4);
+            }
+            l.getEntity(camera).teleportTo(X + 4.3, Y - .55, Z + 3.5);
+        });
+        if (frame == 12 && !(view == 8 && step == 3)) server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(id);
+            LivingEntity rival = view == 6 ? two : p;
+            if (step < 3 && !(view > 6 && step == 2)) com.pinnacle.pop.combat.FilmReel.flurry(rival, one, view == 6 ? step : step == 0 ? 0 : 2);
+            else if (view == 6 && step == 3) com.pinnacle.pop.combat.FilmReel.lock(rival, one);
+            else if (view == 6 && step == 4) { place(one, 7.4, 180); com.pinnacle.pop.combat.Flourish.COIL.play(one); }
+            else com.pinnacle.pop.combat.FilmReel.kill(rival, one);
+            flurryAt = server.overworld().getGameTime();
+        });
+        if (view == 6 && step == 4 && frame >= 23) server.execute(() -> com.pinnacle.pop.combat.FilmReel.leap(one, two, t % part - 23));
+        // Track the pair from one side as they circle.
+        if (view == 6 && one != null && two != null && mc.level.getEntity(camera) instanceof LivingEntity stand
+                && mc.level.getEntity(one.getId()) != null && mc.level.getEntity(two.getId()) != null) {
+            var a = mc.level.getEntity(one.getId()).position();
+            var b = mc.level.getEntity(two.getId()).position();
+            var at = a.lerp(b, .5).add(4.4, -.45, 0);
+            stand.moveTo(at.x, at.y, at.z, 90, 0);
+        }
+        // Last, three cuts across a wall while the marks cool.
+        if (view == 8 && step == 3) {
+            if (frame == 2) server.execute(() -> {
+                one.discard();
+                for (int x = -2; x < 4; x++) for (int y = 0; y < 4; y++)
+                    server.overworld().setBlockAndUpdate(new net.minecraft.core.BlockPos((int) X + x, (int) Y + y, (int) Z + 5), net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState());
+            });
+            if (frame == 14 || frame == 22 || frame == 30) com.pinnacle.pop.client.fx.FilmScar.cut(mc, (frame - 14) / 8);
+        }
+        if (view > 6 && step < 2) {
+            long age = mc.level.getGameTime() - flurryAt;
+            for (int i = 0; i < com.pinnacle.pop.combat.BladeFlurry.BEATS.length; i++)
+                if (age == com.pinnacle.pop.combat.BladeFlurry.BEATS[i] + (step == 0 ? 0 : i == 2 ? -5 : 1)) com.pinnacle.pop.client.FilmKeys.press(mc);
+        }
+        if (frame >= 10 && frame % 2 == 0)
+            Screenshot.grab(mc.gameDirectory, "duel-"+view+"-"+String.format("%d%02d",step,frame)+".png", mc.getMainRenderTarget(), c -> {});
     }
 
     private static volatile boolean ready;

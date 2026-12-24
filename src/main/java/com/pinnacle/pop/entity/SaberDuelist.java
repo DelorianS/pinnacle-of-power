@@ -3,6 +3,7 @@ package com.pinnacle.pop.entity;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.compat.DuelistPatch;
 import com.pinnacle.pop.combat.BladeDuel;
+import com.pinnacle.pop.combat.BladeLock;
 import com.pinnacle.pop.combat.Flourish;
 import com.pinnacle.pop.item.SaberForm;
 import com.pinnacle.pop.item.SaberItem;
@@ -113,6 +114,11 @@ public final class SaberDuelist extends Monster {
         answer = true;
     }
 
+    /** Chance to keep the beat in a flurry. */
+    public float timing() {
+        return (master() ? .88f : lord() ? .82f : knight() ? .76f : paired() ? .74f : .66f) + (rallied ? .05f : 0);
+    }
+
     /** Now and then a light second cut is rolled off through a full turn. Heavy fighters stand their ground. */
     public boolean spins() { return !scout() && !heavy() && !isNoAi() && random.nextFloat() < .3f; }
 
@@ -128,6 +134,57 @@ public final class SaberDuelist extends Monster {
         counter = answer = false;
         braceUntil = followThrough = -1;
         nextRetreat = Math.max(nextRetreat, tickCount + 60);
+    }
+
+    // Beaten below half, a duelist breaks away once, gathers themself and comes back harder.
+    private static final int RALLY = 30;
+    private static final float RALLY_HEALTH = .45f;
+    private boolean rallied;
+    private int rallyUntil = -1;
+
+    private boolean rally(LivingEntity target, double distance) {
+        if (rallied || scout() || getHealth() > getMaxHealth() * RALLY_HEALTH || !onGround() || hurtTime > 0 || distance > 30
+                || !SaberItem.lit(target.getMainHandItem())) return false;
+        rallied = true;
+        rallyUntil = tickCount + RALLY;
+        unsettled();
+        counter = answer = false;
+        BladeDuel.rally(this);
+        var level = (ServerLevel) level();
+        Vec3 away = position().subtract(target.position()).multiply(1, 0, 1).normalize();
+        if (DuelFootwork.clearRun(this, away, 4)) {
+            if (Compat.epicFight()) DuelistPatch.spring(this);
+            setDeltaMovement(away.scale(.62).add(0, .40, 0));
+            hurtMarked = true;
+        }
+        if (distance < 14) {
+            // The shove opens the space. It never cuts.
+            target.push(-away.x * .52, .12, -away.z * .52);
+            target.hurtMarked = true;
+        }
+        Fx.ring(level, heavy() ? EMBERS : SPRAY, position(), 1.1, 22, .12);
+        Fx.impact(level, position(), 14, .16f, 6, .03f);
+        Fx.soundVar(level, position(), ForceSounds.PUSH.get(), .9f, .78f);
+        com.pinnacle.pop.util.Scheduler.later(13, () -> {
+            if (!isAlive() || isRemoved() || level() != level) return;
+            (master() ? Flourish.WHEEL : heavy() ? Flourish.MENACE : Flourish.TWIRL).play(this);
+            Fx.soundVar(level, position(), ForceSounds.START.get(), .8f, heavy() ? .62f : 1.1f);
+        });
+        return true;
+    }
+
+    private float fall;
+
+    // The blade dies in the hand before the body is down.
+    @Override protected void tickDeath() {
+        fall += BladeLock.speed(this);
+        if (fall >= 10 && !level().isClientSide && SaberItem.lit(getMainHandItem())) SaberItem.toggle(this);
+        if (Compat.epicFight() && !scout()) {
+            // Epic Fight has a whole fall to play. Keep the body until it lies still, without the red death tint.
+            if (fall < 49 || level().isClientSide) return;
+            deathTime = 19;
+        }
+        super.tickDeath();
     }
 
     public void recoil(int ticks) { recoilUntil = tickCount + ticks; }
@@ -333,6 +390,75 @@ public final class SaberDuelist extends Monster {
         private final DuelFootwork feet = new DuelFootwork();
         private int nextFlank, nextSalute = -1;
 
+        // Coil, spring, then one overhead cut with the whole body behind it. The line is fixed on takeoff.
+        private static final int COIL = 11, FLIGHT = 14;
+        private int leap = -1, nextLeap = tickCount + 120;
+        private Vec3 flight;
+
+        private boolean mayLeap(LivingEntity target, double dist) {
+            if (tickCount < nextLeap || dist < 22 || dist > 72 || !onGround() || Math.abs(target.getY() - getY()) > 1.2
+                    || !SaberItem.lit(target.getMainHandItem()) || BladeDuel.broken(target)) return false;
+            Vec3 line = target.position().subtract(position()).multiply(1, 0, 1).normalize();
+            return DuelFootwork.clearRun(SaberDuelist.this, line, 3)
+                    && level().noCollision(SaberDuelist.this, getBoundingBox().expandTowards(line.scale(2)).expandTowards(0, 2, 0));
+        }
+
+        private void coil() {
+            leap = 0;
+            nextLeap = tickCount + (heavy() ? 230 : 180);
+            navigation.stop();
+            step = 0;
+            Flourish.COIL.play(SaberDuelist.this);
+            Fx.soundVar((ServerLevel) level(), position(), Sabers.SURGE.get(), .8f, heavy() ? .55f : .84f);
+        }
+
+        /** Returns true while the leap owns this fighter. */
+        private boolean leaping(LivingEntity target) {
+            if (leap < 0) return false;
+            if (hurtTime > 0 && leap < COIL || BladeDuel.broken(SaberDuelist.this) || com.pinnacle.pop.combat.BladeBind.locked(SaberDuelist.this)
+                    || tickCount < recoilUntil || com.pinnacle.pop.combat.BladeBind.recovering(SaberDuelist.this)) {
+                leap = -1;
+                delay = Math.max(delay, 6);
+                return false;
+            }
+            navigation.stop();
+            leap++;
+            if (leap <= COIL) {
+                getLookControl().setLookAt(target, 40, 35);
+                lookAt(target, 35, 35);
+                setYBodyRot(getYRot());
+                if (leap % 2 == 0) signal(.12 + (COIL - leap) * .05);
+                if (leap < COIL) return true;
+                Vec3 gap = feet.aim(target.position(), 5).subtract(position()).multiply(1, 0, 1);
+                double reach = Math.max(0, gap.length() - 2.5);
+                flight = gap.normalize().scale(Math.min(.62, reach / FLIGHT));
+                setDeltaMovement(flight.x, .56, flight.z);
+                hurtMarked = true;
+                if (Compat.epicFight()) DuelistPatch.spring(SaberDuelist.this);
+                Fx.soundVar((ServerLevel) level(), position(), Arsenal.KICK.get(), .8f, .74f);
+                return true;
+            }
+            int air = leap - COIL;
+            setDeltaMovement(flight.x, getDeltaMovement().y, flight.z);
+            hurtMarked = true;
+            if (air == 7 && Compat.epicFight()) DuelistPatch.plunge(SaberDuelist.this);
+            if (air == 12 && !Compat.epicFight()) {
+                swing(InteractionHand.MAIN_HAND);
+                if (distanceToSqr(target) < 9) doHurtTarget(target);
+            }
+            if (air > 3 && onGround() || air > 26) {
+                var level = (ServerLevel) level();
+                Fx.impact(level, position(), 12, .17f, 5, .02f);
+                Fx.ring(level, heavy() ? EMBERS : SPRAY, position(), .9, 18, .1);
+                Fx.soundVar(level, position(), Arsenal.KICK.get(), .9f, .55f);
+                leap = -1;
+                leaveOpen();
+                delay = heavy() ? 19 : 14;
+                return false;
+            }
+            return true;
+        }
+
         private void cancelWindup() {
             windup = 0;
             rush = committed = null;
@@ -378,7 +504,7 @@ public final class SaberDuelist extends Monster {
                 step = (step + 1) % 3;
                 // Blade against blade the strings run together, with a proper breath after every third.
                 boolean breath = !SaberItem.lit(target.getMainHandItem()) || step == 0 && ++strings % 3 == 0;
-                delay = step == 0 ? breath ? 27 : 10 + random.nextInt(6) : heavy() ? 6 : 3;
+                delay = step == 0 ? breath ? 27 : (rallied ? 6 : 10) + random.nextInt(6) : heavy() ? 6 : 3;
                 if (!Compat.epicFight()) delay += 10;
             }
             cancelWindup();
@@ -410,6 +536,7 @@ public final class SaberDuelist extends Monster {
             retreatUntil = -1;
             followThrough = feintUntil = braceUntil = -1;
             cancelWindup();
+            leap = -1;
         }
 
         @Override public void tick() {
@@ -419,13 +546,27 @@ public final class SaberDuelist extends Monster {
                 stop();
                 start();
             }
+            if (leaping(target)) return;
+            if (tickCount < rallyUntil) {
+                // Back on guard, eyes up, letting the opponent see it.
+                navigation.stop();
+                force.cancel();
+                cancelWindup();
+                getLookControl().setLookAt(target, 40, 35);
+                lookAt(target, 35, 35);
+                setYBodyRot(getYRot());
+                step = 0;
+                delay = 0;
+                nextLeap = Math.min(nextLeap, rallyUntil);
+                return;
+            }
             if (Compat.epicFight() && DuelistPatch.busy(SaberDuelist.this)) {
                 navigation.stop();
                 force.cancel();
                 cancelWindup();
                 return;
             }
-            if (BladeDuel.broken(SaberDuelist.this) || tickCount < recoilUntil) {
+            if (BladeDuel.broken(SaberDuelist.this) || tickCount < recoilUntil || com.pinnacle.pop.combat.BladeBind.locked(SaberDuelist.this)) {
                 // Beaten open. Nothing to do but get the blade back.
                 navigation.stop();
                 force.cancel();
@@ -442,6 +583,7 @@ public final class SaberDuelist extends Monster {
             }
             double dist = distanceToSqr(target);
             boolean visible = hasLineOfSight(target);
+            if (visible && rally(target, dist)) return;
             feet.observe(visible ? target : null);
             if (force.casting()) {
                 if (!visible || hurtTime > 0 || parried || counter) force.cancel();
@@ -534,6 +676,10 @@ public final class SaberDuelist extends Monster {
                     && (step == 0 || dist > 25) && force.begin(SaberDuelist.this, target, dist, feet)) {
                 step = 0;
                 followThrough = -1;
+                return;
+            }
+            if (visible && delay == 0 && hurtTime == 0 && mayLeap(target, dist)) {
+                coil();
                 return;
             }
             // Pursue a retreat even partway through a chain. Heavy fighters have a longer tell.

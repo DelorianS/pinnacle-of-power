@@ -103,6 +103,26 @@ public class TempoTests {
         } finally { h.getLevel().removePlayerImmediately(p,Entity.RemovalReason.DISCARDED); }
     }
 
+    /** Both halves of a flurry play, and neither runs ahead of the server's beats. */
+    @GameTest(template="arena",batch="saber_tempo",timeoutTicks=100)
+    public static void flurryPlaysBothHalves(GameTestHelper h) {
+        var p = fighter(h);
+        var foe = h.spawnWithNoFreeWill(ModEntities.ASH.get(),5,3,6);
+        foe.setPos(p.position().add(0,0,1.75));
+        com.pinnacle.pop.combat.FilmReel.flurry(foe,p,1);
+        h.assertTrue(com.pinnacle.pop.combat.BladeFlurry.active(p),"Started");
+        var patch = EpicFightCapabilities.getEntityPatch(foe,DuelistPatch.class);
+        h.runAfterDelay(30,() -> {
+            var player = patch.getAnimator().getPlayerFor(null);
+            h.assertTrue(player.getAnimation().get().getRealAnimation().equals(FlurryPose.clips[2]),"The leader's half");
+            h.assertTrue(EpicFightCapabilities.getEntityPatch(p,ServerPlayerPatch.class).getAnimator().getPlayerFor(null)
+                    .getAnimation().get().getRealAnimation().equals(FlurryPose.clips[3]),"The answer");
+            float beat = player.getElapsedTime() / FlurryPose.clips[2].get().getTotalTime() * (com.pinnacle.pop.combat.BladeFlurry.END + 1);
+            h.assertTrue(Math.abs(beat - 30) < 3.5,"In step with the server: "+beat);
+        });
+        h.runAfterDelay(80,() -> { p.discard(); foe.discard(); h.succeed(); });
+    }
+
     @GameTest(template="arena",batch="saber_tempo")
     public static void riposteHasItsOwnCut(GameTestHelper h) {
         var p = fighter(h);

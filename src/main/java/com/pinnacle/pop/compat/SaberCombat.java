@@ -85,6 +85,8 @@ public final class SaberCombat {
             ClashRebound.single = builder.nextAccessor("saber/rebound", a -> new ClashRebound(a, false));
             ClashRebound.paired = builder.nextAccessor("saber/rebound_paired", a -> new ClashRebound(a, true));
             ParryPose.register(builder);
+            FlurryPose.register(builder);
+            DefeatPose.clip = builder.nextAccessor("saber/defeat", DefeatPose::new);
             ChannelPose.lightning = builder.nextAccessor("force/lightning", a -> new ChannelPose(a, false));
             ChannelPose.sling = builder.nextAccessor("force/sling", a -> new ChannelPose(a, true, true));
             ChannelPose.choke = builder.nextAccessor("force/choke", a -> new ChannelPose(a, true));

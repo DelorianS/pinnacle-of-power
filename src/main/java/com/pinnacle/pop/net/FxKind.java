@@ -70,5 +70,7 @@ public final class FxKind {
     public static final int ASSASSIN_CLOAK = 54; // player id, ticks
     public static final int DUEL_STATE = 55; // one duelist only: opponent id, poise, poise ceiling, ticks open, ticks left to riposte
     public static final int SABER_FLOURISH = 56; // fighter id, Flourish ordinal
+    public static final int SABER_FLURRY = 58; // lead id, other id, start tick (-1 breaks it off), choreography
+    public static final int DUEL_FINALE = 59; // winner id, fallen id, 1 to hand the winner's camera over
     private FxKind() {}
 }

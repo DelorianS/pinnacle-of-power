@@ -46,6 +46,7 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
             animator.addLivingAnimation(LivingMotions.CHASE, Animations.BIPED_HOLD_CROSSBOW);
             return;
         }
+        animator.addLivingAnimation(LivingMotions.DEATH, DefeatPose.clip);
         if (original.heavy()) {
             animator.addLivingAnimation(LivingMotions.IDLE, SaberCombat.dominion);
             animator.addLivingAnimation(LivingMotions.CHASE, Animations.BIPED_RUN_GREATSWORD);
@@ -69,6 +70,20 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
         var patch = EpicFightCapabilities.getEntityPatch(mob, DuelistPatch.class);
         if (patch != null) patch.playAnimationSynchronized(
                 mob.paired() ? Animations.SWORD_DUAL_GUARD_HIT : Animations.LONGSWORD_GUARD_ACTIVE_HIT1, 0);
+    }
+
+    /** Off the ground with the knees drawn up. */
+    public static void spring(SaberDuelist mob) {
+        var patch = EpicFightCapabilities.getEntityPatch(mob, DuelistPatch.class);
+        if (patch != null) patch.playAnimationSynchronized(SaberCombat.vault, 0);
+    }
+
+    /** The overhead cut that comes down with the body behind it. */
+    public static void plunge(SaberDuelist mob) {
+        var patch = EpicFightCapabilities.getEntityPatch(mob, DuelistPatch.class);
+        if (patch == null || !(mob.getMainHandItem().getItem() instanceof com.pinnacle.pop.item.SaberItem saber)) return;
+        patch.playAnimationSynchronized(saber.design == com.pinnacle.pop.registry.Sabers.Design.VESPER ? SaberCombat.eclipse
+                : mob.paired() ? SaberCombat.crush : mob.heavy() ? SaberCombat.rupture : SaberCombat.zenith, 0);
     }
 
     public static void stumble(SaberDuelist mob) {

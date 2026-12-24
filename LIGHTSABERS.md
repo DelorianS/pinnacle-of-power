@@ -99,17 +99,41 @@ Your blade catches cuts on its own, but holding **Z** does it better. A raised g
 
 Guard does not win by itself. Heavy strings still wear it down, and an opponent will break it if you never answer.
 
+### Flurries
+
+When blades keep meeting, the exchange breaks into a **flurry**: four fast contacts, a turn and one last crossing. Marks slide in from both sides of a small diamond under the crosshair. **Attack** as they meet. **H** works too.
+
+| Your timing | Points |
+| --- | --- |
+| Within one tick of the beat | 3 |
+| Within two ticks | 2 |
+| Earlier than that, or no press | 0 |
+
+You get one try per beat, so hammering the button wastes them. The better score drives the other fighter back a step at each contact and wins the last crossing. The loser is left open. Win by six points or more and their guard breaks. A tie, or a lead of a single point, sends both back unharmed. Hitting all five perfectly pays extra stamina and Resonance. Better duelists keep better time.
+
+Neither fighter can be cut by the other during a flurry. Damage from anyone else ends it at once, and nobody is penalized. A fighter who has just been in one cannot start another for 21 seconds.
+
+### The final cut
+
+The blow that ends a saber duel lands in slow motion. With Epic Fight, a fallen duelist jolts, sinks to both knees and topples as the blade goes out. In rear third person your camera swings around to watch, as long as nobody else nearby is coming for you. Move, jump or take a hit and it comes straight back. Only the two bodies slow down. The world does not.
+
 ### How duelists fight
 
 Duelists catch your cuts and most often answer with one of their own. They chain attacks, press an opening and give ground when they are tired. They also study your rhythm. Three or four light cuts in a row draw a ring and a hiss. The next light cut is turned aside and countered. Jedi Masters and Tide Duelists read you after two. Break the pattern with a heavy cut, a kick or a pause.
 
 Each contact throws sparks from the point where the blades cross. The defender answers the line of the cut: upright on either side, level overhead, hanging point down, low across the legs, or circling around a thrust. The knees and shoulders take the weight. A broken guard throws the blade wide with a deeper crack, and a heavy overhead blow can drive a fighter to one knee.
 
+Give a duelist room and they may **leap**. They sink onto the back leg with the blade raised, spring and bring an overhead cut down where you stood when they took off. Step aside or meet it on a raised guard. They land open.
+
+Beaten below 45% health, a duelist gets one **second wind**. They shove you off, spring back, recover most of their guard and salute. From then on they rest less between strings. Attack while they recover or use the time to get your own guard back.
+
+Duelists tire. After a dozen catches in one fight, each further catch costs them more and clean hits cut deeper.
+
 Duelists also fight for the look of it. They open with a salute, a slow menacing draw or a staff wheel. They twirl the blade while backing off, spin into some attacks and catches, and lower the saber after a win. You do the same after winning a duel. A spinning attack has a longer tell, so watch for the turned back.
 
 A flourish never blocks, hits or delays anything. In first person your blade crosses the view for catches, locks and your own cuts, with or without Epic Fight.
 
-The numbers live together at the top of `BladeDuel.java`.
+The poise numbers live together at the top of `BladeDuel.java`. Flurry timing and choreography live in `BladeFlurry.java`.
 
 ## Saber guard
 
@@ -144,7 +168,7 @@ When a player faces another player or a duelist and both have lit sabers, Epic F
 
 Hold **Z** and face an Ash Knight or Tide Duelist to fight on the back foot. The first two cuts slide across opposite sides of your guard. The third drives the saber high across your face with a deeper crack. Each catch costs 5–17 guard strength before the advanced guard discount. Sneak to plant your feet. Release and raise **Z** on the next cut to parry and take the initiative. The attacker has a recovery window after a complete string.
 
-In rear third person, raising your guard slides the camera over your shoulder. FOV Effects controls this movement. Watch the white flash where the blades meet. Sparks pick up both crystal colors, bounce off the floor and fade. A fast blade grazing a wall or the ground throws a smaller spray. In a sustained lock, the flare travels with the blades and brightens on the timing beat.
+In rear third person, raising your guard slides the camera over your shoulder. FOV Effects controls this movement. Watch the white flash where the blades meet. Sparks pick up both crystal colors, bounce off the floor and fade. A fast blade grazing a wall or the ground throws a smaller spray and leaves a molten line that cools over about four seconds. In a sustained lock, the flare travels with the blades and brightens on the timing beat.
 
 In Epic Fight battle mode, face another saber wielder and time a cut so that both attacks reach their contact windows together. Crossed attacks cancel the exchange and throw sparks in both crystal colors. At reach, each player gains **21 Resonance** as the blades rebound. Paired sabers cut sideways into a second crack of contact. A descending attack drives a heavier shockwave into the ground.
 
@@ -156,7 +180,7 @@ First person keeps your view upright through rolls and flips. FOV Effects scales
 
 Solstice, paired Solstice and Vesper can catch an opposing saber as soon as both fighters commit to a close ground swing within three ticks of each other. Solstice reaches forward behind the lead wrist, paired blades sweep into a cross, and Vesper pivots around the staff and rolls the rear blade through the release. Fast Solstice openers allow a short windup before the first hit. Sprint and aerial attacks still use their original contact windows.
 
-When both fighters are grounded, facing each other squarely and within 2.75 blocks at the start and contact of a swing, the blades lock for **1.4 seconds**. A third catch in a row can also lock when both fighters are tired. The same fighter cannot lock again for ten seconds. Press **H** once as the marker crosses the gold band and the pitch peaks. Use the key bound to Rift Cut if you remapped it. No sneak key is needed. The server scores the first press from each fighter. A press inside the gold band beats an NPC. Against a player, the closer press wins.
+When both fighters are grounded, facing each other squarely and within 2.75 blocks at the start and contact of a swing, the blades lock for **1.4 seconds**. A third catch in a row can also lock when both fighters are tired. The same fighter cannot lock again for ten seconds. The two of you circle while they hold. Press **Attack** or **H** once as the marker crosses the gold band and the pitch peaks. **H** is the key bound to Rift Cut. No sneak key is needed. An attack click in the first moments of a lock is ignored, so a leftover swing does not waste your try. The server scores the first press from each fighter. A press inside the gold band beats an NPC. Against a player, the closer press wins.
 
 The winner recovers **25% stamina** and gains **32 Resonance** while the opponent staggers with a broken guard. A draw sends both fighters back with **21 Resonance** each. Damage from a third party, separation, losing sight or putting the saber away breaks the hold. The sound changes from a short crackle on a guard to a rising ring on a timed parry or a sustained tearing sound on a clash.
 

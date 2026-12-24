@@ -171,6 +171,19 @@ public final class ForceVisuals {
         return -1f;
     }
 
+    /** The last cut of a duel. Both bodies slow down, and the light goes with the blade. */
+    static void finale(ClientLevel level, int winner, int fallen, boolean staged) {
+        if (level.getEntity(winner) instanceof LivingEntity one) BladeLock.slow(one, 13, .22f);
+        if (!(level.getEntity(fallen) instanceof LivingEntity two)) return;
+        BladeLock.slow(two, 13, .30f);
+        Vec3 at = two.getBoundingBox().getCenter().add(0, .25, 0);
+        glow(level, at, Vec3.ZERO, Color.WHITE, new Color(0xFFE2A6), 1.15f, 5, .8f);
+        for (int i = 0; i < 26; i++)
+            spark(level, at, randomUnit().scale(range(.08f, .34f)), Color.WHITE, new Color(0xFFB65C), .46f, .026f, 9 + R.nextInt(12), .7f);
+        PowerFx.shake(at, .2f, 6, .02f);
+        DuelCamera.finale(winner, fallen, staged);
+    }
+
     static void clear() { arcs.clear(); BladeSparks.clear(); DuelCamera.clear(); CombatHud.lock(false, 0); }
 
     static void restrain(ClientLevel level, int caster, int target, int duration) {

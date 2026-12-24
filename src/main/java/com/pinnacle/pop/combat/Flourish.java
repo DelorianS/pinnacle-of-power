@@ -19,7 +19,9 @@ public enum Flourish {
     /** Upright blade presented behind the open palm. Shown while a duelist waits to turn a cut. */
     WARD(14),
     /** After the last cut: a turn of the wrist and the blade swept low. */
-    CLOSE(36);
+    CLOSE(36),
+    /** Sunk on the back leg with the blade behind, about to leap. */
+    COIL(12);
 
     public final int life;
     Flourish(int life) { this.life = life; }
@@ -27,6 +29,6 @@ public enum Flourish {
     public void play(LivingEntity fighter) {
         if (!(fighter.level() instanceof ServerLevel level)) return;
         Fx.send(level, fighter.position(), 48, FxKind.SABER_FLOURISH, fighter.getId(), ordinal());
-        if (this != WARD) Fx.soundVar(level, fighter.getEyePosition(), Sabers.SURGE.get(), .34f, this == MENACE ? .78f : 1.5f);
+        if (this != WARD && this != COIL) Fx.soundVar(level, fighter.getEyePosition(), Sabers.SURGE.get(), .34f, this == MENACE ? .78f : 1.5f);
     }
 }

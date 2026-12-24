@@ -112,12 +112,26 @@ final class BladeSparks {
         Vec3 motion = to.subtract(from);
         Vec3 tangent = motion.subtract(normal.scale(motion.dot(normal))).normalize();
         Vec3 at = hit.getLocation().add(normal.scale(.023));
+        var path = tangent.scale(Mth.clamp(motion.subtract(normal.scale(motion.dot(normal))).length() * .85, .20, .60));
+        if (path.lengthSqr() > .01) {
+            if (scars.size() >= 64) scars.remove(0);
+            scars.add(new Scar(at, path));
+        }
         for (int i = 0; i < 11; i++) {
             Vec3 v = normal.scale(.78).add(tangent.scale(range(.2f,1.2f))).add(randomUnit().scale(.73));
             sparks.add(new Ember(at,v.scale(range(.06f,.28f)),i % 3 == 0 ? tint : 0xffb34d));
         }
         return true;
     }
+
+    /** Molten line left where a blade crossed stone. It cools from white through orange to a dull red. */
+    private static final class Scar {
+        static final int LIFE = 90;
+        final Vec3 at, half;
+        int age;
+        Scar(Vec3 at, Vec3 half) { this.at = at; this.half = half; }
+    }
+    private static final List<Scar> scars = new ArrayList<>();
 
     private static final class Ember {
         Vec3 from, to, velocity;
@@ -165,6 +179,7 @@ final class BladeSparks {
 
     static void tick(ClientLevel level) {
         sparks.removeIf(s -> s.advance(level));
+        scars.removeIf(s -> ++s.age >= Scar.LIFE);
         contacts.removeIf(c -> ++c.age >= c.life || !valid(level,c.a) || !valid(level,c.b));
         for (var c : contacts) {
             if (c.kind == BladeLock.LOCK || c.kind == BladeLock.GUARD && c.age < c.life - 2) {
@@ -178,7 +193,7 @@ final class BladeSparks {
         return level.getEntity(id) instanceof LivingEntity e && e.isAlive() && SaberItem.lit(e.getMainHandItem());
     }
 
-    static boolean active() { return !contacts.isEmpty() || !sparks.isEmpty(); }
+    static boolean active() { return !contacts.isEmpty() || !sparks.isEmpty() || !scars.isEmpty(); }
 
     static void draw(GlowBatch batch, float partial) {
         var mc = Minecraft.getInstance();
@@ -199,6 +214,12 @@ final class BladeSparks {
             batch.halo(at, size * .29f, 0xffffff, fade);
             if (flash > 0 || strain > 0) batch.spill(at,0xffc889,.47f * Math.max(flash,strain));
         }
+        for (var s : scars) {
+            float t = (s.age + partial) / Scar.LIFE, heat = Math.max(0, 1 - t * 3.2f), fade = (1 - t) * (1 - t * .35f);
+            int core = t < .12f ? 0xfff1c8 : t < .34f ? 0xffa63c : 0xd9481c;
+            batch.streak(s.at.x, s.at.y, s.at.z, s.half.x, s.half.y, s.half.z, .15f + .08f * heat, 0xff5a1e, .6f * fade);
+            batch.streak(s.at.x, s.at.y, s.at.z, s.half.x, s.half.y, s.half.z, .055f, core, fade);
+        }
         for (var s : sparks) {
             var at = s.from.lerp(s.to,partial);
             if (at.distanceToSqr(camera) < .14) continue;
@@ -213,6 +234,6 @@ final class BladeSparks {
         }
     }
 
-    static void clear() { sparks.clear(); contacts.clear(); }
+    static void clear() { sparks.clear(); scars.clear(); contacts.clear(); }
     private BladeSparks() {}
 }

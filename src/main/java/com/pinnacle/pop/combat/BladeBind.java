@@ -37,7 +37,8 @@ public final class BladeBind {
 
     private BladeBind() {}
 
-    public static boolean locked(LivingEntity fighter) { return grips.containsKey(fighter); }
+    /** Held by a lock or a flurry. Neither leaves a hand free. */
+    public static boolean locked(LivingEntity fighter) { return grips.containsKey(fighter) || BladeFlurry.active(fighter); }
 
     public static boolean recovering(LivingEntity fighter) {
         var bind = binds.get(fighter);
@@ -57,11 +58,46 @@ public final class BladeBind {
 
     /** Fighters close enough, level and square to each other for the blades to hold. */
     static boolean canLock(LivingEntity a, LivingEntity b) {
+        return canCross(a, b) && a.distanceToSqr(b) < 7.56 && BladeDuel.lockReady(a) && BladeDuel.lockReady(b);
+    }
+
+    static boolean canCross(LivingEntity a, LivingEntity b) {
         Vec3 line = a.position().subtract(b.position()).normalize();
-        return a.onGround() && b.onGround() && a.distanceToSqr(b) < 7.56 && a.hurtTime == 0 && b.hurtTime == 0
+        return a.onGround() && b.onGround() && a.distanceToSqr(b) < 9 && a.hurtTime == 0 && b.hurtTime == 0
                 && !a.isPassenger() && !b.isPassenger() && !locked(a) && !locked(b)
-                && Math.abs(line.y) < .34 && line.dot(b.getLookAngle()) > .62 && line.dot(a.getLookAngle()) < -.62
-                && BladeDuel.lockReady(a) && BladeDuel.lockReady(b);
+                && Math.abs(line.y) < .34 && line.dot(b.getLookAngle()) > .62 && line.dot(a.getLookAngle()) < -.62;
+    }
+
+    /** Hold two fighters together until {@link #free}. Their cuts at each other wait for the last beat. */
+    static void pin(LivingEntity fighter, LivingEntity opponent, int ticks) {
+        binds.put(fighter, new Bind(opponent.getId(), fighter.level().getGameTime() + ticks));
+        if (fighter instanceof ServerPlayer p) {
+            BladeGuard.drop(p);
+            if (Compat.epicFight()) SaberClash.interrupt(p);
+        }
+    }
+
+    static void free(LivingEntity fighter) { binds.remove(fighter); }
+
+    /** Steer a held fighter over solid ground. Edges and walls stop them without ending the exchange. */
+    static void slide(LivingEntity fighter, LivingEntity opponent, Vec3 step) {
+        face(fighter, opponent);
+        if (step.lengthSqr() > 1e-6) {
+            var ahead = fighter.getBoundingBox().move(step.normalize().scale(.5)).deflate(.08, 0, .08).move(0, -.6, 0);
+            if (!fighter.level().getBlockCollisions(fighter, ahead).iterator().hasNext()) step = Vec3.ZERO;
+        }
+        fighter.setDeltaMovement(step.x, Math.min(0, fighter.getDeltaMovement().y), step.z);
+        fighter.hurtMarked = true;
+    }
+
+    private static void face(LivingEntity fighter, LivingEntity opponent) {
+        if (!(fighter instanceof net.minecraft.world.entity.Mob mob)) return;
+        Vec3 line = opponent.position().subtract(fighter.position());
+        mob.getNavigation().stop();
+        float yaw = (float) Math.toDegrees(Math.atan2(-line.x, line.z));
+        mob.setYRot(yaw);
+        mob.setYHeadRot(yaw);
+        mob.setYBodyRot(yaw);
     }
 
     public static boolean lockReady(LivingEntity a, LivingEntity b) {
@@ -77,6 +113,10 @@ public final class BladeBind {
         if (!plunge && BladeDuel.lockReady(attacker) && BladeDuel.lockReady(defender)
                 && (close || !Compat.epicFight() && canLock(attacker, defender))) {
             lock(attacker, defender);
+            return true;
+        }
+        if (!plunge && BladeFlurry.ready(attacker, defender)) {
+            BladeFlurry.begin(attacker, defender);
             return true;
         }
         boolean scissors = !plunge && (paired(attacker) || paired(defender));
@@ -114,6 +154,8 @@ public final class BladeBind {
             second.miss += b.getRandom().nextInt(40) + (100 - BladeDuel.poise(b)) / 5;
         }
         touch(a, b, LOCK, -1, 0);
+        // Leaning on each other, they wheel slowly around the crossing.
+        double turn = (a.getRandom().nextBoolean() ? 1 : -1) * .046;
         Scheduler.repeat(() -> {
             int age = (int)(level.getGameTime() - first.start);
             boolean valid = !a.isRemoved() && !b.isRemoved() && a.level() == level && b.level() == level
@@ -124,8 +166,8 @@ public final class BladeBind {
                 if (age==7 || age==BEAT || age==BEAT+6)
                     Fx.soundVar(level,a.getEyePosition().lerp(b.getEyePosition(),.5),
                             ForceSounds.HISS.get(),age==BEAT ? .71f : .46f,age==BEAT ? 1.18f : .86f);
-                hold(a, b, first);
-                hold(b, a, second);
+                hold(a, b, first, turn);
+                hold(b, a, second, turn);
                 return false;
             }
             grips.remove(a);
@@ -162,25 +204,18 @@ public final class BladeBind {
         });
     }
 
-    private static void hold(LivingEntity fighter, LivingEntity opponent, Grip grip) {
+    private static void hold(LivingEntity fighter, LivingEntity opponent, Grip grip, double turn) {
         if (!grip.posed) {
             grip.posed = true;
             if (Compat.epicFight()) SaberClash.act(fighter, SaberClash.Act.LOCK, 0);
         }
         Vec3 line = opponent.position().subtract(fighter.position()).multiply(1, 0, 1);
-        if (fighter instanceof net.minecraft.world.entity.Mob mob) {
-            mob.getNavigation().stop();
-            float yaw = (float) Math.toDegrees(Math.atan2(-line.x, line.z));
-            mob.setYRot(yaw);
-            mob.setYHeadRot(yaw);
-            mob.setYBodyRot(yaw);
-        }
         double shift = Math.max(-.16, Math.min(.16, (line.length() - 2.38) * .25));
-        fighter.setDeltaMovement(line.normalize().scale(shift).add(0, fighter.getDeltaMovement().y, 0));
-        fighter.hurtMarked = true;
+        Vec3 dir = line.normalize();
+        slide(fighter, opponent, dir.scale(shift).add(-dir.z * turn, 0, dir.x * turn));
     }
 
-    private static void recoil(LivingEntity fighter, LivingEntity opponent, Vec3 direction) {
+    static void recoil(LivingEntity fighter, LivingEntity opponent, Vec3 direction) {
         var level = fighter.level();
         binds.put(fighter, new Bind(opponent.getId(), level.getGameTime() + 5));
         if (fighter instanceof ServerPlayer p) Momentum.clash(p);

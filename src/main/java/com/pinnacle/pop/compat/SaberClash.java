@@ -117,7 +117,7 @@ public final class SaberClash {
     }
 
     /** What a fighter's body does when blades meet. Players keep their own reflexes for catches. */
-    public enum Act { CATCH, SPIN, PARRY, TURNED, REBOUND, STAGGER, LOCK, WIN }
+    public enum Act { CATCH, SPIN, PARRY, TURNED, REBOUND, STAGGER, LOCK, WIN, FLURRY }
 
     public static void act(LivingEntity fighter, Act act, int beat) {
         if (act == Act.REBOUND || act == Act.LOCK || act == Act.WIN) {
@@ -127,7 +127,7 @@ public final class SaberClash {
         // Epic Fight may still be walking this tick's contact list. Swap clips once it is done.
         var level = fighter.level();
         Scheduler.later(1, () -> {
-            if (fighter.isRemoved() || !fighter.isAlive() || fighter.level() != level || BladeBind.locked(fighter)) return;
+            if (fighter.isRemoved() || !fighter.isAlive() || fighter.level() != level || BladeBind.locked(fighter) != (act == Act.FLURRY)) return;
             play(fighter, act, beat);
         });
     }
@@ -153,6 +153,7 @@ public final class SaberClash {
             case STAGGER -> beat == BladeForm.HIGH.code() ? ParryPose.kneel : ParryPose.stagger;
             case LOCK -> LockPose.pose;
             case WIN -> LockPose.release;
+            case FLURRY -> FlurryPose.clips[beat - 1];
         };
         if (clip != null) patch.playAnimationSynchronized(clip, 0);
     }

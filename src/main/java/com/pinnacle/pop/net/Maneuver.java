@@ -30,7 +30,9 @@ public enum Maneuver {
                     if (!com.pinnacle.pop.trials.JediTrials.leap(player)) Momentum.kick(player);
                 }
                 else if (action == RIFT) Momentum.release(player);
-                else if (action == LOCK) com.pinnacle.pop.combat.BladeBind.press(player);
+                else if (action == LOCK) {
+                    if (!com.pinnacle.pop.combat.BladeFlurry.press(player)) com.pinnacle.pop.combat.BladeBind.press(player);
+                }
                 else if (com.pinnacle.pop.compat.Compat.epicFight()) com.pinnacle.pop.compat.SaberFlow.press(player, action);
             }
         });

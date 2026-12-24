@@ -1,6 +1,8 @@
 package com.pinnacle.pop.client;
 
 import com.pinnacle.pop.PinnacleOfPower;
+import com.pinnacle.pop.combat.BladeFlurry;
+import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.registry.Sabers.Design;
 import net.minecraft.client.Minecraft;
@@ -26,7 +28,10 @@ import static com.pinnacle.pop.combat.BladeLock.*;
 /** Local, render-only camera beats. No perspective switch, mouse movement or simulation slowdown. */
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, value = Dist.CLIENT)
 public final class DuelCamera {
-    private static final int FINISH = 7, REVERSAL = 8;
+    private static final int FINISH = 7, REVERSAL = 8, FLURRY = 10, FINALE = 11;
+    private static final int RETURN = 13;
+    private static Vec3 rest = Vec3.ZERO;
+    private static long resultAt = -100;
     private static int cue = CANCEL, result, opponent;
     private static long start;
     private static float direction, weight = 1;
@@ -41,7 +46,16 @@ public final class DuelCamera {
         if (kind != FINISH) DuelRumble.pulse(kind);
         if ((kind == GUARD || kind == PARRY) && p.getId() != b) return;
         if (kind == CANCEL) {
-            clear();
+            if (cue != FINALE) clear();
+            return;
+        }
+        if (cue == FINALE && age(p, 0) < closing()) return;
+        if (cue == FLURRY && age(p, 0) < lifetime()) {
+            // The camera is already placed. It only needs to know who won.
+            if (kind == BREAK || kind == PARRY) {
+                result = winner < 0 ? 0 : winner == p.getId() ? 1 : -1;
+                resultAt = p.level().getGameTime();
+            }
             return;
         }
         if (kind != LOCK && kind != BREAK && (cue == LOCK || cue == BREAK) && age(p, 0) < lifetime()) return;
@@ -59,6 +73,35 @@ public final class DuelCamera {
         direction = p.getMainHandItem().getItem() instanceof SaberItem item && item.design == Design.VESPER ? -1 : 1;
     }
 
+    static void flurry(int foe, long tick) {
+        var p = Minecraft.getInstance().player;
+        cue = FLURRY;
+        playerId = p.getId();
+        opponent = foe;
+        start = tick;
+        weight = 1;
+        result = 0;
+        resultAt = -100;
+        direction = 1;
+    }
+
+    static void endFlurry() { if (cue == FLURRY) clear(); }
+    static int rival() { return opponent; }
+
+    public static void finale(int winner, int fallen, boolean staged) {
+        var p = Minecraft.getInstance().player;
+        if (p == null || p.isSpectator() || p.getId() != winner || !staged) return;
+        DuelRumble.pulse(BREAK);
+        cue = FINALE;
+        playerId = winner;
+        opponent = fallen;
+        start = p.level().getGameTime();
+        weight = 1;
+        direction = 1;
+        var body = p.level().getEntity(fallen);
+        if (body != null) rest = body.position();
+    }
+
     public static void finisher(int owner, boolean finishingCut) {
         if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.getId() == owner) {
             if (finishingCut) DuelRumble.pulse(BREAK);
@@ -70,7 +113,10 @@ public final class DuelCamera {
         contact(owner, target, REVERSAL, 0, owner);
     }
 
-    private static int lifetime() { return cue == LOCK ? DURATION + 5 : cue == BREAK ? 20 : 10; }
+    /** Plain models drop at once. Epic Fight plays the whole fall. */
+    private static int closing() { return Compat.epicFight() ? 74 : 46; }
+
+    private static int lifetime() { return cue == FLURRY ? BladeFlurry.END + RETURN : cue == FINALE ? closing() : cue == LOCK ? DURATION + 5 : cue == BREAK ? 20 : 10; }
 
     private static float age(LocalPlayer p, double partial) {
         return (float)(p.level().getGameTime() - start + partial);
@@ -81,11 +127,17 @@ public final class DuelCamera {
         if (cue == CANCEL || player == null || mc.getCameraEntity() != player || player.isSpectator()
                 || mc.screen != null || player.isScoping()) return -1;
         if (player.getId() != playerId || !player.isAlive() || !(player.getMainHandItem().getItem() instanceof SaberItem)
-                || cue == LOCK && player.level().getEntity(opponent) == null) {
+                || (cue == LOCK || cue == FLURRY) && player.level().getEntity(opponent) == null) {
             clear();
             return -1;
         }
         float age = age(player, partial);
+        // The moment belongs to the player. Moving or taking a hit gives the camera straight back.
+        if (cue == FINALE && age > 8 && age < closing() - RETURN && (player.hurtTime > 0
+                || player.input != null && (player.input.forwardImpulse != 0 || player.input.leftImpulse != 0 || player.input.jumping))) {
+            start -= (long)(closing() - RETURN - age);
+            age = age(player, partial);
+        }
         if (age >= lifetime()) clear();
         return cue == CANCEL ? -1 : age;
     }
@@ -112,6 +164,8 @@ public final class DuelCamera {
             case BREAK -> -.16f * (1-ease(t/4)) + .065f * ease(t/4) * (1-ease((t-4)/7));
             case STAGGER -> -.105f * ease(t/1.5f) * (1-ease((t-2)/7));
             case FINISH -> -.092f * ease(t/2) * (1-ease((t-2)/8));
+            case FLURRY -> flurryZoom(t);
+            case FINALE -> -.17f * ease(t/7) * (1-ease((t-closing()+RETURN)/RETURN));
             case REVERSAL -> -.085f * ease(t/1.5f) * (1-ease((t-1.5f)/3))
                     + .045f * ease((t-2)/3) * (1-ease((t-5)/5));
             default -> -.057f * ease(t/2) * (1-ease((t-2)/6));
@@ -133,9 +187,13 @@ public final class DuelCamera {
         if (mc.options.getCameraType().isFirstPerson()) return;
         if (mc.player != null && mc.getCameraEntity() == mc.player && mc.screen == null
                 && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK
-                && SaberItem.lit(mc.player.getMainHandItem()) && cue != LOCK && cue != BREAK && cue != FINISH)
+                && SaberItem.lit(mc.player.getMainHandItem()) && cue != LOCK && cue != BREAK && cue != FINISH && cue != FLURRY && cue != FINALE)
             guardView(mc, event);
         if (t < 0) return;
+        if (cue == FLURRY || cue == FINALE) {
+            if (mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) staged(mc, event, t);
+            return;
+        }
         if (opponent>=0 && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
             float blend = cue == LOCK ? pressure(t) : cue==BREAK ? .78f * (1-ease(t/9))
                     : cue == REVERSAL ? .31f * ease(t/2) * (1-ease((t-2)/8))
@@ -177,6 +235,44 @@ public final class DuelCamera {
         Vec3 offset = view.normalize().cross(new Vec3(0,1,0)).scale(staff ? -2.85 : -3.56)
                 .add(view.scale(staff ? .31 : .58)).add(0, .31, 0).scale(blend);
         move(mc,event,blend,eye,offset,focus);
+    }
+
+    /** In close, with a breath out for the turn and a punch on the last crossing. */
+    private static float flurryZoom(float t) {
+        int last = BladeFlurry.BEATS[BladeFlurry.BEATS.length - 1];
+        float hit = 0;
+        for (int beat : BladeFlurry.BEATS) if (t >= beat) hit = Math.max(hit, 1 - (t - beat) / 4);
+        return (-.10f * ease(t/10) + .07f * ease((t-40)/5) * (1-ease((t-last+3)/3)) - .055f * hit * hit)
+                * (1-ease((t-BladeFlurry.END)/RETURN));
+    }
+
+    /** Leave the player's back and look along the exchange from the side, so both fighters and the crossing stay in frame. */
+    private static void staged(Minecraft mc, ViewportEvent.ComputeCameraAngles event, float t) {
+        Camera camera = event.getCamera();
+        Vec3 original = camera.getPosition();
+        if (unavailable || original == lastPosition || !camera.isDetached()) return;
+        var rival = mc.level.getEntity(opponent);
+        boolean end = cue == FINALE;
+        if (rival == null && !end) return;
+        float partial = (float)event.getPartialTick();
+        // The body may be gone before the camera is home.
+        if (rival != null) rest = rival.getPosition(partial);
+        float in = ease(t / (end ? 9 : 11));
+        float blend = in * (1 - ease((t - lifetime() + RETURN) / (RETURN - 1))) * mc.options.fovEffectScale().get().floatValue();
+        if (blend < .001f) return;
+        Vec3 eye = mc.player.getEyePosition(partial);
+        Vec3 there = rest.add(0, mc.player.getEyeHeight(), 0);
+        Vec3 axis = there.subtract(eye).multiply(1, 0, 1);
+        if (axis.lengthSqr() < .01) return;
+        axis = axis.normalize();
+        // Circle toward the open side. Never cross the line between the fighters.
+        float angle = (float)Math.toRadians(end ? 48 + 46 * t / closing() : 58 + 26 * t / BladeFlurry.END);
+        double radius = end ? 4.5 - .5 * ease(t / 50) : 3.9 - .35 * ease(t / 30);
+        Vec3 focus = eye.lerp(there, end ? .5 + .10 * ease((t - 8) / 18) : .5).add(0, end ? -.55 - .28 * ease((t - 10) / 26) : -.42, 0);
+        Vec3 out = axis.scale(-Math.cos(angle)).add(new Vec3(axis.z, 0, -axis.x).scale(Math.sin(angle)));
+        Vec3 desired = focus.add(out.scale(radius)).add(0, end ? .05 : .30, 0);
+        move(mc, event, blend, eye, desired.subtract(original).scale(blend), focus);
+        event.setRoll(event.getRoll() + (end ? 1.6f : 1.1f) * blend * mc.options.damageTiltStrength().get().floatValue());
     }
 
     private static void guardView(Minecraft mc, ViewportEvent.ComputeCameraAngles event) {
@@ -252,19 +348,24 @@ public final class DuelCamera {
     }
 
     static boolean inDuel(Minecraft mc) {
-        return (cue == LOCK || cue == BREAK) && frame(mc, mc.getFrameTime()) >= 0;
+        return (cue == LOCK || cue == BREAK || cue == FLURRY || cue == FINALE) && frame(mc, mc.getFrameTime()) >= 0;
     }
 
     static void draw(Minecraft mc, GuiGraphics g, int w, int h) {
         float t = frame(mc, mc.getFrameTime());
-        if (t < 0 || (cue != LOCK && cue != BREAK)) return;
-        float strength = cue == LOCK ? pressure(t) : .78f * (1-ease(t/7));
+        if (t < 0 || (cue != LOCK && cue != BREAK && cue != FLURRY && cue != FINALE)) return;
+        float strength = cue == LOCK ? pressure(t) : cue == FLURRY ? 1.35f * ease(t/7) * (1-ease((t-BladeFlurry.END)/9))
+                : cue == FINALE ? 2.1f * ease(t/6) * (1-ease((t-closing()+RETURN)/(RETURN-2))) : .78f * (1-ease(t/7));
         int bar = Math.round(h * .043f * strength * mc.options.fovEffectScale().get().floatValue());
         if (bar > 0) {
             g.fill(0, 0, w, bar, 0xDA03050B);
             g.fill(0, h-bar, w, h, 0xDA03050B);
         }
-        if (cue != BREAK) return;
+        if (cue == FLURRY) {
+            // The verdict arrives with the last crossing and runs on its own clock.
+            t = mc.level.getGameTime() + mc.getFrameTime() - resultAt;
+            if (t > 20) return;
+        } else if (cue != BREAK) return;
         int color = result > 0 ? 0xFFDF82 : result == 0 ? 0xC6DCFF : 0xFF8468;
         int alpha = (int)(255 * (1-ease((t-12)/8)));
         if (alpha < 5) return;

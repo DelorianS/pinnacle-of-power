@@ -104,6 +104,12 @@ public final class DuelFlourish {
                 model.leftLeg.xRot -= .32f * draw * weight;
             }
             case MENACE -> { x = -.42f - 1.1f * ease((t - 17) / 9); z = .85f * (1 - ease((t - 17) / 9)); }
+            case COIL -> {
+                x = -2.75f; y = -.25f; lx = -2.65f; ly = .35f;
+                model.body.xRot += .18f * weight;
+                model.rightLeg.xRot += .55f * weight;
+                model.leftLeg.xRot -= .55f * weight;
+            }
             case WARD -> { x = -1.50f; y = -.45f; lx = -1.50f; ly = .55f; }
             case CLOSE -> { float low = ease((t - 12) / 5); x = Mth.lerp(low, -1.5f + .55f * Mth.sin(t * TURN / 12), -.40f); z = .50f * low; }
             default -> { x = -1.35f + .60f * Mth.sin(t * TURN / life); y = .30f * Mth.cos(t * TURN / life); }
@@ -118,11 +124,19 @@ public final class DuelFlourish {
         part.zRot = Mth.lerp(weight, part.zRot, z);
     }
 
-    /** First person: only the turn of the wrist after a win belongs in view. */
+    /** First person: only the turn of the wrist after a win, and the one before a flurry's last crossing, belong in view. */
     static void hand(PoseStack pose, LivingEntity fighter, float side, float partial) {
         var act = live(fighter, partial);
-        if (act == null || act.style != Flourish.CLOSE) return;
+        if (act == null) return;
         float t = Math.max(0, fighter.tickCount + partial - act.start);
+        if (act.style == Flourish.TWIRL && DuelFlurry.style(fighter) >= 0) {
+            float turn = ease((t - 3) / 7.5f), swell = Mth.sin(Mth.PI * turn);
+            pose.translate(-side * .30 * swell, .10 * swell, -.16 * swell);
+            pose.mulPose(Axis.ZP.rotation(side * TURN * turn));
+            pose.mulPose(Axis.XP.rotation(-.35f * swell));
+            return;
+        }
+        if (act.style != Flourish.CLOSE) return;
         float out = ease(t / 4) * (1 - ease((t - 28) / 8)), low = ease((t - 13) / 5) * (1 - ease((t - 28) / 8));
         pose.translate(side * .10 * out, .05 * out - .10 * low, -.10 * out);
         pose.mulPose(Axis.ZP.rotation(-side * (.18f * out + .62f * low)));

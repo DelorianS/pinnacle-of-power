@@ -14,16 +14,21 @@ public final class BladeLock {
     public static final int REVERSAL_TICKS = 16;
     // Entity.equals compares network IDs, which respawns reuse with a fresh tickCount.
     // MapMaker weak keys use object identity, isolating each lifetime and logical side.
-    private static final Map<LivingEntity, Integer> pauses = new MapMaker().weakKeys().makeMap();
+    private record Pause(int until, float rate) {}
+    private static final Map<LivingEntity, Pause> pauses = new MapMaker().weakKeys().makeMap();
 
     public static void impact(LivingEntity fighter, int kind) {
         if (kind == CANCEL || kind == BREAK) return;
         int ticks = kind == GUARD ? 1 : 2;
-        pauses.put(fighter,fighter.tickCount+ticks);
+        pauses.put(fighter, new Pause(fighter.tickCount+ticks, .075f));
+    }
+    /** Both bodies move through the last cut of a duel at a crawl. Only the clips slow down. */
+    public static void slow(LivingEntity fighter, int ticks, float rate) {
+        pauses.put(fighter, new Pause(fighter.tickCount+ticks, rate));
     }
     public static float speed(LivingEntity fighter) {
-        Integer until = pauses.get(fighter);
-        return until!=null && fighter.tickCount<until ? .075f : 1;
+        var pause = pauses.get(fighter);
+        return pause!=null && fighter.tickCount<pause.until ? pause.rate : 1;
     }
     private BladeLock() {}
 }

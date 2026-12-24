@@ -32,11 +32,22 @@ public final class CombatHud {
         pressed = -1;
     }
 
+    static boolean locking() { return locking; }
+
+    /** The attack button answers a flurry and a lock. A frantic click early in a lock costs nothing. */
+    static boolean strike(LocalPlayer p) {
+        if (DuelFlurry.press()) return true;
+        if (!locking) return false;
+        if (lockAge(p) >= BEAT - 7) press(p);
+        return true;
+    }
+
     private static int lockAge(LocalPlayer p) {
         return (int)(p.level().getGameTime() - lockStart);
     }
 
     static boolean press(LocalPlayer p) {
+        if (DuelFlurry.press()) return true;
         if (!locking) return false;
         if (pressed < 0) {
             pressed = Math.max(0, lockAge(p));
@@ -78,6 +89,7 @@ public final class CombatHud {
         var p = mc.player;
         if (p.isSpectator() || mc.screen != null) return;
         DuelCamera.draw(mc, g, w, h);
+        if (DuelFlurry.draw(mc, g, w, h)) return;
         if (!locking && DuelCamera.inDuel(mc)) return;
         var held = p.getMainHandItem();
         int x = w / 2, y = h / 2 + 21;
@@ -92,7 +104,7 @@ public final class CombatHud {
             g.fill(x - 3 * WINDOW, y, x + 3 * WINDOW + 1, y + 4, 0xFFFFA82C);
             g.fill(marker - 1, y - 2, marker + 2, y + 6, color);
             g.drawCenteredString(mc.font, Component.translatable("hud.pinnacleofpower.lock",
-                    ClientEvents.RIFT.getTranslatedKeyMessage()), x, y + 10, color);
+                    mc.options.keyAttack.getTranslatedKeyMessage()), x, y + 10, color);
             return;
         }
         if (com.pinnacle.pop.client.fx.SlingFx.hud(mc, g, w, h)) return;
