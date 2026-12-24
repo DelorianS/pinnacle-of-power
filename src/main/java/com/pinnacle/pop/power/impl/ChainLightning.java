@@ -4,7 +4,6 @@ import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.util.Fx;
-import com.pinnacle.pop.util.Scheduler;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -82,7 +81,7 @@ public class ChainLightning extends Power {
             Node node = chain.get(i);
             Node prevNode = i == 0 ? null : chain.get(i - 1);
             int hop = i;
-            Scheduler.later(i * TICKS_PER_JUMP, () -> {
+            SorceryCast.of(p).later(i * TICKS_PER_JUMP, () -> {
                 Vec3 from = prevNode == null ? handPos(p) : livePos(prevNode);
                 strike(p, level, from, node, hop);
             });

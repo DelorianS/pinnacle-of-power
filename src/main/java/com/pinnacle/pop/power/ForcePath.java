@@ -34,6 +34,7 @@ public enum ForcePath {
     public enum Lesson {
         INITIATE("Initiate"), PADAWAN("Padawan"), KNIGHT("Knight"), MASTER("Master"), SITH("Sith"),
         HURL("Master or Sith"), TRIAD("Master or Sith  ·  Galactic Lv. 25"),
+        CEASE("Galactic Lv. 35"), DRAIN("Galactic Lv. 40"),
         UNITY("Jedi  ·  Galactic Lv. 50");
 
         public final String title;
@@ -42,10 +43,13 @@ public enum ForcePath {
 
     /** Shared high-rank techniques cannot be bought through free study. */
     public static boolean requiresTraining(Power power) {
-        return power == Powers.FORCE_HURL || power == Powers.SABER_TRIAD || power == Powers.ONLY_THE_FORCE;
+        return power == Powers.FORCE_HURL || power == Powers.SABER_TRIAD || power == Powers.ONLY_THE_FORCE
+                || power == Powers.FORCE_CEASE || power == Powers.FORCE_DRAIN;
     }
 
     public static Lesson requirement(Power power) {
+        if (power == Powers.FORCE_CEASE) return Lesson.CEASE;
+        if (power == Powers.FORCE_DRAIN) return Lesson.DRAIN;
         if (power == Powers.ONLY_THE_FORCE) return Lesson.UNITY;
         if (power == Powers.FORCE_HURL) return Lesson.HURL;
         if (power == Powers.SABER_TRIAD) return Lesson.TRIAD;
@@ -68,6 +72,7 @@ public enum ForcePath {
             case KNIGHT -> this == KNIGHT || this == MASTER || this == SITH;
             case MASTER -> this == MASTER;
             case SITH -> this == SITH;
+            case CEASE, DRAIN -> this != UNTRAINED;
             case UNITY -> this == INITIATE || this == PADAWAN || this == KNIGHT || this == MASTER;
             case HURL, TRIAD -> this == MASTER || this == SITH;
         };
@@ -82,6 +87,7 @@ public enum ForcePath {
             case MASTER -> "Remain with the Jedi and become a Master.";
             case SITH -> "Answer the Sith spirits on Moraband as a Knight.";
             case HURL -> "Become a Jedi Master or join the Sith.";
+            case CEASE, DRAIN -> "Train in the Force and reach " + requirement(power).title + ".";
             case UNITY -> "Reach Galactic Level 50 as a Jedi.";
             case TRIAD -> "Reach Galactic Level 25 as a Jedi Master or Sith.";
         };

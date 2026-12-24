@@ -66,8 +66,10 @@ public class EventHorizon extends Power {
         Fx.impact(level, c, 96, 0.5f, 20, 0.08f);
         PowerData.setNoFallUntil(p, level.getGameTime() + LIFE + IMPLODE + 120);
 
-        Scheduler.during(LIFE, t -> tick(level, ownerId, id, c, ground, t),
-                () -> implode(level, ownerId, id, c, ground));
+        var cast = SorceryCast.of(p);
+        Runnable cancel = () -> Fx.send(level, c, 400, FxKind.DISPEL, id, 1);
+        cast.during(LIFE, t -> tick(level, ownerId, id, c, ground, t),
+                () -> implode(level, ownerId, id, c, ground, cast, cancel), cancel);
         return true;
     }
 
@@ -136,12 +138,12 @@ public class EventHorizon extends Power {
         return e instanceof ItemEntity || e instanceof ExperienceOrb || e instanceof Projectile || e instanceof FallingBlockEntity;
     }
 
-    private static void implode(ServerLevel level, UUID ownerId, int id, Vec3 c, Vec3 ground) {
+    private static void implode(ServerLevel level, UUID ownerId, int id, Vec3 c, Vec3 ground, SorceryCast cast, Runnable cancel) {
         Fx.send(level, c, 400, FxKind.HORIZON_COLLAPSE, id, c.x, c.y, c.z, IMPLODE, NOVA_R, ground.y);
         Fx.sound(level, c, SoundEvents.WARDEN_SONIC_CHARGE, 5f, 1.2f);
         Fx.sound(level, c, SoundEvents.BEACON_DEACTIVATE, 5f, 0.6f);
-        Scheduler.during(IMPLODE, t -> pull(level, StarfallLance.owner(level, ownerId), c, PULL_R, 2.2, t % 2 == 0, 9),
-                () -> nova(level, ownerId, c, ground));
+        cast.during(IMPLODE, t -> pull(level, StarfallLance.owner(level, ownerId), c, PULL_R, 2.2, t % 2 == 0, 9),
+                () -> nova(level, ownerId, c, ground), cancel);
     }
 
     private static void nova(ServerLevel level, UUID ownerId, Vec3 c, Vec3 ground) {

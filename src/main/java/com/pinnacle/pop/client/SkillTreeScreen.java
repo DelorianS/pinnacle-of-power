@@ -54,7 +54,8 @@ public class SkillTreeScreen extends DatapadPage {
     // Draw the story as a fork after knighthood. Legacy players retain the original purchase graph.
     private int nodeX(Power p) {
         int col = !lesson(p) ? p.tier.ordinal()
-                : p == Powers.FORCE_PUSH ? 0 : p == Powers.FORCE_PULL ? 1 : p == Powers.FORCE_SLING ? 2
+                : p == Powers.FORCE_PUSH ? 0 : p == Powers.FORCE_PULL || p == Powers.FORCE_CEASE ? 1
+                : p == Powers.FORCE_SLING || p == Powers.FORCE_DRAIN ? 2
                 : p == Powers.FORCE_AEGIS || p == Powers.FORCE_CRUSH || p == Powers.FORCE_HURL || p == Powers.ONLY_THE_FORCE ? 3 : 4;
         return left + col * colW + (colW - nodeW) / 2;
     }
@@ -64,7 +65,7 @@ public class SkillTreeScreen extends DatapadPage {
                 : p == Powers.EMERALD_LIGHTNING || p == Powers.ONLY_THE_FORCE ? 0
                 : p == Powers.FORCE_AEGIS || p == Powers.FORCE_RESTRAIN ? 1
                 : p == Powers.FORCE_CRUSH || p == Powers.FORCE_CHOKE ? 3
-                : p == Powers.FORCE_LIGHTNING ? 4 : 2;
+                : p == Powers.FORCE_LIGHTNING || p == Powers.FORCE_DRAIN || p == Powers.FORCE_CEASE ? 4 : 2;
         return top + row * rowH;
     }
 
@@ -73,7 +74,7 @@ public class SkillTreeScreen extends DatapadPage {
         if (!lesson(power)) return power.tier.color;
         return switch (ForcePath.requirement(power)) {
             case SITH -> 0xFFFF5275;
-            case MASTER, HURL, TRIAD, UNITY -> power.color;
+            case MASTER, HURL, TRIAD, UNITY, CEASE, DRAIN -> power.color;
             default -> 0xFF65E7FF;
         };
     }

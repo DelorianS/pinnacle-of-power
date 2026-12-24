@@ -44,6 +44,10 @@ public class PowerManager {
 
         if (!SkillTree.isUnlocked(p, power)) { deny(p, SkillTree.lockReason(p, power)); return; }
         if (PowerData.cooldownLeft(p, power) > 0) { deny(p, "On cooldown"); return; }
+        if ("sorcery".equals(power.disciplineKey()) && Powers.FORCE_CEASE.silenced(p)) {
+            deny(p, "Force Cease is blocking Sorcery");
+            return;
+        }
         if (mana < power.cost) { deny(p, "Not enough Mana"); return; }
 
         if (power.cast(p, (ServerLevel) p.level())) {

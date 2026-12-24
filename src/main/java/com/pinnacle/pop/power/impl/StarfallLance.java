@@ -5,7 +5,6 @@ import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.power.PowerData;
 import com.pinnacle.pop.util.Fx;
-import com.pinnacle.pop.util.Scheduler;
 import com.pinnacle.pop.util.Terrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -56,19 +55,21 @@ public class StarfallLance extends Power {
 
         UUID owner = p.getUUID();
         int casterId = p.getId();
-        Scheduler.later(TELEGRAPH - 6, () -> Fx.sound(level, target, SoundEvents.PHANTOM_SWOOP, 4f, 0.4f));
-        Scheduler.later(TELEGRAPH, () -> fire(level, owner, casterId, target));
+        var cast = SorceryCast.of(p);
+        Runnable cancel = () -> Fx.send(level, target, 400, FxKind.DISPEL, casterId, 0);
+        cast.later(TELEGRAPH - 6, () -> Fx.sound(level, target, SoundEvents.PHANTOM_SWOOP, 4f, 0.4f));
+        cast.later(TELEGRAPH, () -> fire(level, owner, casterId, target, cast, cancel), cancel);
         return true;
     }
 
-    private static void fire(ServerLevel level, UUID ownerId, int casterId, Vec3 target) {
+    private static void fire(ServerLevel level, UUID ownerId, int casterId, Vec3 target, SorceryCast cast, Runnable cancel) {
         Vec3[] pos = {target};
         double floor = target.y - MAX_DEPTH;
         Fx.sound(level, target, SoundEvents.GENERIC_EXPLODE, 5f, 0.5f);
         Fx.sound(level, target, SoundEvents.LIGHTNING_BOLT_THUNDER, 5f, 0.6f);
         Fx.sound(level, target, SoundEvents.WARDEN_SONIC_BOOM, 4f, 0.6f);
 
-        Scheduler.during(BEAM, t -> {
+        cast.during(BEAM, t -> {
             ServerPlayer owner = owner(level, ownerId);
             // Steer toward the caster's crosshair, but slowly: the beam has weight.
             if (owner != null && owner.isAlive()) {
@@ -118,7 +119,7 @@ public class StarfallLance extends Power {
             if (t % 20 == 0) Fx.sound(level, hit, SoundEvents.BEACON_AMBIENT, 4f, 0.5f);
             if (t % 14 == 7) Fx.sound(level, hit, SoundEvents.GENERIC_EXPLODE, 1.6f, 0.4f);
             if (t % 12 == 0 && level.random.nextBoolean()) Fx.sound(level, hit, SoundEvents.LAVA_POP, 2f, 0.6f);
-        }, () -> finale(level, ownerId, casterId, pos[0]));
+        }, () -> finale(level, ownerId, casterId, pos[0]), cancel);
     }
 
     private static void finale(ServerLevel level, UUID ownerId, int casterId, Vec3 c) {

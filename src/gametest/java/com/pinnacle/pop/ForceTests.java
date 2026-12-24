@@ -478,9 +478,181 @@ public class ForceTests {
         });
     }
 
-    private static int triadThreshold() {
+    private static ServerPlayer trained(GameTestHelper h, Power power) {
+        var p = master(h, Powers.FORCE_PUSH);
+        PowerData.root(p).putInt("galactic_xp", threshold(40));
+        PowerManager.select(p, Powers.indexOf(power));
+        return p;
+    }
+
+    @GameTest(template="arena", batch="late_force")
+    public static void lateForceAccess(GameTestHelper h) {
+        var p = caster(h);
+        try {
+            h.assertTrue(Powers.indexOf(Powers.ONLY_THE_FORCE)==27, "Saved indices retained");
+            var root = PowerData.root(p);
+            var story = new CompoundTag();
+            root.put("chronicle", story);
+            for (var power : new Power[]{Powers.FORCE_CEASE, Powers.FORCE_DRAIN}) {
+                SkillTree.grant(p, power);
+                int xp = threshold(power == Powers.FORCE_CEASE ? 35 : 40);
+                for (String stage : new String[]{"MASTER", "SITH", "LIGHT", "WITCH"}) {
+                    story.putString("stage", stage);
+                    root.putInt("galactic_xp", xp-1);
+                    h.assertFalse(SkillTree.isUnlocked(p, power), "Premature unlock of " + power.id);
+                    root.putInt("galactic_xp", xp);
+                    boolean eligible = !stage.equals("WITCH");
+                    h.assertTrue(SkillTree.isUnlocked(p, power)==eligible, stage + " access to " + power.id);
+                    h.assertTrue(((SkillTree.unlockedMask(p)>>Powers.indexOf(power)&1L)!=0)==eligible, "Synced gate");
+                }
+            }
+            h.succeed();
+        } finally { remove(p); }
+    }
+
+    @GameTest(template="arena", batch="late_force")
+    public static void drainCover(GameTestHelper h) {
+        var p = trained(h, Powers.FORCE_DRAIN);
+        p.setHealth(6);
+        PowerManager.cast(p);
+        h.assertTrue(PowerData.mana(p)==100, "Missing target costs nothing");
+        var mob = h.spawnWithNoFreeWill(EntityType.HUSK, 5,3,7);
+        mob.setBaby(false);
+        mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        PowerManager.cast(p);
+        h.assertTrue(PowerData.mana(p)==68 && PowerData.cooldownLeft(p,Powers.FORCE_DRAIN)>0, "Single upfront cost");
+        h.runAfterDelay(9, () -> {
+            float hp = mob.getHealth();
+            h.assertTrue(hp < 20 && p.getHealth()>6 && p.getHealth()<=7.5f, "One capped pulse");
+            for (int y=3;y<=6;y++) h.setBlock(new BlockPos(5,y,5),Blocks.STONE);
+            h.runAfterDelay(25, () -> {
+                try {
+                    h.assertTrue(mob.getHealth()==hp, "Cover stops later pulses");
+                    h.succeed();
+                } finally { remove(p); }
+            });
+        });
+    }
+
+    @GameTest(template="arena", batch="drain_absorb")
+    public static void drainAbsorption(GameTestHelper h) {
+        var p = trained(h, Powers.FORCE_DRAIN);
+        p.setHealth(6);
+        PowerData.root(p).getCompound("chronicle").putString("stage","SITH");
+        var mob = h.spawnWithNoFreeWill(EntityType.HUSK, 5,3,7);
+        mob.setBaby(false);
+        mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        mob.setAbsorptionAmount(20);
+        PowerManager.cast(p);
+        h.assertTrue(PowerData.mana(p)==68, "Sith Drain cast: " + PowerData.mana(p)
+                + " selected " + PowerData.selected(p) + " path " + ForcePath.current(p)
+                + " unlocked " + SkillTree.isUnlocked(p,Powers.FORCE_DRAIN)
+                + " line of sight " + p.hasLineOfSight(mob) + " alive " + mob.isAlive()
+                + " target " + mob.position() + " aim " + p.pick(10,1,false).getLocation());
+        h.runAfterDelay(34, () -> {
+            try {
+                h.assertTrue(mob.getAbsorptionAmount() < 15 && mob.getHealth()==20, "Absorbed pulses, shield " + mob.getAbsorptionAmount() + ", HP " + mob.getHealth());
+                h.assertTrue(p.getHealth()==6, "Absorption cannot feed Drain");
+                h.succeed();
+            } finally { remove(p); }
+        });
+    }
+
+    @GameTest(template="arena", batch="cease")
+    public static void ceaseSorcery(GameTestHelper h) {
+        var p = trained(h, Powers.FORCE_CEASE);
+        var rival = caster(h, "CeaseRival");
+        boolean allowed = p.server.isPvpAllowed();
+        rival.setPos(p.position().add(0,0,4));
+        rival.getAbilities().invulnerable = false;
+        var story = new CompoundTag();
+        story.putString("stage","MASTER");
+        story.putBoolean("sorcery", true);
+        PowerData.root(rival).put("chronicle",story);
+        PowerData.setMana(rival,100);
+        PowerData.setSelected(rival,0);
+        var mob = h.spawnWithNoFreeWill(EntityType.HUSK, 5,3,9);
+        Powers.byId("frost_nova").cast(rival,h.getLevel());
+        double speed = rival.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        Powers.SILVER_INSTINCT.cast(rival,h.getLevel());
+        h.assertTrue(rival.getAttributeValue(Attributes.MOVEMENT_SPEED)>speed, "Silver Instinct active");
+        try {
+            p.server.setPvpAllowed(false);
+            PowerManager.cast(p);
+            h.assertTrue(PowerData.mana(p)==100, "Respect PvP settings");
+            p.server.setPvpAllowed(true);
+            PowerManager.cast(p);
+            h.assertTrue(PowerData.mana(p)==70 && Powers.FORCE_CEASE.silenced(rival), "Silence applied");
+            h.assertTrue(rival.getAttributeValue(Attributes.MOVEMENT_SPEED)==speed, "Instinct ended");
+            PowerManager.cast(rival);
+            h.assertTrue(PowerData.mana(rival)==100 && PowerData.cooldownLeft(rival,Powers.get(0))==0, "Free denial");
+            PowerManager.select(rival,Powers.indexOf(Powers.FORCE_AEGIS));
+            PowerManager.cast(rival);
+            h.assertTrue(PowerData.mana(rival)==55, "Force still works");
+        } finally { p.server.setPvpAllowed(allowed); }
+        h.runAfterDelay(44, () -> {
+            try {
+                h.assertTrue(mob.getHealth()==20, "Interrupted frost wave cannot strike");
+                h.assertFalse(Powers.FORCE_CEASE.silenced(rival), "Rank I silence expired");
+                p.server.setPvpAllowed(true);
+                h.assertFalse(Powers.FORCE_CEASE.cast(p,h.getLevel()), "Target resists repeat silence");
+                PowerManager.select(rival,0);
+                PowerManager.cast(rival);
+                h.assertTrue(PowerData.cooldownLeft(rival,Powers.get(0))>0, "Sorcery restored");
+                h.succeed();
+            } finally {
+                p.server.setPvpAllowed(allowed);
+                remove(rival);
+                remove(p);
+            }
+        });
+    }
+
+    @GameTest(template="arena", batch="drain_max")
+    public static void drainMaximum(GameTestHelper h) {
+        var p = trained(h, Powers.FORCE_DRAIN);
+        p.setHealth(6);
+        var ranks = new CompoundTag();
+        ranks.putInt(Powers.FORCE_DRAIN.id,5);
+        PowerData.root(p).put("force_ranks",ranks);
+        var mob = h.spawnWithNoFreeWill(EntityType.HUSK, 5,3,7);
+        mob.setBaby(false);
+        mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        PowerManager.cast(p);
+        h.runAfterDelay(34, () -> {
+            try {
+                h.assertTrue(mob.getHealth()==9.5f && p.getHealth()==10.5f, "Rank V pulses, target " + mob.getHealth() + ", caster " + p.getHealth());
+                h.succeed();
+            } finally { remove(p); }
+        });
+    }
+
+    @GameTest(template="arena", batch="cease_illager")
+    public static void ceaseIllager(GameTestHelper h) {
+        var p = trained(h, Powers.FORCE_CEASE);
+        var mob = h.spawn(EntityType.EVOKER,5,3,7);
+        var villager = h.spawnWithNoFreeWill(EntityType.VILLAGER,5,3,8);
+        mob.setTarget(villager);
+        h.runAfterDelay(6, () -> {
+            h.assertTrue(mob.isCastingSpell(), "Evoker preparing spell");
+            PowerManager.cast(p);
+            h.assertTrue(PowerData.mana(p)==70 && !mob.isNoAi(), "Interrupted without disabling AI");
+            h.runAfterDelay(30, () -> {
+                try {
+                    h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Vex.class,
+                            mob.getBoundingBox().inflate(9)).isEmpty(), "No summons after interruption");
+                    h.assertTrue(villager.getHealth()==villager.getMaxHealth(), "No fangs during silence");
+                    h.succeed();
+                } finally { remove(p); }
+            });
+        });
+    }
+
+    private static int triadThreshold() { return threshold(25); }
+
+    private static int threshold(int level) {
         int xp=0;
-        while (com.pinnacle.pop.mmo.GalacticLevel.at(xp).level()<25)
+        while (com.pinnacle.pop.mmo.GalacticLevel.at(xp).level()<level)
             xp+=com.pinnacle.pop.mmo.GalacticLevel.at(xp).required();
         return xp;
     }
@@ -904,12 +1076,14 @@ public class ForceTests {
             SkillTree.grant(p, Powers.FORCE_PUSH);
             PowerData.setSkillPoints(p, 0);
             h.assertFalse(SkillTree.upgrade(p, push, 1), "No points");
-            PowerData.setSkillPoints(p, 110);
+            PowerData.setSkillPoints(p, 130);
             h.assertFalse(SkillTree.upgrade(p, 0, 1), "Non-Force skill");
             for (Power power : Powers.all()) {
                 if (!SkillTree.canRank(power)) continue;
                 SkillTree.grant(p, power);
                 int index = Powers.indexOf(power);
+                if (power==Powers.FORCE_CEASE || power==Powers.FORCE_DRAIN)
+                    PowerData.root(p).putInt("galactic_xp",threshold(40));
                 if (power==Powers.SABER_TRIAD) {
                     h.assertFalse(SkillTree.upgrade(p,index,1),"Grant cannot bypass the Triad gate");
                     var story=new CompoundTag();
@@ -923,7 +1097,7 @@ public class ForceTests {
                 }
                 h.assertTrue(SkillTree.rank(p, power) == 5 && !SkillTree.upgrade(p, index, 5), "Rank cap");
             }
-            h.assertTrue(PowerData.skillPoints(p) == 0, "Eleven powers cost 110 SP in total");
+            h.assertTrue(PowerData.skillPoints(p) == 0, "Thirteen powers cost 130 SP in total");
             var enemy = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 3, 7);
             Powers.FORCE_AEGIS.cast(p, h.getLevel());
             for (int shot = 1; shot <= 9; shot++) {

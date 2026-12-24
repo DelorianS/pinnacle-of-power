@@ -900,6 +900,11 @@ public final class Cataclysm {
         return new ResourceLocation(PinnacleOfPower.MODID, "textures/fx/" + name + ".png");
     }
 
+    static void dispel(int id, boolean horizon) {
+        if (horizon) HOLES.remove(id);
+        else BEAMS.remove(id);
+    }
+
     static void clear() { BEAMS.clear(); HOLES.clear(); TORN.clear(); SHELLS.clear(); }
 
     private Cataclysm() {}

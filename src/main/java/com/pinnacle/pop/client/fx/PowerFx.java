@@ -63,6 +63,11 @@ public final class PowerFx {
             case FxKind.GUARD_POSE -> com.pinnacle.pop.client.WeaponMotion.guard(level, d);
             case FxKind.SLING, FxKind.HURL -> SlingFx.receive(level, d, kind == FxKind.HURL);
             case FxKind.BLADE_CLASH -> ForceVisuals.clash(level, d, v(d, 5), v(d, 8));
+            case FxKind.DISPEL -> Cataclysm.dispel((int)d[0], d[1] != 0);
+            case FxKind.DRAIN, FxKind.CEASE -> {
+                if (kind == FxKind.CEASE) VoxelSwarms.interrupt((int)d[1]);
+                ForceVisuals.siphon(level, (int)d[0], (int)d[1], (int)d[2], kind == FxKind.CEASE);
+            }
             case FxKind.RESTRAIN -> ForceVisuals.restrain(level, (int)d[0], (int)d[1], (int)d[2]);
             case FxKind.EMERALD_RELEASE -> ForceVisuals.mend(level, (int)d[0], (int)d[1], d.length>2 ? (int)d[2] : 0x36FF86);
             case FxKind.FORCE_ART -> ForceVisuals.art(level, (int)d[0], (int)d[1], (int)d[2], v(d, 3), v(d, 6), (int)d[9]);

@@ -72,5 +72,8 @@ public final class FxKind {
     public static final int SABER_FLOURISH = 56; // fighter id, Flourish ordinal
     public static final int SABER_FLURRY = 58; // lead id, other id, start tick (-1 breaks it off), choreography
     public static final int DUEL_FINALE = 59; // winner id, fallen id, 1 to hand the winner's camera over
+    public static final int DRAIN = 60; // caster, victim, pulse tick (zero for windup)
+    public static final int CEASE = 61; // caster, victim, duration
+    public static final int DISPEL = 62; // beam caster or horizon id, 1 for horizon
     private FxKind() {}
 }

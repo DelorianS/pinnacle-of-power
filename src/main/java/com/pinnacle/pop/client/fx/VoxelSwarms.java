@@ -315,6 +315,12 @@ public final class VoxelSwarms {
 
     // ------------------------------------------------------------------ public API
 
+    static void interrupt(int casterId) {
+        DASHES.removeIf(d -> d.entityId == casterId);
+        SHREDS.removeIf(s -> s.casterId == casterId);
+        ASSAULTS.removeIf(a -> a.casterId == casterId);
+    }
+
     public static void startDash(Level level, int entityId, Vec3 start, Vec3 dest, double arcHeight, int duration, float startYaw) {
         DASHES.removeIf(d -> d.entityId == entityId);
         SkinInfo info = resolveSkin(level, entityId);
