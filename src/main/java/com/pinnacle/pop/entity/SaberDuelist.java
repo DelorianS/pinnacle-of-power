@@ -84,7 +84,7 @@ public final class SaberDuelist extends Monster {
 
     /** How well this fighter carries the weight of a catch. Lower is steadier. */
     public float mettle() {
-        return master() ? .8f : lord() || heavy() ? .85f : paired() ? 1.1f : 1;
+        return master() ? .68f : lord() ? .72f : heavy() ? .85f : paired() ? 1.1f : 1;
     }
 
     /** Called for each cut this duelist can meet. True turns it aside and opens the attacker. */
@@ -110,7 +110,7 @@ public final class SaberDuelist extends Monster {
 
     /** A catch puts the blade in front of an opponent who has just spent a cut. Most of the time, answer it. */
     public void caught(LivingEntity attacker) {
-        if (scout() || getTarget() != attacker || random.nextFloat() > (heavy() ? .55f : .75f)) return;
+        if (scout() || getTarget() != attacker || random.nextFloat() > (master() ? .93f : lord() ? .84f : heavy() ? .55f : .75f)) return;
         answer = true;
     }
 
@@ -285,7 +285,7 @@ public final class SaberDuelist extends Monster {
     // One frontal catch during the blue guard ring.
     @Override public boolean hurt(DamageSource source, float amount) {
         if (!acceptsOpponent(source.getEntity())) return false;
-        if (!(level() instanceof ServerLevel level) || heavy() || scout() || amount <= 0 || isNoAi()
+        if (!(level() instanceof ServerLevel level) || (heavy() && !lord()) || scout() || amount <= 0 || isNoAi()
                 || !source.is(DamageTypes.PLAYER_ATTACK) || !(source.getDirectEntity() instanceof Player attacker)
                 || attacker.position().subtract(position()).dot(getLookAngle()) <= 0)
             return super.hurt(source, amount);
@@ -299,7 +299,7 @@ public final class SaberDuelist extends Monster {
             if (SaberItem.lit(attacker.getMainHandItem()))
                 Fx.soundVar(level, contact, ForceSounds.HISS.get(), .5f, 1.22f);
             Fx.soundVar(level, contact, Sabers.CLASH.get(), .85f, 1.35f);
-            Fx.send(level, contact, 48, FxKind.SABER_GUARD, (master() ? Sabers.Design.VESPER : Sabers.Design.SOLSTICE).ordinal(),
+            Fx.send(level, contact, 48, FxKind.SABER_GUARD, (master() ? Sabers.Design.VESPER : lord() ? Sabers.Design.CINDERWAKE : Sabers.Design.SOLSTICE).ordinal(),
                     contact.x, contact.y, contact.z, facing.x, facing.y, facing.z, 1,
                     SaberStyle.read(getMainHandItem()).packed(), getId());
             return false;
@@ -310,7 +310,7 @@ public final class SaberDuelist extends Monster {
             // Both hits must land. A second collider on the same tick is still one cut.
             if (tickCount > lastCut && tickCount - lastCut <= 30) {
                 braceUntil = tickCount + 30;
-                nextBrace = tickCount + 100;
+                nextBrace = tickCount + (master() || lord() ? 60 : 100);
             }
             lastCut = tickCount;
         }
@@ -649,7 +649,7 @@ public final class SaberDuelist extends Monster {
                     && visible && dist < 13 && hurtTime == 0 && SaberItem.lit(target.getMainHandItem());
             if (!press) followThrough = -1;
             else if (step != 0) delay = Math.min(delay, heavy() ? 3 : 1);
-            if (!heavy() && delay == 27 && visible && dist < 20) {
+            if ((!heavy() || lord()) && delay == 27 && visible && dist < 20) {
                 guardUntil = tickCount + 12;
                 Flourish.WARD.play(SaberDuelist.this);
                 signal(.69);

@@ -191,8 +191,8 @@ public class ModEntities {
         event.put(SCOUT.get(), SaberDuelist.attributes(false, 28, 1).build());
         event.put(ASH.get(), SaberDuelist.attributes(true, 62, 2).build());
         event.put(JEDI_KNIGHT.get(), SaberDuelist.attributes(false, 46, 2).build());
-        event.put(JEDI_MASTER.get(), SaberDuelist.attributes(false, 58, 2).build());
-        event.put(SITH_LORD.get(), SaberDuelist.attributes(true, 64, 2).build());
+        event.put(JEDI_MASTER.get(), SaberDuelist.attributes(false, 100, 4).build());
+        event.put(SITH_LORD.get(), SaberDuelist.attributes(true, 116, 5).build());
         event.put(TIDE.get(), SaberDuelist.attributes(false, 46, 2).build());
         event.put(B2.get(), com.pinnacle.pop.entity.SuperBattleDroid.attributes().build());
         event.put(B1.get(), com.pinnacle.pop.entity.BattleDroid.attributes().build());

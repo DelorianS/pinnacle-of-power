@@ -93,7 +93,7 @@ public final class ExarKun extends Monster implements GeoEntity {
     }
 
     public static AttributeSupplier.Builder attributes() {
-        return createMonsterAttributes().add(Attributes.MAX_HEALTH,640).add(Attributes.ARMOR,16)
+        return createMonsterAttributes().add(Attributes.MAX_HEALTH,720).add(Attributes.ARMOR,16)
                 .add(Attributes.ARMOR_TOUGHNESS,7).add(Attributes.KNOCKBACK_RESISTANCE,1)
                 .add(Attributes.ATTACK_DAMAGE,18).add(Attributes.FOLLOW_RANGE,48);
     }
@@ -231,7 +231,7 @@ public final class ExarKun extends Monster implements GeoEntity {
                 : damageSources().mobAttack(this);
         if (!p.hurt(source,base+2*(phase()-1))) return;
         if (force>0) p.knockback(force,getX()-p.getX(),getZ()-p.getZ());
-        if (move()==NOVA) heal(10);
+        if (move()==NOVA) heal(6 + 4*phase());
     }
 
     private void attack(Move move,int t,List<ServerPlayer> party) {
@@ -334,7 +334,13 @@ public final class ExarKun extends Monster implements GeoEntity {
         }
         if (t>=m.ticks || m==IDLE && t>=IDLE.ticks-(phase()-1)*5) {
             if (m==RISE || m==ASCEND || m==IDLE) choose(target);
-            else begin(IDLE,target);
+            // Later spells lead into a telegraphed melee attack. A successful
+            // parry above still interrupts the sequence and guarantees recovery.
+            else if (hasLineOfSight(target) && Math.abs(target.getY()-getY())<=2.5
+                    && ((m==STORM && phase()>=2) || (m==NOVA && phase()==3))) {
+                double distance=position().subtract(target.position()).horizontalDistance();
+                begin(distance>REACH-.25 ? RUSH : SWEEP,target);
+            } else begin(IDLE,target);
         }
     }
 

@@ -393,8 +393,10 @@ Look for rare solo spawns in dark areas of the Overworld. All six have spawn egg
 - **Tide Duelist** circles with two Solstice blades. A blue ring after a three-hit chain signals a guard that catches one frontal attack and triggers a counter. Landing two frontal saber hits in 1.5 seconds can also provoke that guard once Tide recovers. Flank or wait out the ring. At range, shrinking blue rings signal a rush. Up close, parrying or repeatedly blocking can draw a sidestep into a crossed cut.
 - **Rift Scout** strafes and fires two red bolts. The red ring contracts as the Scout takes aim. Dodge late or use Epic Fight’s Parrying skill to return each shot. A reflected bolt deals 15 damage.
 - **Jedi Knight** carries a blue Solstice. Beyond six blocks, Force Pull draws you into saber range. Closer in, Force Push opens a gap. Keep ledges behind the Knight.
-- **Jedi Master** fights with a green Vesper. Gold rings warn of Force Restrain, which pins your feet for 1.6 seconds. Beyond seven blocks, Emerald Lightning restores three health to the Master on a hit.
-- **Sith Lord** uses a heavy red Cinderwake. A red ring at your feet signals a lifting Force Choke. Beyond six blocks, violet sparks warn of Force Lightning.
+- **Jedi Master** has 100 health and fights with a green Vesper. Gold rings warn of Force Restrain, which pins your feet for 1.6 seconds. Beyond seven blocks, Emerald Lightning restores three health to the Master on a hit.
+- **Sith Lord** has 116 health and uses a heavy red Cinderwake. A red ring at your feet signals a lifting Force Choke. Beyond six blocks, violet sparks warn of Force Lightning.
+
+Aim for **Galactic level 25** before challenging a Master or Lord. Both can catch a follow-up after two fast frontal cuts. Watch for the guard ring, then parry or break their guard to land a stronger counter. Their resistance to your attacks falls as you level from 5 to 25. Each hit has a damage ceiling, with more room for a powerful strike during an opening.
 
 When a ring appears at your feet, step clear of it, break line of sight or hit the caster before release. Even an interrupted cast costs the enemy its cooldown. A Knight needs 6.6 seconds between casts, a Master or Lord 5.4 seconds.
 
