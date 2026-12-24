@@ -56,7 +56,8 @@ public final class StorySite extends FlatLevelSource {
         plan=com.google.common.base.Suppliers.memoize(() -> new ColumnPlan(site,REACH));
     }
 
-    private BlockState[] column(BlockState[] out,int x,int z) {
+    /** Shared with distant terrain workers. The caller owns the scratch array. */
+    public BlockState[] column(BlockState[] out,int x,int z) {
         Arrays.fill(out,AIR.defaultBlockState());
         plan.get().apply(out,x,z,DECK-MIN);
         if ("eclipse".equals(site)) HangarLift.column(out,x,z);

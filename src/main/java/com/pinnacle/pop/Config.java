@@ -14,7 +14,7 @@ public class Config {
     public static final ForgeConfigSpec.IntValue HOME_CHEAP, HOME_LUXURY;
 
     public static final ForgeConfigSpec.IntValue LANDING_RADIUS, STARTUP_BUDGET, PLANET_DISTANCE;
-    public static final ForgeConfigSpec.BooleanValue FLIGHT_TRANSITIONS;
+    public static final ForgeConfigSpec.BooleanValue FLIGHT_TRANSITIONS, ADAPTIVE_PLANET_LODS;
 
     static {
         var b = new ForgeConfigSpec.Builder();
@@ -37,7 +37,11 @@ public class Config {
                 .defineInRange("landingRadius", 3, 0, 6);
         STARTUP_BUDGET = b.comment("Milliseconds for landing site generation at startup. Remaining work runs in the background.")
                 .defineInRange("startupBudgetMs", 2000, 0, 10000);
-        PLANET_DISTANCE = b.comment("Minimum Distant Horizons radius in chunks on planets and in orbit. 0 leaves DH alone.")
+        ADAPTIVE_PLANET_LODS = b.comment("Limit the extra DH distance requested by this mod to useful surface views.",
+                        "Uses your normal DH radius in orbit and on third-party terrain. Disable for the fixed minimum.")
+                .define("adaptivePlanetLods", true);
+        PLANET_DISTANCE = b.comment("Upper limit for the mod's DH distance boost, or fixed minimum with adaptivePlanetLods off.",
+                        "0 disables the boost. A larger radius chosen in DH always wins.")
                 .defineInRange("planetLodRadius", 384, 0, 1024);
         FLIGHT_TRANSITIONS = b.comment("Blend the view during starship and story arrivals on planets.")
                 .define("seamlessFlight", true);

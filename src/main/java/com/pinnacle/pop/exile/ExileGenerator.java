@@ -141,7 +141,8 @@ public final class ExileGenerator extends FlatLevelSource {
         }
     }
 
-    private BlockState[] column(BlockState[] out, int x, int z) {
+    /** Shared with distant terrain workers. The caller owns the scratch array. */
+    public BlockState[] column(BlockState[] out, int x, int z) {
         return yavin ? YavinTerrain.column(out,x,z) : column(out, x, z, forest, mandalore);
     }
 
