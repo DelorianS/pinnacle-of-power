@@ -72,7 +72,7 @@ public record SaberStyle(int crystal, int finish, int energy, int grip, int tuni
     }
     private static final String TAG = "PinnacleSaber";
     public static final SaberStyle DEFAULT = new SaberStyle(0, 0, 0, 0);
-    public static final int CRYSTALS = 9, FINISHES = 8, ENERGIES = 4, GRIPS = 8;
+    public static final int CRYSTALS = 9, FINISHES = 16, ENERGIES = 4, GRIPS = 8;
 
     // Grip IDs 0–3 belong to legacy designs. Leave their original geometry untouched.
     public SaberStyle withGrip(int id) {

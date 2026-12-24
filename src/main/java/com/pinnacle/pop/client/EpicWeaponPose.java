@@ -194,7 +194,7 @@ public final class EpicWeaponPose {
         float breath=.012f*Mth.sin(age*.13f);
         float weight=m.guard(frame);
         var design=((SaberItem)p.getMainHandItem().getItem()).design;
-        boolean paired=design==Design.SOLSTICE && SaberItem.lit(p.getOffhandItem());
+        boolean paired=design.oneHanded() && SaberItem.lit(p.getOffhandItem());
         boolean staff=design==Design.VESPER;
         // Meet the incoming line, hold the bind for a moment, then come back to guard.
         BladeForm catchForm = m.beat==0 ? null : BladeForm.of(m.beat);
@@ -242,7 +242,7 @@ public final class EpicWeaponPose {
             hand.lerp(view.transform(new Vector3f(bx+(paired?.08f:0),by-.04f*give,catchForm.z+.13f*give)),brace);
             axis.slerp(new Quaternionf(view).rotateZ(tilt).rotateX(tip),brace);
         }
-        if (design!=Design.SOLSTICE || !paired && p.getOffhandItem().isEmpty()
+        if (!design.oneHanded() || !paired && p.getOffhandItem().isEmpty()
                 && (form==SaberForm.MERIDIAN || form==SaberForm.DOMINION)) {
             // Fit one rigid hilt into both arms' reach. Clamping the wrists independently
             // makes the support hand float off the pommel during heavy stance twists.

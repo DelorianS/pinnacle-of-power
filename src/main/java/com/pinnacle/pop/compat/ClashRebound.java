@@ -45,7 +45,7 @@ final class ClashRebound extends GuardAnimation {
                     rotate(pose, "Torso", 0, -.43f * recoil, -.19f * press);
                     rotate(pose, "Tool_R", .27f * recoil, -1.57f * Mth.sin(t * Mth.PI), 0);
                 }
-                case SOLSTICE -> {
+                case SOLSTICE, DARKSABER -> {
                     rotate(pose, "Hand_R", .32f * recoil, .28f * press, 0);
                     rotate(pose, "Tool_R", -.66f * recoil, .48f * press, vibration);
                     if (!twin) rotate(pose, "Arm_L", .52f * recoil, 0, .38f * press);

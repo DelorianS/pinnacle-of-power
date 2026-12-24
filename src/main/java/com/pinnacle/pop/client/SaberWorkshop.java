@@ -444,9 +444,9 @@ public final class SaberWorkshop extends Screen {
         g.flush();
         var pose = g.pose();
         float time = minecraft.player.tickCount + partial;
-        float size = design() == Design.VESPER ? 38 : design() == Design.SOLSTICE ? 65 : 52;
+        float size = design() == Design.VESPER ? 38 : design().oneHanded() ? 65 : 52;
         size *= (shortView ? .86f : 1f) / Math.max(1, current().fine().scale(LENGTH));
-        if (panel != null && panel.group == Group.HILT) size = design() == Design.SOLSTICE ? 148 : 108;
+        if (panel != null && panel.group == Group.HILT) size = design().oneHanded() ? 148 : 108;
         size *= zoom;
         g.enableScissor(x + 12, y + 35, x + 133, y + (shortView ? 144 : 152));
         pose.pushPose();

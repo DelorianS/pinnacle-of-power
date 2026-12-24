@@ -138,7 +138,7 @@ public class SaberTests {
             buf.release();
         }
         h.assertTrue(SaberStyle.read(right).equals(SaberStyle.DEFAULT), "Independent audio");
-        for (int bad : new int[]{-1, 0x40000000, 9, 0x80, 0x400, 0x8000, 0xffff})
+        for (int bad : new int[]{-1, 0x40000000, 9, 0x400, 0x8000, 0xffff})
             h.assertFalse(SaberStyle.valid(bad), "Invalid style rejected");
         var classic = legacy.with(SaberStyle.Setting.SWITCH, 4);
         classic.apply(left);
@@ -325,7 +325,7 @@ public class SaberTests {
                     h.assertTrue(stats.get(attribute).stream().anyMatch(m -> m.getName().startsWith("Saber ")), "Active form stats");
                 var weapon = EpicFightCapabilities.getItemStackCapability(stack);
                 for (boolean paired : new boolean[]{false, true}) {
-                    if (paired && design != Design.SOLSTICE) continue;
+                    if (paired && !design.oneHanded()) continue;
                     var patch = new ServerPlayerPatch() {
                         @Override public CapabilityItem getHoldingItemCapability(InteractionHand hand) {
                             return hand == InteractionHand.MAIN_HAND || paired ? weapon : CapabilityItem.EMPTY;

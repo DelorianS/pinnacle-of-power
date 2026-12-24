@@ -208,7 +208,7 @@ final class FormStrike extends BasicAttackAnimation {
             rotate(pose, "Head", .065f * load, -.15f * orbit, -.11f * orbit);
             rotate(pose, "Tool_R", .17f * recover, side * (.58f * load +
                     (finisher ? 2 * Mth.PI * reset : -.87f * recover)), .13f * orbit);
-        } else if (saber.design == Design.SOLSTICE && !twin) {
+        } else if (saber.design.oneHanded() && !twin) {
             // Open the free arm as a counterweight, then fold it behind the riposte.
             rotate(pose, "Arm_L", .48f * follow - .29f * load, .16f * turn, .45f * (load + follow));
             rotate(pose, "Hand_L", -.42f * load, 0, -.21f * follow);

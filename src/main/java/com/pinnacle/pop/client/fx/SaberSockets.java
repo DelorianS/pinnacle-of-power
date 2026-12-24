@@ -81,7 +81,7 @@ final class SaberSockets {
 
     static SaberTrails.Tips tips(Vec3 origin, OpenMatrix4f transform, Design design, float extension) {
         double length = switch (design) {
-            case SOLSTICE -> .375 + 1.30 * extension;
+            case SOLSTICE, DARKSABER -> .375 + 1.30 * extension;
             case CINDERWAKE -> .455 + 1.52 * extension;
             case VESPER -> .575 + 1.13 * extension;
         };

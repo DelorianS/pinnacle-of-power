@@ -108,7 +108,7 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
                 }, 0);
                 return;
             }
-            if (saber.design == com.pinnacle.pop.registry.Sabers.Design.SOLSTICE && mob.getOffhandItem().isEmpty()) {
+            if (saber.design.oneHanded() && mob.getOffhandItem().isEmpty()) {
                 patch.playAnimationSynchronized(switch (step) {
                     case 0 -> SaberCombat.sunrise;
                     case 1 -> SaberCombat.sunset;
@@ -138,7 +138,7 @@ public final class DuelistPatch extends HumanoidMobPatch<SaberDuelist> {
                     List.of(SaberCombat.sweep, SaberCombat.returnCut), List.of(SaberCombat.eclipse, SaberCombat.flourish));
             case CINDERWAKE -> List.of(List.of(SaberCombat.hammer, SaberCombat.breaker, SaberCombat.tower),
                     List.of(SaberCombat.scythe, SaberCombat.backhand), List.of(SaberCombat.rupture, SaberCombat.hew, SaberCombat.pirouette));
-            case SOLSTICE -> mob.getOffhandItem().isEmpty()
+            case SOLSTICE, DARKSABER -> mob.getOffhandItem().isEmpty()
                     ? List.of(List.of(SaberCombat.sunrise, SaberCombat.draw, SaberCombat.slope),
                             List.of(SaberCombat.sunset, SaberCombat.reverse, SaberCombat.ascent),
                             List.of(SaberCombat.zenith, SaberCombat.arc, SaberCombat.pirouette))

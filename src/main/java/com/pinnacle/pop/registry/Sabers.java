@@ -57,7 +57,10 @@ public final class Sabers {
     public enum Design {
         SOLSTICE("solstice", 0x14E5FF, 0x2969FF, 1.15f, 6, -1.85f),
         CINDERWAKE("cinderwake", 0xFF451C, 0xF20B40, .78f, 12, -2.85f),
-        VESPER("vesper", 0xC274FF, 0xFF379C, .98f, 8, -2.25f);
+        VESPER("vesper", 0xC274FF, 0xFF379C, .98f, 8, -2.25f),
+        DARKSABER("darksaber", 0xF5FCFF, 0xA3C9FF, .88f, 6, -1.85f);
+
+        public boolean oneHanded() { return this == SOLSTICE || this == DARKSABER; }
 
         public final String id;
         public final int color, edge;

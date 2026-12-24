@@ -83,7 +83,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             if (reach > 0) {
                 // Keep the grip fixed while the energized blade flares past the crossing.
                 float flare = switch (design) {
-                    case SOLSTICE -> (reach - .245f) / 1.30f;
+                    case SOLSTICE, DARKSABER -> (reach - .245f) / 1.30f;
                     case CINDERWAKE -> (reach - .325f) / 1.52f;
                     case VESPER -> (reach - .445f) / 1.13f;
                 };
@@ -104,8 +104,9 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         var body = new Mesh(ps, buffers.getBuffer(hiltLight == PREVIEW ? Layers.SOLID : Layers.HILT),
                 thickness, design, style, charge, hiltLight);
         switch (design) {
-            case SOLSTICE -> {
-                body.solstice();
+            case SOLSTICE, DARKSABER -> {
+                if (design == Design.DARKSABER) body.darkHilt();
+                else body.solstice();
                 if(meridian) {
                     body.tube(-.445f,-.239f,.062f,.068f,0x12334B);
                     for(int i=0;i<4;i++) body.band(-.42f+i*.038f,.071f,.015f,STEEL);
@@ -152,6 +153,41 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         private int bands(int nativeCount) {
             int n = style.fine().get(Dial.BANDS);
             return n == 0 ? nativeCount : n;
+        }
+
+        void darkHilt() {
+            // Flattened black spine, transverse grip ribs and split emitter cheeks.
+            var d = style.fine();
+            float base = d.get(Dial.POMMEL) == 0 ? -.262f : -.216f;
+            if (style.grip() >= 4) sleeve(base, .105f);
+            else {
+                ps.pushPose();
+                ps.scale(1.15f, 1, .79f);
+                band(base, .057f, .12f-base, GRAPHITE);
+                int count = bands(10);
+                for (int i=0; i<count; i++) {
+                    float pitch = (.059f-base)/count;
+                    band(base+.006f+i*pitch, .063f, pitch*.43f*d.scale(Dial.RIB), 0x343943);
+                }
+                band(base, .067f, .018f, STEEL);
+                band(base+.019f, .065f, .007f, 0x537186);
+                band(.066f, .068f, .039f, 0x454957);
+                stud(.086f, .063f, 0, hot);
+                ps.popPose();
+            }
+            band(.101f, .074f, .035f, GRAPHITE);
+            if (d.get(Dial.CROWN) >= 6) return;
+            ps.pushPose();
+            ps.scale(1.27f,1,.74f);
+            tube(.132f,.17f,.064f,.078f,STEEL);
+            band(.17f,.078f,.074f,GRAPHITE);
+            band(.17f,.08f,.009f,0x537186);
+            band(.229f,.081f,.012f,STEEL);
+            if (d.get(Dial.CROWN) == 0) {
+                rails(2,.15f,.261f,.072f,.014f,.041f,0x424957);
+                for (int i=0;i<3;i++) band(.187f+.013f*i,.079f,.005f,0x535C68);
+            }
+            ps.popPose();
         }
 
         void solstice() {
@@ -405,7 +441,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         // Build in emitter space so Vesper can mirror both sets of fittings.
         void hardware(Design design) {
             float mouth = switch (design) {
-                case SOLSTICE -> .245f;
+                case SOLSTICE, DARKSABER -> .245f;
                 case CINDERWAKE -> .325f;
                 case VESPER -> .445f;
             };
@@ -496,7 +532,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             ps.pushPose();
             // The staff has two emitters and no free end. Fit the ornament to its central coupler.
             boolean staff = design == Design.VESPER;
-            ps.translate(0, staff ? .086 : design == Design.SOLSTICE ? -.21 : -.38, 0);
+            ps.translate(0, staff ? .086 : design.oneHanded() ? -.21 : -.38, 0);
             ps.mulPose(Axis.XP.rotationDegrees(180));
             band(0, .088f, .024f, GOLD);
             if (cap>=6) classicCap(cap,staff);
@@ -558,6 +594,9 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                         case 5 -> inlay?0:2;
                         case 6 -> inlay?1:2;
                         case 7 -> inlay?7:3;
+                        case 8,9,10,11,13,14 -> inlay?7:light?4:3;
+                        case 12 -> inlay?7:light?2:3;
+                        case 15 -> inlay?0:3;
                         default -> color==GOLD?1:color==IVORY?4:color==GRAPHITE?3:0;
                     };
                     if (inlay && style.fine().get(Dial.ACCENT)>=0) material=7;
@@ -572,6 +611,14 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                     case 5 -> inlay?0xCBD6DC:light?0xFFAD77:0x8B4834;
                     case 6 -> inlay?0xFFE18E:light?0xC18A52:0x593F34;
                     case 7 -> inlay?0xD1ECFF:light?0x485774:0x171C29;
+                    case 8 -> inlay?0xFFD499:light?0xE13342:0x421623;
+                    case 9 -> inlay?0xBCDFFF:light?0x3873F8:0x132446;
+                    case 10 -> inlay?0xFFCB79:light?0x35B38A:0x123532;
+                    case 11 -> inlay?0xFFD2F0:light?0xAD75EB:0x311C4C;
+                    case 12 -> inlay?0xFFEAD7:light?0xFFAF98:0x6F3E42;
+                    case 13 -> inlay?0xE1FFFF:light?0x39D5EA:0x164159;
+                    case 14 -> inlay?0x37343A:light?0xFFCB38:0x5A361A;
+                    case 15 -> inlay?0x858E9C:light?0x323641:0x11131B;
                     default -> inlay ? hot : light ? 0x6A577F : 0x241E30;
                 };
             }
@@ -631,6 +678,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         void blades(Design d, float time, float extension, boolean glow) {
             emissive = glow;
             switch (d) {
+                case DARKSABER -> darkBlade(extension, glow);
                 case SOLSTICE -> blade(.245f, 1.30f, .038f, hot, rim, time, extension, glow);
                 case CINDERWAKE -> {
                     blade(.325f, 1.52f, .056f, hot, rim, time, extension, glow);
@@ -650,6 +698,74 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                     ps.popPose();
                 }
             }
+        }
+
+        // The blade and its bevel share vertices. Both write depth, so the black
+        // face survives shader packs that disable bloom or flatten vertex colors.
+        private void darkBlade(float extension, boolean glow) {
+            var d = style.fine();
+            float length = 1.30f * extension * d.scale(Dial.LENGTH);
+            float radius = .068f * width * style.widthScale();
+            float bevel = Mth.clamp(.14f / d.scale(Dial.CORE_WIDTH), .08f, .28f);
+            float tip = Math.min(.21f * Math.max(.22f, d.scale(Dial.TIP)), length*.38f);
+            float halo = d.scale(Dial.GLOW) * d.scale(Dial.HALO);
+            if (glow && halo <= 0) return;
+            ps.pushPose();
+            // One long spine and a curved cutting edge sweeping toward it.
+            ps.translate(0,.243,0);
+            for (int side=-1; side<=1; side+=2) {
+                ps.pushPose();
+                ps.scale(1,1,side);
+                float left=-.95f, right=.94f, y=0, z=.29f;
+                for (int i=0;i<7;i++) {
+                    float t=i/6f;
+                    float nextY=length-tip+tip*t;
+                    float l=-.82f+.14f*t*t;
+                    float r=.76f-1.37f*t*t;
+                    float depth=.26f-.21f*t*t;
+                    float b=Math.min(bevel,(right-left)*.26f), nb=Math.min(bevel,(r-l)*.26f);
+                    if (!glow) {
+                        int face=i==6 ? hot : 0x05060B;
+                        panel(left+b,right-b,y,z,l+nb,r-nb,nextY,depth,radius,face,face,255,255);
+                        panel(left,left+b,y,z,l,l+nb,nextY,depth,radius,hot,hot,255,255);
+                        panel(right-b,right,y,z,r-nb,r,nextY,depth,radius,hot,hot,255,255);
+                        // Close the flanks with a dark central strip between two bright lips.
+                        for (int sign=-1;sign<=1;sign+=2) {
+                            float a=radius*(sign<0?left:right), c=radius*(sign<0?l:r);
+                            float h=radius*z, k=radius*depth;
+                            flank(a,y,h,c,nextY,k,.68f,1,hot);
+                            flank(a,y,h,c,nextY,k,0,.68f,face);
+                        }
+                    } else if (side==1) {
+                        float w=.63f*halo*(right-left), nw=.63f*halo*(r-l);
+                        panel(left-w,left,y,0,l-nw,l,nextY,0,radius,rim,hot,0,104);
+                        panel(right,right+w,y,0,r,r+nw,nextY,0,radius,hot,rim,104,0);
+                    }
+                    left=l; right=r; y=nextY; z=depth;
+                }
+                ps.popPose();
+            }
+            if (!glow) {
+                float z=.05f*radius;
+                point(-.68f*radius,length,-z,hot,255);
+                point(-.68f*radius,length,z,hot,255);
+                point(-.61f*radius,length,z,hot,255);
+                point(-.61f*radius,length,-z,hot,255);
+            }
+            ps.popPose();
+        }
+
+        private void flank(float x,float y,float z,float u,float v,float w,float a,float b,int color) {
+            point(x,y,z*a,color,255); point(x,y,z*b,color,255);
+            point(u,v,w*b,color,255); point(u,v,w*a,color,255);
+        }
+
+        private void panel(float a,float b,float y,float z,float c,float e,float v,float w,
+                           float radius,int inner,int outer,int alpha,int endAlpha) {
+            point(a*radius,y,z*radius,inner,alpha);
+            point(c*radius,v,w*radius,inner,alpha);
+            point(e*radius,v,w*radius,outer,endAlpha);
+            point(b*radius,y,z*radius,outer,endAlpha);
         }
 
         // A shared deformation for solid rings, camera-facing bloom and animated filaments.

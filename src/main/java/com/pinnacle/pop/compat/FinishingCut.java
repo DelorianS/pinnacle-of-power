@@ -32,7 +32,7 @@ final class FinishingCut extends BasicAttackAnimation {
     static AnimationAccessor<FinishingCut> select(Player player) {
         var saber = (SaberItem) player.getMainHandItem().getItem();
         return switch (saber.design) {
-            case SOLSTICE -> SaberItem.lit(player.getOffhandItem()) ? paired : single;
+            case SOLSTICE, DARKSABER -> SaberItem.lit(player.getOffhandItem()) ? paired : single;
             case CINDERWAKE -> heavy;
             case VESPER -> staff;
         };

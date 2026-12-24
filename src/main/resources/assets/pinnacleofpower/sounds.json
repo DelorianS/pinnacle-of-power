@@ -274,6 +274,9 @@
       "pinnacleofpower:saber/surge"
     ]
   },
+  "darksaber_swing": {
+    "sounds": [{"name": "pinnacleofpower:solstice_swing", "type": "event", "pitch": 0.85}]
+  },
   "solstice_swing": {
     "subtitle": "subtitles.pinnacleofpower.saber_swing",
     "sounds": [

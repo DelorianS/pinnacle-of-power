@@ -163,7 +163,7 @@ public final class SaberFx {
         if (sound == null || sound.isRelative() || !sound.getLocation().getNamespace().equals("pinnacleofpower")) return;
         String path = sound.getLocation().getPath();
         Cue cue = switch (path) {
-            case "solstice_swing", "vesper_swing", "cinderwake_swing" -> Cue.SWING;
+            case "solstice_swing", "darksaber_swing", "vesper_swing", "cinderwake_swing" -> Cue.SWING;
             case "saber_clash", "saber_contact", "saber_bind", "saber_repel" -> Cue.CLASH;
             case "saber_lock" -> Cue.LOCK;
             case "saber_ricochet" -> Cue.RICOCHET;

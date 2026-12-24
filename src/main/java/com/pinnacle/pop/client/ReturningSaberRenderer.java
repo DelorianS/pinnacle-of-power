@@ -34,7 +34,7 @@ public final class ReturningSaberRenderer extends EntityRenderer<ReturningSaber>
         var out=buffers.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
         float length=style.fine().scale(Dial.LENGTH);
         float tip=switch(item.design) {
-            case SOLSTICE -> .245f+1.30f*length;
+            case SOLSTICE, DARKSABER -> .245f+1.30f*length;
             case CINDERWAKE -> .325f+1.52f*length;
             case VESPER -> .445f+1.13f*length;
         };

@@ -1,15 +1,22 @@
 # Lightsabers
 
-Find all three in the **Combat** creative tab, or pick up a netherite ingot to unlock the recipes. Equip a saber to ignite it. Switch to Epic Fight's battle mode and use third person to see the full stances and trails. Your selected power stays available. **B** is the alternate cast key.
+Find all four in the **Combat** creative tab, or pick up a netherite ingot to unlock the recipes. Equip a saber to ignite it. Switch to Epic Fight's battle mode and use third person to see the full stances and trails. Your selected power stays available. **B** is the alternate cast key.
 
 | Loadout | Fighting style | Epic Fight innate skill |
 | --- | --- | --- |
 | Solstice | Five quick cuts with a cyan dueling blade | Rushing Tempo |
+| Darksaber | A flat black blade with a luminous cutting edge and the Solstice moveset | Rushing Tempo or Dancing Edge when paired |
 | Solstice in both hands | Five alternating cuts with a spinning finish | Dancing Edge |
 | Cinderwake | Five heavy two-handed swings with a vented crossguard | Steel Whirlwind |
 | Vesper | Six thrusts and sweeps with a violet and pink twinblade | Grasping Spire |
 
 Use Epic Fight's normal attack, sprint attack, aerial attack and innate skill controls. Land the last hit of a ground combo to send rings across the ground and recover 12% of maximum stamina per target. Cinderwake also kicks up a wave of debris.
+
+## Darksaber
+
+Place an echo shard at the top right of a crafting table, an amethyst shard in the center, obsidian to its right, a netherite ingot at bottom left and an iron ingot at bottom center.
+
+The default white rim is part of the blade geometry and stays visible without bloom. Changing the crystal tints the rim and aura while the face stays black. Adjust **Width**, **Tip** and **Glow** to tune the silhouette and halo. Use **J → Blade → Hilt finish** to recolor the grip and emitter separately from the blade.
 
 ## Kick chains and the Obi-Ani backspin
 
@@ -436,7 +443,7 @@ The top **Copy** button copies a design code. Switch hands or open another saber
 - Drag the saber to rotate, scroll to zoom and right-click the preview to reset the view.
 - **Blade** has separate RGB controls for blade, edge and core. Copy or paste six-digit hex colors such as `#00E1FF`. Auto channels follow the selected crystal. **Profile** changes blade length, width, tip and halo. **Light** sets core width, emitter flare and glow intensity.
 - **Blade → Silhouette** changes the mesh. Classic starts straight, Lance narrows into a needle, Leaf widens in the middle, Recurve has a narrow waist, Flamberge has a wavy edge and Cleaver flares out toward the tip. Tune the end width, bend and point length independently. A zero point length uses the profile’s natural tip. The curve rejoins the original tip so the trail stays aligned. Reach and hit timing stay the same.
-- **Hilt finish** includes Phrik Mirror, Dune Copper, Temple Bronze and Midnight Chrome. These cosmetic finishes work with existing crystals and inlay colors. For material reflections, use a shader that reads LabPBR normal and specular maps on entity textures. Without shader support, the facets still catch a highlight as you turn the hilt.
+- **Hilt finish** has 16 choices, including Crimson Enamel, Deep Cobalt, Jade Patina, Amethyst Steel, Rose Gold, Arctic Teal, Solar Yellow and Obsidian. These cosmetic finishes work with existing crystals and inlay colors. For material reflections, use a shader that reads LabPBR normal and specular maps on entity textures. Without shader support, the facets still catch a highlight as you turn the hilt.
 - **Hilt** shows a close-up of the grip. Set its diameter, ring count and inlay hue. Cinderwake also has adjustable side blades.
 - **Hilt → Classic sets** fits a matching grip, emitter, collar and pommel. Choose Flashgun for a slanted hood and black tracks, Hermit for a thin neck and ribbed grip, Regent for gold fluting, or Eclipse for dark rails and paired prongs. Mix the grip with parts from **Emitter** and **Hardware**. Sets keep your blade, finish and sound settings.
 - **Hilt → Emitter** replaces the original crown with Talons, Shroud, Crystal, Split vane or Relay. Adjust the number, length and angle of the fins. Vesper mirrors both emitters.
