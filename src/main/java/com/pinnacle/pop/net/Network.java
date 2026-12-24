@@ -92,6 +92,7 @@ public class Network {
         com.pinnacle.pop.relic.SpoilsWire.register(CH,id++,id++);
         com.pinnacle.pop.holonet.HoloFeed.register(CH,id++);
         com.pinnacle.pop.relic.RelicWire.register(CH,id++,id++);
-        SurfaceScan.register(CH,id);
+        SurfaceScan.register(CH,id++);
+        com.pinnacle.pop.wish.WishWire.register(CH,id);
     }
 }
