@@ -255,6 +255,72 @@ public class ForceTests {
         return p;
     }
 
+    @GameTest(template="arena", batch="storm")
+    public static void lightningPaths(GameTestHelper h) {
+        var p = master(h, Powers.EMERALD_LIGHTNING);
+        try {
+            var red = LightningPath.CRIMSON;
+            var violet = LightningPath.VIOLET;
+            var power = Powers.FORCE_LIGHTNING;
+            PowerData.setSkillPoints(p, 10);
+            h.assertFalse(red.choose(p,1), "Jedi cannot train Sith lightning");
+            PowerData.root(p).getCompound("chronicle").putString("stage","SITH");
+            h.assertTrue(red.choose(p,1) && !violet.choose(p,1), "Rank II purchase is atomic");
+            h.assertTrue(PowerData.skillPoints(p)==9 && LightningPath.current(p)==red, "Paid once");
+            h.assertTrue(violet.choose(p,2) && PowerData.skillPoints(p)==9, "Free switch");
+            for (int i=2; i<5; i++) {
+                h.assertTrue(SkillTree.upgrade(p, Powers.indexOf(power), i), "Train next lightning rank");
+                h.assertTrue(red.rgb(true,i)!=red.rgb(true,i+1) && red.rgb(false,i)!=red.rgb(false,i+1)
+                        && violet.rgb(false,i)!=violet.rgb(false,i+1), "Distinct colors");
+            }
+            h.assertTrue(PowerData.skillPoints(p)==0 && LightningPath.current(p)==violet, "Branch persists through upgrades");
+            var ranks = PowerData.root(p).getCompound("force_ranks");
+            ranks.remove("lightning_path");
+            h.assertTrue(red.choose(p,5) && SkillTree.rank(p,power)==5, "Legacy max rank keeps investment");
+            PowerData.setCooldown(p,power,15);
+            h.assertFalse(violet.choose(p,5), "Can't change discharge during cooldown");
+        } finally { remove(p); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena", batch="scarlet")
+    public static void crimsonDischarge(GameTestHelper h) { discharge(h,LightningPath.CRIMSON); }
+
+    @GameTest(template="arena", batch="violet")
+    public static void violetDischarge(GameTestHelper h) { discharge(h,LightningPath.VIOLET); }
+
+    private static void discharge(GameTestHelper h, LightningPath path) {
+        var p = master(h, Powers.EMERALD_LIGHTNING);
+        PowerData.root(p).getCompound("chronicle").putString("stage","SITH");
+        var power = Powers.FORCE_LIGHTNING;
+        PowerManager.select(p,Powers.indexOf(power));
+        PowerData.setSkillPoints(p,10);
+        h.assertTrue(path.choose(p,1), "Choose path");
+        for (int i=2; i<5; i++) SkillTree.upgrade(p,Powers.indexOf(power),i);
+        var main = h.spawnWithNoFreeWill(EntityType.HUSK,5,3,4);
+        main.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+        main.setHealth(200);
+        var extra = h.spawnWithNoFreeWill(EntityType.HUSK,9,3,4);
+        var next = h.spawnWithNoFreeWill(EntityType.HUSK,9,3,1);
+        var bystander = h.spawnWithNoFreeWill(EntityType.VILLAGER,8,3,2);
+        for (var mob : java.util.List.of(main,extra,next,bystander)) mob.setNoGravity(true);
+        PowerManager.channel(p,true);
+        h.assertFalse(LightningPath.VIOLET.choose(p,5), "Channel locks path");
+        h.runAfterDelay(24, () -> {
+            try {
+                h.assertTrue(extra.getHealth()==extra.getMaxHealth() && main.getHealth()<200, "Isolated target before release");
+                PowerManager.channel(p,false);
+                boolean chain = path==LightningPath.VIOLET;
+                h.assertTrue(main.isOnFire()!=chain, "Only Crimson ignites");
+                h.assertTrue(main.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS)==chain, "Only Violet weakens");
+                for (var foe : java.util.List.of(extra,next))
+                    h.assertTrue((foe.getHealth()<foe.getMaxHealth())==chain, "Violet jumps to two new targets");
+                h.assertTrue(bystander.getHealth()==bystander.getMaxHealth(), "Jumps spare civilians");
+                h.succeed();
+            } finally { power.clearPlayer(p); remove(p); }
+        });
+    }
+
     @GameTest(template="arena", batch="light_side")
     public static void lightStudy(GameTestHelper h) {
         var p = caster(h);

@@ -156,7 +156,7 @@ public class PowerManager {
         Network.CH.send(PacketDistributor.PLAYER.with(() -> p),
                 new SyncPacket(PowerData.selected(p), PowerData.mana(p), max, cds,
                         SkillTree.unlockedMask(p, path, sorcery), PowerData.skillPoints(p), SkillTree.ranks(p, path), path, sorcery,
-                        com.pinnacle.pop.mmo.GalacticLevel.total(p), SkillTree.hunter(p)));
+                        com.pinnacle.pop.mmo.GalacticLevel.total(p), SkillTree.hunter(p), LightningPath.current(p)));
     }
 
     public static float grantMana(ServerPlayer p, float amount, int surgeTicks, boolean playFx) {

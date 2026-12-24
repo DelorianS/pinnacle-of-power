@@ -29,8 +29,8 @@ public final class FxKind {
     public static final int VOXEL_LEGION_STRIKE = 24; // casterId, cloneId, fx, fy, fz, targetId
     public static final int VOXEL_LEGION_END = 25;    // casterId
     public static final int MANA_GAIN = 26;           // x, y, z, amount, upgraded(0/1)
-    public static final int FORCE_LIGHTNING_STATE = 27;   // casterId, mode (0 stopped, 1 Sith, 2 Jedi, 3 heal ready), intensity(0..1), targetCount, [tx, ty, tz]...
-    public static final int FORCE_LIGHTNING_RELEASE = 28; // x, y, z, intensity
+    public static final int FORCE_LIGHTNING_STATE = 27;   // casterId, mode (0 stopped, 1 Sith, 2 Jedi, 3 heal ready), intensity(0..1), targetCount, [tx, ty, tz]..., optional rgb, path
+    public static final int FORCE_LIGHTNING_RELEASE = 28; // x, y, z, intensity, rgb, [chain x, y, z]...
     public static final int STARFALL_TELEGRAPH = 29;  // casterId, x, y, z, ticks
     public static final int STARFALL_BEAM = 30;       // casterId, x, y, z, ticksLeft
     public static final int STARFALL_END = 31;        // casterId, x, y, z, radius
@@ -61,7 +61,7 @@ public final class FxKind {
     public static final int REVERSAL_WINDOW = 48; // owner only, expiry in game ticks (0 closes)
 
     public static final int RESTRAIN = 49; // caster, target, duration (0 releases)
-    public static final int EMERALD_RELEASE = 50; // caster, healing radius
+    public static final int EMERALD_RELEASE = 50; // caster, healing radius, rgb
 
     public static final int BLASTER_CONTACT = 51; // shooter only, precision hit and kill flags
 

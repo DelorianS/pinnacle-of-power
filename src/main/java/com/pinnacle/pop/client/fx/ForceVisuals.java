@@ -201,15 +201,15 @@ public final class ForceVisuals {
         }
     }
 
-    static void mend(ClientLevel level, int caster, int radius) {
+    static void mend(ClientLevel level, int caster, int radius, int rgb) {
         var healer = level.getEntity(caster);
         if (healer == null) return;
         Vec3 at = healer.position().add(0,.16,0);
-        arcs.add(new Arc(MEND, caster, -1, at, UP, 0x36FF86, radius));
+        arcs.add(new Arc(MEND, caster, -1, at, UP, rgb, radius));
         for (int i=0; i<24; i++) {
             Vec3 out = randomHorizontal();
             glow(level, at.add(out.scale(.6)), out.scale(.07).add(0,range(.07f,.18f),0),
-                    Color.WHITE, new Color(0x66FFB1), .23f, 11, .72f);
+                    Color.WHITE, new Color(rgb), .23f, 11, .72f);
         }
     }
 

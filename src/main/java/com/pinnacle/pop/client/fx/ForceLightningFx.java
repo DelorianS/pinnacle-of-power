@@ -1,6 +1,7 @@
 package com.pinnacle.pop.client.fx;
 
 import com.pinnacle.pop.compat.ChannelPose;
+import com.pinnacle.pop.power.LightningPath;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.pinnacle.pop.client.ClientState;
 import com.pinnacle.pop.client.FirstPersonCompat;
@@ -21,7 +22,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -42,12 +42,6 @@ import java.util.Map;
  */
 final class ForceLightningFx {
     private static final Color FORCE_WHITE = new Color(248, 240, 255);
-    private static final Color FORCE_ARC = new Color(186, 128, 255);
-    private static final Color FORCE_DEEP = new Color(110, 38, 255);
-
-    private static final Color JADE = new Color(0x32FF88);
-    private static final Color MINT = new Color(0xDBFFDC);
-
     private static final Vector3f[] QUAD = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
     private static final Map<Integer, Stream> STREAMS = new HashMap<>();
     private static final List<ReleaseArc> RELEASE_ARCS = new ArrayList<>();
@@ -60,9 +54,11 @@ final class ForceLightningFx {
         Vec3 emitter, blade;
         final List<Vec3> targets = new ArrayList<>();
         float intensity;
-        boolean emerald;
+        boolean emerald, ready;
+        int rgb;
+        Color tint;
+        LightningPath path;
         int age, timeout = 16;
-        long seed = 1L;
         LoopSound sound;
 
         Stream(int casterId) { this.casterId = casterId; }
@@ -71,10 +67,11 @@ final class ForceLightningFx {
     private static final class ReleaseArc {
         final List<Vec3> pts;
         final float width;
-        final int life;
+        final int life, rgb;
         int age;
 
-        ReleaseArc(Vec3 a, Vec3 b, float width, int life, RandomSource r) {
+        ReleaseArc(Vec3 a, Vec3 b, float width, int life, int rgb, RandomSource r) {
+            this.rgb = rgb;
             this.pts = Bolts.displace(a, b, 4, a.distanceTo(b) * 0.18, r);
             this.width = width;
             this.life = life;
@@ -128,7 +125,7 @@ final class ForceLightningFx {
         }
 
         float intensity = (float) Mth.clamp(d[2], 0.0, 1.0);
-        int count = Math.min(4, (int) d[3]);
+        int count = Mth.clamp((int)d[3], 0, 4);
         Stream s = STREAMS.computeIfAbsent(casterId, id -> {
             Stream created = new Stream(id);
             Entity e = level.getEntity(id);
@@ -140,6 +137,14 @@ final class ForceLightningFx {
         });
 
         s.emerald = d[1] >= 2;
+        s.ready = d[1] == 3;
+        // NPC casts still use the short packet and the original Jedi / Sith hues.
+        int tail = 4 + 3*count;
+        s.rgb = d.length > tail ? (int)d[tail] : s.emerald ? 0x32FF88 : 0x9852FF;
+        s.tint = new Color(s.rgb);
+        s.path = d.length <= tail+1 ? LightningPath.UNBOUND
+                : d[tail+1] == LightningPath.CRIMSON.ordinal() ? LightningPath.CRIMSON
+                : d[tail+1] == LightningPath.VIOLET.ordinal() ? LightningPath.VIOLET : LightningPath.UNBOUND;
         s.intensity = intensity;
         s.timeout = 16;
         s.targets.clear();
@@ -150,17 +155,27 @@ final class ForceLightningFx {
         }
     }
 
-    static void release(ClientLevel level, Vec3 pos, float intensity) {
+    static void release(ClientLevel level, Vec3 pos, double[] data) {
+        float intensity = (float)data[3];
+        int rgb = data.length > 4 ? (int)data[4] : 0x9852FF;
+        Color tint = new Color(rgb);
+        Vec3 from = pos;
+        for (int i = 5; i+2 < data.length; i+=3) {
+            Vec3 end = new Vec3(data[i],data[i+1],data[i+2]);
+            RELEASE_ARCS.add(new ReleaseArc(from,end,.097f,11,rgb,Lode.R));
+            Lode.glow(level,end,Vec3.ZERO,tint,tint,.5f,7,.58f);
+            from = end;
+        }
         for (int i = 0; i < 8; i++) {
             Vec3 dir = Lode.randomUnit();
             Vec3 end = pos.add(dir.scale(Lode.range(2.2f, 3.8f) * (0.7f + 0.4f * intensity)));
-            RELEASE_ARCS.add(new ReleaseArc(pos, end, 0.09f + 0.05f * intensity, 8, Lode.R));
+            RELEASE_ARCS.add(new ReleaseArc(pos, end, 0.052f + 0.03f * intensity, 8, rgb, Lode.R));
         }
         for (int i = 0; i < 24; i++) {
             Lode.spark(level, pos, Lode.randomUnit().scale(Lode.range(0.32f, 0.78f)),
-                    FORCE_WHITE, FORCE_DEEP, 0.72f, 0.06f, 8 + Lode.R.nextInt(5), 0.3f);
+                    FORCE_WHITE, tint, 0.72f, 0.06f, 8 + Lode.R.nextInt(5), 0.3f);
         }
-        Lode.glow(level, pos, Vec3.ZERO, FORCE_WHITE, FORCE_DEEP, 2.8f + intensity, 7, 0.95f);
+        Lode.glow(level, pos, Vec3.ZERO, tint, tint, .57f + .23f*intensity, 6, .5f);
 
         Vec3 ringPos = pos;
         var floor = Debris.surface(level, pos.x, pos.y - 0.5, pos.z);
@@ -168,7 +183,7 @@ final class ForceLightningFx {
         Decals.add(Decals.RING, ringPos, 10, 0, (d, t, a) -> {
             d.radius = 0.4f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * (3.2f + 1.2f * intensity);
             d.alpha = 1f - t;
-            d.color(0.68f, 0.35f, 1.0f);
+            d.color(tint.getRed()/255f, tint.getGreen()/255f, tint.getBlue()/255f);
         });
         PowerFx.shake(pos, 0.28f + 0.25f * intensity, 10, 0.06f + 0.06f * intensity);
     }
@@ -188,7 +203,6 @@ final class ForceLightningFx {
             }
             if (Compat.epicFight()) ChannelPose.update(caster, false, true);
             s.age++;
-            s.seed += 17L;
             if (caster == mc.player) {
                 localActive = true;
                 ClientState.channelFov = Mth.lerp(0.25f, ClientState.channelFov, -0.065f * s.intensity);
@@ -201,7 +215,7 @@ final class ForceLightningFx {
             for (Vec3 tgt : s.targets) {
                 for (int i = 0; i < 2; i++) {
                     Lode.spark(level, tgt, Lode.randomUnit().scale(Lode.range(0.16f, 0.42f)),
-                            s.emerald ? MINT : FORCE_WHITE, s.emerald ? JADE : FORCE_ARC, 0.45f, 0.045f, 5 + Lode.R.nextInt(3), 0.25f);
+                            FORCE_WHITE, s.tint, 0.45f, 0.045f, 5 + Lode.R.nextInt(3), 0.25f);
                 }
                 if (!s.emerald && Lode.R.nextInt(3) == 0) {
                     Lode.smoke(level, tgt, new Vec3(0, 0.05, 0), new Color(46, 36, 58), 0.45f, 14, 0.3f);
@@ -237,37 +251,112 @@ final class ForceLightningFx {
                 Vec3 origin = fp ? FirstPersonCompat.modelOrigin(ps) : player.getPosition(partial);
                 if (origin != null) sample(s, player, origin, partial);
             }
-            batch.halo(s.emitter, fp ? .14f : .52f, s.emerald ? 0x14FC74 : 0xAA62FF, .72f);
+            batch.halo(s.emitter, fp ? .14f : .52f, s.rgb, .72f);
             for (Vec3 target : s.targets) {
-                batch.halo(target,.74f,s.emerald ? 0x33F890 : 0x9655FF,.65f);
-                batch.spill(target,s.emerald ? 0x24F577 : 0x9955FF,.48f+.28f*s.intensity);
+                batch.halo(target,.74f,s.rgb,.65f);
+                batch.spill(target,s.rgb,.48f+.28f*s.intensity);
             }
         }
     }
 
-    static void emissive(GlowBatch batch, float partial) {
-        for (Stream s : STREAMS.values()) {
-            if (s.emitter == null) continue;
-            var mc = Minecraft.getInstance();
-            boolean first = mc.getCameraEntity() != null && s.casterId == mc.getCameraEntity().getId()
-                    && mc.options.getCameraType().isFirstPerson();
-            var rand = RandomSource.create(s.seed);
-            Vec3 start = s.blade == null ? s.emitter : s.blade;
-            if (s.blade != null) batch.arc(Bolts.displace(s.emitter,start,4,.09,rand),.02f,1,s.emerald ? 0x47FFA8 : 0x945FFF);
-            for (Vec3 end : s.targets) {
-                double len = start.distanceTo(end);
-                for (int i = 0; i < 3; i++) {
-                    var pts = Bolts.displace(start,end,5,len*.071,rand);
-                    float width = (.022f + .016f*s.intensity) * (i == 0 ? 1 : .62f) * (first ? .55f : 1);
-                    batch.arc(pts,width,1,s.emerald ? 0x18FF7C : 0x9852FF);
-                    Vec3 fork = pts.get(8 + rand.nextInt(17));
-                    Vec3 tip = fork.lerp(end,.4).add(Bolts.perp(end.subtract(start).normalize(),rand).scale(.77));
-                    batch.arc(Bolts.displace(fork,tip,3,.22,rand),width*.55f,.84f,s.emerald ? 0x1DBB90 : 0x674CFF);
+    @FunctionalInterface
+    private interface Stroke {
+        void draw(List<Vec3> points, float width, float alpha, int rgb);
+    }
+
+    // Both renderers follow the same moving skeleton. Random detail blends between
+    // two deterministic keyframes instead of rebuilding unrelated arcs every tick.
+    private static void trace(Stream s, float partial, Stroke pen) {
+        if (s.emitter == null) return;
+        var mc = Minecraft.getInstance();
+        boolean first = mc.getCameraEntity() != null && s.casterId == mc.getCameraEntity().getId()
+                && mc.options.getCameraType().isFirstPerson();
+        float age = s.age + partial;
+        boolean red = s.path == LightningPath.CRIMSON;
+        boolean violet = s.path == LightningPath.VIOLET;
+        float time = age * (s.emerald ? .34f : red ? .66f : .5f);
+        float pulse = Mth.frac(age / 4f);
+        float base = (.024f + .021f*s.intensity) * (first ? .64f : 1f);
+        Vec3 start = s.blade != null ? s.blade : s.emitter;
+        if (s.blade != null) pen.draw(curve(s.emitter,start,4,.09,time,s.casterId),base*.6f,.9f,s.rgb);
+        for (int i=0; i<s.targets.size(); i++) {
+            Vec3 end = s.targets.get(i);
+            double len = start.distanceTo(end);
+            if (len < .2) continue;
+            long seed = s.casterId * 1777L + i * 101L;
+            float width = base * (i == 0 ? red ? 1.28f : 1.1f : .72f);
+            var dir = end.subtract(start).normalize();
+            var side = dir.cross(Math.abs(dir.y) < .9 ? new Vec3(0,1,0) : new Vec3(1,0,0)).normalize();
+            var up = side.cross(dir);
+            var spine = curve(start,end,5,len*(red ? .099 : .115),time,seed);
+            // Hold the wrist steady while small ionised kinks travel along the larger bends.
+            for (int k=1; k<32; k++) {
+                double offset = Math.min(.115,len*.017) * Math.min(1,k*.33);
+                double theta = k*2.37 + seed + age*.58;
+                spine.set(k,spine.get(k).add(side.scale(offset*Math.sin(theta)))
+                        .add(up.scale(offset*Math.cos(theta*1.31))));
+            }
+            pen.draw(spine.subList(0,3),width*.45f,.87f,s.rgb);
+            pen.draw(spine.subList(2,33),width,.97f,s.rgb);
+
+            // An impulse races from wrist to impact on the four-tick shock rhythm.
+            int tip = (int)(pulse * 35);
+            pen.draw(spine.subList(Math.max(0,tip-4),Math.min(tip+2,33)),width*1.6f,.8f,s.rgb);
+            int forks = violet ? 4 : red ? 1 : 2;
+            for (int j=0; j<forks; j++) {
+                int index = 5 + j*5 + (int)(2*Math.sin(age*.37+j));
+                Vec3 root = spine.get(index);
+                double angle = j*2.4 + age*(s.emerald ? .27 : .13) + i;
+                Vec3 offset = side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+                double spread = Math.min(1.2,len*(red ? .072 : violet ? .12 : .086));
+                Vec3 elbow = root.lerp(end,.36).add(offset.scale(spread));
+                pen.draw(curve(root,elbow,3,spread*.35,time,seed+20+j),width*.56f,.84f,s.rgb);
+                if (red) {
+                    Vec3 barb = elbow.add(offset.scale(spread*.55)).add(dir.scale(.42));
+                    pen.draw(curve(elbow,barb,3,spread*.35,time,seed+47),width*.38f,.94f,s.rgb);
+                } else if (violet) {
+                    // Open, bifurcating tips. A short secondary twig peels off each fork.
+                    for (int k=-1;k<=1;k+=2) {
+                        Vec3 twig = elbow.lerp(end,.34).add(offset.scale(.36*spread*k));
+                        pen.draw(curve(elbow,twig,2,spread*.16,time,seed+37+j+k),width*.32f,.65f,s.rgb);
+                    }
+                } else {
+                    // Emerald winds back into the current.
+                    pen.draw(curve(elbow,end,4,spread*.55,time,seed+51+j),width*.52f,.76f,s.rgb);
                 }
             }
+            double phase = age*.48+i;
+            Vec3 a = side.scale(.47*Math.cos(phase)).add(up.scale(.52*Math.sin(phase)));
+            pen.draw(curve(end.add(a),end.subtract(a),3,.25,time,seed+73),width*.46f,.78f,s.rgb);
         }
+        if (s.ready) {
+            // A tightening loop at the wrist marks a charged healing pulse.
+            var right = new Vec3(mc.gameRenderer.getMainCamera().getLeftVector());
+            var up = new Vec3(mc.gameRenderer.getMainCamera().getUpVector());
+            double radius = (first ? .075 : .22) * (1.0 + .13*Math.cos(age*.55));
+            var loop = new ArrayList<Vec3>(17);
+            for (int i=0; i<=16; i++) {
+                double t = age*.28 + i*.35;
+                loop.add(s.emitter.add(right.scale(radius*Math.cos(t))).add(up.scale(radius*Math.sin(t))));
+            }
+            pen.draw(loop,base*.42f,.84f,s.rgb);
+        }
+    }
+
+    private static List<Vec3> curve(Vec3 a, Vec3 b, int depth, double scatter, float time, long seed) {
+        long frame = Mth.floor(time);
+        var points = Bolts.displace(a,b,depth,scatter,RandomSource.create(seed+frame*7919));
+        var next = Bolts.displace(a,b,depth,scatter,RandomSource.create(seed+(frame+1)*7919));
+        float t = Mth.frac(time);
+        t = t*t*(3-2*t);
+        for (int i=1;i<points.size()-1;i++) points.set(i,points.get(i).lerp(next.get(i),t));
+        return points;
+    }
+
+    static void emissive(GlowBatch batch, float partial) {
+        for (Stream s : STREAMS.values()) trace(s,partial,batch::arc);
         for (ReleaseArc arc : RELEASE_ARCS)
-            batch.arc(arc.pts,arc.width*.5f,Math.max(0,1-(arc.age+partial)/arc.life),0x9955FF);
+            batch.arc(arc.pts,arc.width*.5f,Math.max(0,1-(arc.age+partial)/arc.life),arc.rgb);
     }
 
     static void render(PoseStack ps, MultiBufferSource.BufferSource buffers, float partial, Vec3 camera) {
@@ -284,7 +373,7 @@ final class ForceLightningFx {
                     .setLight(LightTexture.FULL_BRIGHT);
             for (Stream s : STREAMS.values()) {
                 Entity caster = level.getEntity(s.casterId);
-                if (caster == null) continue;
+                if (caster == null || caster.isInvisible()) continue;
                 boolean selfFp = caster == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
                 if (s.emitter == null) {
                     s.blade = null;
@@ -303,7 +392,7 @@ final class ForceLightningFx {
                 Matrix4f pose = ps.last().pose();
                 QUAD[0].set(-r, -r, 0f); QUAD[1].set(r, -r, 0f);
                 QUAD[2].set(r, r, 0f); QUAD[3].set(-r, r, 0f);
-                glow.setColorRaw(s.emerald ? .12f : .75f, s.emerald ? 1f : .45f, s.emerald ? .48f : 1f).setAlpha(0.75f + 0.2f * s.intensity).renderQuad(pose, QUAD);
+                glow.setColorRaw(s.tint.getRed()/255f, s.tint.getGreen()/255f, s.tint.getBlue()/255f).setAlpha(0.75f + 0.2f * s.intensity).renderQuad(pose, QUAD);
                 float inner = r * 0.48f;
                 QUAD[0].set(-inner, -inner, 0f); QUAD[1].set(inner, -inner, 0f);
                 QUAD[2].set(inner, inner, 0f); QUAD[3].set(-inner, inner, 0f);
@@ -320,82 +409,21 @@ final class ForceLightningFx {
                 .setLight(LightTexture.FULL_BRIGHT);
         Matrix4f pose = ps.last().pose();
 
-        for (Stream s : STREAMS.values()) {
-            Entity caster = level.getEntity(s.casterId);
-            if (caster == null || s.targets.isEmpty()) continue;
-            if (s.emitter == null) continue;
-            Vec3 hand = s.emitter.subtract(camera);
-            if (s.blade != null) {
-                Vec3 tip = s.blade.subtract(camera);
-                for (int i = 0; i < 2; i++)
-                    drawRibbon(vfx, pose, s.emerald, Bolts.displace(hand, tip, 4, .108, RandomSource.create(s.seed + i)), .024f, .93f);
-                hand = tip;
-            }
-            int tendrils = s.intensity > 0.6f ? 4 : 3;
-            float baseW = .043f + .027f * s.intensity;
-            if (caster == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) baseW *= .57f;
-
-            for (int ti = 0; ti < s.targets.size(); ti++) {
-                Vec3 tgt = s.targets.get(ti).subtract(camera);
-                double len = hand.distanceTo(tgt);
-                if (len < 0.2) continue;
-                int depth = len > 6.5 ? 5 : 4;
-
-                for (int k = 0; k < tendrils; k++) {
-                    RandomSource rand = RandomSource.create(s.seed * 131L + ti * 997L + k * 53L);
-                    Vec3 end = tgt.add((rand.nextDouble() - 0.5) * 0.35, (rand.nextDouble() - 0.5) * 0.45, (rand.nextDouble() - 0.5) * 0.35);
-                    // Launch from a tight cone at the palm before the lightning forks outward.
-                    Vec3 neck = hand.lerp(end, Math.min(.18, .33 / len));
-                    List<Vec3> pts = Bolts.displace(neck, end, depth, len * .072, rand);
-                    drawRibbon(vfx, pose, s.emerald, Bolts.displace(hand, neck, 2, .022, rand), baseW * .32f, .87f);
-                    float w = baseW * (k == 0 ? 1.15f : 0.78f);
-                    drawRibbon(vfx, pose, s.emerald, pts, w, 1.0f);
-
-                    // Branching side-fork off mid-arc
-                    if (pts.size() > 6 && rand.nextFloat() < 0.75f) {
-                        int idx = Math.max(2, (int) (pts.size() * (0.25 + rand.nextDouble() * 0.45)));
-                        Vec3 forkStart = pts.get(idx);
-                        Vec3 dir = end.subtract(hand).normalize();
-                        Vec3 fdir = dir.add(Bolts.perp(dir, rand).scale(0.85)).normalize();
-                        double flen = len * (0.14 + rand.nextDouble() * 0.22);
-                        List<Vec3> fork = Bolts.displace(forkStart, forkStart.add(fdir.scale(flen)), 3, flen * 0.16, rand);
-                        drawRibbon(vfx, pose, s.emerald, fork, w * 0.55f, 0.85f);
-                    }
-                }
-
-                // Crawling surface arcs over struck target
-                RandomSource surfRand = RandomSource.create(s.seed * 73L + ti * 313L);
-                for (int a = 0; a < 2; a++) {
-                    Vec3 p0 = tgt.add(Bolts.perp(new Vec3(0, 1, 0), surfRand).scale(0.45));
-                    Vec3 p1 = tgt.add(Bolts.perp(new Vec3(1, 0, 0), surfRand).scale(0.65)).add(0, (surfRand.nextDouble() - 0.5) * 0.7, 0);
-                    List<Vec3> crawl = Bolts.displace(p0, p1, 3, 0.22, surfRand);
-                    drawRibbon(vfx, pose, s.emerald, crawl, baseW * 0.55f, 0.85f);
-                }
-            }
-        }
-
+        Stroke pen = (points, width, alpha, rgb) -> {
+            if (points.size()<2 || alpha<=.01f) return;
+            List<Vec3> rel = new ArrayList<>(points.size());
+            for (Vec3 point : points) rel.add(point.subtract(camera));
+            float r = ((rgb>>16)&255)/255f, g = ((rgb>>8)&255)/255f, b = (rgb&255)/255f;
+            pass(vfx,pose,rel,width*3.6f,r,g,b,alpha*.12f);
+            pass(vfx,pose,rel,width*1.80f,r,g,b,alpha*.65f);
+            pass(vfx,pose,rel,width*.59f,.38f+.62f*r,.38f+.62f*g,.38f+.62f*b,alpha);
+        };
+        for (Stream s : STREAMS.values()) trace(s,partial,pen);
         for (ReleaseArc arc : RELEASE_ARCS) {
             float t = (arc.age + partial) / arc.life;
-            float alpha = 1f - t;
-            List<Vec3> relPts = new ArrayList<>(arc.pts.size());
-            for (Vec3 p : arc.pts) relPts.add(p.subtract(camera));
-            drawRibbon(vfx, pose, false, relPts, arc.width * (1f - 0.35f * t), alpha);
+            pen.draw(arc.pts, arc.width*(1-.35f*t), 1-t, arc.rgb);
         }
-
         buffers.endBatch(type);
-    }
-
-    private static void drawRibbon(VFXBuilders.WorldVFXBuilder vfx, Matrix4f pose, boolean emerald, List<Vec3> pts, float w, float alpha) {
-        if (pts.size() < 2 || alpha <= 0.01f) return;
-        if (emerald) {
-            pass(vfx, pose, pts, w * 3.8f, .02f, .97f, .25f, alpha * .14f);
-            pass(vfx, pose, pts, w * 1.96f, .12f, 1f, .43f, alpha * .4f);
-            pass(vfx, pose, pts, w, .76f, 1f, .82f, alpha);
-            return;
-        }
-        pass(vfx, pose, pts, w * 3.8f, 0.48f, 0.16f, 1.0f, alpha * 0.14f);
-        pass(vfx, pose, pts, w * 1.96f, 0.66f, 0.50f, 1.0f, alpha * 0.38f);
-        pass(vfx, pose, pts, w, 0.97f, 0.94f, 1.0f, alpha);
     }
 
     private static void pass(VFXBuilders.WorldVFXBuilder vfx, Matrix4f pose, List<Vec3> pts,

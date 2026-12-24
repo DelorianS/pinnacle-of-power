@@ -8,6 +8,7 @@ import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.power.Powers;
 import com.pinnacle.pop.power.Tier;
 import com.pinnacle.pop.power.SkillTree;
+import com.pinnacle.pop.power.LightningPath;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -68,6 +69,7 @@ public class SkillTreeScreen extends DatapadPage {
     }
 
     private static int accent(Power power) {
+        if (power == Powers.FORCE_LIGHTNING || power == Powers.EMERALD_LIGHTNING) return ClientState.powerColor(power);
         if (!lesson(power)) return power.tier.color;
         return switch (ForcePath.requirement(power)) {
             case SITH -> 0xFFFF5275;
@@ -113,7 +115,7 @@ public class SkillTreeScreen extends DatapadPage {
         int index = ClientState.selected;
         Power p = Powers.get(index);
         boolean equipped = p.isForce() && ClientState.isUnlocked(index);
-        if (equipped) color = p.color;
+        if (equipped) color = ClientState.powerColor(p);
         g.fillGradient(x, y, x+w, y+46, 0xDA142534, 0xD1081120);
         g.fill(x, y, x+2, y+46, color);
         // A faceted crystal pulses in the colour of the active technique.
@@ -153,6 +155,10 @@ public class SkillTreeScreen extends DatapadPage {
     public void render(GuiGraphics g, int mx, int my, float partial) {
         renderBackground(g);
         g.fillGradient(0, 0, width, height, 0xA30A1422, 0xC1050813);
+        if (choosing) {
+            drawPaths(g, mx, my);
+            return;
+        }
         float time = (Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0) + partial;
 
         for (int i=0;i<TABS.length;i++) {
@@ -215,7 +221,7 @@ public class SkillTreeScreen extends DatapadPage {
             g.renderOutline(x, y, nodeW, NODE_H, border);
             if (SkillTree.canRank(p)) {
                 int w = (int)((nodeW - 4) * (.65f + .32f * Mth.sin(time * .08f - p.tier.ordinal())));
-                g.fill(x+2, y+1, x+2+w, y+2, (p.color & 0xFFFFFF) | (on || hover ? 0xFF000000 : 0x77000000));
+                g.fill(x+2, y+1, x+2+w, y+2, (ClientState.powerColor(p) & 0xFFFFFF) | (on || hover ? 0xFF000000 : 0x77000000));
             }
             if (p.tier.ordinal() >= Tier.COSMIC.ordinal() && on) {
                 // Cosmic and God nodes shimmer once unlocked.
@@ -236,7 +242,9 @@ public class SkillTreeScreen extends DatapadPage {
                 int span = (nodeW - 8) / SkillTree.MAX_RANK;
                 for (int i = 0; i < SkillTree.MAX_RANK; i++) {
                     int start = x + 6 + span * i;
-                    int color = i < rank ? p.color : i == rank && ClientState.skillPoints >= rank ? 0xFFFFD27A : 0xFF444858;
+                    int hue = p == Powers.EMERALD_LIGHTNING || p == Powers.FORCE_LIGHTNING
+                            ? 0xFF000000 | ClientState.lightning.rgb(p == Powers.EMERALD_LIGHTNING,i+1) : p.color;
+                    int color = i < rank ? hue : i == rank && ClientState.skillPoints >= rank ? 0xFFFFD27A : 0xFF444858;
                     g.fill(start, y + 16, start + span - 2, y + (i < rank ? 20 : 18), color);
                 }
                 continue;
@@ -306,7 +314,12 @@ public class SkillTreeScreen extends DatapadPage {
             int rank = ClientState.rank(Powers.indexOf(p));
             lines.add(Component.translatable("screen." + ID + ".rank", rank, SkillTree.MAX_RANK).withStyle(ChatFormatting.AQUA));
             lines.add(Component.translatable("power." + ID + "." + p.id + ".rank").withStyle(ChatFormatting.GRAY));
-            if (rank < SkillTree.MAX_RANK) lines.add(Component.translatable("screen." + ID + ".upgrade", rank)
+            if (p == Powers.FORCE_LIGHTNING) {
+                if (ClientState.lightning != LightningPath.UNBOUND)
+                    lines.add(storm(ClientState.lightning==LightningPath.CRIMSON?"crimson":"violet")
+                            .copy().withStyle(style -> style.withColor(ClientState.powerColor(p)&0xFFFFFF)));
+                lines.add(storm("hint").copy().withStyle(ChatFormatting.GOLD));
+            } else if (rank < SkillTree.MAX_RANK) lines.add(Component.translatable("screen." + ID + ".upgrade", rank)
                     .withStyle(ClientState.skillPoints >= rank ? ChatFormatting.GOLD : ChatFormatting.RED));
         } else if (unlocked(p)) lines.add(Component.translatable("screen." + ID + ".unlocked").withStyle(ChatFormatting.GREEN));
         else if (gated(p)) lines.add(Component.literal(p.isAssassin() ? SkillTree.HUNTER_GATE : ForcePath.instruction(p)).withStyle(ChatFormatting.GOLD));
@@ -316,8 +329,86 @@ public class SkillTreeScreen extends DatapadPage {
         return lines;
     }
 
+    private boolean choosing;
+    private static final LightningPath[] PATHS = {LightningPath.CRIMSON, LightningPath.VIOLET};
+
+    private static Component storm(String key, Object... args) {
+        return Component.translatable("screen."+ID+".storm."+key, args);
+    }
+
+    private int panelWidth() { return Math.min(width-12, 358); }
+
+    private boolean cooling() {
+        int id = Powers.indexOf(Powers.FORCE_LIGHTNING);
+        return ClientState.channelingSent || (id < ClientState.cooldowns.length && ClientState.cooldowns[id] > 0);
+    }
+
+    private void drawPaths(GuiGraphics g, int mx, int my) {
+        int w=panelWidth(), x=(width-w)/2, y=height/2-92, half=(w-24)/2;
+        int rank=ClientState.rank(Powers.indexOf(Powers.FORCE_LIGHTNING));
+        g.fill(0,0,width,height,0xBC030610);
+        g.fill(x-1,y-1,x+w+1,y+185,0xFF526688);
+        g.fillGradient(x,y,x+w,y+184,0xFF152139,0xFF090F1D);
+        g.drawCenteredString(font,storm("title",rank,ClientState.skillPoints),width/2,y+9,0xFFE0EEFF);
+        g.drawString(font,"×",x+w-14,y+7,0xFFBBCCDF);
+        g.drawCenteredString(font,storm(rank==1?"first":"swap"),width/2,y+24,0xFFAFC3E0);
+        for (int i=0;i<PATHS.length;i++) {
+            LightningPath path=PATHS[i];
+            boolean crimson=path==LightningPath.CRIMSON;
+            boolean active=path==ClientState.lightning;
+            int left=x+8+i*(half+8), mid=left+half/2;
+            int color=0xFF000000|path.rgb(false,5);
+            boolean hover=mx>=left && mx<left+half && my>=y+40 && my<y+140;
+            g.fill(left,y+40,left+half,y+140,active||hover ? color : 0xFF445474);
+            g.fillGradient(left+1,y+41,left+half-1,y+139,crimson?0xFF341729:0xFF241843,0xFF101624);
+            g.drawCenteredString(font,storm(crimson?"crimson":"violet"),mid,y+48,crimson?0xFFFF8592:0xFFDBA4FF);
+            int span=(half-18)/5;
+            for(int n=0;n<5;n++) {
+                int u=mid-5*span/2+n*span;
+                int hue=path.rgb(false,n+1);
+                g.fill(u,y+64,u+span-2,y+68,0xFF000000|hue);
+                if(n<rank) g.fill(u,y+69,u+span-2,y+70,0xFFFFFFFF);
+            }
+            int r=Math.max(2,rank);
+            var detail=crimson?storm("burn",10*(r-1),r):storm(r<4?"chain_one":"chain",r);
+            g.drawWordWrap(font,detail,left+8,y+78,half-16,0xFFDBE7FF);
+            g.drawCenteredString(font,storm(active?"active":rank==1?"buy":"choose"),mid,y+123,
+                    active?0xFF93FFD2:hover?0xFFFFFFFF:0xFFAFC3E0);
+        }
+        boolean canBuy=rank>1 && rank<SkillTree.MAX_RANK && ClientState.skillPoints>=rank && !cooling();
+        g.fill(x+8,y+147,x+w-8,y+176,canBuy?0xFF234366:0xFF192235);
+        Component action=cooling()?storm("busy"):rank==SkillTree.MAX_RANK?storm("max"):
+                ClientState.skillPoints<rank?storm("need",rank):rank==1?storm("start"):storm("upgrade",rank+1,rank);
+        g.drawCenteredString(font,action,width/2,y+157,canBuy?0xFFFFDB86:0xFFB3C4D6);
+    }
+
+    private void clickPaths(double mx,double my) {
+        int w=panelWidth(), x=(width-w)/2, y=height/2-92, half=(w-24)/2;
+        if (mx<x || mx>=x+w || my<y || my>=y+184 || mx>=x+w-24 && my<y+23) {
+            choosing=false;
+            return;
+        }
+        int index=Powers.indexOf(Powers.FORCE_LIGHTNING), rank=ClientState.rank(index);
+        if (cooling() || !ClientState.isUnlocked(index)) return;
+        if (my>=y+40 && my<y+140 && (rank>1 || ClientState.skillPoints>=1)) {
+            for (int i=0;i<PATHS.length;i++) {
+                int left=x+8+i*(half+8);
+                if (mx>=left && mx<left+half && ClientState.lightning!=PATHS[i])
+                    Network.CH.sendToServer(new UnlockPacket(index,rank,PATHS[i]));
+            }
+        } else if (mx>=x+8 && mx<x+w-8 && my>=y+147 && my<y+176 && rank>1
+                && rank<SkillTree.MAX_RANK && ClientState.skillPoints>=rank) {
+            Network.CH.sendToServer(new UnlockPacket(index,rank));
+        }
+    }
+
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (choosing) {
+            if (button==0) clickPaths(mx,my);
+            if (button==1) choosing=false;
+            return true;
+        }
         if (button==0 && my>=4 && my<22 && mx>=width/2-169 && mx<width/2+169) {
             tab = TABS[Mth.clamp((int)(mx-(width/2-169))/114, 0, TABS.length-1)];
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, .9f));
@@ -329,7 +420,9 @@ public class SkillTreeScreen extends DatapadPage {
                 int x = nodeX(p), y = nodeY(p);
                 if (mx >= x && mx < x + nodeW && my >= y && my < y + NODE_H) {
                     int rank = ClientState.rank(Powers.indexOf(p));
-                    if (button == 1 && unlocked(p) && SkillTree.canRank(p) && rank < SkillTree.MAX_RANK
+                    if (button == 1 && p == Powers.FORCE_LIGHTNING && unlocked(p)) {
+                        choosing=true;
+                    } else if (button == 1 && unlocked(p) && SkillTree.canRank(p) && rank < SkillTree.MAX_RANK
                             && ClientState.skillPoints >= rank) {
                         Network.CH.sendToServer(new UnlockPacket(Powers.indexOf(p), rank));
                     } else if (button == 0 && (unlocked(p) || available(p) && ClientState.skillPoints >= p.skillCost())) {
@@ -345,6 +438,10 @@ public class SkillTreeScreen extends DatapadPage {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (choosing) {
+            if (key==GLFW.GLFW_KEY_ESCAPE || ClientEvents.SKILLS.matches(key,scan)) choosing=false;
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
             int next = java.util.Arrays.asList(TABS).indexOf(tab) + (key == GLFW.GLFW_KEY_RIGHT ? 1 : -1);
             tab = TABS[Mth.clamp(next, 0, TABS.length-1)];
