@@ -7,6 +7,14 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 1.5.0
+
+Open [Dockwire](DOCKWIRE.md) on the HoloNet to take port jobs, recruit a shipmate and investigate the missing shift. Explore Coruscant’s expanded underworld and Republic Prison, follow the lantern trail on Ilum, and challenge the spirit of Exar Kun on Yavin 4.
+
+[Saber duels](LIGHTSABERS.md) add timed ripostes, flurries and finishing cuts. [Force Relics](RELICS.md) now include Bell of the Lost and Sixteen Voices.
+
+[Download the standalone Forge JAR](https://github.com/DelorianS/pinnacle-of-power/releases/download/v1.5.0/pinnacleofpower-1.5.0.jar). Install 1.5.0 on both client and server for protocol 77.
+
 ## 1.4.0
 
 [Saber duels](LIGHTSABERS.md#saber-duels) now reward managing poise, timing parries and winning blade binds. Bounty Hunters can learn four [Assassin arts](ASSASSINS.md#assassin-arts). Both campaigns also feature recurring encounters with Praxis.
