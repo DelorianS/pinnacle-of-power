@@ -52,6 +52,8 @@ public class NightLineTests {
             for (int z=20;z<=25;z++) {
                 var lane=city.build(x,z);
                 h.assertTrue(lane[base].isSolid(),"Missing track bed");
+                if (z==21 && x>=0 && x<=192)
+                    h.assertTrue(NightTrain.trackBed(lane[base]),"Train would despawn at "+x);
                 for (int y=1;y<=5;y++) h.assertTrue(lane[base+y].isAir(),"Low clearance at "+x+","+z);
             }
         }
@@ -142,10 +144,56 @@ public class NightLineTests {
             if (run.boarding()) h.assertTrue(run.at().equals(next.at()),"Train moved during boarding");
             for (int other=0;other<slot;other++) {
                 var at=NightTrain.run(t,other).at();
-                h.assertTrue(Math.abs(at.x-run.at().x)>18.8 || Math.abs(at.z-run.at().z)>2.1,"Overlapping trains");
+                h.assertTrue(Math.abs(at.x-run.at().x)>20.22 || Math.abs(at.z-run.at().z)>2.84,"Overlapping trains");
             }
         }
         for (int count:visits) h.assertTrue(count>=NightTrain.TRAINS,"Missing stop");
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="night_line")
+    public static void walkThroughCars(GameTestHelper h) {
+        var train=ModEntities.NIGHT_TRAIN.get().create(h.getLevel());
+        var first=h.makeMockPlayer();
+        var walker=h.makeMockPlayer();
+        var third=h.makeMockPlayer();
+        train.setPos(h.absoluteVec(net.minecraft.world.phys.Vec3.ZERO));
+        try {
+            h.assertTrue(first.startRiding(train) && walker.startRiding(train) && third.startRiding(train),"Cannot board");
+            h.assertFalse(h.makeMockPlayer().startRiding(train),"Exceeded player capacity");
+            h.assertFalse(train.shouldRiderSit(),"Players should stand");
+            train.positionRider(walker);
+            var before=walker.position();
+            first.stopRiding();
+            train.positionRider(walker);
+            h.assertTrue(before.equals(walker.position()),"Another passenger leaving moved the walker");
+
+            walker.setYRot(0);
+            walker.zza=1;
+            for (int i=0;i<12;i++) train.walk(walker);
+            train.positionRider(walker);
+            h.assertTrue(Math.abs(walker.getZ()-train.getZ()-NightTrain.SIDE)<.001,"Did not stop at window");
+            walker.setYRot(90);
+            for (int i=0;i<65;i++) {
+                train.setPos(NightTrain.run(3*NightTrain.LEG+125+i,0).at());
+                train.walk(walker);
+                train.positionRider(walker);
+                h.assertTrue(walker.getY()==train.getY()+NightTrain.DECK,"Left deck");
+                if (walker.getX()<train.getX()-2.1)
+                    h.assertTrue(walker.getZ()-train.getZ()<.13,"Walked into commuters");
+            }
+            h.assertTrue(Math.abs(walker.getX()-train.getX()+NightTrain.AISLE_END)<.001,"Missed west cab");
+            walker.zza=0;
+            walker.xxa=1;
+            walker.setYRot(0);
+            for (int i=0;i<110;i++) train.walk(walker);
+            train.positionRider(walker);
+            h.assertTrue(Math.abs(walker.getX()-train.getX()-NightTrain.AISLE_END)<.001,"Missed east cab");
+            train.positionRider(third);
+            h.assertTrue(third.getX()==train.getX()-1 && third.getZ()==train.getZ(),"Idle passenger drifted");
+        } finally {
+            train.discard();
+        }
         h.succeed();
     }
 
@@ -186,7 +234,7 @@ public class NightLineTests {
             for (int i:new int[]{-1,1}) {
                 var local=Species.KESH_COURIER.type().create(level);
                 local.addTag(NightLife.LOCAL);
-                local.moveTo(origin.x+3.6*i,-57,20.5,0,0);
+                local.moveTo(origin.x+3.6*i,-57,19.5,0,0);
                 level.addFreshEntity(local);
                 guests.add(local);
             }

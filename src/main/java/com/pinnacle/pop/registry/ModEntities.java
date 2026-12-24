@@ -159,7 +159,7 @@ public class ModEntities {
             EntityType.Builder.of(com.pinnacle.pop.city.LiftCar::new, MobCategory.MISC).sized(.98f,.25f)
                     .clientTrackingRange(6).updateInterval(1).noSummon().fireImmune().build("lift_car"));
     public static final RegistryObject<EntityType<NightTrain>> NIGHT_TRAIN = ENTITIES.register("night_train", () ->
-            EntityType.Builder.of(NightTrain::new, MobCategory.MISC).sized(2.1f,2.5f)
+            EntityType.Builder.of(NightTrain::new, MobCategory.MISC).sized(2.84f,3.5f)
                     .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune().build("night_train"));
 
     public static final RegistryObject<EntityType<com.pinnacle.pop.entity.Starship>> STARSHIP = ENTITIES.register("starship", () ->

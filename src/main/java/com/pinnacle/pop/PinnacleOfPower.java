@@ -62,6 +62,7 @@ public class PinnacleOfPower {
                 com.pinnacle.pop.client.helmet.EpicFightHelmetCompat.register();
                 com.pinnacle.pop.client.jetpack.EpicFightJetpackCompat.register();
                 com.pinnacle.pop.client.EpicFightDualBlasterCompat.register();
+                com.pinnacle.pop.client.EpicFightTrainCompat.register();
             }
         }
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
