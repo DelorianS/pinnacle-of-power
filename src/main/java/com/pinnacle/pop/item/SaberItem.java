@@ -42,6 +42,14 @@ public final class SaberItem extends SwordItem {
         return stack.getItem() instanceof SaberItem && !ReturningSaber.away(stack) && (stack.getTag() == null || !stack.getTag().getBoolean(OFF));
     }
 
+    public static boolean pairedSolstice(LivingEntity player) {
+        var main = player.getMainHandItem();
+        var off = player.getOffhandItem();
+        return main.getItem() instanceof SaberItem lead && lead.design == Design.SOLSTICE
+                && off.getItem() instanceof SaberItem second && second.design == Design.SOLSTICE
+                && lit(main) && lit(off);
+    }
+
     @Override public void inventoryTick(ItemStack stack,Level level,net.minecraft.world.entity.Entity holder,int slot,boolean selected) {
         super.inventoryTick(stack,level,holder,slot,selected);
         if(level instanceof ServerLevel server && ReturningSaber.away(stack)) ReturningSaber.validate(server,stack);
@@ -104,7 +112,7 @@ public final class SaberItem extends SwordItem {
                 pose.translate(side*(.34-.24*cut),-.32+.08*cut,-.67-.10*cut);
                 pose.mulPose(com.mojang.math.Axis.ZP.rotation(side*.85f*cut));
                 pose.mulPose(com.mojang.math.Axis.XP.rotation(-.64f*cut));
-                if(held==player.getMainHandItem()) com.pinnacle.pop.client.DuelPose.hand(pose,player,side,partial);
+                com.pinnacle.pop.client.DuelPose.hand(pose, player, side, partial, arm == player.getMainArm(), cut);
                 return true;
             }
 

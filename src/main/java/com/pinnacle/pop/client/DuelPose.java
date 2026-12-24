@@ -11,6 +11,7 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.WeakHashMap;
@@ -121,8 +122,13 @@ public final class DuelPose {
                 var form = beat.form;
                 float circle = form == BladeForm.WRAP ? 2 * Mth.PI * ease(t / .62f) : 0;
                 model.body.yRot -= weight * form.turn * give;
-                aim(right, weight, form.armX + .28f * give + shiver - .30f * Mth.sin(circle), form.armY + .30f * (1 - Mth.cos(circle)), .10f);
-                aim(left, weight, form.armX * .92f + .28f * give + shiver, .62f + form.armY * .5f, -.10f);
+                boolean pair = SaberItem.pairedSolstice(fighter);
+                boolean southpaw = pair && fighter.getMainArm() == HumanoidArm.LEFT;
+                float mirror = southpaw ? -1 : 1;
+                aim(southpaw ? left : right, weight, form.armX + .28f * give + shiver - .30f * Mth.sin(circle),
+                        mirror * (form.armY + .30f * (1 - Mth.cos(circle))), mirror * .10f);
+                if (!pair)
+                    aim(left, weight, form.armX * .92f + .28f * give + shiver, .62f + form.armY * .5f, -.10f);
                 model.head.xRot -= form == BladeForm.HIGH ? .18f * give * weight : 0;
                 brace(model, fighter, form.knee * weight * (.6f + .4f * give), form.lead, partial);
             }
@@ -204,10 +210,17 @@ public final class DuelPose {
     }
 
     /** First person: bring the hilt across the view for a guard, a catch or a lock. */
-    // Epic Fight's battle mode draws its own arms and skips this renderer. Its vanilla mode still comes through here.
-    public static void hand(PoseStack pose, Player p, float side, float partial) {
+    public static void hand(PoseStack pose, Player p, float side, float partial, boolean lead, float swing) {
+        boolean pair = SaberItem.pairedSolstice(p);
+        if (!lead && !pair) return;
         var motion = WeaponMotion.get(p);
-        float guard = motion == null ? 0 : ease(motion.guard(partial));
+        float guard = motion == null ? 0 : ease(pair ? motion.held(partial) : motion.guard(partial));
+        if (pair) {
+            // Counter perspective convergence at rest. Keep the grip pivot fixed and yield to the cut.
+            float rest = (1 - swing) * (lead ? 1 - guard : 1);
+            pose.mulPose(Axis.ZP.rotation(-side * .25f * rest));
+        }
+        if (!lead) return;
         var beat = live(p, partial);
         float age = beat == null ? 0 : Math.max(0, p.tickCount + partial - beat.start), t = beat == null ? 1 : age / beat.life;
         float give = (1 - t) * (1 - t), across = 0, lift = 0, wild = 0, roll = .72f, sink = 0;

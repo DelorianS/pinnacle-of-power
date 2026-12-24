@@ -85,11 +85,14 @@ public final class WeaponMotion {
         int braceAt = -100, beat, caughtUntil;
         int aimUntil, raisedUntil, shotAt=-100, shotAtR=-100, shotAtL=-100, hitAt=-100, contact, reserve=100, broken;
         float power, horizontal, vertical, angle, oldX, oldY, oldRoll, oldAim, oldGuard, aim, guard;
+        // A reflex can lift the lead blade, but only a raised guard should bring both wrists together.
+        float oldHeld, held;
         float targetX, targetY, targetRoll, oldShoulder, shoulder;
         boolean precise;
         int releaseAt=-100,catchAt=-100;
         boolean thrown;
         float aim(float frame) { return Mth.lerp(frame,oldAim,aim); }
+        float held(float frame) { return Mth.lerp(frame,oldHeld,held); }
         float guard(float frame) { return Mth.lerp(frame,oldGuard,guard); }
         float kick(float time) { return Math.max(kick(time, 1), kick(time, -1)); }
         float kick(float time, int side) {
@@ -172,6 +175,7 @@ public final class WeaponMotion {
         }
         m.oldAim = m.aim;
         m.oldGuard = m.guard;
+        m.oldHeld = m.held;
         m.oldShoulder = m.shoulder;
         m.oldX = m.horizontal;
         m.oldY = m.vertical;
@@ -182,6 +186,7 @@ public final class WeaponMotion {
         boolean defending = p.tickCount<m.raisedUntil && SaberItem.lit(p.getMainHandItem());
         m.aim = Mth.approach(m.aim,aim?1:0,aim?.32f:.17f);
         boolean caught = p.tickCount<m.caughtUntil && SaberItem.lit(p.getMainHandItem());
+        m.held = Mth.approach(m.held, defending ? 1 : 0, defending ? .39f : .25f);
         m.guard = Mth.approach(m.guard,defending||caught?1:0,caught&&!defending?.55f:defending?.39f:.25f);
         m.shoulder = Mth.approach(m.shoulder,defending?1:0,defending?.16f:.19f);
         m.horizontal += (m.targetX-m.horizontal)*.58f;

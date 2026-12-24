@@ -1,5 +1,9 @@
 package com.pinnacle.pop;
 
+import com.pinnacle.pop.combat.BladeForm;
+import com.pinnacle.pop.combat.FilmReel;
+import com.pinnacle.pop.net.GuardInput;
+import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.registry.Sabers;
@@ -26,6 +30,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Opt-in saber duel capture in a fresh flat world. Set POP_DUEL_PREVIEW=1 and run the client.
  * Views: two duelists from the side, the player in third person, in first person, then first-person cuts at the air.
+ * POP_DUEL_VIEW=9 compares automatic catches and held guard with two Solstice sabers.
  * POP_DUEL_VIEW=3 starts at that view. POP_DUEL_VIEW=4 is a gallery of single motions, Epic Fight only. POP_DUEL_VIEW=5 guards and ripostes from the side, behind and first person.
  */
 @Mod.EventBusSubscriber(modid="pinnacleofpower",value=Dist.CLIENT)
@@ -119,6 +124,7 @@ public final class DuelPreview {
         if (++wait < 60) return;
         int view = FIRST + (wait-60)/LENGTH, t = (wait-60)%LENGTH;
         if (FIRST == 4) { gallery(mc, server, id, wait - 60); return; }
+        if (FIRST == 9) { paired(mc, server, id, wait - 60); return; }
         if (FIRST >= 6) { film(mc, server, id, wait - 60); return; }
         if (FIRST == 5) { riposte(mc, server, id, wait - 60); return; }
         if (view == 4 || view == 3 && t > 120) { mc.setCameraEntity(mc.player); mc.stop(); return; }
@@ -155,6 +161,36 @@ public final class DuelPreview {
         }
         if (t > 24 && (view == 3 || t % 3 == 0))
             Screenshot.grab(mc.gameDirectory, "duel-"+view+"-"+String.format("%03d",t)+".png", mc.getMainRenderTarget(), c -> {});
+    }
+
+    // The same catch and recovery in each view, followed by an actual held guard and release.
+    private static void paired(Minecraft mc, net.minecraft.client.server.IntegratedServer server, java.util.UUID id, int tick) {
+        int view = tick / 130, t = tick % 130;
+        if (view == 3) { mc.stop(); return; }
+        if (com.pinnacle.pop.compat.Compat.epicFight()) Modes.battle(mc);
+        if (tick == 0) server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(id);
+            p.teleportTo(server.overworld(), X+.5, Y, Z+3.5, 0, 4);
+            p.setItemInHand(InteractionHand.OFF_HAND, Sabers.Design.SOLSTICE.item.get().getDefaultInstance());
+        });
+        if (t == 0) {
+            mc.options.hideGui = view != 2;
+            mc.options.setCameraType(view == 0 ? CameraType.THIRD_PERSON_FRONT
+                    : view == 1 ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+        }
+        BladeForm line = switch (t) {
+            case 20 -> BladeForm.RIGHT;
+            case 40 -> BladeForm.LEFT;
+            case 60 -> BladeForm.HIGH;
+            case 80 -> BladeForm.HANG;
+            default -> null;
+        };
+        if (line != null) server.execute(() -> FilmReel.reflex(server.getPlayerList().getPlayer(id), line));
+        if (t >= 100 && t < 114 && t % 4 == 0)
+            Network.CH.sendToServer(new GuardInput(true, false, 0, 0, 0));
+        if (t == 114) Network.CH.sendToServer(GuardInput.DOWN);
+        if (t >= 16 && t % 2 == 0)
+            Screenshot.grab(mc.gameDirectory,"solstice-"+view+"-"+t+".png",mc.getMainRenderTarget(),c->{});
     }
 
     private static void place(SaberDuelist mob, double z, float yaw) {
