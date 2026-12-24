@@ -91,7 +91,8 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             }
         }
         float thickness = gui ? (staff ? 2.35f : 1.85f) : 1;
-        renderSaber(ps, buffers, design, style, time, thickness, extension, 0,saber.form==com.pinnacle.pop.item.SaberForm.MERIDIAN, gui ? PREVIEW : light);
+        float motion = design == Design.DARKSABER && !gui ? SaberFx.motion(stack, partial) : 0;
+        renderSaber(ps, buffers, design, style, time, thickness, extension, motion, saber.form==com.pinnacle.pop.item.SaberForm.MERIDIAN, gui ? PREVIEW : light);
         ps.popPose();
     }
 
@@ -678,7 +679,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         void blades(Design d, float time, float extension, boolean glow) {
             emissive = glow;
             switch (d) {
-                case DARKSABER -> darkBlade(extension, glow);
+                case DARKSABER -> darkBlade(time, extension, glow);
                 case SOLSTICE -> blade(.245f, 1.30f, .038f, hot, rim, time, extension, glow);
                 case CINDERWAKE -> {
                     blade(.325f, 1.52f, .056f, hot, rim, time, extension, glow);
@@ -702,20 +703,37 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
 
         // The blade and its bevel share vertices. Both write depth, so the black
         // face survives shader packs that disable bloom or flatten vertex colors.
-        private void darkBlade(float extension, boolean glow) {
+        private void darkBlade(float time, float extension, boolean glow) {
             var d = style.fine();
             float length = 1.30f * extension * d.scale(Dial.LENGTH);
             float radius = .068f * width * style.widthScale();
             float bevel = Mth.clamp(.14f / d.scale(Dial.CORE_WIDTH), .08f, .28f);
             float tip = Math.min(.21f * Math.max(.22f, d.scale(Dial.TIP)), length*.38f);
-            float halo = d.scale(Dial.GLOW) * d.scale(Dial.HALO);
-            if (glow && halo <= 0) return;
+            float brightness = d.scale(Dial.GLOW);
+            float halo = d.scale(Dial.HALO);
+            if (glow && (brightness <= 0 || halo <= 0)) return;
+            float surge = Math.max(charge, 4 * extension * Math.max(0, 1 - extension));
+            float pulse = 1;
+            if (glow) {
+                pulse += d.scale(Dial.PULSE) * (.07f*Mth.sin(time*.63f) + .035f*Mth.sin(time*1.57f));
+                halo *= pulse * (1 + .55f*surge) * switch (style.get(SaberStyle.Setting.HALO)) {
+                    case 1 -> .54f;
+                    case 2 -> 1.55f;
+                    case 3 -> 1 + .42f*Mth.sin(time*.31f);
+                    default -> 1;
+                };
+            }
             ps.pushPose();
             // One long spine and a curved cutting edge sweeping toward it.
             ps.translate(0,.243,0);
             for (int side=-1; side<=1; side+=2) {
                 ps.pushPose();
                 ps.scale(1,1,side);
+                if (glow && width < 1.8f) {
+                    float intensity = brightness * Math.min(1, length/.16f);
+                    darkRifts(time, length-tip, radius, intensity, surge);
+                    darkFlash(radius, intensity, pulse, surge);
+                }
                 float left=-.95f, right=.94f, y=0, z=.29f;
                 for (int i=0;i<7;i++) {
                     float t=i/6f;
@@ -737,9 +755,12 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                             flank(a,y,h,c,nextY,k,0,.68f,face);
                         }
                     } else if (side==1) {
-                        float w=.63f*halo*(right-left), nw=.63f*halo*(r-l);
-                        panel(left-w,left,y,0,l-nw,l,nextY,0,radius,rim,hot,0,104);
-                        panel(right,right+w,y,0,r,r+nw,nextY,0,radius,hot,rim,104,0);
+                        float w=.94f*halo*(right-left), nw=.94f*halo*(r-l);
+                        int inner=(int)(brightness*(166 + 58*surge)), outer=(int)(brightness*55);
+                        panel(left-w,left-w*.27f,y,0,l-nw,l-nw*.27f,nextY,0,radius,rim,rim,0,outer);
+                        panel(left-w*.27f,left,y,0,l-nw*.27f,l,nextY,0,radius,rim,hot,outer,inner);
+                        panel(right,right+w*.27f,y,0,r,r+nw*.27f,nextY,0,radius,hot,rim,inner,outer);
+                        panel(right+w*.27f,right+w,y,0,r+nw*.27f,r+nw,nextY,0,radius,rim,rim,outer,0);
                     }
                     left=l; right=r; y=nextY; z=depth;
                 }
@@ -751,8 +772,81 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                 point(-.68f*radius,length,z,hot,255);
                 point(-.61f*radius,length,z,hot,255);
                 point(-.61f*radius,length,-z,hot,255);
+            } else if (width < 1.8f && length > .1f) {
+                darkSparks(time, length-tip, radius, brightness, surge);
+                if (style.energy() != 0)
+                    filaments(0, length-tip, radius*.74f, hot, rim, time, brightness);
             }
             ps.popPose();
+        }
+
+        // Short discharges run up alternate bevels. Endpoints track the tapered
+        // face exactly, with a small depth bias to prevent flicker under shaders.
+        private void darkRifts(float time, float span, float radius, float intensity, float surge) {
+            for (int i=0; i<6; i++) {
+                float age = Mth.frac(time*(.031f+.003f*i) + i*.381966f);
+                float life = Mth.sin(age*Mth.PI);
+                if (life < .01f) continue;
+                float sign = (i&1)==0 ? -1 : 1;
+                float start = .025f + .69f*age;
+                float width = (.046f+.022f*surge)*(.65f+.35f*life);
+                float edge = sign<0 ? -.95f : .94f, taper = sign<0 ? .13f : -.18f;
+                float x=edge+taper*start, y=start*span, z=.307f-.03f*start;
+                for (int j=1; j<=7; j++) {
+                    float f=j/7f, t=start+f*.274f;
+                    float wave=Mth.sin(f*Mth.PI);
+                    float noise=Mth.sin(i*23.3f+j*13.91f+time*.54f)
+                            + .64f*Mth.sin(j*3.35f-time*.38f+i);
+                    float next=edge+taper*t-sign*wave*(.28f+noise*(.20f+.12f*surge));
+                    float ny=t*span, nz=.307f-.03f*t;
+                    int alpha=(int)(intensity*life*(213+42*surge));
+                    panel(x-width,x+width,y,z,next-width,next+width,ny,nz,radius,hot,hot,alpha,alpha);
+                    if (j==4) {
+                        float fork=x-sign*(.18f+.19f*life);
+                        panel(x-width,x+width,y,z,fork-.009f,fork+.009f,ny+span*.035f,nz,
+                                radius,rim,hot,alpha*2/3,alpha);
+                    }
+                    x=next; y=ny; z=nz;
+                }
+            }
+        }
+
+        // Narrow transverse star at the blade throat. Keep each half on its
+        // own face so the opaque core masks the far side at oblique angles.
+        private void darkFlash(float radius, float intensity, float pulse, float surge) {
+            float flare = style.fine().scale(Dial.FLARE);
+            if (flare <= 0) return;
+            float ray = radius * flare * pulse * (2.25f+1.35f*surge);
+            float y=.032f, z=.326f*radius;
+            int alpha = (int)(intensity*(228+27*surge));
+            // Elliptical falloff and a fine horizontal streak share a bright center.
+            for (int i=0; i<8; i+=2) {
+                point(0,y,z,hot,alpha);
+                for (int j=i; j<=i+2; j++)
+                    point(X[j]*ray*.69f,y+Z[j]*.029f*flare,z,rim,0);
+            }
+            for (int sign=-1; sign<=1; sign+=2) {
+                float reach=sign*ray;
+                point(0,y-.005f,z+.0005f,hot,alpha);
+                point(0,y+.005f,z+.0005f,hot,alpha);
+                point(reach,y+.001f,z+.0005f,rim,0);
+                point(reach,y-.001f,z+.0005f,rim,0);
+            }
+        }
+
+        private void darkSparks(float time, float span, float radius, float brightness, float surge) {
+            for (int i=0; i<9; i++) {
+                float age=Mth.frac(time*(.049f+.006f*(i%4)) + i*.618034f);
+                float sign=(i&1)==0 ? 1 : -1;
+                float t=(i*7%9)*.077f + age*.35f;
+                float x=radius*sign*(1-.14f*t+age*age*(.74f+.27f*(i%3)+surge));
+                float y=span*t, w=radius*(.051f+.014f*surge);
+                int alpha=(int)(brightness*Mth.sin(age*Mth.PI)*(214+41*surge));
+                point(x-w,y,0,hot,alpha);
+                point(x,y+w*2,0,hot,alpha);
+                point(x+w,y,0,hot,alpha);
+                point(x-sign*w*age*6,y-w*8,0,rim,0);
+            }
         }
 
         private void flank(float x,float y,float z,float u,float v,float w,float a,float b,int color) {
@@ -869,7 +963,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             ps.popPose();
             if (length > .5f && width < 1.8f) {
                 if (style.energy() != 0 || charge > .05f)
-                    filaments(base, end, r, color, edge, time);
+                    filaments(base, end, r, color, edge, time, 1);
                 if (charge > 0 || extension < 1) {
                     float y = Mth.lerp(1 - charge, base, end);
                     corona(y, r * 1.65f, 0xFFFFFF, color, angle, -1, 5.8f, 1);
@@ -893,8 +987,8 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         }
 
         // Two strands wrap the blade in the local eye frame. Contact briefly overdrives the field.
-        private void filaments(float base, float end, float radius, int color, int edge, float time) {
-            boolean arc = style.energy() == 1 || charge > .05f;
+        private void filaments(float base, float end, float radius, int color, int edge, float time, float intensity) {
+            boolean arc = style.energy() == 1 || style.energy() == 0 && charge > .05f;
             boolean shards = style.energy() == 3;
             for (int strand = 0; strand < 2; strand++) {
                 float lastX = 0, lastY = base, lastZ = 0;
@@ -908,7 +1002,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                     float y = Mth.lerp(t, base, end);
                     if (i > 0 && (!shards || i % 4 == 0)) {
                         float w = radius * (shards ? .47f : .14f);
-                        int alpha = (int)(230 * envelope);
+                        int alpha = (int)(230 * envelope * intensity);
                         point(lastX - w, lastY, lastZ, edge, shards ? 0 : alpha);
                         point(lastX + w, lastY, lastZ, color, alpha);
                         point(x + w, y, z, color, alpha);

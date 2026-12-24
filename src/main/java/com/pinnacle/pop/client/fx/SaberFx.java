@@ -46,6 +46,12 @@ public final class SaberFx {
 
     static boolean hasHalos() { return Compat.epicFight() && !active.isEmpty(); }
 
+    /** Same filtered blade motion as the hum, interpolated for rendering between ticks. */
+    public static float motion(ItemStack stack, float partial) {
+        Draw draw = held.get(stack);
+        return draw == null ? 0 : Mth.lerp(partial, draw.previousSpeed, draw.hum.speed);
+    }
+
     public static float extension(ItemStack stack, float partial) {
         Draw draw = held.get(stack);
         return draw == null ? (SaberItem.lit(stack) ? 1 : 0) : draw.progress(partial);
@@ -209,7 +215,7 @@ public final class SaberFx {
         Hum hum;
         int age;
         boolean closing;
-        float prevYaw, prevPitch;
+        float prevYaw, prevPitch, previousSpeed;
         SaberTrails.Tips last;
         int nextScrape;
 
@@ -228,6 +234,7 @@ public final class SaberFx {
 
         void tick(ClientLevel level, Hand hand, SaberStyle style) {
             age++;
+            previousSpeed = hum.speed;
             hum.style = style;
             LivingEntity player = hand.player;
             var mc = Minecraft.getInstance();

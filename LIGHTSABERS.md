@@ -16,7 +16,9 @@ Use Epic Fight's normal attack, sprint attack, aerial attack and innate skill co
 
 Place an echo shard at the top right of a crafting table, an amethyst shard in the center, obsidian to its right, a netherite ingot at bottom left and an iron ingot at bottom center.
 
-The default white rim is part of the blade geometry and stays visible without bloom. Changing the crystal tints the rim and aura while the face stays black. Adjust **Width**, **Tip** and **Glow** to tune the silhouette and halo. Use **J → Blade → Hilt finish** to recolor the grip and emitter separately from the blade.
+The default white rim is part of the blade geometry and stays visible without bloom. Changing the crystal tints the rim and aura while the face stays black. Thin arcs travel along both edges, sparks drift outward and the emitter flares as you ignite or swing the blade.
+
+Under **J → Blade → Blade effect**, choose Original, Lightning, Helix or Embers. Use **Fine tune → FX → Animation** to adjust pulse depth and energy speed. Under **Fine tune → Blade → Light**, adjust the emitter flare or set **Glow intensity** to zero for a plain black blade with its solid rim. Use **J → Blade → Hilt finish** to recolor the grip and emitter separately from the blade.
 
 ## Kick chains and the Obi-Ani backspin
 
