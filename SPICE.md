@@ -18,9 +18,17 @@ To take a contract, visit a Freight Fixer. Right-click the attendant or the cons
 
 ## Walking the Falcon
 
-Right-click the hull normally to ride, or sneak and right-click to enter the shared interior. Follow the forward passage around to the starboard cockpit and use the central cyan light to take the pilot seat. Crew on deck travel with the pilot. Use the orange airlock or `/falconexit` to disembark. Land first for a safe exit.
+Sneak and right-click the hull to walk aboard. A regular right-click takes a seat. Seated passengers can use `/falcondeck` in flight between jumps. To use it as the pilot, land and let the other passengers leave their seats first. Crew on deck travel with the pilot.
 
-Each ship has its own deck instance. Each hatch can hold one runner’s sealed consignment. Only that runner can retrieve it. Delivery, expiry, seizure or abandonment releases the compartment. Switching ships forfeits its protection at customs.
+From the orange airlock, turn left for the lounge and galley or right for the bunks and medbay. Continue straight to the central junction.
+
+- Follow the cyan floor markers to the starboard cockpit and right-click the central cyan light to pilot. The workshop is across the passage from the airlock.
+- Take the copper route aft to engineering. Right-click the scope in front of the reactor to check hull integrity and drive charge. The freight hold connects back to the main passage.
+- Head forward to the chart room or climb the central ladder to the lookout. Right-click either scope for the ship’s last reported position. The windows show a star field.
+
+Land first for a safe exit. Right-click the orange airlock or use `/falconexit` to disembark.
+
+Each ship has its own deck. Existing cabins upgrade when someone boards or logs back in aboard the ship. The three hatches stay in place. Each can hold one runner’s sealed consignment. Only that runner can retrieve it. Delivery, expiry, seizure or abandonment releases the compartment. Switching ships forfeits its protection at customs.
 
 ## Shared contracts and charges
 

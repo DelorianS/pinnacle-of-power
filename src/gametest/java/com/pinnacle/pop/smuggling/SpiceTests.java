@@ -32,6 +32,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -124,6 +126,40 @@ public class SpiceTests {
         } finally {buf.release();}
     }
 
+    @GameTest(template="arena",batch="falcon",timeoutTicks=300)
+    public static void upgradeCabin(GameTestHelper h) {
+        var server=h.getLevel().getServer();
+        var port=Galaxy.level(server,Naboo.WORLD);
+        var p=runner(port,"ReturningCrew");
+        var ship=mount(p,true);
+        ship.setOnGround(false);
+        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(),"falcondeck");
+        h.assertTrue(p.getVehicle()==ship,"Pilot retains control in flight");
+        ship.setOnGround(true);
+        server.getCommands().performPrefixedCommand(p.createCommandSourceStack(),"falcondeck");
+        h.assertTrue(ship.vesselId().equals(FalconCabin.hull(p)),"Landed pilot can walk below");
+
+        // Simulate logging back into an unversioned room where a bulkhead now stands.
+        var room=FalconCabin.room(p);
+        var deck=p.serverLevel();
+        var entrance=p.blockPosition();
+        var center=entrance.offset(10,-1,0);
+        var hatch=center.offset(FalconDeck.PANELS[0]);
+        room.remove("layout");
+        room.putUUID("owner0",p.getUUID());
+        room.putLong("expires0",server.overworld().getGameTime()+1000);
+        deck.setBlock(hatch,deck.getBlockState(hatch).cycle(TrapDoorBlock.OPEN),18);
+        deck.setBlock(center.above(),Blocks.SMOOTH_QUARTZ.defaultBlockState(),18);
+        position(p,center.offset(2,0,2));
+        FalconCabin.rejoin(new PlayerEvent.PlayerLoggedInEvent(p));
+        h.assertTrue(p.blockPosition().equals(entrance) && deck.isEmptyBlock(center.above()),"Safe return after rebuild");
+        h.assertTrue(deck.getBlockState(hatch).getValue(TrapDoorBlock.OPEN)
+                && deck.getBlockState(hatch.below()).is(SmugglingRegistry.SPICE_CASE.get()),"Sealed cargo and lid restored");
+        FalconCabin.leave(p,false);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(p.level()==port && !p.isPassenger(),"Airlock returns to port"))
+                .thenExecute(() -> { p.discard(); ship.discard(); }).thenSucceed();
+    }
+
     @GameTest(template="arena",batch="freight",timeoutTicks=500)
     public static void delivery(GameTestHelper h) {
         var server=h.getLevel().getServer();
@@ -162,7 +198,10 @@ public class SpiceTests {
                 && manifest.risks().get(1)<manifest.risks().get(2),"Judicial checks favor botanical covers and hull");
         var passenger=runner(port,"Deckhand");
         press(passenger,Action.ACCEPT,2);
-        FalconCabin.enter(passenger,s);
+        h.assertTrue(passenger.startRiding(s,true),"Take a passenger seat");
+        server.getCommands().performPrefixedCommand(passenger.createCommandSourceStack(),"falcondeck");
+        h.assertTrue(s.vesselId().equals(FalconCabin.hull(passenger)) && s.getControllingPassenger()==p,
+                "Passenger can move below deck without losing the pilot");
         var deck=passenger.serverLevel();
         var center=passenger.blockPosition().offset(10,-1,0);
         var occupied=center.offset(FalconDeck.PANELS[0]);

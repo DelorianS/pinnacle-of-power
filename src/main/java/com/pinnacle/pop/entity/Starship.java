@@ -271,6 +271,7 @@ public final class Starship extends Entity {
         }
         if (!p.startRiding(this)) return InteractionResult.PASS;
         if (owner == null && p instanceof ServerPlayer sp && getControllingPassenger() == sp) claim(sp);
+        if (isFalcon()) p.displayClientMessage(Component.translatable("starship.pinnacleofpower.falcon_deck"),true);
         return InteractionResult.CONSUME;
     }
 
@@ -573,14 +574,17 @@ public final class Starship extends Entity {
         }
     }
 
-    /** Lift-off and touchdown calls for a crewed ship. Resting is tested directly: a hovering pilot moves by zero. */
+    /** A hovering pilot also moves by zero, so test for support under the hull. */
+    public boolean resting() {
+        return onGround() || !level().noCollision(this, getBoundingBox().move(0, -.2, 0).deflate(.05, 0, .05));
+    }
+
     private void touchdown() {
         if (getControllingPassenger() == null) {
             airborne = grounded = 0;
             return;
         }
-        boolean resting = onGround() || !level().noCollision(this, getBoundingBox().move(0, -.2, 0).deflate(.05, 0, .05));
-        if (resting) {
+        if (resting()) {
             if (airborne > 30) level().playSound(null, this, (isFalcon() ? ShipSounds.FALCON_LANDING : ShipSounds.WAYFARER_LANDING).get(),
                     getSoundSource(), isFalcon() ? 2.2f : 1.5f, .95f + random.nextFloat() * .1f);
             airborne = 0;

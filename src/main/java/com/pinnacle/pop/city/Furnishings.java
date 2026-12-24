@@ -79,6 +79,30 @@ public final class Furnishings {
             }
         });
         blocks.register("residence_terminal", Terminal::new);
+        // Fixed ship fittings live only in the Falcon template.
+        blocks.register("falcon_tile", () -> new Block(solid(0)));
+        blocks.register("falcon_bulkhead", () -> new Block(solid(0)));
+        blocks.register("falcon_sill", () -> new Faced(loose(0), arch(false)));
+        blocks.register("falcon_cove", () -> new Faced(loose(0), arch(true)));
+        blocks.register("falcon_banquette", () -> new Faced(loose(0), Shapes.or(
+                Block.box(0,0,0,16,8,16), Block.box(0,8,9,16,20,16))));
+        blocks.register("falcon_game_table", () -> new Block(loose(6)) {
+            private final VoxelShape table = Shapes.or(Block.box(2,0,2,14,11,14), Block.box(-5,11,-5,21,15,21));
+            @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+                return table;
+            }
+        });
+    }
+
+    /** Quarter of a pressure door, matching the steps in gen_falcon_fittings.py. */
+    private static VoxelShape arch(boolean upper) {
+        int[] depths = {14,10,8,6,5,3,2,1};
+        VoxelShape corner = Shapes.empty();
+        for (int i=0; i<depths.length; i++) {
+            int y = upper ? 14-2*i : 2*i;
+            corner = Shapes.or(corner, Block.box(0,y,16-depths[i],16,y+2,16));
+        }
+        return corner;
     }
 
     private static void add(DeferredRegister<Block> blocks, DeferredRegister<Item> items, String name, Supplier<Block> make) {
