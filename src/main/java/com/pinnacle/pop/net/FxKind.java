@@ -75,5 +75,6 @@ public final class FxKind {
     public static final int DRAIN = 60; // caster, victim, pulse tick (zero for windup)
     public static final int CEASE = 61; // caster, victim, duration
     public static final int DISPEL = 62; // beam caster or horizon id, 1 for horizon
+    public static final int COMBAT_CUE = 63; // cue, actor (-1 fixed), origin xyz, direction or end xyz, radius, tint
     private FxKind() {}
 }

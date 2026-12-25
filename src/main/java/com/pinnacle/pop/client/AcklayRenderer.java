@@ -22,11 +22,22 @@ public final class AcklayRenderer extends GeoEntityRenderer<Acklay> {
     @Override public void render(Acklay beast, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(beast, yaw, partial, pose, buffers, light);
         var move = beast.action();
-        if (!beast.isAlive() || move != BRACE && move != REAR && move != WAVE && move != RAKE) return;
+        if (!beast.isAlive() || move != BRACE && move != REAR && move != WAVE && move != RAKE && move != STUN) return;
         double progress = Math.min(1, (beast.elapsed()+partial)/move.ticks);
         int color = progress > .68 ? RED : GOLD;
         var ink = new ArenaInk(pose, buffers, beast.forward());
-        if (move == BRACE) {
+        if (move == STUN) {
+            double r=beast.getBbWidth()*.5+.45;
+            ink.arc(r-.14,r,Math.PI,0x36CDE4,65);
+            ink.arc(r-.14,r,Math.PI*(1-progress),0x64FAFF,235);
+            // Four inward-facing chevrons signal the exposed flank even without particles.
+            for (int i=0;i<4;i++) {
+                var side=new ArenaInk(pose,buffers,beast.forward().yRot(i*(float)Math.PI/2));
+                double d=r+.24+.13*Math.cos(progress*Math.PI*8);
+                side.quad(-.35,d+.25,0,d,0,d+.11,-.35,d+.36,0xBAFFFF,215);
+                side.quad(.35,d+.25,0,d,0,d+.11,.35,d+.36,0xBAFFFF,215);
+            }
+        } else if (move == BRACE) {
             double w = beast.getBbWidth()*.5+.6;
             double end = Acklay.STEP*RUSH.ticks + w;
             ink.strip(-w,0,w,end,color,40);

@@ -23,6 +23,11 @@ public final class BlasterHandling {
     private Profile profile;
     private float focus,travel;
 
+    public static boolean scoped(ServerPlayer p) {
+        var state=shooters.get(p);
+        return state!=null && state.profile!=null && state.profile.sniper && state.focus>=1f;
+    }
+
     public float focus() { return focus; }
     static void aim(ServerPlayer p,boolean held) {
         shooters.computeIfAbsent(p,k->new BlasterHandling()).until=held?p.tickCount+10:-1;

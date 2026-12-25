@@ -45,7 +45,7 @@ public class VoxelSwarm extends Power {
     private static final double ASSAULT_RANGE = 20.0;
     private static final Set<UUID> ACTIVE = new HashSet<>();
 
-    public VoxelSwarm() { super("voxel_swarm", 22, 70, 0xFF42F5B3); }
+    public VoxelSwarm() { super("voxel_swarm", 22, 70, 0xFF51F598); }
 
     public static boolean isDispersed(ServerPlayer p) { return ACTIVE.contains(p.getUUID()); }
 

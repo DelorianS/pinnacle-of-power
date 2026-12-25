@@ -44,7 +44,7 @@ public class ChainLightning extends Power {
     /** Entity -> game time its charge expires. Server thread only. */
     private static final Map<LivingEntity, Long> CHARGED = new WeakHashMap<>();
 
-    public ChainLightning() { super("chain_lightning", 25, 100, 0xFF66D9FF); }
+    public ChainLightning() { super("chain_lightning", 25, 100, 0xFFBBFF76); }
 
     private record Node(Vec3 pos, LivingEntity entity) {}
 
@@ -119,7 +119,7 @@ public class ChainLightning extends Power {
 
     private void shock(ServerPlayer p, LivingEntity t, double dmg) {
         hurtMagic(p, t, dmg);
-        t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 1, false, true));
+        t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 1, false, false, true));
         Compat.stun(t, Compat.Stun.SHORT, 0.5f);
     }
 

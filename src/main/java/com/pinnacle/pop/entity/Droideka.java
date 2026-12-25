@@ -6,6 +6,7 @@ import com.pinnacle.pop.power.impl.ForceSling;
 import com.pinnacle.pop.registry.Arsenal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import com.pinnacle.pop.net.CombatCue;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -143,8 +144,7 @@ public final class Droideka extends Monster implements GeoEntity {
         setShieldUp(false);
         if (wasUp && level() instanceof ServerLevel sLevel) {
             Vec3 center = position().add(0, 1.05, 0);
-            sLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y, center.z, 26, 0.75, 0.75, 0.75, 0.35);
-            sLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, center.x, center.y, center.z, 12, 0.65, 0.65, 0.65, 0.08);
+            CombatCue.SHATTER.burst(sLevel,center,CombatCue.SHATTER.color);
             playSound(SoundEvents.GLASS_BREAK, 0.9f, 1.45f);
             playSound(Arsenal.SHIELD.get(), 0.85f, 0.58f);
         }
@@ -244,8 +244,7 @@ public final class Droideka extends Monster implements GeoEntity {
                 Vec3 hitPos = source.getSourcePosition() != null
                         ? position().add(0, 1.05, 0).add(source.getSourcePosition().subtract(position().add(0, 1.05, 0)).normalize().scale(1.15))
                         : position().add(0, 1.05, 0);
-                sLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, hitPos.x, hitPos.y, hitPos.z, 10, 0.22, 0.22, 0.22, 0.25);
-                sLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, hitPos.x, hitPos.y, hitPos.z, 4, 0.15, 0.15, 0.15, 0.04);
+                CombatCue.BANK.burst(sLevel,hitPos,CombatCue.SHATTER.color);
                 playSound(Arsenal.SHIELD.get(), 0.70f, 1.50f + random.nextFloat() * 0.20f);
             }
             return false;

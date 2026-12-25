@@ -2,8 +2,6 @@ package com.pinnacle.pop.geonosis;
 
 import com.pinnacle.pop.util.Reward;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -24,7 +22,6 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -48,9 +45,6 @@ public final class Acklay extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(Acklay.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> HEADING = SynchedEntityData.defineId(Acklay.class, EntityDataSerializers.FLOAT);
     public static final double REACH = 5.8, ARC = Math.PI * .36, STEP = 1.05;
-    private static final DustParticleOptions AMBER = new DustParticleOptions(new Vector3f(1,.54f,.055f),1.3f);
-    private static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(1,.11f,.035f),1.45f);
-    private static final DustParticleOptions CYAN = new DustParticleOptions(new Vector3f(.18f,.85f,1),1.3f);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final ServerBossEvent bar = new ServerBossEvent(getName(), BossEvent.BossBarColor.GREEN,
             BossEvent.BossBarOverlay.NOTCHED_10);
@@ -152,7 +146,6 @@ public final class Acklay extends Monster implements GeoEntity {
             case WAVE, STUN -> {
                 playSound(SoundEvents.WARDEN_ATTACK_IMPACT, 2, .75f);
                 playSound(SoundEvents.STONE_BREAK, 2, .6f);
-                ((ServerLevel)level()).sendParticles(ParticleTypes.POOF, getX(),getY()+.4,getZ(),38,1.6,.3,1.6,.18);
             }
             default -> {}
         }
@@ -259,32 +252,5 @@ public final class Acklay extends Monster implements GeoEntity {
         if (!hasLineOfSight(p) || !hit.add(p.getUUID())) return;
         if (p.hurt(damageSources().mobAttack(this), damage + (furious ? 2 : 0)))
             p.knockback(push, getX()-p.getX(), getZ()-p.getZ());
-    }
-
-    private void mote(DustParticleOptions color, double x, double y, double z) {
-        level().addParticle(color, getX()+x, getY()+y, getZ()+z, 0,0,0);
-    }
-
-    private void warnings() {
-        int age = elapsed();
-        if (action() == Move.STUN) {
-            for (int i=0; i<3; i++) mote(CYAN, Math.cos(age*.22+i*2.094),3.25,Math.sin(age*.22+i*2.094));
-        } else if (action() == Move.WAVE || action() == Move.REAR && age%3 == 0) {
-            double r = action() == Move.WAVE ? age*.5 : 11;
-            for (int i=0; i<18; i++) {
-                double a = (i+age*.25)*Math.PI/9;
-                mote(action() == Move.WAVE ? RED : AMBER, r*Math.sin(a),.18,r*Math.cos(a));
-            }
-        } else if (action() == Move.BRACE && age%3 == 0) {
-            var f = forward();
-            for (int s : new int[]{-1,1}) for (int i=1; i<=22; i+=3)
-                mote(age >= 18 ? RED : AMBER, i*f.x + s*2.2*f.z,.16,i*f.z - s*2.2*f.x);
-        } else if (action() == Move.RAKE && age%2 == 0) {
-            double yaw = -entityData.get(HEADING)*Mth.DEG_TO_RAD;
-            for (int i=-14; i<=14; i+=2) {
-                double a = yaw + i*ARC/14;
-                mote(age>=13 ? RED : AMBER, REACH*Math.sin(a),.16,REACH*Math.cos(a));
-            }
-        }
     }
 }

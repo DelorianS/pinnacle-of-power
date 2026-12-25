@@ -1,5 +1,6 @@
 package com.pinnacle.pop.armor;
 
+import com.pinnacle.pop.net.CombatCue;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.compat.SaberClash;
@@ -8,7 +9,6 @@ import com.pinnacle.pop.item.SaberItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -38,7 +38,47 @@ public enum Plating {
     PHRIK(8, 1, ChatFormatting.LIGHT_PURPLE),
     BESKAR(7, 3, ChatFormatting.GOLD);
 
+    /** Both materials must be on the same piece. Each benefit triggers once per cast. */
+    public enum Link {
+        RELAY("Relay","10% faster ability recovery",CARBON_COTTON,PLASTOID),
+        MEDIC("Medic","Heal 1 heart on ability use",DURASTEEL,PHRIK),
+        GUARD("Guard","2 absorption hearts for 5s",BESKAR,PLASTOID);
+        final String name,bonus;
+        final Plating first, second;
+        Link(String name,String bonus,Plating first,Plating second) {
+            this.name=name; this.bonus=bonus; this.first=first; this.second=second;
+        }
+        public boolean matched(ItemStack item) { return first.installed(item) && second.installed(item); }
+        public boolean active(LivingEntity wearer) {
+            for (var piece:wearer.getArmorSlots()) if (matched(piece)) return true;
+            return false;
+        }
+        public String title() { return name; }
+        String recipe() { return first.title()+" + "+second.title(); }
+    }
+
+    private String title() {
+        return switch(this) {
+            case CARBON_COTTON -> "Carbon-Cotton";
+            case DURASTEEL -> "Durasteel";
+            case BESKAR -> "Beskar";
+            case PHRIK -> "Phrik";
+            case PLASTOID -> "Plastoid";
+        };
+    }
+
+    private String story() {
+        return switch(this) {
+            case CARBON_COTTON -> "Ilum pilots stitched this into their landing boots.";
+            case PLASTOID -> "Kamino's armorers chose it for the first clone battalions.";
+            case DURASTEEL -> "Cut from a freighter hull over the Kessel Run.";
+            case PHRIK -> "Smuggled out of the night shift, one sliver at a time.";
+            case BESKAR -> "Beneath the hammer, the metal remembers its clan.";
+        };
+    }
+
     public static final int LIMIT = 3;
+    private static final String ADDED="PinnacleAddedPlates";
     private static final TagKey<EntityType<?>> BOLTS = TagKey.create(Registries.ENTITY_TYPE,
             ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID, "blaster_bolts"));
     private static final Plating[] TYPES = values();
@@ -80,10 +120,32 @@ public enum Plating {
     @SubscribeEvent public static void plate(AnvilUpdateEvent event) {
         var armor = event.getLeft();
         if (!(armor.getItem() instanceof ArmorItem) || armor.getCount()!=1) return;
+        // Only player-fitted plates can be stripped. No refund or duplication of the material.
+        if (event.getRight().is(net.minecraft.world.item.Items.AMETHYST_SHARD) && armor.hasTag()) {
+            var result=armor.copy();
+            var tag=result.getOrCreateTag();
+            var added=tag.getList(ADDED,net.minecraft.nbt.Tag.TAG_STRING);
+            if (added.isEmpty()) return;
+            String last=added.getString(added.size()-1);
+            for (var plate:TYPES) if (plate.name().equals(last) && plate.installed(result)) {
+                tag.remove(plate.key);
+                added.remove(added.size()-1);
+                if (added.isEmpty()) tag.remove(ADDED);
+                event.setMaterialCost(1);
+                event.setCost(1);
+                event.setOutput(result);
+                return;
+            }
+            return;
+        }
         var type = material(event.getRight());
         if (type==null || type.installed(armor) || count(armor)>=LIMIT) return;
         var result = armor.copy();
         type.install(result);
+        var tag=result.getOrCreateTag();
+        var added=tag.getList(ADDED,net.minecraft.nbt.Tag.TAG_STRING);
+        added.add(net.minecraft.nbt.StringTag.valueOf(type.name()));
+        tag.put(ADDED,added);
         event.setMaterialCost(1);
         event.setCost(type.levels);
         event.setOutput(result);
@@ -100,22 +162,67 @@ public enum Plating {
                         type.description + ".source", type.levels).withStyle(ChatFormatting.GRAY)));
             }
             player.sendSystemMessage(Component.translatable("plating.pinnacleofpower.markets").withStyle(ChatFormatting.AQUA));
+            player.sendSystemMessage(Component.literal("Fit a pair on one piece. Each bonus applies once per field ability.").withStyle(ChatFormatting.GOLD));
+            for (var pair:Link.values()) player.sendSystemMessage(Component.literal(pair.name+"  •  "+pair.recipe()+"  /  "+pair.bonus));
+            player.sendSystemMessage(Component.literal("Anvil + amethyst shard + 1 level destroys the last plate you added. Original plates stay."));
             return 1;
         }));
+    }
+
+    // Match the port stock by registry ID. The expansion mods remain optional.
+    private static String provenance(ItemStack stack) {
+        var id=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (id==null) return null;
+        String key=id.toString();
+        int part=key.lastIndexOf('_');
+        if (part<0) return null;
+        return switch (key.substring(0,part)) {
+            case "star_wars_expansion:skiff_armor" -> "Sand rattles in the seams. Mos Eisley never quite lets go.";
+            case "star_wars_expansion:naboo_royal_guard_armor" -> "Theed issues these by hand on the palace steps.";
+            case "star_wars_expansion:clone_armor" -> "One of a million. The number inside belongs to one man.";
+            case "star_wars_expansion:clone_armor_501" -> "The blue paint covers a scar from Kamino.";
+            case "star_wars_expansion:clone_armor_212" -> "Geonosis dust turned the white seams rust red.";
+            case "star_wars_expansion:heavy_combat_armor" -> "A tally of shifts on Kessel lines the inner rim.";
+            case "star_wars_expansion:jedi_temple_guard_armor" -> "On Ilum the guards recite their vows in silence.";
+            case "star_wars_expansion:fallen_sith_armor" -> "The last owner scratched out the name of a master.";
+            case "swplanets:stormtrooper" -> "A Bespin customs seal still hangs from the lining.";
+            case "swplanets:beskar_armor", "star_wars_expansion:beskar_armor" -> "A clan smith struck the three oath seals into this iron.";
+            default -> null;
+        };
     }
 
     @SubscribeEvent public static void tooltip(ItemTooltipEvent event) {
         var stack = event.getItemStack();
         var lines = event.getToolTip();
         if (stack.getItem() instanceof ArmorItem) {
+            String story=provenance(stack);
+            if (story!=null) lines.add(Component.literal(story).withStyle(ChatFormatting.GRAY,ChatFormatting.ITALIC));
             int n = count(stack);
             lines.add(Component.translatable("plating.pinnacleofpower.slots", n, LIMIT)
                     .withStyle(n==LIMIT ? ChatFormatting.GOLD : ChatFormatting.DARK_AQUA));
             for (var type : TYPES) if (type.installed(stack)) lines.add(type.effect());
+            for (var pair:Link.values()) {
+                if (pair.matched(stack)) lines.add(Component.literal("◆ "+pair.name+"  •  "+pair.bonus).withStyle(ChatFormatting.GOLD));
+                else if (n<LIMIT && (pair.first.installed(stack) || pair.second.installed(stack))) {
+                    var missing=pair.first.installed(stack) ? pair.second : pair.first;
+                    lines.add(Component.literal("+ "+missing.title()+" → "+pair.name).withStyle(ChatFormatting.GRAY));
+                }
+            }
+            if (stack.hasTag()) {
+                var added=stack.getTag().getList(ADDED,net.minecraft.nbt.Tag.TAG_STRING);
+                if (!added.isEmpty()) for (var plate:TYPES)
+                    if (plate.name().equals(added.getString(added.size()-1)))
+                        lines.add(Component.literal("Amethyst at anvil destroys "+plate.title()).withStyle(ChatFormatting.DARK_GRAY));
+            }
         } else {
             var type = material(stack);
             if (type==null) return;
+            lines.add(Component.literal(type.story()).withStyle(ChatFormatting.GRAY,ChatFormatting.ITALIC));
             lines.add(type.effect());
+            for (var pair:Link.values()) if (type==pair.first || type==pair.second) {
+                var other=type==pair.first ? pair.second : pair.first;
+                lines.add(Component.literal(pair.name+" + "+other.title()+"  •  "+pair.bonus).withStyle(ChatFormatting.GOLD));
+            }
             lines.add(Component.translatable("plating.pinnacleofpower.anvil", type.levels, LIMIT).withStyle(ChatFormatting.GRAY));
         }
     }
@@ -159,8 +266,7 @@ public enum Plating {
             for (var stack : wearer.getArmorSlots()) if (type.installed(stack)) pieces++;
             if (pieces==0 || !type.protects(event.getSource())) continue;
             amount *= 1 - type.percent * Math.min(pieces,4) / 100f;
-            if (type==PHRIK) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, wearer.getX(), wearer.getY(.6),
-                    wearer.getZ(), 2+pieces, .3,.4,.3,.08);
+            if (type==PHRIK) CombatCue.PLATE.on(wearer);
         }
         if (amount<event.getAmount()) event.setAmount(amount);
     }

@@ -1,5 +1,6 @@
 package com.pinnacle.pop.entity;
 
+import com.pinnacle.pop.net.CombatCue;
 import com.pinnacle.pop.net.FxKind;
 import com.pinnacle.pop.net.FxPacket;
 import com.pinnacle.pop.net.Network;
@@ -174,7 +175,7 @@ public final class PlasmaBolt extends ThrowableProjectile {
         Vec3 aim=target.getBoundingBox().getCenter().subtract(start).normalize();
         next.shoot(aim.x,aim.y,aim.z,3,0);
         if (!world.addFreshEntity(next)) return false;
-        world.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,start.x,start.y,start.z,18,.08,.08,.08,.19);
+        CombatCue.BANK.burst(world,start,color());
         Fx.soundVar(world,start,net.minecraft.sounds.SoundEvents.TRIDENT_HIT_GROUND,.9f,1.8f);
         return true;
     }
@@ -197,6 +198,10 @@ public final class PlasmaBolt extends ThrowableProjectile {
         return level().clip(new ClipContext(start,hit.get(),ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS;
     }
+
+    private Vec3 scopeOrigin;
+
+    public void markLongShot(Vec3 origin) { scopeOrigin=origin; }
 
     private void returnToShooter(ServerLevel level, SaberDuelist fighter, ServerPlayer shooter, float damage) {
         Vec3 contact = fighter.getEyePosition().add(0,-.28,0);
@@ -221,6 +226,8 @@ public final class PlasmaBolt extends ThrowableProjectile {
         if (!(owner instanceof ServerPlayer player) || !(victim instanceof LivingEntity target)
                 || !getPersistentData().hasUUID("Gunner") || !getPersistentData().getUUID("Gunner").equals(player.getUUID()))
             return victim.hurt(source,damage);
+        if (!(target instanceof Player) && scopeOrigin!=null && target.distanceToSqr(scopeOrigin)>18*18)
+            damage+=6;
         boolean precise=!covered && headshot(target);
         if (precise) damage*=target instanceof Player?1.25f:1.5f;
 

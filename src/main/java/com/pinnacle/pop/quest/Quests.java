@@ -63,7 +63,7 @@ public final class Quests {
 
     private static final WeakHashMap<ServerPlayer, QuestGuide> lastGuide = new WeakHashMap<>();
 
-    private static CompoundTag data(Player p) { return child(PowerData.root(p), KEY); }
+    static CompoundTag data(Player p) { return child(PowerData.root(p), KEY); }
 
     private static CompoundTag child(CompoundTag tag, String key) {
         if (!tag.contains(key, Tag.TAG_COMPOUND)) tag.put(key, new CompoundTag());
@@ -246,6 +246,19 @@ public final class Quests {
         if (reputation > 0) receipt.append(Component.literal("   +" + reputation + " " + q.faction.displayName)
                 .withStyle(s -> s.withColor(q.faction.color & 0xFFFFFF)));
         Reward.CLAIM.send(p, q.title, receipt);
+        var cache=WeaponCache.forQuest(q);
+        var art=Technique.forQuest(q);
+        if (cache!=null || art!=null) {
+            var links=Component.empty();
+            if (cache!=null) links.append(Reward.link(Component.literal("["+cache.title+"]")
+                    .withStyle(style -> style.withColor(Route.WEAPONS.color)), "/quests weapons","Collect free  •  "+cache.perk));
+            if (art!=null) {
+                if (cache!=null) links.append("  ");
+                links.append(Reward.link(Component.literal("["+art.title+"]")
+                        .withStyle(style -> style.withColor(Route.ARTS.color)), "/quests abilities","Equip  •  "+art.effect));
+            }
+            Reward.LOOT.send(p,"Unlocked",links);
+        }
 
         var rest = q.line.quests().stream()
                 .filter(o -> status(p, o) != Status.CLAIMED && status(p, o) != Status.UNAVAILABLE).toList();
@@ -282,10 +295,14 @@ public final class Quests {
     }
 
     public static QuestPacket.View view(ServerPlayer p, boolean open) {
-        return view(p,open,false,false);
+        return view(p,open,null);
     }
 
-    private static QuestPacket.View view(ServerPlayer p, boolean open, boolean gear, boolean wishes) {
+    private static QuestPacket.View view(ServerPlayer p, boolean open, Route page) {
+        return view(p,open,page,false);
+    }
+
+    private static QuestPacket.View view(ServerPlayer p, boolean open, Route page, boolean wishes) {
         var all = Quest.values();
         var status = new Status[all.length];
         var progress = new int[all.length];
@@ -293,10 +310,11 @@ public final class Quests {
             status[q.ordinal()] = status(p, q);
             progress[q.ordinal()] = progress(p, q);
         }
-        return new QuestPacket.View(status, progress, tracked(p), open, QuestGuide.read(p), gear, wishes);
+        return new QuestPacket.View(status, progress, tracked(p), open, QuestGuide.read(p), page, wishes,
+                WeaponCache.issued(p),Technique.selected(p),Technique.ready(p));
     }
 
-    private static void sync(ServerPlayer p, boolean open) {
+    static void sync(ServerPlayer p, boolean open) {
         if (p.connection == null) return;
         var snapshot = view(p, open);
         lastGuide.put(p, snapshot.guide());
@@ -347,22 +365,25 @@ public final class Quests {
         if (old.contains(KEY, Tag.TAG_COMPOUND)) PowerData.root(e.getEntity()).put(KEY, old.getCompound(KEY).copy());
     }
 
+    private static int page(ServerPlayer p,Route route) {
+        refresh(p);
+        Network.CH.send(PacketDistributor.PLAYER.with(() -> p),view(p,true,route));
+        return 1;
+    }
+
     @SubscribeEvent public static void questCommands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("quests")
                 .executes(ctx -> {
                     open(ctx.getSource().getPlayerOrException());
                     return 1;
                 })
-                .then(Commands.literal("gear").executes(ctx -> {
-                    var p=ctx.getSource().getPlayerOrException();
-                    refresh(p);
-                    Network.CH.send(PacketDistributor.PLAYER.with(() -> p),view(p,true,true,false));
-                    return 1;
-                }))
+                .then(Commands.literal("gear").executes(ctx -> page(ctx.getSource().getPlayerOrException(),Route.GEAR)))
+                .then(Commands.literal("weapons").executes(ctx -> page(ctx.getSource().getPlayerOrException(),Route.WEAPONS)))
+                .then(Commands.literal("abilities").executes(ctx -> page(ctx.getSource().getPlayerOrException(),Route.ARTS)))
                 .then(Commands.literal("wishes").executes(ctx -> {
                     var p=ctx.getSource().getPlayerOrException();
                     refresh(p);
-                    Network.CH.send(PacketDistributor.PLAYER.with(() -> p),view(p,true,false,true));
+                    Network.CH.send(PacketDistributor.PLAYER.with(() -> p),view(p,true,null,true));
                     return 1;
                 }))
                 .then(Commands.literal("complete").requires(s -> s.hasPermission(2))

@@ -50,6 +50,11 @@ public final class Campaigns {
         for (var op:list(p)) if (op.contains(p)) return op;
         return null;
     }
+    public static boolean squadmates(ServerPlayer p,ServerPlayer other) {
+        var op=active(p);
+        return op!=null && op.contains(other);
+    }
+
     private static Operation nearby(ServerPlayer p,int radius) {
         for (var op:list(p)) if (!op.closed && op.level==p.level() && op.field.rally().closerToCenterThan(p.position(),radius))
             return op;

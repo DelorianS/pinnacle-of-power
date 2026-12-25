@@ -107,7 +107,7 @@ final class VoxelLight {
                 ps.translate(center.x, center.y, center.z);
                 ps.mulPose(mc.gameRenderer.getMainCamera().rotation());
                 haze(glow, ps.last().pose(), 0f, 0.14f, 1.85f + 0.12f * Mth.sin(time * 0.38f), 2.75f,
-                        0.12f, 0.82f, 0.78f, fade * 0.85f);
+                        0.07f, 0.82f, 0.33f, fade * 0.85f);
                 ps.popPose();
             }
             buffers.endBatch(glowType);
@@ -273,9 +273,9 @@ final class VoxelLight {
                 Vec3 cross = seg.cross(p);
                 Vec3 next = cross.lengthSqr() > 1e-6 ? cross.normalize().scale(width) : edge;
                 if (p.lengthSqr() > 0.55 && prev.lengthSqr() > 0.55 && power > 0.015f) {
-                    layer(p, next, 3.4f, 0.08f, 0.56f, 0.72f, power * 0.16f);
-                    layer(p, next, 1.6f, 0.20f, 0.96f, 0.82f, power * 0.45f);
-                    layer(p, next, 0.62f, 0.88f, 1.00f, 0.97f, power);
+                    layer(p, next, 3.4f, 0.04f, 0.56f, 0.26f, power * 0.16f);
+                    layer(p, next, 1.6f, 0.20f, 0.96f, 0.35f, power * 0.45f);
+                    layer(p, next, 0.62f, 0.78f, 1.00f, 0.83f, power);
                 }
                 edge = next;
             }

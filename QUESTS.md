@@ -6,9 +6,9 @@ Quests need no accepting. Every open quest watches what you already do, and prog
 
 | Control | Action |
 | --- | --- |
-| Q / E | Move between Active, Gear, Jedi, Hunter, Sith, World, Jobs and Done |
+| Q / E | Move between Active, Gear, Weapons, Abilities, Jedi, Hunter, Sith, World, Jobs and Done |
 | ↑ / ↓ or click | Choose a quest |
-| F | Navigate, cancel navigation or claim |
+| F | Navigate, cancel navigation, claim, collect or equip |
 | Route progress bar | Click a segment to inspect that step |
 | Open Story | Resume the conversation or book passage from a route tab |
 | Quest Overview | Include locked and completed quests outside the route tabs |
@@ -62,6 +62,33 @@ Existing crowns, wings and wisps become masks, twin sabers and probe droids resp
 ## Dockwire
 
 Open **HoloNet → Dockwire** on foot. The two **Scum and Villainy** contracts track your first dock job and your first freight delivery. **Echoes of the Force** follows three recordings across Ilum, Bespin and Kessel to a final transmission in the Coruscant underworld. See the [Dockwire guide](DOCKWIRE.md) for the crew, prices and clues.
+
+## Weapons and field abilities
+
+Try **First Posting** first. Claim the quest for Trail Boots, collect Dust Cutter in **/quests weapons**, then equip Breakaway in **/quests abilities**. Hit a fresh target with the blade, use Breakaway to get out of reach, then bring the Plastoid from your first Patrol to an anvil. Fitting it to the boots cuts Breakaway's recovery from 12 seconds to 10.8.
+
+Select **View quest** for directions. Claiming the quest unlocks its rewards, even if you claimed it in an earlier version. Closed careers stay visible for comparison and don't count toward your unlock total. Each weapon's first copy is free. Leave one inventory slot open. **Reissue** shows a price and asks for a second press. Replacements have the original specifications.
+
+Equip one field ability. The default key is **semicolon**. Pressing it with an empty slot opens Abilities. Change the binding under **Pinnacle of Power → Use field ability**. You can swap during recovery, but you still wait for the original cooldown. Death preserves your selection. These abilities work on foot alongside your existing powers.
+
+| Quest | Named weapon | Field ability and base recovery |
+| --- | --- | --- |
+| First Posting | **Dust Cutter** deals 3 extra damage on a full-health foe | **Breakaway** grants Speed III and Jump Boost II for 4s. 12s |
+| Under Fire | **Picket Line**, an E-11 that builds 3 less heat per shot | **Field Dressing** clears poison and heals 3 hearts. 24s |
+| Matched Pair | **Dead Letter** gives Slow Falling for 5s when you cast with it in your main hand | **Ghost Walk** hides you for 6s. Crouch and empty your hand to restrain a live mark. 35s |
+| A Steady Route | **False Bottom** adds 4 damage to a cold DL-44 shot | — |
+| Shield Breaker | **Static Rod** slows foes for 2s | **Echo Sweep** reveals visible hostiles within 16 blocks for 8s and slows them for 3s. 15s |
+| Storm over Kamino | **Rainkeeper** restores 3 mana on a lit strike, once per second | **Shelter** extinguishes your squad and grants fire resistance and Resistance II for 7s. 30s |
+| No Masters | **Quietus** deals 4 extra damage with a lit blade against foes below 30% health | **Hollow Grasp** deals 4 magic damage to up to three visible foes within 6 blocks and heals a heart per hit. 26s |
+| Prison Break | **Shift Change** banks a fully charged Aurora shot off one surface | **Second Wind** restores 30 mana and grants Regeneration II for 4s. 22s |
+| The Last Mask | **Clan's Reckoning** adds 5 melee damage with no other hostile within 6 blocks | **Hold the Line** knocks back visible foes within 5 blocks and grants Resistance II for 6s. 32s |
+| Spearhead | **Last Horizon** adds 6 damage against mobs beyond 18 blocks at full aim | **Rally Beacon** heals 3 hearts and grants Speed II and Resistance I for 8s. 45s |
+
+Look for amber brackets when Echo Sweep reveals a target. Blue panels mark protection, gold chevrons mark a rally, and red trails flow from enemies hit by Hollow Grasp. On Minimal particles, field boundaries and enemy attack warnings remain visible.
+
+Shelter and Rally Beacon include you, scoreboard allies and fellow campaign participants within 10 blocks. [Plating links](ARMOR.md#field-ability-links) trigger on successful casts.
+
+With **Star Wars Expansion** installed, Dust Cutter uses a vibroblade, Dead Letter uses an EE-3 and Static Rod uses a MagnaGuard staff. Without it you get an iron sword, a DL-44 and a diamond sword. Clan's Reckoning uses the **SW Planets** Darksaber when available and a netherite sword otherwise. The named perks and quest requirements stay the same.
 
 ## Vanguard gear
 

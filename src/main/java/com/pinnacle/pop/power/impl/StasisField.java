@@ -1,8 +1,8 @@
 package com.pinnacle.pop.power.impl;
 
+import com.pinnacle.pop.net.CombatCue;
 import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.util.Fx;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -18,9 +18,9 @@ import java.util.List;
 /** A dome where time crawls for everyone but you: enemies nearly stop, projectiles hang in the air. */
 public class StasisField extends Power {
     private static final double RADIUS = 8;
-    private static final int DURATION = 100;
+    public static final int DURATION = 100;
 
-    public StasisField() { super("stasis_field", 40, 300, 0xFFE0C3FC); }
+    public StasisField() { super("stasis_field", 40, 300, 0xFF64E78D); }
 
     @Override
     public boolean cast(ServerPlayer p, ServerLevel level) {
@@ -29,15 +29,12 @@ public class StasisField extends Power {
         Fx.sound(level, c, SoundEvents.BEACON_ACTIVATE, 1f, 0.5f);
         Fx.impact(level, c, 24, 0.3f, 8, -0.08f);
 
+        CombatCue.STASIS.field(level,c,RADIUS);
         Runnable release = () -> {
             for (Projectile pr : frozen) if (pr.isAlive()) pr.setNoGravity(false);
             Fx.sound(level, c, SoundEvents.BEACON_DEACTIVATE, 1f, 0.8f);
         };
         SorceryCast.of(p).during(DURATION, t -> {
-            if (t % 2 == 0) {
-                Fx.ring(level, ParticleTypes.END_ROD, c, RADIUS, 48, 0.2 + (t % 20) * 0.1);
-                level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y + 1, c.z, 6, RADIUS * 0.5, 1, RADIUS * 0.5, 0.02);
-            }
             // Caster moves through time faster.
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 6, 1, false, false));
             p.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 6, 1, false, false));

@@ -77,8 +77,8 @@ base = fbm(S)
 cracks_src = fbm(S, 3)
 crack = np.clip(1 - np.abs(cracks_src - 0.5) * 14, 0, 1)  # thin ridges -> cracks
 crack = np.where(crack > 0.35, crack, 0)
-rock = np.stack([0.10 + base * 0.12, 0.08 + base * 0.09, 0.08 + base * 0.08], -1)  # basalt
-hot = np.stack([np.ones_like(crack), 0.30 + 0.38 * crack ** 2, 0.04 + 0.06 * crack ** 3], -1)  # molten orange, hot core
+rock = np.stack([0.07 + base * 0.09, 0.09 + base * 0.13, 0.07 + base * 0.07], -1)  # basalt
+hot = np.stack([0.10 + 0.58 * crack ** 2, np.ones_like(crack), 0.13 + 0.19 * crack ** 3], -1)  # emerald fissures, lime core
 col = rock * (1 - crack[..., None]) + hot * crack[..., None]
 rgba = np.concatenate([np.clip(col, 0, 1), np.ones((S, S, 1))], -1)
 Image.fromarray((rgba * 255).astype(np.uint8), "RGBA").save(os.path.join(ent, "meteor.png"))

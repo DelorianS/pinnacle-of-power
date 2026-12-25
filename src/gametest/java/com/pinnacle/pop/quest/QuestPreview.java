@@ -59,6 +59,7 @@ public final class QuestPreview {
         }
         if (time == 97 && (mc.screen==null || !mc.screen.getClass().getSimpleName().equals("DatapadScreen"))) return;
         if (time >= 113 && time < 280 && !(mc.screen instanceof com.pinnacle.pop.client.QuestScreen)) return;
+        if (time>=260 && time<295) mc.getToasts().clear();
         switch (++time) {
             case 40 -> server(p -> {
                 // Set up a Knight after the Peaceful rescue.
@@ -115,33 +116,61 @@ public final class QuestPreview {
                 Quests.refresh(p);
                 Quests.claim(p,Quest.LAST_VIGIL);
             });
-            case 246 -> { for (int i=0; i<6; i++) key(GLFW.GLFW_KEY_Q); }
+            case 246 -> { for (int i=0; i<8; i++) key(GLFW.GLFW_KEY_Q); }
             case 252 -> shot("gear");
             case 254 -> { for (int i=0;i<5;i++) key(GLFW.GLFW_KEY_DOWN); }
             case 257 -> shot("crown");
-            case 258 -> { mc.options.guiScale().set(2); mc.resizeDisplay(); key(GLFW.GLFW_KEY_E); }
-            case 265 -> shot("scale2");
-            case 268 -> { mc.options.guiScale().set(4); mc.resizeDisplay(); }
-            case 272 -> key(GLFW.GLFW_KEY_Q);
-            case 276 -> shot("gear-small");
-            case 278 -> key(GLFW.GLFW_KEY_E);
-            case 280 -> { key(GLFW.GLFW_KEY_F); mc.options.guiScale().set(0); mc.resizeDisplay(); mc.setScreen(null); }
-            case 292 -> shot("hud");
+            case 258 -> {
+                key(GLFW.GLFW_KEY_E);
+                for (int i=0;i<10;i++) key(GLFW.GLFW_KEY_UP);
+            }
+            case 262 -> shot("weapons");
+            case 263 -> key(GLFW.GLFW_KEY_F);
+            case 268 -> key(GLFW.GLFW_KEY_F);
+            case 273 -> shot("issued");
+            case 274 -> server(p -> {
+                var boots=com.pinnacle.pop.armor.Vanguard.TREADS.stack();
+                var menu=new net.minecraft.world.inventory.AnvilMenu(0,p.getInventory());
+                menu.getSlot(0).set(boots);
+                menu.getSlot(1).set(new net.minecraft.world.item.ItemStack(com.pinnacle.pop.armor.Armory.PLASTOID.get()));
+                menu.createResult();
+                p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET,menu.getSlot(2).getItem().copy());
+            });
+            case 275 -> {
+                key(GLFW.GLFW_KEY_E);
+                for (int i=0;i<10;i++) key(GLFW.GLFW_KEY_UP);
+            }
+            case 280 -> key(GLFW.GLFW_KEY_F);
+            case 286 -> shot("abilities");
+            case 288 -> { mc.options.guiScale().set(4); mc.resizeDisplay(); key(GLFW.GLFW_KEY_DOWN); }
+            case 294 -> shot("abilities-large");
+            case 295 -> { mc.setScreen(null); mc.options.guiScale().set(0); mc.resizeDisplay(); }
+            case 302 -> {
+                mc.setScreen(null);
+                server(p -> {
+                    if (!Technique.activate(p)) throw new IllegalStateException("Expected an equipped ability");
+                });
+            }
             // Facing west and south of the arena, so the arrow should point right and read about 100m
-            case 300 -> server(p -> {
+            case 308 -> server(p -> {
                 p.setGameMode(GameType.CREATIVE);
                 p.getAbilities().flying = true;
                 p.onUpdateAbilities();
                 p.teleportTo(com.pinnacle.pop.space.Galaxy.level(p.server, Quest.PETRANAKI_SANDS.place.world()), .5, 130, 100.5, 90, 10);
                 Quests.track(p, Quest.PETRANAKI_SANDS);
             });
+            case 402 -> { shot("rewards"); mc.gui.getChat().clearMessages(false); }
             case 420 -> shot("arrow");
             case 426 -> mc.stop();
             default -> { }
         }
     }
 
-    private static void key(int code) { Minecraft.getInstance().screen.keyPressed(code, 0, 0); }
+    private static void key(int code) {
+        var screen = Minecraft.getInstance().screen;
+        screen.keyPressed(code, 0, 0);
+        screen.keyReleased(code, 0, 0);
+    }
 
     private static void server(Consumer<ServerPlayer> action) {
         var server = Minecraft.getInstance().getSingleplayerServer();

@@ -883,13 +883,13 @@ public final class VoxelSwarms {
 
             var type = RenderType.entityTranslucentEmissive(p.skin, false);
             model.renderToBuffer(ps, buffers.getBuffer(type), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                    0.45f, 0.96f, 0.90f, alpha);
+                    0.45f, 0.96f, 0.53f, alpha);
             buffers.endBatch(type);
 
             var wash = RenderType.entityTranslucentEmissive(InstinctLight.WHITE, false);
             ps.scale(1.012f, 1.012f, 1.012f);
             model.renderToBuffer(ps, buffers.getBuffer(wash), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                    0.42f, 0.95f, 0.88f, alpha * 0.34f);
+                    0.38f, 0.95f, 0.46f, alpha * 0.34f);
             buffers.endBatch(wash);
 
             ps.popPose();
@@ -956,9 +956,9 @@ public final class VoxelSwarms {
                              float nx, float ny, float nz,
                              float u0, float v0, float u1, float v1,
                              float shade, float tint, int light) {
-        float r = Math.min(1f, shade + tint * 0.22f);
-        float g = Math.min(1f, shade + tint * 0.44f);
-        float b = Math.min(1f, shade + tint * 0.40f);
+        float r = Math.min(1f, shade * (1f - tint * .20f) + tint * .14f);
+        float g = Math.min(1f, shade + tint * .58f);
+        float b = Math.min(1f, shade * (1f - tint * .30f) + tint * .10f);
         int ri = (int) (r * 255f), gi = (int) (g * 255f), bi = (int) (b * 255f);
 
         vc.vertex(pose, x0, y0, z0).color(ri, gi, bi, 255).uv(u0, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, nx, ny, nz).endVertex();

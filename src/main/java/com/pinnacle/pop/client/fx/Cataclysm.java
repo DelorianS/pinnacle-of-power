@@ -58,10 +58,10 @@ public final class Cataclysm {
             FLARE = tex("star_flare"), WHITE = tex("white"), RING = tex("shock_ring"), GLOW = tex("radial_glow");
 
     // Palette
-    private static final Color STAR_WHITE = new Color(255, 248, 228), STAR = new Color(255, 168, 56), STAR_DEEP = new Color(240, 64, 8);
-    private static final Color SMOKE = new Color(42, 36, 34), STEAM = new Color(210, 210, 215);
-    private static final Color VOID_WHITE = new Color(255, 236, 205), VOID_GOLD = new Color(255, 150, 48),
-            VOID_VIOLET = new Color(140, 80, 255), VOID_DEEP = new Color(45, 12, 110);
+    private static final Color STAR_WHITE = new Color(0xF3FFD0), STAR = new Color(0xAEFF4B), STAR_DEEP = new Color(0x18BB38);
+    private static final Color SMOKE = new Color(0x183421), STEAM = new Color(0xD2EFD5);
+    private static final Color VOID_WHITE = new Color(0xDAFFE1), VOID_LIME = new Color(0x84FF45),
+            VOID_JADE = new Color(0x23D676), VOID_DEEP = new Color(0x04412D);
 
     // ------------------------------------------------------------------ state
 
@@ -147,23 +147,23 @@ public final class Cataclysm {
             float flick = age < 6 ? (age % 2 == 0 ? 0.3f : 1f) : 1f;
             float out = age > ticks ? Math.max(0f, 1f - (age - ticks) / 8f) : 1f;
             d.alpha = (0.55f + 0.25f * Mth.sin(age * 0.8f)) * flick * out;
-            d.color(1f, 0.5f + 0.25f * lock, 0.12f);
+            d.color(.45f + .32f * lock, 1f, .12f);
         });
         Decals.add(HEX, c, ticks + 8, 4, (d, t, age) -> {
             d.radius = 5.5f;
             d.rot = -0.05f * age;
             d.alpha = 0.45f * (age > ticks - 4 ? Math.max(0f, 1f - (age - ticks + 4) / 8f) : 1f);
-            d.color(1f, 0.75f, 0.3f);
+            d.color(.75f, 1f, .3f);
         });
         Decals.add(Decals.RING, c, ticks, 0, (d, t, age) -> {
             d.radius = 10f * (2.2f - 1.2f * Easing.QUAD_IN.ease(t, 0, 1, 1));
             d.alpha = 0.2f + 0.7f * t;
-            d.color(1f, 0.4f, 0.08f);
+            d.color(.32f, .96f, .11f);
         });
         Decals.add(Decals.GLOW, c, ticks + 10, 0, (d, t, age) -> {
             d.radius = 12f;
             d.alpha = 0.1f + 0.5f * t;
-            d.color(1f, 0.38f, 0.08f);
+            d.color(.21f, .91f, .12f);
         });
         ClientTasks.during(ticks, t -> {
             // Heat shimmer: embers rise everywhere inside the reticle, faster near the end.
@@ -202,7 +202,7 @@ public final class Cataclysm {
         Decals.add(Decals.RING, c, 12, 0, (d, t, a) -> {
             d.radius = 1f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * 22f;
             d.alpha = 1f - t;
-            d.color(1f, 0.8f, 0.5f);
+            d.color(.8f, 1f, .5f);
         });
         Debris.ripple(l, c, 12, 0.7f);
         Debris.burst(l, c, 26, 1.0, 4.0, null);
@@ -211,7 +211,7 @@ public final class Cataclysm {
             dir = new Vec3(dir.x, Math.abs(dir.y) * 0.8 + 0.2, dir.z).normalize();
             spark(l, c.add(0, 0.5, 0), dir.scale(range(0.8f, 1.8f)), STAR_WHITE, STAR_DEEP, 1.1f, 0.12f, 14 + R.nextInt(12), 0.6f);
         }
-        SHELLS.add(new Shell(c, WHITE, true, 1f, 12f, 10, Easing.EXPO_OUT, 0.6f, 1f, 0.7f, 0.3f));
+        SHELLS.add(new Shell(c, WHITE, true, 1f, 12f, 10, Easing.EXPO_OUT, 0.6f, 0.7f, 1f, 0.3f));
         punchNear(c, 40, 0.18f);
     }
 
@@ -237,16 +237,16 @@ public final class Cataclysm {
         }
         if (age % 3 == 0) {
             Debris.burst(l, c, 3, 0.95, 4.2, null);
-            Debris.burst(l, c, 1, 0.8, 3.5, Blocks.MAGMA_BLOCK.defaultBlockState());
+            Debris.burst(l, c, 1, 0.8, 3.5, Blocks.BLACKSTONE.defaultBlockState());
         }
         if (age % 2 == 0) {
             Decals.add(Decals.RING, c, 10, 0, (d, t, a) -> {
                 d.radius = 3f + Easing.CIRC_OUT.ease(t, 0, 1, 1) * 8f;
                 d.alpha = 0.7f * (1f - t);
-                d.color(1f, 0.55f, 0.15f);
+                d.color(.55f, 1f, .15f);
             });
         }
-        if (R.nextInt(2) == 0) l.addParticle(ParticleTypes.LAVA, c.x + range(-2, 2), c.y + 0.3, c.z + range(-2, 2), 0, 0, 0);
+        if (R.nextInt(2) == 0) glow(l, c.add(range(-2, 2), .3, range(-2, 2)), new Vec3(0, .09, 0), STAR_WHITE, STAR, .24f, 12, .7f);
         // Boiling water: steam explodes upward.
         BlockPos below = BlockPos.containing(c.x, c.y - 0.5, c.z);
         if (l.getFluidState(below).is(FluidTags.WATER) || l.getFluidState(below.above()).is(FluidTags.WATER)) {
@@ -263,40 +263,40 @@ public final class Cataclysm {
         Beam b = BEAMS.get(casterId);
         if (b != null) { b.fade = 0; b.cur = b.prev = c; }
 
-        SHELLS.add(new Shell(c.add(0, 1, 0), WHITE, true, 1f, radius * 2.6f, 14, Easing.EXPO_OUT, 0.9f, 1f, 0.85f, 0.55f));
-        SHELLS.add(new Shell(c.add(0, 1, 0), WHITE, true, 2f, radius * 3.6f, 24, Easing.CIRC_OUT, 0.45f, 1f, 0.4f, 0.08f));
-        SHELLS.add(new Shell(c.add(0, 2, 0), FLARE, false, 10f, 46f, 14, Easing.EXPO_OUT, 1f, 1f, 0.9f, 0.7f));
-        SHELLS.add(new Shell(c.add(0, 2, 0), RING, false, 4f, radius * 5f, 18, Easing.EXPO_OUT, 0.9f, 1f, 0.6f, 0.2f));
+        SHELLS.add(new Shell(c.add(0, 1, 0), WHITE, true, 1f, radius * 2.6f, 14, Easing.EXPO_OUT, 0.9f, 0.85f, 1f, 0.55f));
+        SHELLS.add(new Shell(c.add(0, 1, 0), WHITE, true, 2f, radius * 3.6f, 24, Easing.CIRC_OUT, 0.45f, 0.4f, 1f, 0.08f));
+        SHELLS.add(new Shell(c.add(0, 2, 0), FLARE, false, 10f, 46f, 14, Easing.EXPO_OUT, 1f, 0.9f, 1f, 0.7f));
+        SHELLS.add(new Shell(c.add(0, 2, 0), RING, false, 4f, radius * 5f, 18, Easing.EXPO_OUT, 0.9f, 0.6f, 1f, 0.2f));
         punchNear(c, 60, 0.3f);
 
         float maxR = radius * 4.5f;
         Decals.add(Decals.RING, c, 18, 0, (d, t, a) -> {
             d.radius = 1f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * maxR;
             d.alpha = 1f - Easing.QUAD_IN.ease(t, 0, 1, 1);
-            d.color(1f, 0.85f, 0.6f);
+            d.color(.85f, 1f, .6f);
         });
         Decals.add(Decals.RING, c, 24, 5, (d, t, a) -> {
             d.radius = 1f + Easing.CIRC_OUT.ease(t, 0, 1, 1) * maxR * 0.75f;
             d.alpha = 0.8f * (1f - t);
-            d.color(1f, 0.35f, 0.06f);
+            d.color(.15f, .87f, .12f);
         });
         Decals.add(HEX, c, 30, 0, (d, t, a) -> {
             d.radius = 10f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * 14f;
             d.rot = 0.3f * t;
             d.alpha = 0.9f * (1f - t);
-            d.color(1f, 0.6f, 0.2f);
+            d.color(.6f, 1f, .2f);
         });
         // Molten crater that glows, pulses and slowly cools.
         Decals.add(Decals.GLOW, c, 200, 0, (d, t, age) -> {
             d.radius = radius * 1.6f;
             float cool = 1f - Easing.QUAD_IN.ease(t, 0, 1, 1);
             d.alpha = (0.95f + 0.15f * Mth.sin(age * 0.3f)) * cool;
-            d.color(1f, 0.3f + 0.2f * cool, 0.05f);
+            d.color(.21f + .26f * cool, .96f, .12f);
         });
 
         Debris.ripple(l, c, radius * 2.6, 1.0f);
         Debris.burst(l, c, 50, 1.4, radius, null);
-        Debris.burst(l, c, 12, 1.2, radius * 0.8, Blocks.MAGMA_BLOCK.defaultBlockState());
+        Debris.burst(l, c, 12, 1.2, radius * 0.8, Blocks.BLACKSTONE.defaultBlockState());
         Debris.burst(l, c, 8, 1.1, radius * 0.8, Blocks.BLACKSTONE.defaultBlockState());
         Debris.burst(l, c, 6, 1.0, radius * 0.8, Blocks.OBSIDIAN.defaultBlockState());
 
@@ -331,7 +331,7 @@ public final class Cataclysm {
                 Vec3 h = randomHorizontal();
                 smoke(l, c.add(h.scale(R.nextDouble() * radius)).add(0, 0.5, 0), new Vec3(0, 0.08, 0), SMOKE, range(1.5f, 3f), 60, 0.4f * cool + 0.1f);
             }
-            if (t % 6 == 0) l.addParticle(ParticleTypes.LAVA, c.x + range(-3, 3), c.y + 0.2, c.z + range(-3, 3), 0, 0, 0);
+            if (t % 6 == 0) glow(l, c.add(range(-3, 3), .2, range(-3, 3)), new Vec3(0, .09, 0), STAR_WHITE, STAR, .24f, 12, .7f);
         });
     }
 
@@ -341,10 +341,10 @@ public final class Cataclysm {
         Hole h = new Hole(c, groundY, life);
         HOLES.put(id, h);
         Vec3 ground = new Vec3(c.x, groundY, c.z);
-        SHELLS.add(new Shell(c, RING, false, 1f, 18f, 12, Easing.EXPO_OUT, 0.9f, 0.75f, 0.55f, 1f));
-        SHELLS.add(new Shell(c, FLARE, false, 3f, 16f, 10, Easing.EXPO_OUT, 0.9f, 0.85f, 0.7f, 1f));
+        SHELLS.add(new Shell(c, RING, false, 1f, 18f, 12, Easing.EXPO_OUT, 0.9f, .34f, 1f, .55f));
+        SHELLS.add(new Shell(c, FLARE, false, 3f, 16f, 10, Easing.EXPO_OUT, 0.9f, .34f, 1f, .55f));
         for (int i = 0; i < 40; i++) {
-            spark(l, c, randomUnit().scale(range(0.6f, 1.4f)), VOID_WHITE, VOID_VIOLET, 1f, 0.1f, 10 + R.nextInt(8), 0f);
+            spark(l, c, randomUnit().scale(range(0.6f, 1.4f)), VOID_WHITE, VOID_JADE, 1f, 0.1f, 10 + R.nextInt(8), 0f);
         }
         // Sigil burned under the singularity for its whole life.
         Decals.add(Decals.RUNE, ground, life + 30, 0, (d, t, age) -> {
@@ -353,12 +353,12 @@ public final class Cataclysm {
             d.rot = 0.02f * age + 0.00012f * age * age;
             float out = age > life ? Math.max(0f, 1f - (age - life) / 20f) : 1f;
             d.alpha = (0.45f + 0.15f * Mth.sin(age * 0.3f)) * out;
-            d.color(0.6f, 0.35f, 1f);
+            d.color(.3f, 1f, .56f);
         });
         Decals.add(Decals.GLOW, ground, life + 30, 0, (d, t, age) -> {
             d.radius = 18f;
             d.alpha = 0.35f * Math.min(1f, age / 20f) * (age > life ? Math.max(0f, 1f - (age - life) / 20f) : 1f);
-            d.color(0.55f, 0.22f, 1f);
+            d.color(.1f, .88f, .32f);
         });
         punchNear(c, 40, 0.15f);
     }
@@ -393,7 +393,7 @@ public final class Cataclysm {
             for (int i = 0; i < 10; i++) {
                 Vec3 dir = randomUnit();
                 double dist = range(8f, 22f);
-                spark(l, c.add(dir.scale(dist)), dir.scale(-dist / 8.0), VOID_WHITE, VOID_VIOLET, 1.6f, 0.1f, 8, 0f);
+                spark(l, c.add(dir.scale(dist)), dir.scale(-dist / 8.0), VOID_WHITE, VOID_JADE, 1.6f, 0.1f, 8, 0f);
             }
             if (t % 3 == 0) Bolts.add(c, c.add(randomUnit().scale(range(5f, 10f))), 0.8f, 5);
         });
@@ -402,13 +402,13 @@ public final class Cataclysm {
 
     private static void nova(ClientLevel l, Vec3 c, float radius, double groundY) {
         Vec3 ground = new Vec3(c.x, groundY, c.z);
-        // Light: white-hot core shell, golden blast shell, violet afterglow shell, a flare and two rings.
-        SHELLS.add(new Shell(c, WHITE, true, 0.5f, radius * 0.7f, 12, Easing.EXPO_OUT, 1f, 1f, 0.97f, 0.9f));
-        SHELLS.add(new Shell(c, WHITE, true, 1f, radius * 1.15f, 26, Easing.CIRC_OUT, 0.6f, 1f, 0.6f, 0.16f));
-        SHELLS.add(new Shell(c, WHITE, true, 2f, radius * 1.6f, 40, Easing.QUAD_OUT, 0.3f, 0.55f, 0.25f, 1f));
-        SHELLS.add(new Shell(c, FLARE, false, 10f, 90f, 18, Easing.EXPO_OUT, 1f, 1f, 0.95f, 0.85f));
-        SHELLS.add(new Shell(c, RING, false, 2f, radius * 2.2f, 26, Easing.EXPO_OUT, 1f, 1f, 0.75f, 0.4f));
-        SHELLS.add(new Shell(c, RING, false, 2f, radius * 1.5f, 34, Easing.CIRC_OUT, 0.7f, 0.6f, 0.35f, 1f));
+        // Light: white-hot core shell, lime blast shell, jade afterglow shell, a flare and two rings.
+        SHELLS.add(new Shell(c, WHITE, true, 0.5f, radius * 0.7f, 12, Easing.EXPO_OUT, 1f, 0.97f, 1f, 0.9f));
+        SHELLS.add(new Shell(c, WHITE, true, 1f, radius * 1.15f, 26, Easing.CIRC_OUT, 0.6f, 0.6f, 1f, 0.16f));
+        SHELLS.add(new Shell(c, WHITE, true, 2f, radius * 1.6f, 40, Easing.QUAD_OUT, 0.3f, .12f, .88f, .39f));
+        SHELLS.add(new Shell(c, FLARE, false, 10f, 90f, 18, Easing.EXPO_OUT, 1f, 0.95f, 1f, 0.85f));
+        SHELLS.add(new Shell(c, RING, false, 2f, radius * 2.2f, 26, Easing.EXPO_OUT, 1f, 0.75f, 1f, 0.4f));
+        SHELLS.add(new Shell(c, RING, false, 2f, radius * 1.5f, 34, Easing.CIRC_OUT, 0.7f, .34f, 1f, .55f));
         punchNear(c, 90, 0.4f);
 
         float maxR = radius * 2.6f;
@@ -416,38 +416,38 @@ public final class Cataclysm {
         Decals.add(Decals.RING, c, 24, 0, (d, t, a) -> {
             d.radius = 1f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * maxR;
             d.alpha = 1f - Easing.QUAD_IN.ease(t, 0, 1, 1);
-            d.color(1f, 0.85f, 0.6f);
+            d.color(.75f, 1f, .68f);
         });
         Decals.add(Decals.RING, ground, 26, 3, (d, t, a) -> {
             d.radius = 1f + Easing.EXPO_OUT.ease(t, 0, 1, 1) * maxR;
             d.alpha = 1f - t;
-            d.color(1f, 0.5f, 0.15f);
+            d.color(.46f, 1f, .25f);
         });
         Decals.add(Decals.RING, ground, 34, 8, (d, t, a) -> {
             d.radius = 1f + Easing.CIRC_OUT.ease(t, 0, 1, 1) * maxR * 0.7f;
             d.alpha = 0.8f * (1f - t);
-            d.color(0.6f, 0.3f, 1f);
+            d.color(.12f, .87f, .42f);
         });
         Decals.add(Decals.GLOW, ground, 260, 0, (d, t, age) -> {
             d.radius = 16f;
             float cool = 1f - Easing.QUAD_IN.ease(t, 0, 1, 1);
             d.alpha = (0.95f + 0.15f * Mth.sin(age * 0.25f)) * cool;
-            d.color(1f, 0.3f + 0.2f * cool, 0.06f);
+            d.color(.17f + .25f * cool, .94f, .29f);
         });
 
         Debris.ripple(l, ground, radius * 1.2, 1.3f);
         Debris.burst(l, ground, 80, 1.7, 12, null);
-        Debris.burst(l, ground, 16, 1.5, 10, Blocks.MAGMA_BLOCK.defaultBlockState());
+        Debris.burst(l, ground, 16, 1.5, 10, Blocks.BLACKSTONE.defaultBlockState());
         Debris.burst(l, ground, 12, 1.4, 10, Blocks.OBSIDIAN.defaultBlockState());
         Debris.burst(l, ground, 12, 1.4, 10, Blocks.CRYING_OBSIDIAN.defaultBlockState());
 
         for (int i = 0; i < 320; i++) {
             Vec3 dir = randomUnit();
-            spark(l, c, dir.scale(range(1.0f, 3.2f)), VOID_WHITE, i % 3 == 0 ? VOID_VIOLET : VOID_GOLD, 2f, 0.16f, 20 + R.nextInt(25), 0.2f);
+            spark(l, c, dir.scale(range(1.0f, 3.2f)), VOID_WHITE, i % 3 == 0 ? VOID_JADE : VOID_LIME, 2f, 0.16f, 20 + R.nextInt(25), 0.2f);
         }
         for (int i = 0; i < 50; i++) {
             Vec3 dir = randomUnit();
-            glow(l, c.add(dir.scale(2)), dir.scale(range(0.3f, 0.9f)), VOID_WHITE, i % 2 == 0 ? VOID_GOLD : VOID_VIOLET, range(3f, 6f), 18 + R.nextInt(14), 0.85f);
+            glow(l, c.add(dir.scale(2)), dir.scale(range(0.3f, 0.9f)), VOID_WHITE, i % 2 == 0 ? VOID_LIME : VOID_JADE, range(3f, 6f), 18 + R.nextInt(14), 0.85f);
         }
         for (int i = 0; i < 8; i++) Bolts.add(c, c.add(randomUnit().scale(range(10f, 20f))), 1f, 8);
         // Ground-level dust wall rolling outward, plus a rising column.
@@ -491,11 +491,11 @@ public final class Cataclysm {
             double speed = range(0.35f, 0.7f);
             Vec3 v = in.scale(speed).add(swirl.scale(speed * 0.7));
             int life = (int) Mth.clamp((dist - rad) / speed, 4, 40);
-            spark(l, p, v, VOID_WHITE, i % 3 == 0 ? VOID_VIOLET : VOID_GOLD, 1.3f, 0.08f, life, 0f);
+            spark(l, p, v, VOID_WHITE, i % 3 == 0 ? VOID_JADE : VOID_LIME, 1.3f, 0.08f, life, 0f);
         }
         if (h.age % 2 == 0) {
             Vec3 dir = randomUnit();
-            glow(l, h.c.add(dir.scale(rad * 2.2)), dir.scale(-0.12), VOID_VIOLET, VOID_DEEP, range(0.6f, 1.2f), 10, 0.6f);
+            glow(l, h.c.add(dir.scale(rad * 2.2)), dir.scale(-0.12), VOID_JADE, VOID_DEEP, range(0.6f, 1.2f), 10, 0.6f);
         }
         if (h.age % 7 == 0 && g > 0.5f) {
             Bolts.add(h.c.add(randomUnit().scale(rad)), h.c.add(randomUnit().scale(range(5f, 10f))), 0.55f, 6);
@@ -554,7 +554,7 @@ public final class Cataclysm {
             if (t.r < Math.max(0.6, rad * 0.75) || t.age > 120 || gone) {
                 if (!gone) {
                     Vec3 p = polar(t.hole.c, t.r, t.theta, t.y);
-                    glow(l, p, Vec3.ZERO, VOID_WHITE, VOID_VIOLET, 0.7f, 5, 0.8f);
+                    glow(l, p, Vec3.ZERO, VOID_WHITE, VOID_JADE, 0.7f, 5, 0.8f);
                 }
                 TORN.remove(i);
             }
@@ -639,12 +639,12 @@ public final class Cataclysm {
             float k = Mth.clamp(time / Math.max(1, b.telegraph), 0f, 1f);
             float flick = 0.6f + 0.4f * Mth.sin(time * 2.3f);
             VertexConsumer vc = additive(buffers, WHITE);
-            cylinder(vc, m, x, y0, (float) top, z, 0.06f + 0.22f * k, 10, 1f, 0.75f, 0.4f, 0.8f * flick, 1, 1, 0);
-            cylinder(vc, m, x, y0, (float) top, z, 0.3f + 0.6f * k, 12, 1f, 0.4f, 0.1f, 0.18f * flick, 1, 1, 0);
+            cylinder(vc, m, x, y0, (float) top, z, 0.06f + 0.22f * k, 10, 0.75f, 1f, 0.4f, 0.8f * flick, 1, 1, 0);
+            cylinder(vc, m, x, y0, (float) top, z, 0.3f + 0.6f * k, 12, .09f, 1f, .24f, 0.18f * flick, 1, 1, 0);
             buffers.endBatch(additiveType(WHITE));
             vc = additive(buffers, FLARE);
-            billboard(vc, m, camRot, p.add(0, 160, 0), 6f + 26f * k, time * 0.01f, 1f, 0.8f, 0.5f, 0.9f);
-            billboard(vc, m, camRot, p.add(0, 0.4, 0), 1.5f + 3f * k, -time * 0.03f, 1f, 0.6f, 0.2f, 0.8f);
+            billboard(vc, m, camRot, p.add(0, 160, 0), 6f + 26f * k, time * 0.01f, 0.8f, 1f, 0.5f, 0.9f);
+            billboard(vc, m, camRot, p.add(0, 0.4, 0), 1.5f + 3f * k, -time * 0.03f, 0.6f, 1f, 0.2f, 0.8f);
             buffers.endBatch(additiveType(FLARE));
             return;
         }
@@ -658,39 +658,39 @@ public final class Cataclysm {
         if (a <= 0.01f) return;
 
         VertexConsumer vc = additive(buffers, WHITE);
-        cylinder(vc, m, x, y0, (float) top, z, 0.85f * width * pulse, 16, 1f, 0.98f, 0.92f, a, 1, 1, 0);
+        cylinder(vc, m, x, y0, (float) top, z, 0.85f * width * pulse, 16, 0.98f, 1f, 0.92f, a, 1, 1, 0);
         buffers.endBatch(additiveType(WHITE));
 
         vc = additive(buffers, FLOW);
         float scroll = time * 0.09f;
-        cylinder(vc, m, x, y0, (float) top, z, 1.7f * width * pulse, 18, 1f, 0.82f, 0.48f, 0.85f * a, 2, 0.06f, scroll);
-        cylinder(vc, m, x, y0, (float) top, z, 2.9f * width, 20, 1f, 0.5f, 0.12f, 0.55f * a, 3, 0.04f, scroll * 0.7f);
-        cylinder(vc, m, x, y0, (float) top, z, 4.6f * width, 22, 1f, 0.3f, 0.05f, 0.24f * a, 4, 0.025f, scroll * 0.45f);
-        cylinder(vc, m, x, y0, (float) top, z, 7.0f * width, 24, 0.9f, 0.2f, 0.04f, 0.08f * a, 4, 0.015f, scroll * 0.3f);
+        cylinder(vc, m, x, y0, (float) top, z, 1.7f * width * pulse, 18, 0.82f, 1f, 0.48f, 0.85f * a, 2, 0.06f, scroll);
+        cylinder(vc, m, x, y0, (float) top, z, 2.9f * width, 20, 0.5f, 1f, 0.12f, 0.55f * a, 3, 0.04f, scroll * 0.7f);
+        cylinder(vc, m, x, y0, (float) top, z, 4.6f * width, 22, .09f, 1f, .24f, 0.24f * a, 4, 0.025f, scroll * 0.45f);
+        cylinder(vc, m, x, y0, (float) top, z, 7.0f * width, 24, .09f, 0.9f, .24f, 0.08f * a, 4, 0.015f, scroll * 0.3f);
         // Two counter-wound helix ribbons coiling down the lower column.
-        helix(vc, m, p, 3.6f * width, 46f, 3.2f, time * 0.25f, 1f, 0.7f, 0.3f, 0.7f * a, scroll);
-        helix(vc, m, p, 4.4f * width, 30f, -2.4f, -time * 0.18f, 1f, 0.45f, 0.1f, 0.45f * a, scroll);
+        helix(vc, m, p, 3.6f * width, 46f, 3.2f, time * 0.25f, 0.7f, 1f, 0.3f, 0.7f * a, scroll);
+        helix(vc, m, p, 4.4f * width, 30f, -2.4f, -time * 0.18f, 0.45f, 1f, 0.1f, 0.45f * a, scroll);
         buffers.endBatch(additiveType(FLOW));
 
         // Ground contact: a reticle and a molten pool that travel with the beam, plus pulsing heat rings.
         vc = additive(buffers, HEX);
-        flat(vc, m, p.add(0, 0.08, 0), 10.5f * Math.max(width, 0.3f), time * 0.02f, 1f, 0.55f, 0.15f, 0.55f * a);
+        flat(vc, m, p.add(0, 0.08, 0), 10.5f * Math.max(width, 0.3f), time * 0.02f, 0.55f, 1f, 0.15f, 0.55f * a);
         buffers.endBatch(additiveType(HEX));
         vc = additive(buffers, GLOW);
-        flat(vc, m, p.add(0, 0.06, 0), 9f * width, 0, 1f, 0.45f, 0.08f, 0.9f * a);
-        flat(vc, m, p.add(0, 0.07, 0), 4.5f * width, 0, 1f, 0.9f, 0.6f, 0.8f * a);
+        flat(vc, m, p.add(0, 0.06, 0), 9f * width, 0, 0.45f, 1f, 0.08f, 0.9f * a);
+        flat(vc, m, p.add(0, 0.07, 0), 4.5f * width, 0, 0.9f, 1f, 0.6f, 0.8f * a);
         buffers.endBatch(additiveType(GLOW));
         vc = additive(buffers, RING);
         for (int i = 0; i < 3; i++) {
             float ph = ((time + i * 6f) % 18f) / 18f;
-            flat(vc, m, p.add(0, 0.1, 0), (3f + 9f * Easing.CIRC_OUT.ease(ph, 0, 1, 1)) * width, 0, 1f, 0.6f, 0.2f, 0.7f * (1f - ph) * a);
+            flat(vc, m, p.add(0, 0.1, 0), (3f + 9f * Easing.CIRC_OUT.ease(ph, 0, 1, 1)) * width, 0, 0.6f, 1f, 0.2f, 0.7f * (1f - ph) * a);
         }
         buffers.endBatch(additiveType(RING));
         vc = additive(buffers, FLARE);
-        billboard(vc, m, camRot, p.add(0, 1.2, 0), (9f + 1.5f * Mth.sin(time * 1.3f)) * width, time * 0.02f, 1f, 0.85f, 0.6f, a);
-        billboard(vc, m, camRot, p.add(0, 1.2, 0), 18f * width, -time * 0.01f, 1f, 0.4f, 0.08f, 0.45f * a);
+        billboard(vc, m, camRot, p.add(0, 1.2, 0), (9f + 1.5f * Mth.sin(time * 1.3f)) * width, time * 0.02f, 0.85f, 1f, 0.6f, a);
+        billboard(vc, m, camRot, p.add(0, 1.2, 0), 18f * width, -time * 0.01f, .09f, 1f, .24f, 0.45f * a);
         // The "star" the lance falls from.
-        billboard(vc, m, camRot, p.add(0, 160, 0), 40f * width, time * 0.01f, 1f, 0.85f, 0.6f, a);
+        billboard(vc, m, camRot, p.add(0, 160, 0), 40f * width, time * 0.01f, 0.85f, 1f, 0.6f, a);
         buffers.endBatch(additiveType(FLARE));
     }
 
@@ -709,22 +709,22 @@ public final class Cataclysm {
         Vector3f n = new Vector3f(0, 1, 0).rotateX(tilt).rotateY(prec);
 
         VertexConsumer vc = additive(buffers, DISK);
-        disk(vc, m, h.c, n, diskR * 1.35f, -spin * 0.5f, 0.55f, 0.28f, 1f, 0.35f * g);
-        disk(vc, m, h.c, n, diskR, spin, 1f, 0.55f * hot, 0.18f * hot, 0.95f * g);
-        disk(vc, m, h.c, n, diskR * 0.62f, spin * 1.7f, 1f, 0.85f, 0.6f, 0.8f * g);
+        disk(vc, m, h.c, n, diskR * 1.35f, -spin * 0.5f, .12f, .88f, .39f, 0.35f * g);
+        disk(vc, m, h.c, n, diskR, spin, Math.min(.94f, .55f * hot), 1f, 0.18f * hot, 0.95f * g);
+        disk(vc, m, h.c, n, diskR * 0.62f, spin * 1.7f, 0.85f, 1f, 0.6f, 0.8f * g);
         // Einstein ring: the far side of the disk, lensed over and under the sphere.
-        billboard(vc, m, camRot, h.c, r * 2.35f, spin * 0.8f, 1f, 0.7f * hot, 0.35f * hot, 0.6f * g);
+        billboard(vc, m, camRot, h.c, r * 2.35f, spin * 0.8f, Math.min(.98f, .7f * hot), 1f, 0.35f * hot, 0.6f * g);
         buffers.endBatch(additiveType(DISK));
 
         vc = additive(buffers, RING);
         float ringR = Math.max(r, 0.05f) * 1.28f / 0.86f;
-        billboard(vc, m, camRot, h.c, ringR, 0, 1f, 0.95f, 0.85f, 0.95f * g);
-        billboard(vc, m, camRot, h.c, ringR * 1.25f, 0, 0.7f, 0.45f, 1f, 0.5f * g);
+        billboard(vc, m, camRot, h.c, ringR, 0, 0.95f, 1f, 0.85f, 0.95f * g);
+        billboard(vc, m, camRot, h.c, ringR * 1.25f, 0, .34f, 1f, .55f, 0.5f * g);
         buffers.endBatch(additiveType(RING));
 
         if (k > 0) {
             vc = additive(buffers, FLARE);
-            billboard(vc, m, camRot, h.c, 4f + 40f * k * k, time * 0.05f, 1f, 0.95f, 0.9f, k);
+            billboard(vc, m, camRot, h.c, 4f + 40f * k * k, time * 0.05f, 0.95f, 1f, 0.9f, k);
             buffers.endBatch(additiveType(FLARE));
         }
     }

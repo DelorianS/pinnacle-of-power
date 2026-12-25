@@ -246,7 +246,8 @@ public class KesselTests {
     @GameTest(template="arena",batch="armor_market")
     public static void optionalMaterials(GameTestHelper h) {
         var registry=net.minecraftforge.registries.ForgeRegistries.ITEMS;
-        for (var entry:java.util.Map.of("swplanets:plastic_plate",Plating.PLASTOID,
+        for (var entry:java.util.Map.of("ad_astra:desh_plate",Plating.DURASTEEL,
+                "swplanets:plastic_plate",Plating.PLASTOID,
                 "star_wars_expansion:plastoid",Plating.PLASTOID,"swplanets:beskar",Plating.BESKAR,
                 "star_wars_expansion:beskar_ingot",Plating.BESKAR).entrySet()) {
             var id=net.minecraft.resources.ResourceLocation.parse(entry.getKey());

@@ -244,6 +244,14 @@ final class GlowBatch {
         vertex(d.x-camX,d.y-camY,d.z-camZ,0,1,bottom,1);
     }
 
+    /** Untextured full-bright strip. Endpoint opacity permits tapered tails and soft edges. */
+    void fade(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int color,double start,double end) {
+        vertex(a.x-camX,a.y-camY,a.z-camZ,0,0,color,(float)start);
+        vertex(b.x-camX,b.y-camY,b.z-camZ,1,0,color,(float)start);
+        vertex(c.x-camX,c.y-camY,c.z-camZ,1,1,color,(float)end);
+        vertex(d.x-camX,d.y-camY,d.z-camZ,0,1,color,(float)end);
+    }
+
     private void quad(double ax, double ay, double az, double bx, double by, double bz,
                       double sx, double sy, double sz, int rgb, float alpha) {
         vertex(ax - sx, ay - sy, az - sz, 0, 1, rgb, alpha);

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "pinnacleofpower:durasteel"
+    "pinnacleofpower:durasteel",
+    { "id": "ad_astra:desh_plate", "required": false }
   ]
 }

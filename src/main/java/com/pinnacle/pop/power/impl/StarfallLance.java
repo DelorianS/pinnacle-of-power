@@ -38,7 +38,7 @@ public class StarfallLance extends Power {
     private static final double RANGE = 128, TRACK_SPEED = 0.42;
     private static final double BEAM_R = 3.2, SEAR_R = 8, MAX_DEPTH = 22, FINALE_R = 7;
 
-    public StarfallLance() { super("starfall_lance", 90, 900, 0xFFFF8A2A); }
+    public StarfallLance() { super("starfall_lance", 90, 900, 0xFFB9FF53); }
 
     @Override
     public boolean cast(ServerPlayer p, ServerLevel level) {

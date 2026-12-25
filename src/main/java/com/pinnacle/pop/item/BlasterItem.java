@@ -1,5 +1,6 @@
 package com.pinnacle.pop.item;
 
+import com.pinnacle.pop.quest.WeaponCache;
 import com.pinnacle.pop.story.FieldTraining;
 import com.pinnacle.pop.combat.BlasterHandling;
 import net.minecraft.server.level.ServerPlayer;
@@ -226,13 +227,18 @@ public final class BlasterItem extends Item {
         boolean redline=shotProfile.sniper && isRedline(targetStack) && p.isShiftKeyDown();
         if (!(p instanceof ServerPlayer shooter) || !venting(p).isEmpty()) return;
         var aim=BlasterHandling.shot(shooter,stack,shotProfile,dualActive);
+        var cache=WeaponCache.read(targetStack);
+        int draw=cache==WeaponCache.RUNNER && heat(targetStack,level)==0 ? 4 : 0;
         var bolt=PlasmaBolt.fire(p, aim, boltPower, redline ? 0xFF9831 : shotProfile.color,
-                shotProfile.damage+(redline ? 6 : 0)+(shotProfile.charged?21*power:0),
+                shotProfile.damage+draw+(redline ? 6 : 0)+(shotProfile.charged?21*power:0),
                 shotProfile.speed+(shotProfile.charged?.9f*power:0), 0, shotProfile.sound.get(), shotProfile.knockback,
                 handSide, pitchBias);
         if (shotProfile==Profile.LAST_WORD && p.isShiftKeyDown()) bolt.armRicochet();
 
-        int heat = Math.min(100, heat(targetStack, level)
+        if (cache==WeaponCache.LANCE && power>=1) bolt.armRicochet();
+        if (cache==WeaponCache.SCOPE && BlasterHandling.scoped(shooter)) bolt.markLongShot(p.position());
+
+        int heat = Math.min(100, heat(targetStack, level) - (cache==WeaponCache.RIFLE ? 3 : 0)
                 + (redline ? 12 : 0) + (shotProfile.charged ? 29 + Math.round(26 * power) : shotProfile.heatPerShot) - FieldTraining.COOLING.rank(p));
         targetStack.getOrCreateTag().remove(LENGTH);
         targetStack.getOrCreateTag().putLong(COOL, level.getGameTime() + heat);
