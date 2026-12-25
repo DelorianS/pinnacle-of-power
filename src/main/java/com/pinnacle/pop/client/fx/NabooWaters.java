@@ -105,6 +105,7 @@ public final class NabooWaters {
                 // Existing chunks or a removed fixture must never glow on their own.
                 for (BlockPos pos : Naboo.lamps()) {
                     if (pos.closerToCenterThan(eye, 140) && level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)
+                            && mc.levelRenderer.isChunkCompiled(pos)
                             && level.getBlockState(pos).is(Blocks.OCHRE_FROGLIGHT)) lamps.add(Vec3.atCenterOf(pos));
                 }
             }
