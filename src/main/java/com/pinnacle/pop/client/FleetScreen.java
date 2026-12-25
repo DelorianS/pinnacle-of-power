@@ -99,11 +99,9 @@ public final class FleetScreen extends Screen {
             destination=DeckView.name(destinationId);
         }
         if(scene.frame!=null && f.seat()!=scene.frame.seat()) {
-            mode=f.seat()==0?HELM:0;azimuth=20;elevation=25;zoom=1;
-            if(mode==HELM) {
-                restore=Minecraft.getInstance().options.getCameraType();
-                Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
-            }
+            // The pilot is still standing at the hangar console after losing a
+            // Kite. Use the flagship cameras instead of looking at the hangar wall.
+            mode=0;azimuth=0;elevation=17;zoom=1;
         }
         scene.accept(f,clock());
         for(var e:f.flashes()) switch(e.kind()) {
@@ -113,8 +111,6 @@ public final class FleetScreen extends Screen {
                     lastVolley=age;
                 }
             }
-            case SHATTER -> play(Arsenal.COLLAPSE.get(),.92f,.92f);
-            case BLAST -> play(Arsenal.BURST.get(),.67f,.3f);
             case BARRIER -> play(Arsenal.SHIELD.get(),1,.72f);
             case LIFT -> {if(age-lastLaunch>9){play(Arsenal.LAUNCH.get(),1,.53f);lastLaunch=age;}}
         }
@@ -232,7 +228,7 @@ public final class FleetScreen extends Screen {
             case GLFW_KEY_H->help=!help;
             case GLFW_KEY_F1->clean=!clean;
             case GLFW_KEY_C->{
-                mode=scene.frame.seat()!=0?(mode+1)%3:mode==HELM?0:mode==0?2:HELM;
+                mode=restore==null?(mode+1)%3:mode==HELM?0:mode==0?2:HELM;
                 azimuth=0;elevation=scene.frame.seat()==0?23:11;zoom=1;
             }
             default->{if(motion(key)==0) return super.keyPressed(key,scan,mods);}
@@ -244,9 +240,17 @@ public final class FleetScreen extends Screen {
         return (mode==HELM?DeckView.scene():scene).markers;
     }
 
+    private boolean siegeButton(double x,double y) {
+        return !clean && !help && scene.frame.ordnance().windup()>0
+                && Math.abs(x-width/2)<=54 && y>=20 && y<=47;
+    }
     @Override public boolean mouseClicked(double x,double y,int button){
         if(button==0) {
             trigger=true;
+            if(siegeButton(x,y)) {
+                selected=scene.frame.ordnance().siege();
+                return true;
+            }
             double min=19;
             for(var m:contacts()) if(hostile(m.c().kind()) && m.visible()) {
                 double d=Math.hypot(m.x()-x,m.y()-y);
@@ -310,6 +314,7 @@ public final class FleetScreen extends Screen {
         var cap=f.find(0);
         var pilot=f.find(f.seat());
         var mark=f.find(f.target());
+        var weapons=f.ordnance();
         int deployed=0,enemies=0,escorts=0,venators=0;
         for(var c:f.ships()) {
             if(c.kind()==INTERCEPTOR) deployed++;
@@ -319,10 +324,17 @@ public final class FleetScreen extends Screen {
         }
         for(var m:contacts()) {
             boolean lock=m.c().id()==f.target();
-            if(!m.visible() && !lock) continue;
-            if(mode==HELM && !lock && Math.hypot(m.x()-mx,m.y()-my)>19) continue;
+            boolean siege=m.c().id()==weapons.siege();
+            if(!m.visible() && !lock && !siege) continue;
+            if(mode==HELM && !lock && !siege && Math.hypot(m.x()-mx,m.y()-my)>19) continue;
             int col=!hostile(m.c().kind())?AQUA:lock?AMBER:RED_INK;
             int x=(int)m.x(),y=(int)m.y();
+            if(siege) {
+                for(int i=0;i<5;i++) {
+                    g.fill(x-8+i,y-21+i,x-5+i,y-19+i,0xffff5f43);
+                    g.fill(x+6-i,y-21+i,x+9-i,y-19+i,0xffff5f43);
+                }
+            }
             if(lock) {
                 int b=m.c().kind()==CRUISER?13:7;
                 for(int s:new int[]{-1,1}) for(int q:new int[]{-1,1}){
@@ -342,9 +354,9 @@ public final class FleetScreen extends Screen {
         if(f.seat()==0) {
             boolean ready=f.phase()==READY || f.phase()==WON;
             String drive=!ready?"Drive locked":deployed>0 || f.launching()?"Recover wing":"M  Hyperdrive";
-            text(g,destination+"   /   "+drive,10,35,INK);
+            if(f.phase()!=ACTIVE) text(g,destination+"   /   "+drive,10,35,INK);
         }
-        if(width>=390 && (mode!=HELM || f.phase()!=ACTIVE)) text(g,DeckView.position(pilot),10,46,MUTED);
+        if(width>=390 && f.phase()!=ACTIVE) text(g,DeckView.position(pilot),10,46,MUTED);
         String status=switch(f.phase()){
             case ACTIVE->"WAVE "+f.wave()+" / 3   ·   "+enemies+" HOSTILE";
             case REFORM->"REGROUP";
@@ -373,13 +385,33 @@ public final class FleetScreen extends Screen {
             right(g,command,height-47,AQUA);
         }
         if(mark!=null) {
-            var bearing=mark.pos().subtract(pilot.pos());
-            if(bearing.length()>(f.seat()==0?2300:1050)) right(g,"OUT OF RANGE",53,RED_INK);
-            else if(f.seat()!=0 && net.minecraft.world.phys.Vec3.directionFromRotation(pilot.pitch(),pilot.yaw()).dot(bearing.normalize())<.65)
-                right(g,"TURN TO TARGET",53,RED_INK);
-            String label=mark.kind()==CRUISER?"CRUISER":"DRONE";
-            right(g,label+"   "+mark.health(),35,AMBER);
-            bar(g,width-92,46,82,mark.health()/(mark.kind()==CRUISER?1750f:95f),AMBER);
+            boolean cruiser=mark.kind()==CRUISER;
+            right(g,(cruiser?"CRUISER":"DRONE")+"   "+mark.health(),35,AMBER);
+            bar(g,width-92,46,82,mark.health()/(cruiser?1750f:95f),AMBER);
+            if(!inRange(pilot,mark)) {
+                boolean far=mark.pos().distanceTo(pilot.pos())>(f.seat()==0?2300:1050);
+                right(g,far?"OUT OF RANGE":"TURN TO TARGET",53,RED_INK);
+            }
+        }
+        if(weapons.windup()>0) {
+            int x=width/2;
+            boolean locked=weapons.siege()==f.target();
+            int ticks=weapons.windup();
+            boolean braced=f.boost()>385 && f.boost()-385>ticks;
+            int tint=braced?AQUA:RED_INK;
+            g.fill(x-54,20,x+54,47,siegeButton(mx,my)?0xf0322531:0xdf0f1422);
+            g.drawCenteredString(font,"SIEGE BEAM  "+((ticks+19)/20)+"s",x,23,tint);
+            bar(g,x-48,33,96,1-ticks/(float)SIEGE_TICKS,tint);
+            String cue=braced?"SHIELD BRACED":ticks<=65 && f.boost()==0?"B  Shield surge":
+                    locked?"Keep firing":"Click to target";
+            g.drawCenteredString(font,cue,x,38,INK);
+        }
+        if(f.phase()==ACTIVE && (weapons.flight()>0 || mark!=null && mark.kind()==CRUISER)) {
+            boolean tracking=weapons.flight()>0;
+            String label=tracking?"TORPEDO AWAY":weapons.lock()>0?"TORPEDO LOCK":"HOLD TO LOCK";
+            text(g,label,10,40,tracking?AMBER:AQUA);
+            bar(g,10,51,82,tracking?(float)weapons.flight()/FLIGHT_TICKS:
+                    (float)weapons.lock()/LOCK_TICKS,tracking?AMBER:AQUA);
         }
         boolean idle=f.phase()==READY || f.phase()==WON || f.phase()==LOST;
         if(idle) {
@@ -409,13 +441,15 @@ public final class FleetScreen extends Screen {
             String[] rows={"FLIGHT CONTROL","W / S     Thrust / reverse",
                     "Ctrl + W    Boost     W + S    Brake","A / D     Turn       Q / E     Strafe",
                     "Space / Shift     Rise / dive","Hold right mouse     Steer and pitch",
-                    "Left mouse     Fire or select contact","Tab     Cycle targets   ·   B     Surge",
+                    "Left mouse     Target and fire",
+                    "Hold on cruiser     Auto torpedoes","Click beam alert     Target cruiser",
+                    "Tab     Cycle targets   ·   B     Surge",
                     "R     Launch / recall wing","G     Screen / focus fire / flank",
                     "C     View    Wheel     Zoom","Middle drag     Look around",
                     "F     Engage    V     Landing / crew","F1     Hide display    Esc     Deck"};
-            int l=width/2-111,y=height/2-90;
-            g.fill(l,y,l+222,y+182,0xef08172b);
-            for(int i=0;i<rows.length;i++) text(g,rows[i],l+9,y+10+i*12,i==0?AQUA:INK);
+            int l=width/2-111,y=height/2-96;
+            g.fill(l,y,l+222,y+192,0xef08172b);
+            for(int i=0;i<rows.length;i++) text(g,rows[i],l+9,y+8+i*11,i==0?AQUA:INK);
         }
     }
     private void text(GuiGraphics g,String s,int x,int y,int color){g.drawString(font,s,x,y,color);}

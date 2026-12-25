@@ -25,6 +25,8 @@ public final class FleetBattle {
     private final ArrayList<Flash> flashes=new ArrayList<>();
     private final int[] repairs=new int[9];
     private int tick, wave, order, phase, wait, helm, target=-1, heat, shield=2000, surge, doors, lastDamage, nextGun;
+    private int lock,torpedo=-1,flight,siege=-1,windup;
+    private Vec3 origin=Vec3.ZERO;
     private boolean wing;
     private float turn;
     private final Craft carrier;
@@ -92,6 +94,7 @@ public final class FleetBattle {
     }
     public boolean pilot(int bay) {
         if(bay!=0 && (!parked(bay) || phase==LOST)) return false;
+        lock=0;
         helm=bay;
         if(bay!=0) launch(bay);
         turn=0;
@@ -100,6 +103,7 @@ public final class FleetBattle {
     public void standDown() {
         if(helm!=0) fleet[helm]=null;
         helm=0;
+        lock=0;
         carrier.speed=0;
         carrier.drive.tick(false);
         turn=carrier.bank=carrier.pitch=0;
@@ -111,7 +115,7 @@ public final class FleetBattle {
     private void launch(int id) {
         var c=fleet[id]=new Craft(id,INTERCEPTOR,providence ? gallery(id,48) : carrier.view().local((id%2==0?8:-8),7,-31),carrier.yaw);
         c.launch=LAUNCH;
-        flash(LIFT,c.pos,c.pos);
+        flash(LIFT,c.pos,c.pos,id);
     }
     private void wave() {
         phase=ACTIVE;
@@ -133,6 +137,9 @@ public final class FleetBattle {
             }
         }
         target=FIRST_CRUISER;
+        // One telegraphed heavy gun per wave. Alternate sides of the formation.
+        siege=FIRST_CRUISER+(wave%2==1?1:2);
+        windup=SIEGE_TICKS;
     }
 
     private static int column(int n) {
@@ -168,15 +175,17 @@ public final class FleetBattle {
         if((commands&SURGE)!=0 && surge==0) {
             surge=460;
             shield=Math.min(2000,shield+850);
-            flash(BARRIER,carrier.pos,carrier.pos);
+            flash(BARRIER,carrier.pos,carrier.pos,0);
         }
         if(surge>0) surge--;
         if(heat>0) heat--;
         if(tick-lastDamage>65 && shield<2000) shield=Math.min(2000,shield+4);
         if(phase!=ACTIVE && tick%4==0) carrier.hp=Math.min(5000,carrier.hp+3);
         if(phase==REFORM && --wait<=0) wave();
+        int oldTarget=target;
         if(enemyAt(selected)) target=selected;
         if((commands&CYCLE)!=0 || !enemyAt(target)) cycle();
+        if(target!=oldTarget) lock=0;
         if(helm==0) drive(carrier,keys,steer,tilt);
         boolean open=wing;
         for(int i=1;i<=8;i++) {
@@ -214,26 +223,26 @@ public final class FleetBattle {
         if(helm!=0 && enemyAt(target) && tick%24==0
                 && carrier.pos.distanceToSqr(fleet[target].pos)<1800*1800)
             shoot(carrier,fleet[target],tick%48==0?46:-46,25,-46,55,GUN);
-        if((keys&FIRE)!=0 && tick>=nextGun && heat<=87 && fleet[helm].launch==0) {
-            var source=fleet[helm];
-            var mark=enemyAt(target)?fleet[target]:null;
-            boolean heavy=helm==0;
-            if(mark!=null && (source.pos.distanceTo(mark.pos)>(heavy?2300:1050) ||
-                    !heavy && source.forward().dot(mark.pos.subtract(source.pos).normalize())<.65)) mark=null;
+        Craft source=fleet[helm];
+        boolean firing=(keys&FIRE)!=0 && source.launch==0;
+        Craft mark=firing && enemyAt(target) && inRange(source.view(),fleet[target].view()) ? fleet[target] : null;
+        if(firing && tick>=nextGun && heat<=87) {
             int side=(tick/2%2==0?1:-1);
-            if(heavy) {
+            if(helm==0) {
                 for(int i=0;i<4;i++) shoot(source,mark,side*46,25,-46-i*23,23,GUN);
             } else {
                 for(int s:new int[]{-1,1}) shoot(source,mark,s*4,.5,4,24,BLUE);
             }
-            nextGun=tick+(heavy?9:4);
-            heat+=heavy?13:6;
+            nextGun=tick+(helm==0?9:4);
+            heat+=helm==0?13:6;
         }
         if(phase==ACTIVE) {
+            ordnance(source,mark);
             if(carrier.hp<=0) {
                 phase=LOST;
                 standDown();wing=false;
-                flash(SHATTER,carrier.pos,carrier.pos);
+                clearVolley();
+                siege=-1;windup=0;
             } else if(!enemyAt(target)) cycle();
             if(phase==ACTIVE && target==-1) {
                 phase=wave==3?WON:REFORM;
@@ -243,12 +252,48 @@ public final class FleetBattle {
         }
     }
 
+    private void clearVolley() {
+        torpedo=-1;
+        origin=Vec3.ZERO;
+        flight=0;
+    }
+
+    private void ordnance(Craft source,Craft mark) {
+        if(flight>0 && --flight==0) {
+            Craft victim=fleet[torpedo];
+            if(victim!=null) {
+                Vec3 hit=victim.view().local(0,18,-36);
+                flash(TORPEDO_HIT,origin,hit,torpedo);
+                damage(victim,340,victim.pos,victim.pos);
+            }
+            clearVolley();
+        }
+        // Holding fire builds a lock independently of the existing gun heat/cadence.
+        if(mark==null || mark.hp<=0 || mark.kind!=CRUISER) lock=0;
+        else if(++lock==LOCK_TICKS) {
+            lock=0;
+            torpedo=mark.id;
+            flight=FLIGHT_TICKS;
+            origin=source.view().local(0,source==carrier?27:1,source==carrier?126:5);
+            flash(TORPEDO_LAUNCH,origin,mark.pos,torpedo);
+        }
+        // Resolve the pilot's last shot before the siege gun. A kill on the
+        // discharge tick cancels it, and the gun never transfers to another ship.
+        if(windup>0 && --windup==0) {
+            shoot(fleet[siege],carrier,0,1,42,400,SIEGE_BEAM);
+            siege=-1;
+        }
+    }
+
     private static float rise(float t) {
         float x=Mth.clamp((t-.25f)*1.75f,0,1);
         return x*x*(3-2*x);
     }
     private boolean enemyAt(int id) {
         return id>=FIRST_CRUISER && id<FIRST_ESCORT && fleet[id]!=null && fleet[id].enemy();
+    }
+    private boolean cruiser(int id) {
+        return enemyAt(id) && fleet[id].kind==CRUISER;
     }
     private void cycle() {
         int start=target<FIRST_CRUISER?0:target-FIRST_CRUISER+1;
@@ -471,29 +516,41 @@ public final class FleetBattle {
         } else if(victim!=null && victim.capital()) {
             hit=victim.view().local(35*Math.sin(tick+x),16,85*Math.cos(tick+z));
         }
-        flash(color,muzzle,hit);
-        if(victim==null || victim.hp<=0) return;
+        flash(color,muzzle,hit,victim==null?-1:victim.id);
+        if(victim!=null && victim.hp>0) damage(victim,amount,muzzle,hit);
+    }
+
+    private void damage(Craft victim,int amount,Vec3 muzzle,Vec3 hit) {
         if(victim==carrier) {
-            flash(IMPACT,muzzle,hit);
+            flash(shield>0?IMPACT:HULL_HIT,muzzle,hit,0);
             lastDamage=tick;
             if(surge>385) amount/=4;
             int absorbed=Math.min(shield,amount);
             shield-=absorbed;amount-=absorbed;
         }
         victim.hp=Math.max(0,victim.hp-amount);
-        if(victim.hp==0 && victim!=carrier) {
-            fleet[victim.id]=null;
-            flash(victim.capital()?SHATTER:BLAST,victim.pos,victim.pos);
-            if(victim.id==helm) {helm=0;turn=0;}
-            if(victim.kind==INTERCEPTOR) repairs[victim.id]=340;
-        }
+        if(victim.hp!=0) return;
+        flash(victim.capital()?SHATTER:BLAST,muzzle,victim.pos,victim.id);
+        if(victim==carrier) return;
+        fleet[victim.id]=null;
+        if(victim.id==target) lock=0;
+        if(victim.id==torpedo) clearVolley();
+        if(victim.id==siege) {siege=-1;windup=0;}
+        if(victim.id==helm) {helm=0;turn=0;lock=0;}
+        if(victim.kind==INTERCEPTOR) repairs[victim.id]=340;
     }
-    private void flash(int kind,Vec3 a,Vec3 b) {
-        if(flashes.size()<100) flashes.add(new Flash(kind,a,b));
+
+    private void flash(int kind,Vec3 a,Vec3 b,int victim) {
+        if(flashes.size()<100) flashes.add(new Flash(kind,a,b,victim));
     }
+
+    private Ordnance ordnance() {
+        return new Ordnance(lock,torpedo,flight,origin,siege,windup);
+    }
+
     // A window update does not consume the helm's flash queue or send the whole battle.
     public FleetFrame window() {
-        return new FleetFrame(tick,wave,phase,0,-1,shield,0,surge,carrier.drive.status(),doors,wing,order,providence,
+        return new FleetFrame(tick,wave,phase,0,-1,shield,0,surge,carrier.drive.status(),doors,wing,order,providence,ordnance(),
                 List.of(carrier.view()),List.of());
     }
 
@@ -506,7 +563,7 @@ public final class FleetBattle {
         var ships=new ArrayList<Contact>();
         for(var c:fleet) if(c!=null) ships.add(c.view());
         return new FleetFrame(tick,wave,phase,helm,target,shield,heat,surge,fleet[helm].drive.status(),
-                doors,wing,order,providence,List.copyOf(ships),effects);
+                doors,wing,order,providence,ordnance(),List.copyOf(ships),effects);
     }
 
     public FleetFrame frame() {
@@ -518,6 +575,12 @@ public final class FleetBattle {
     public CompoundTag save() {
         CompoundTag t=new CompoundTag();
         t.putIntArray("Ops",new int[]{tick,wave,phase,wait,target,heat,shield,surge,doors,lastDamage,nextGun});
+        t.putIntArray("Ordnance",new int[]{lock,torpedo,flight,siege,windup});
+        if(flight>0) {
+            t.putDouble("LaunchX",origin.x);
+            t.putDouble("LaunchY",origin.y);
+            t.putDouble("LaunchZ",origin.z);
+        }
         t.putBoolean("Squadron",squadron);
         t.putBoolean("Providence",providence);
         t.putFloat("Turn",turn);
@@ -557,6 +620,21 @@ public final class FleetBattle {
             c.bank=tag.getFloat("Bank");c.yaw=tag.getFloat("Yaw");c.pitch=tag.getFloat("Pitch");c.speed=tag.getFloat("Speed");
             c.drive.load(tag);
             c.hp=tag.getInt("Hp");c.launch=tag.getInt("Launch");
+        }
+        // Older saves resume with idle weapons. Never bind a salvo to a reused
+        // berth or a drone if a saved target is missing.
+        int[] guns=t.getIntArray("Ordnance");
+        if(guns.length==5 && battle.phase==ACTIVE) {
+            if(battle.cruiser(battle.target)) battle.lock=Mth.clamp(guns[0],0,LOCK_TICKS-1);
+            if(battle.cruiser(guns[1]) && guns[2]>0) {
+                battle.torpedo=guns[1];
+                battle.flight=Math.min(guns[2],FLIGHT_TICKS);
+                battle.origin=new Vec3(t.getDouble("LaunchX"),t.getDouble("LaunchY"),t.getDouble("LaunchZ"));
+            }
+            if(battle.cruiser(guns[3]) && guns[4]>0) {
+                battle.siege=guns[3];
+                battle.windup=Math.min(guns[4],SIEGE_TICKS);
+            }
         }
         // Existing engagements have no escort slots. Only reinforce them once, so
         // reloading a new save cannot bring back lost ships.

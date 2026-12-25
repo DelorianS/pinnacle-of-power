@@ -2,6 +2,7 @@ package com.pinnacle.pop.fleet;
 
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.client.BridgeControls;
+import com.pinnacle.pop.client.FleetPreview;
 import com.pinnacle.pop.client.FleetScreen;
 import com.pinnacle.pop.space.Galaxy;
 import net.minecraft.client.Minecraft;
@@ -25,6 +26,7 @@ import java.util.function.Consumer;
 @Mod.EventBusSubscriber(modid="pinnacleofpower", value=Dist.CLIENT)
 public final class LandingPreview {
     private static final boolean ENABLED=Boolean.getBoolean("pop.landingPreview");
+    private static final boolean BATTLE="1".equals(System.getenv("POP_BATTLE_PREVIEW"));
     private static boolean started,ashore;
     private static int loadingScreens;
     private static volatile boolean ready;
@@ -53,6 +55,24 @@ public final class LandingPreview {
     }
     private static void next() { time=0; stage++; }
 
+    private static void battle(Minecraft mc) {
+        mc.setWindowActive(true);
+        if(stage==1 && time==2) mc.player.connection.sendCommand("venator helm");
+        if(stage==2 && time==12) server(q->{
+            var at=FlightDeck.BAYS.get(0).offset(0,96,0);
+            var level=q.serverLevel();
+            q.teleportTo(level,at.getX()+.5,at.getY(),at.getZ()-6,0,0);
+            var fighter=level.getEntitiesOfClass(DockedFighter.class,new net.minecraft.world.phys.AABB(at),DockedFighter::parked);
+            if(!fighter.isEmpty()) FleetCommand.launch(q,fighter.get(0));
+            else note("Missing fighter on first pad");
+        });
+        if(mc.screen instanceof FleetScreen station && FleetPreview.fly(station,stage==2)) {
+            station.onClose();
+            if(stage==2) { note("Battle complete"); mc.stop(); }
+            else next();
+        }
+    }
+
     @SubscribeEvent public static void update(TickEvent.ClientTickEvent e) {
         if(!ENABLED || e.phase!=TickEvent.Phase.END) return;
         var mc=Minecraft.getInstance();
@@ -60,6 +80,7 @@ public final class LandingPreview {
         if(!started && mc.screen instanceof TitleScreen && mc.getOverlay()==null) {
             started=true;
             mc.options.pauseOnLostFocus=false;
+            if(BATTLE) mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             mc.createWorldOpenFlows().createFreshLevel("Flight"+System.currentTimeMillis(),
                     new LevelSettings("Flight",GameType.CREATIVE,false,Difficulty.PEACEFUL,true,new GameRules(),WorldDataConfiguration.DEFAULT),
                     new WorldOptions(10L,false,false),a->a.registryOrThrow(Registries.WORLD_PRESET)
@@ -68,21 +89,25 @@ public final class LandingPreview {
         }
         var p=mc.player;
         if(!started || p==null || mc.level==null || mc.getSingleplayerServer()==null) return;
+        if(BATTLE && mc.screen instanceof com.pinnacle.pop.client.ChronicleScreen) mc.setScreen(null);
         var world=mc.level.dimension().location();
         boolean deck=world.equals(FleetCommand.DECK);
         if(++time%40==0 || stage==2 && time%5==0)
             note(world+" "+p.position()+" "+p.getYRot()+" "+p.getXRot()+" "+mc.screen);
+        if(BATTLE && stage>0) { battle(mc); return; }
         switch(stage) {
             case 0 -> {
                 if(time==36) server(q->{
-                    var port=Starport.get(Galaxy.level(q.server,Coruscant.CITY));
-                    port.level.setDayTime(5500);
-                    port.request();
+                    if(!BATTLE) {
+                        var port=Starport.get(Galaxy.level(q.server,Coruscant.CITY));
+                        port.level.setDayTime(5500);
+                        port.request();
+                    }
                     FleetCrewTests.commission(q);
                     note("board "+FleetCommand.board(q));
                 });
-                if(deck && time%15==0) server(q->ready=Starport.get(Galaxy.level(q.server,Coruscant.CITY)).ready());
-                if(deck && ready && mc.screen==null) next();
+                if(!BATTLE && deck && time%15==0) server(q->ready=Starport.get(Galaxy.level(q.server,Coruscant.CITY)).ready());
+                if(deck && (BATTLE || ready) && mc.screen==null) next();
             }
             case 1 -> {
                 if(time==2) p.connection.sendCommand("venator helm");

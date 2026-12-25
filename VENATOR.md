@@ -2,7 +2,7 @@
 
 ## Sith fleet command
 
-Take the **Sith Lord** oath at the Ashen Gate on Moraband to command a Providence-class dreadnaught and two sister ships. Existing Sith Lords qualify immediately. Both client and server need protocol 59.
+Take the **Sith Lord** oath at the Ashen Gate on Moraband to command a Providence-class dreadnaught and two sister ships. Existing Sith Lords qualify immediately.
 
 Fly a solo Wayfarer into orbit and choose **Board Providence** on the galaxy map or use `/providence board`. Creative captains can board from the ground. Use `/providence helm` at the bridge, **F** to start the encounter and **G** to direct the formation. Watch the side hangars open when the Kites launch.
 
@@ -107,7 +107,7 @@ Find Brushed Titanium, Carbon Cladding and Smooth Sandstone slopes under Buildin
 | Q / E | Slide sideways |
 | Space / Shift | Ascend or descend |
 | Hold right mouse | Point away from center to steer and pitch |
-| Left mouse | Click a hostile contact to lock it. Hold to fire. |
+| Left mouse | Click a hostile contact or the siege alert to target it. Hold to fire guns and lock torpedoes onto cruisers. |
 | Tab | Cycle enemy contacts, including those outside the current window |
 | G | Cycle Venator and escort orders at the flagship helm |
 | R | Launch the wing or signal it to return |
@@ -129,12 +129,20 @@ Press **F** to deploy four allied Lancer escorts. The enemy sends three, four an
 | Focus fire | Close on the locked contact and concentrate fire. Click a ship through the glass or use Tab to change targets. |
 | Flank | Split into pairs around enemy ships and deliver stronger close-range broadsides. |
 
-Launch your wing early to draw off the escorts. Target brackets are amber. The white and blue bars show carrier hull and shields. A third gold bar shows your fighter hull when flying a Kite. The center bar shows heat. Give the batteries time to cool between salvos.
+**Watch for the siege beam.** At the start of each wave a cruiser on one flank charges for six seconds. Look for the red chevron and the glow between its bows. Click the countdown to target that cruiser, hold the left mouse button and order **Focus fire** to destroy it before it fires. If it survives, press **B** in the last three seconds. A shield surge cuts the 400-point hit to 100. The alert turns blue when your surge will last through the shot.
 
-The carrier can engage a selected target within 2,300 blocks. The Kite has a 1,050-block forward firing cone. Stay within 2,600 blocks of the mothership. The clone crew fires covering salvos at your target during a personal sortie. A lost interceptor returns control to the flagship while the deck crew prepares a replacement. Repairs take 17 seconds of active flight time. Recalling your wing opens the dorsal doors for recovery.
+**Hold fire on a cruiser for 2.5 seconds** to launch a pair of guided torpedoes. The blue bar under your hull gauges shows lock progress. Releasing the button, switching targets or losing the firing angle breaks an unfinished lock. Once the bar turns gold, you can turn away or pick another target. The pair strikes one second later for 340 damage in total. Drones only need guns.
+
+Press **R** to send your Kites after the fighter screen. Amber brackets mark your target. The white and blue bars show carrier hull and shields. A third gold bar shows your fighter hull when flying a Kite. The center bar shows gun heat. The torpedo lock keeps building while the guns cool.
+
+The carrier can engage a selected target within 2,300 blocks. The Kite has a 1,050-block forward firing cone. Stay within 2,600 blocks of the mothership. The clone crew fires covering salvos at your target during a personal sortie. Losing an interceptor switches you to the flagship’s chase view while the deck crew prepares a replacement. Repairs take 17 seconds of active flight time. Recalling your wing opens the dorsal doors for recovery.
 
 ## World and multiplayer behavior
 
 The server records one flagship, its formation and encounter per commander, stationed in the last orbit reached. A ground start in Creative uses Coruscant orbit. Other players nearby in that orbit can see the fleet. The walkable flagship is the only boardable capital ship. The other capital ships maneuver in the same orbital simulation. The hull spans 500 world units and uses a fleet simulation independent of terrain chunks. In space the exterior has no terrain collision. At the starport the landed ship is built from solid blocks.
 
-The bridge and two hangars are walkable Minecraft builds in a separate protected dimension. The ship, cockpit and decks share the same eight fighter slots. Battle time pauses when you leave the controls, including while walking the deck. Your ship and encounter persist between sessions. Use protocol 48 on the client and server.
+The bridge and two hangars are walkable Minecraft builds in a separate protected dimension. The ship, cockpit and decks share the same eight fighter slots. Battle time pauses when you leave the controls, including while walking the deck. Your ship and encounter persist between sessions. Use matching builds on the client and server. The fleet feed uses protocol 79 to share target IDs, launch positions and weapon timers.
+
+## Battle preview for development
+
+Set `POP_BATTLE_PREVIEW=1` and run `gradlew.bat -PinstinctTests -PlandingPreview runClient` with Minecraft’s initial accessibility setup complete in `build/flightClient`. The script creates a disposable world, opens the bridge, holds fire through the first cruiser loss and launches a Kite. Check `build/flightClient/screenshots/battle-*.png` for bridge, chase, tactical and cockpit views. Unset the variable to run the usual landing preview.

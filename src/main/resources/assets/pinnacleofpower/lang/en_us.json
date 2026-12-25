@@ -1435,7 +1435,7 @@
   "hud.pinnacleofpower.jetpack.missile_reload": "RELOAD %ss",
   "subtitles.pinnacleofpower.jetpack_ignite": "Jetpack ignites",
   "subtitles.pinnacleofpower.jetpack_loop": "Jetpack thrusters roar",
-  "subtitles.pinnacleofpower.jetpack_missile": "Jetpack missile launches",
+  "subtitles.pinnacleofpower.jetpack_missile": "Missile launches",
   "subtitles.pinnacleofpower.jetpack_explode": "Concussion missile detonates",
   "block.pinnacleofpower.holotable_console": "Venator Holotable Console",
   "block.pinnacleofpower.holotable_emitter": "Venator Holotable Emitter",
