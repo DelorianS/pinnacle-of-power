@@ -17,8 +17,10 @@ final class LocalTalk {
         String place;
         if (Coruscant.CITY.equals(id)) place = speaker.getY() < 34 ? "lower_city" : "skyport";
         else if (Bespin.WORLD.equals(id)) place = "bespin";
-        else if (Naboo.WORLD.equals(id)) place = speaker.getY() < 95 ? "quay" : "theed";
-        else if (TrialGenerator.KAMINO.equals(id)) place = "kamino";
+        else if (Naboo.WORLD.equals(id)) {
+            place = Naboo.districtName(speaker.getBlockX(),speaker.getBlockY(),speaker.getBlockZ()).equals("otoh")
+                    ? "otoh" : speaker.getY() < 95 ? "quay" : "theed";
+        } else if (TrialGenerator.KAMINO.equals(id)) place = "kamino";
         else if (TrialGenerator.ILUM.equals(id)) place = "ilum";
         else if (TatooineTowns.WORLD.equals(id)) place = "dunes";
         else if (Level.OVERWORLD.location().equals(id)) place = "village";
@@ -28,7 +30,8 @@ final class LocalTalk {
         boolean localOnly = speaker.kind == Species.VELI_GUIDE && !Coruscant.CITY.equals(id);
         boolean local = turn%2==0 || localOnly;
         int offset = speaker.getUUID().hashCode();
-        int index = local ? Math.floorMod(offset+(localOnly ? turn : turn/2),3)
+        int localLines = Naboo.WORLD.equals(id) ? 4 : 3;
+        int index = local ? Math.floorMod(offset+(localOnly ? turn : turn/2),localLines)
                 : Math.floorMod(offset+turn/2,4);
         String topic = local ? place : speaker.kind.id;
         return Component.translatable("dialogue.pinnacleofpower.speaker", speaker.getDisplayName(),

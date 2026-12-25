@@ -1493,5 +1493,50 @@
       "pinnacleofpower:life/aqualish_stevedore_alarm_0",
       "pinnacleofpower:life/aqualish_stevedore_alarm_1"
     ]
+  },
+  "gungan_resident_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_speech",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_speech_0"
+    ]
+  },
+  "gungan_resident_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_speech",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_speech_1"
+    ]
+  },
+  "gungan_resident_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_speech",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_speech_2"
+    ]
+  },
+  "gungan_resident_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_speech",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_speech_3"
+    ]
+  },
+  "gungan_resident_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_speech",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_speech_4"
+    ]
+  },
+  "gungan_resident_call": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_call",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_call_0",
+      "pinnacleofpower:life/gungan_resident_call_1",
+      "pinnacleofpower:life/gungan_resident_call_2"
+    ]
+  },
+  "gungan_resident_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_alarm",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_alarm_0",
+      "pinnacleofpower:life/gungan_resident_alarm_1"
+    ]
   }
 }

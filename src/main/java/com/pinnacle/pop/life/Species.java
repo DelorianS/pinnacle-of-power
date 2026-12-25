@@ -38,7 +38,8 @@ public enum Species {
     RUST_SAIL(1.1f, 1.4f, 1, 24, .27, 0xb35437,0x77dbca),
     RODIAN_MECHANIC(.65f, 1.95f, .88f, 22, .29, 0x61964a,0xe47b39),
     DUROS_PILOT(.63f, 2.04f, .98f, 20, .27, 0x47969e,0xe34639),
-    AQUALISH_STEVEDORE(.81f, 1.93f, .96f, 30, .23, 0x654440,0xffdfae);
+    AQUALISH_STEVEDORE(.81f, 1.93f, .96f, 30, .23, 0x654440,0xffdfae),
+    GUNGAN_RESIDENT(.68f, 2.10f, 1, 24, .26, 0xc7824d,0x27968f);
 
     public static final Map<String,Species> HABITATS = Map.of(
             "swplanets:tatooine", DUNE_BELLOW, "swplanets:hot", RIME_STRIDER,
@@ -72,7 +73,7 @@ public enum Species {
     public boolean citizen() {
         return switch (this) {
             case VELI_GUIDE, ORRI_BROKER, KESH_COURIER, ITHORIAN_BOTANIST, SELN_SURVEYOR, VEYR_NAVIGATOR,
-                    RODIAN_MECHANIC, DUROS_PILOT, AQUALISH_STEVEDORE -> true;
+                    RODIAN_MECHANIC, DUROS_PILOT, AQUALISH_STEVEDORE, GUNGAN_RESIDENT -> true;
             default -> false;
         };
     }

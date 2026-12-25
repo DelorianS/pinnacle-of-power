@@ -41,7 +41,9 @@ pigments = {
     'aqualish_stevedore': ['795447 402c35 eedab3','634952 322438 f9d99d','915b42 512d30 f3e1be',
                            '55434a 281e31 dec5a5','8c7065 503c3d fff0d7','5d6473 343143 ecd8b4'],
     'human': ['b77955 84503d dca27b','e6ad88 ad715b ffd6af','81503d 562f29 b77a55',
-              'c88a62 975840 f5b582','ebb58a ba7055 fbd3b1','9e6248 673d35 d59266']
+              'c88a62 975840 f5b582','ebb58a ba7055 fbd3b1','9e6248 673d35 d59266'],
+    'gungan_resident': ['c7824d 7b3f36 fbd39b','d99e6c 905043 ffe2b6','bc7660 703545 ffc7ad',
+                        'aa8251 654131 f3d3a4','c08b62 6d3a36 f9c9a3','af7552 724237 ffd69b']
 }
 # Jacket, edging, hide, lining, sash.
 outfits = [
@@ -59,6 +61,12 @@ for index, (name, tones) in enumerate(pigments.items()):
             jacket, sash = 'd1d4c7', '314464'
         if n == 0 and name == 'aqualish_stevedore':
             jacket, sash = '997042', '572d2b'
+        if name == 'gungan_resident':
+            jacket, trim, hide, lining, sash = [
+                '205359 e6b269 372635 8fb6b4 288a85', '393250 f6c478 442b35 dda989 b6443e',
+                '353c53 f5d083 433138 94c5c4 296b79', '562f45 e9b969 3c2932 ead3aa 994459',
+                '5e3b33 d79f57 392432 d3b782 278a7c', '304964 f6c567 363144 d8ebde 397ea2'
+            ][n].split()
         colors.setdefault(name, []).append(
             f'{base} {shadow} {jacket} {trim} {hide} 93f4fd {lining} 789197 {sash} 161322 b47b41 {pale}')
 
@@ -83,6 +91,8 @@ def paint(name, v, palette):
         ink.append((78,40,75))
     if name == 'aqualish_stevedore':
         ink.append((210,124,38))
+    if name == 'gungan_resident':
+        ink.append((235,149,36))
 
     def shade(col, delta):
         return tuple(max(0,min(255,c+delta)) for c in ink[col])
@@ -177,7 +187,7 @@ def paint(name, v, palette):
             side(4,9,2,1,5)
             side(1,12,2,1,6)
     if name in ('ithorian_botanist','seln_surveyor','veyr_navigator',
-                'rodian_mechanic','duros_pilot','aqualish_stevedore'):
+                'rodian_mechanic','duros_pilot','aqualish_stevedore','gungan_resident'):
         # Long organic surfaces use full-width swatches for UVs wider than a standard tile.
         for i, col in enumerate((0,1,11,8)):
             u=i*64
@@ -308,9 +318,31 @@ def paint(name, v, palette):
     rect(160,y+7,24,1,10)
     mark(1,3,4,3,7)
     mark(2,4,2,1,5)
+    if name == 'gungan_resident':
+        # Irregular rosettes run down the soft ears. Use separate UVs for each hinged section.
+        for u,row,w,h,d in ((192,96,5,10,8),(192,120,4,13,10),(192,148,3,10,8),(224,148,2,5,5)):
+            left,top=wrap(u,row,w,h,d,0)
+            for side in (u,left+w):
+                for j in range(h):
+                    rect(side,top+j,1,1,11,-32)
+                    rect(side+d-2,top+j,2,1,1,15)
+                for j in range(0,h-1,4):
+                    spot=side+1+rng.randrange(max(1,d-5))
+                    rect(spot,top+j,min(3,d-3),2,1,4)
+                    rect(spot+1,top+j,1,1,0,17)
+            for j in range(2,h,5):
+                rect(left,top+j,w,1,1,16)
+        for i in range(50):
+            u,row = rng.randrange(1,61),rng.randrange(65,94)
+            rect(u,row,2,1,1,15)
+            rect(u,row+1,1,1,11,-28)
+        # Braided collar with a brass rim, repeated around the back.
+        for i in range(58):
+            rect(128+i,107+i%5//2,1,2,10,i%3*7)
+            rect(128+i,111,1,1,3,5)
     suffix = '_'+str(v) if v else ''
     atlas.save(OUT/f'{name}{suffix}.png')
-    if name in ('rodian_mechanic','duros_pilot','aqualish_stevedore'):
+    if name in ('rodian_mechanic','duros_pilot','aqualish_stevedore','gungan_resident'):
         materials(atlas, ink, name+suffix)
 
 
