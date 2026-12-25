@@ -296,7 +296,7 @@ public final class PlayerIdentity {
 
     private static void countStack(ItemStack stack, Map<String, Integer> counts) {
         if (stack.isEmpty() || !com.pinnacle.pop.storage.Vault.ship(stack)) return;
-        var fighter=com.pinnacle.pop.compat.ExpansionShips.hull(stack);
+        var fighter=Starship.Hull.forItem(stack);
         String label = stack.hasCustomHoverName() ? stack.getHoverName().getString() : fighter!=null ? fighter.label : stack.is(SpaceRegistry.TERN.get()) ? "Tern Shuttle" : stack.is(SpaceRegistry.FALCON.get()) ? "Fillennium Falcon" : "Wayfarer";
         counts.merge(label, stack.getCount(), Integer::sum);
     }

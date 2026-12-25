@@ -33,11 +33,16 @@ import java.util.function.Consumer;
 
 /**
  * Scripted client flight that writes screenshots to run/screenshots. Set POP_SHIP_PREVIEW to a world id, such as
- * ad_astra:moon, or "tern" / "manual" for a shuttle flight, and run {@code gradlew -PinstinctTests -PworldMods=<folder> runClient}.
+ * ad_astra:moon, "tern" / "manual" for a shuttle flight, or "fighters" for the six native hulls, and run {@code gradlew -PinstinctTests -PworldMods=<folder> runClient}.
  */
 @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, value = Dist.CLIENT)
 public final class ShipPreview {
     private static final String TARGET = System.getenv("POP_SHIP_PREVIEW");
+    private static final boolean FIGHTERS = "fighters".equals(TARGET);
+    private static final Starship.Hull[] LINEUP = {Starship.Hull.Y_WING, Starship.Hull.N1, Starship.Hull.UMBARAN,
+            Starship.Hull.Z95, Starship.Hull.ARC_170, Starship.Hull.DELTA_7B};
+    private static int fighter, chargeFrame;
+    private static final int[] CHARGE_AT = {60, 45, 26, 7};
     private static final boolean MANUAL = "manual".equals(TARGET);
     private static final boolean SHUTTLE = "tern".equals(TARGET) || MANUAL;
     private static int time = -1, elapsed;
@@ -55,11 +60,15 @@ public final class ShipPreview {
             mc.createWorldOpenFlows().createFreshLevel("ship-preview-" + System.currentTimeMillis(),
                     new LevelSettings("Ship preview", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                     new WorldOptions(47, false, false),
-                    access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(SHUTTLE ? WorldPresets.FLAT : WorldPresets.NORMAL).value().createWorldDimensions());
+                    access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(SHUTTLE || FIGHTERS ? WorldPresets.FLAT : WorldPresets.NORMAL).value().createWorldDimensions());
             return;
         }
         if (time < 0 || mc.player == null || mc.level == null) return;
         Starship ship = mc.player.getVehicle() instanceof Starship s ? s : null;
+        if (FIGHTERS) {
+            fighters(mc, ship);
+            return;
+        }
         if (SHUTTLE) {
             tern(mc, ship);
             return;
@@ -125,6 +134,97 @@ public final class ShipPreview {
                 shot("10-landed");
             }
             case 880 -> { note("finished"); mc.stop(); }
+            default -> {}
+        }
+    }
+
+    private static void fighters(Minecraft mc, Starship ship) {
+        mc.setWindowActive(true);
+        if (mc.screen instanceof com.pinnacle.pop.client.ChronicleScreen
+                || mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) mc.setScreen(null);
+        if (mc.screen != null || mc.player.tickCount < 100) return;
+        var hull = LINEUP[fighter];
+        var look = InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_GRAVE_ACCENT);
+        String name = hull.item.getPath();
+        if (time == 0) {
+            mc.options.hideGui = true;
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            note("Boarding " + name);
+            server(p -> {
+                if (p.getVehicle() instanceof Starship previous) {
+                    p.stopRiding();
+                    previous.discard();
+                }
+                var level = p.serverLevel();
+                level.setDayTime(2500);
+                var made = ModEntities.STARSHIP.get().create(level);
+                made.setHull(hull);
+                if (hull == LINEUP[0]) {
+                    startX = p.getX();
+                    startZ = p.getZ();
+                }
+                made.moveTo(startX, 155, startZ, 0, 0);
+                level.addFreshEntity(made);
+                p.teleportTo(level, made.getX(), made.getY(), made.getZ(), 0, 0);
+                p.startRiding(made, true);
+            });
+            time++;
+            return;
+        }
+        if (ship == null || ship.model() != hull) return;
+        if (time == 92) {
+            if (mc.level.dimension().location().equals(com.pinnacle.pop.city.Coruscant.CITY)) {
+                time++; // Only report the arrival once, even if several ticks run before shutdown.
+                note("finished " + ship.model() + " in " + mc.level.dimension().location());
+                mc.options.hideGui = false;
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.stop();
+            } else if (chargeFrame < CHARGE_AT.length && ship.jumpTicks() > 0 && ship.jumpTicks() <= CHARGE_AT[chargeFrame]) {
+                note("Ring charge " + ship.jumpTicks());
+                shot(name + "-charge-" + CHARGE_AT[chargeFrame++]);
+            }
+            return;
+        }
+        if (time < 49) {
+            mc.player.setXRot(0);
+            mc.player.setYRot(0);
+        }
+        mc.options.keyUp.setDown(time >= 18 && time < 62);
+        switch (++time) {
+            case 10 -> shot(name + "-cockpit");
+            case 11 -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            case 17 -> shot(name + "-idle");
+            case 24, 29, 34, 40 -> {
+                if (hull == Starship.Hull.ARC_170) shot(name + "-deploy-" + time);
+            }
+            case 45 -> {
+                note(name + " speed " + ship.getDeltaMovement().length() + " power " + ship.power);
+                shot(name + "-cruise");
+            }
+            case 46 -> {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                KeyMapping.set(look, true);
+            }
+            case 49 -> { mc.player.setYRot(-36); mc.player.setXRot(-21); }
+            case 60 -> shot(name + "-front");
+            case 62 -> {
+                KeyMapping.set(look, false);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            }
+            case 69, 77, 90 -> {
+                if (hull == Starship.Hull.ARC_170) shot(name + "-fold-" + time);
+            }
+            case 92 -> {
+                if (fighter + 1 < LINEUP.length) {
+                    fighter++;
+                    time = 0;
+                } else server(p -> {
+                    Credits.set(p, 5000);
+                    var active = (Starship)p.getVehicle();
+                    var error = active.plot(p, com.pinnacle.pop.city.Coruscant.CITY);
+                    note(error == null ? "Ring jump started" : error.getString());
+                });
+            }
             default -> {}
         }
     }

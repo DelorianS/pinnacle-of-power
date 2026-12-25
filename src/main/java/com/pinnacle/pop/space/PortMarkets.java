@@ -6,6 +6,7 @@ import com.pinnacle.pop.bespin.Bespin;
 import com.pinnacle.pop.city.Coruscant;
 import com.pinnacle.pop.city.NightLine;
 import com.pinnacle.pop.geonosis.Geonosis;
+import com.pinnacle.pop.entity.Starship.Hull;
 import com.pinnacle.pop.kessel.Kessel;
 import com.pinnacle.pop.life.Inhabitant;
 import com.pinnacle.pop.life.Species;
@@ -53,6 +54,18 @@ public final class PortMarkets {
             Mandalore.WORLD,new Port("Clan Quartermaster",Mandalore.PORT,Items.IRON_CHESTPLATE,92,Items.ANVIL,175),
             TrialGenerator.ILUM,new Port("Glacier Outpost",new BlockPos(0,96,32),Items.LEATHER_BOOTS,22,Items.POWDER_SNOW_BUCKET,40));
 
+    private record FighterOffer(ResourceLocation world, Hull hull, int price) {}
+    private static final List<FighterOffer> FIGHTERS=List.of(
+            new FighterOffer(Coruscant.CITY,Hull.XWING,3800),
+            new FighterOffer(Bespin.WORLD,Hull.TIE,3200),
+            new FighterOffer(TrialGenerator.ILUM,Hull.SNOWSPEEDER,2100),
+            new FighterOffer(TatooineTowns.WORLD,Hull.Y_WING,3400),
+            new FighterOffer(Naboo.WORLD,Hull.N1,4100),
+            new FighterOffer(Kessel.WORLD,Hull.UMBARAN,4600),
+            new FighterOffer(Coruscant.CITY,Hull.ARC_170,5200),
+            new FighterOffer(TrialGenerator.ILUM,Hull.DELTA_7B,4800),
+            new FighterOffer(Geonosis.WORLD,Hull.Z95,2900));
+
     public static Port port(ResourceLocation id) { return PORTS.get(id); }
 
     static void stock(Player player,List<Exchange.Offer> offers) {
@@ -66,11 +79,10 @@ public final class PortMarkets {
         add(local,offers,Items.TORCH,2);
         add(local,offers,Items.REDSTONE,5);
         add(local,offers,Items.MILK_BUCKET,26);
-        var fighter=id.equals(Coruscant.CITY) ? com.pinnacle.pop.entity.Starship.Hull.XWING :
-                id.equals(Bespin.WORLD) ? com.pinnacle.pop.entity.Starship.Hull.TIE :
-                id.equals(TrialGenerator.ILUM) ? com.pinnacle.pop.entity.Starship.Hull.SNOWSPEEDER : null;
-        if (fighter!=null && fighter.available()) add(local,offers,ForgeRegistries.ITEMS.getValue(fighter.item),
-                switch (fighter) { case XWING -> 3800; case TIE -> 3200; default -> 2100; });
+        for (var listing:FIGHTERS) {
+            if (listing.world.equals(id) && listing.hull.available())
+                add(local,offers,ForgeRegistries.ITEMS.getValue(listing.hull.item),listing.price);
+        }
         if (player instanceof ServerPlayer p) armory(p,id,local,offers);
         offers.addAll(0,local);
     }

@@ -11,11 +11,12 @@ public class Network {
     public static final SimpleChannel CH = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(PinnacleOfPower.MODID, "main"), Network::protocol, Network::matches, Network::matches);
 
-    // Journal rows and relic masks are indexed on both ends of the connection.
+    // The client also decodes synced starship hull ordinals.
     private static String protocol() {
         return V + "." + com.pinnacle.pop.power.Powers.count()
                 + "." + com.pinnacle.pop.quest.Quest.values().length
-                + "." + com.pinnacle.pop.relic.ForceRelic.ALL.length;
+                + "." + com.pinnacle.pop.relic.ForceRelic.ALL.length
+                + "." + com.pinnacle.pop.entity.Starship.Hull.values().length;
     }
     private static boolean matches(String version) { return protocol().equals(version); }
 

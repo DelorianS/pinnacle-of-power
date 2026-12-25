@@ -25,6 +25,7 @@ import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -142,7 +143,25 @@ public final class SpaceClient {
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void cabinHands(net.minecraftforge.client.event.RenderHandEvent e) {
             var player = Minecraft.getInstance().player;
-            if (player != null && player.getVehicle() instanceof Starship ship && ship.isShuttle()) e.setCanceled(true);
+            if (player != null && player.getVehicle() instanceof Starship ship
+                    && (ship.isShuttle() || ship.model().nativeFighter())) e.setCanceled(true);
+        }
+
+        // LevelRenderer skips entities in sections whose terrain mesh is still compiling.
+        // A fast fighter can cross several of those sections while the pilot is looking out.
+        @SubscribeEvent public static void cockpitDuringLoad(RenderLevelStageEvent e) {
+            if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+            var mc = Minecraft.getInstance();
+            if (mc.player == null || e.getCamera().getEntity() != mc.player
+                    || !(mc.player.getVehicle() instanceof Starship ship) || !ship.model().nativeFighter()
+                    || ship.level().isOutsideBuildHeight(ship.blockPosition()) || mc.levelRenderer.isChunkCompiled(ship.blockPosition())) return;
+            float partial = e.getPartialTick();
+            var relative = ship.getPosition(partial).subtract(e.getCamera().getPosition());
+            var dispatcher = mc.getEntityRenderDispatcher();
+            var buffers = mc.renderBuffers().bufferSource();
+            dispatcher.render(ship, relative.x, relative.y, relative.z, ship.getViewYRot(partial), partial,
+                    e.getPoseStack(), buffers, dispatcher.getPackedLightCoords(ship, partial));
+            buffers.endBatch(net.minecraft.client.renderer.RenderType.entityCutout(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS));
         }
 
         @SubscribeEvent public static void crew(net.minecraftforge.client.event.RenderPlayerEvent.Pre e) {
@@ -196,7 +215,7 @@ public final class SpaceClient {
                 Vec3 offset = new Vec3(0, height - ship.pivot(), 0);
                 middle = middle.add(ship.manualFlight() ? FlightAttitude.rotate(ship.rotation(partial), offset) : offset);
                 SET_POSITION.invoke(camera, middle);
-                double distance = ship.fighter() ? 14 : ship.isFalcon() ? 23 : ship.isShuttle() ? 14 : 10;
+                double distance = ship.model().nativeFighter() ? 17 : ship.fighter() ? 14 : ship.isFalcon() ? 23 : ship.isShuttle() ? 14 : 10;
                 MOVE.invoke(camera, -(double) ZOOM.invoke(camera, distance), 0d, 0d);
             } catch (ReflectiveOperationException ex) {
                 throw new IllegalStateException("Camera access", ex);

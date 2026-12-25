@@ -12,21 +12,13 @@ import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /** The expansion owns its items. Only redirect an intentional placement, never spawn a second vehicle. */
 @Mod.EventBusSubscriber(modid="pinnacleofpower")
 public final class ExpansionShips {
     public static Hull hull(ItemStack item) {
-        if (item.isEmpty()) return null;
-        var id=ForgeRegistries.ITEMS.getKey(item.getItem());
-        if (id==null || !id.getNamespace().equals("star_wars_expansion")) return null;
-        return switch (id.getPath()) {
-            case "x_wing_item" -> Hull.XWING;
-            case "tie_fighter_item" -> Hull.TIE;
-            case "snowspeeder_item" -> Hull.SNOWSPEEDER;
-            default -> null;
-        };
+        Hull hull=Hull.forItem(item);
+        return hull!=null && !hull.nativeFighter() ? hull : null;
     }
 
     @SubscribeEvent(priority=EventPriority.LOWEST)

@@ -1,5 +1,6 @@
 package com.pinnacle.pop.entity;
 
+import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.yavin.Yavin;
 import com.pinnacle.pop.util.Reward;
 import com.pinnacle.pop.mandalore.Mandalore;
@@ -66,23 +67,52 @@ public final class Starship extends Entity {
     private static final float HULL = 50;
     public enum Hull {
         WAYFARER, FALCON, TERN,
-        XWING("x_wing_item","X-Wing",4.2f,2.8f,1.7,1.05),
-        TIE("tie_fighter_item","TIE-Fighter",4.7f,5.7f,2.85,.3),
-        SNOWSPEEDER("snowspeeder_item","Snowspeeder",3.6f,1.7f,1.28,.45);
+        XWING("star_wars_expansion:x_wing_item","X-Wing",4.2f,2.8f,1.7,1.05),
+        TIE("star_wars_expansion:tie_fighter_item","TIE-Fighter",4.7f,5.7f,2.85,.3),
+        SNOWSPEEDER("star_wars_expansion:snowspeeder_item","Snowspeeder",3.6f,1.7f,1.28,.45),
+        // Flight collision width, full height, eye level, engine outlet, pad half-extents, then seats from bow to stern.
+        Y_WING("y_wing","BTL Y-wing",7.2f,2.5f,1.85,new Vec3(3.38,1.37,-7.61),4.26,7.61,4.05),
+        N1("n1_starfighter","Naboo N-1 Starfighter",7.2f,2.2f,1.85,new Vec3(4.45,1.28,-2.5),5.11,6.8,.6),
+        UMBARAN("umbaran_starfighter","Umbaran Starfighter",9f,9.4f,6.3,new Vec3(.6,6.38,-2.69),6.34,4.4,2.4),
+        ARC_170("arc_170","ARC-170 Starfighter",8.8f,3.1f,2.2,new Vec3(2.097,1.533,-4.46),8.72,6.09,1.7,0,-2.8),
+        DELTA_7B("delta_7b","Delta-7B Jedi Starfighter",9f,9.4f,5.23,new Vec3(4.82,4.68,-1.86),5.85,4.3,-1.64),
+        Z95("z95_headhunter","Clone Z-95 Headhunter",8f,2.33f,1.85,new Vec3(1.897,1.289,-6.31),7.25,6.63,-1.3);
 
-        public final net.minecraft.resources.ResourceLocation item;
+        public final ResourceLocation item;
         public final String label;
         final EntityDimensions size;
         final Vec3[] seats;
         final double center;
+        final Vec3 engine;
+        final double halfSpan, halfLength;
 
-        Hull() { item=null; label=null; size=null; seats=null; center=0; }
-        Hull(String path,String label,float width,float height,double center,double z) {
-            this.item=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("star_wars_expansion",path);
+        Hull() {
+            item=null; label=null; size=null; seats=null; center=0;
+            engine=null; halfSpan=halfLength=0;
+        }
+        Hull(String id,String label,float width,float height,double center,double z) {
+            this(id,label,width,height,center,null,width/2,width/2,z);
+        }
+        Hull(String id,String label,float width,float height,double center,Vec3 engine,
+             double halfSpan,double halfLength,double... stations) {
+            this.item=id.contains(":") ? ResourceLocation.parse(id) : ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID,id);
             this.label=label;
             this.size=EntityDimensions.fixed(width,height);
             this.center=center;
-            this.seats=new Vec3[]{new Vec3(0,center-EYE,z)};
+            this.engine=engine;
+            this.halfSpan=halfSpan;
+            this.halfLength=halfLength;
+            this.seats=new Vec3[stations.length];
+            for (int i=0;i<stations.length;i++) seats[i]=new Vec3(0,center-EYE,stations[i]);
+        }
+        public boolean nativeFighter() {
+            return item!=null && item.getNamespace().equals(PinnacleOfPower.MODID);
+        }
+        public static Hull forItem(ItemStack stack) {
+            if (stack.isEmpty()) return null;
+            var id=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+            for (var hull:MODELS) if (hull.item!=null && hull.item.equals(id)) return hull;
+            return null;
         }
         public boolean available() {
             return item==null || net.minecraftforge.registries.ForgeRegistries.ITEMS.containsKey(item);
@@ -197,6 +227,18 @@ public final class Starship extends Entity {
     @Override public EntityDimensions getDimensions(Pose pose) {
         if (fighter()) return model().size;
         return isFalcon() ? FREIGHTER : isShuttle() ? SHUTTLE : super.getDimensions(pose);
+    }
+
+    /** Clear the wings and nose even when the centred flight collision box is narrower. */
+    public AABB deploymentBounds() {
+        var hull=model();
+        var bounds=getBoundingBox();
+        if (!hull.nativeFighter()) return bounds;
+        double yaw=Math.toRadians(getYRot());
+        double c=Math.abs(Math.cos(yaw)), s=Math.abs(Math.sin(yaw));
+        double x=c*hull.halfSpan+s*hull.halfLength;
+        double z=s*hull.halfSpan+c*hull.halfLength;
+        return bounds.minmax(new AABB(getX()-x,bounds.minY,getZ()-z,getX()+x,bounds.maxY,getZ()+z));
     }
 
     @Override protected Component getTypeName() {
@@ -401,7 +443,7 @@ public final class Starship extends Entity {
     }
 
     @Override public Vec3 getDismountLocationForPassenger(LivingEntity e) {
-        double exit = fighter() ? model().size.width/2+1 : isFalcon() ? 10.6 : isShuttle() ? 4.3 : 2.4;
+        double exit = fighter() ? model().halfSpan+1 : isFalcon() ? 10.6 : isShuttle() ? 4.3 : 2.4;
         for (double side : new double[]{exit, -exit}) {
             Vec3 at = position().add(new Vec3(side, .1, 0).yRot(-getYRot() * Mth.DEG_TO_RAD));
             if (level().noCollision(e, e.getDimensions(Pose.STANDING).makeBoundingBox(at))) return at;
@@ -663,6 +705,8 @@ public final class Starship extends Entity {
     }
 
     public Vec3 exhaust(int side) {
+        var engine=model().engine;
+        if (engine!=null) return new Vec3(side*engine.x,engine.y,engine.z);
         return switch (model()) {
             case XWING -> new Vec3(side*1.9,1.48,-3.8);
             case TIE -> new Vec3(side*.37,2.85,-1);
@@ -854,7 +898,7 @@ public final class Starship extends Entity {
     @Override public boolean canCollideWith(Entity e) { return !(e instanceof LivingEntity) && super.canCollideWith(e); }
     @Override public ItemStack getPickResult() { return hullItem(); }
     @Override protected MovementEmission getMovementEmission() { return MovementEmission.NONE; }
-    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(isFalcon() ? 12 : isShuttle() ? 6 : 4); }
+    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(isFalcon() ? 12 : model().nativeFighter() ? 9 : isShuttle() ? 6 : 4); }
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 192 * 192; }
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this); }
 }
