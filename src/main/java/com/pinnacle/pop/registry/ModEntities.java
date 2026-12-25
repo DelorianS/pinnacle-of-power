@@ -22,6 +22,7 @@ import com.pinnacle.pop.fleet.DockedFighter;
 import com.pinnacle.pop.entity.TuskenRaider;
 import com.pinnacle.pop.entity.ExarKun;
 import com.pinnacle.pop.entity.AshHound;
+import com.pinnacle.pop.entity.Rancor;
 import com.pinnacle.pop.entity.MeteorEntity;
 import com.pinnacle.pop.entity.ReturningSaber;
 import com.pinnacle.pop.entity.SaberOrbit;
@@ -55,6 +56,9 @@ public class ModEntities {
     public static final RegistryObject<EntityType<AshHound>> ASH_HOUND = ENTITIES.register("ash_hound", () ->
             EntityType.Builder.of(AshHound::new, MobCategory.MONSTER).sized(1.16f, 1.36f)
                     .clientTrackingRange(8).updateInterval(2).build("ash_hound"));
+    public static final RegistryObject<EntityType<Rancor>> RANCOR = ENTITIES.register("rancor", () ->
+            EntityType.Builder.of(Rancor::new, MobCategory.MONSTER).sized(2.8f, 4f)
+                    .clientTrackingRange(10).updateInterval(1).build("rancor"));
     public static final RegistryObject<EntityType<TuskenRaider>> TUSKEN = ENTITIES.register("tusken_raider", () ->
             EntityType.Builder.of(TuskenRaider::new, MobCategory.MONSTER).sized(.74f, 2.05f)
                     .clientTrackingRange(8).updateInterval(2).build("tusken_raider"));
@@ -176,6 +180,7 @@ public class ModEntities {
         event.put(BANE_SPIRIT.get(), BaneSpirit.attributes().build());
         event.put(MANDALORE_SPIRIT.get(), MandaloreSpirit.attributes().build());
         event.put(ASH_HOUND.get(), AshHound.attributes().build());
+        event.put(RANCOR.get(), Rancor.attributes().build());
         event.put(TUSKEN.get(), TuskenRaider.attributes().build());
         event.put(WARDEN.get(), PitWarden.attributes().build());
         event.put(MINER.get(), WookieeMiner.attributes().build());

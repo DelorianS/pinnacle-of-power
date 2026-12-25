@@ -8,6 +8,17 @@ Only the Overworld uses ordinary natural mob spawns, chunk-generation spawns and
 
 A low howl beyond the ritual approach on Moraband signals an Ash Hound. On Tatooine, [Tusken hunting parties](TATOOINE.md#tusken-camps) move through the dunes after dark. Both encounters use already loaded terrain near exposed Survival or Adventure players. Peaceful difficulty or disabling `doMobSpawning` prevents new hunts.
 
+### Rancors
+
+Listen for a roar in the forests beyond Dathomir’s Veil Tree. Wild rancors hunt players, reaching forward with both arms or stomping when you get close. Feed one **three pieces of raw beef, porkchop or mutton** to tame it. You can mix meats. Hearts mark the bond, and more meat heals an injured mount.
+
+Only the owner can ride. Use an empty hand to mount, steer with the mouse and movement keys, and sneak to dismount. The rancor stays where you leave it. The mounted display shows your key bindings and the time until the next attack.
+
+- **Attack** (left click) reaches up to 5¼ blocks ahead. Aim before you strike. The claws land after half a second.
+- **Use** (right click) stomps the ground after 0.7 seconds, knocking back grounded enemies within four blocks in every direction.
+
+You can also use the Rancor Spawn Egg or `/summon pinnacleofpower:rancor`.
+
 ## Galactic HoloNet
 
 Open **HoloNet** on the datapad or use `/holonet`. At ports, Night Line platforms and the Mos Eisley cantina, aim at the floating blue bulletin and sneak-right-click. Scroll or use the arrow keys to change channels. Read **Across the galaxy** before you travel. The local channel lists the next change in local time.
