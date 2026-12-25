@@ -26,24 +26,29 @@ final class SaberSockets {
         var tips = tips(player.getPosition(partial), transform, design, extension);
         if (hand == InteractionHand.MAIN_HAND && player.level() instanceof net.minecraft.client.multiplayer.ClientLevel level) {
             var contact = BladeSparks.catchFor(level,player.getMainHandItem());
-            if (contact != null) {
+            // A blade lock holds both weapons on one moving point for much longer than a catch.
+            Vec3 held = contact == null ? ForceVisuals.lockContact(player, partial) : contact.point(level, partial);
+            if (held != null) {
                 // Carry the tip halo and trail with the same pivot and rotation used by the held item.
                 Vec3 pivot = player.getPosition(partial).add(OpenMatrix4f.transform(transform,new Vec3(0,0,-.13)));
                 Vec3 blade = tips.front().subtract(pivot);
-                Vec3 target = contact.point(level, partial).subtract(pivot);
+                Vec3 target = held.subtract(pivot);
                 if (target.lengthSqr() > .0025 && target.lengthSqr() < 9) {
                     var turn = new org.joml.Quaternionf().rotationTo(blade.toVector3f(),target.toVector3f());
-                    turn = new org.joml.Quaternionf().slerp(turn, contact.weight(partial));
-                    var front = pivot.add(new Vec3(turn.transform(blade.toVector3f())));
-                    var rear = tips.rear() == null ? null :
-                            pivot.add(new Vec3(turn.transform(tips.rear().subtract(pivot).toVector3f())));
-                    return new SaberTrails.Tips(front,rear);
+                    turn = new org.joml.Quaternionf().slerp(turn, contact == null ? ForceVisuals.lockWeight(player, partial) : contact.weight(partial));
+                    return new SaberTrails.Tips(turned(tips.front(), pivot, turn), turned(tips.rear(), pivot, turn),
+                            turned(tips.root(), pivot, turn), turned(tips.heel(), pivot, turn));
                 }
             }
         }
         if (player instanceof net.minecraft.world.entity.player.Player p)
-            return new SaberTrails.Tips(WallFlip.tip(p,partial,tips.front()),WallFlip.tip(p,partial,tips.rear()));
+            return new SaberTrails.Tips(WallFlip.tip(p,partial,tips.front()),WallFlip.tip(p,partial,tips.rear()),
+                    WallFlip.tip(p,partial,tips.root()),WallFlip.tip(p,partial,tips.heel()));
         return tips;
+    }
+
+    private static Vec3 turned(Vec3 point, Vec3 pivot, org.joml.Quaternionf turn) {
+        return point == null ? null : pivot.add(new Vec3(turn.transform(point.subtract(pivot).toVector3f())));
     }
 
     static Vec3 muzzle(LivingEntity player, float partial, Vec3 fallback, int handSide) {
@@ -80,15 +85,22 @@ final class SaberSockets {
     }
 
     static SaberTrails.Tips tips(Vec3 origin, OpenMatrix4f transform, Design design, float extension) {
-        double length = switch (design) {
-            case SOLSTICE, DARKSABER -> .375 + 1.30 * extension;
-            case CINDERWAKE -> .455 + 1.52 * extension;
-            case VESPER -> .575 + 1.13 * extension;
+        double base = switch (design) {
+            case SOLSTICE, DARKSABER -> .375;
+            case CINDERWAKE -> .455;
+            case VESPER -> .575;
+        };
+        double length = base + extension * switch (design) {
+            case SOLSTICE, DARKSABER -> 1.30;
+            case CINDERWAKE -> 1.52;
+            case VESPER -> 1.13;
         };
         Vec3 front = origin.add(OpenMatrix4f.transform(transform, new Vec3(0, 0, -length)));
         Vec3 rear = design == Design.VESPER
                 ? origin.add(OpenMatrix4f.transform(transform, new Vec3(0, 0, length - .26))) : null;
-        return new SaberTrails.Tips(front, rear);
+        Vec3 root = origin.add(OpenMatrix4f.transform(transform, new Vec3(0, 0, -base)));
+        Vec3 heel = rear == null ? null : origin.add(OpenMatrix4f.transform(transform, new Vec3(0, 0, base - .26)));
+        return new SaberTrails.Tips(front, rear, root, heel);
     }
 
     private SaberSockets() {}

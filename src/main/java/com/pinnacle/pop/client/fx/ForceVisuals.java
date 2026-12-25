@@ -30,7 +30,7 @@ import static com.pinnacle.pop.client.fx.Lode.*;
 
 public final class ForceVisuals {
     private static final Vec3 UP = new Vec3(0, 1, 0);
-    private static final int CLASH = 6, STRAIN = 9, SUNDER = 10, BACKSPIN = 11, KICK = 12;
+    private static final int STRAIN = 9, BACKSPIN = 11, KICK = 12;
     private static final int SLIP = 13, WAKE = 14, RIPOSTE = 15;
     private static final int RESTRAIN = 16, MEND = 17, DRAIN = 18, CEASE = 19;
     private static final List<Arc> arcs = new ArrayList<>();
@@ -98,6 +98,16 @@ public final class ForceVisuals {
         return reach * weight;
     }
 
+    /** How firmly a lock holds the main blade on the contact point, easing in and out. */
+    static float lockWeight(LivingEntity fighter, float partial) {
+        for (var arc : arcs) {
+            if (arc.type != STRAIN || arc.facets != 0 || arc.owner != fighter.getId() && arc.target != fighter.getId()) continue;
+            float age = arc.age + partial;
+            return (float)Mth.smoothstep(Mth.clamp(Math.min(age / 3, (BladeLock.DURATION - age) / 3), 0, 1));
+        }
+        return 0;
+    }
+
     /** The same moving point drives both blades and the contact flare. */
     static Vec3 lockContact(LivingEntity fighter, float partial) {
         for (var arc : arcs) {
@@ -145,6 +155,8 @@ public final class ForceVisuals {
             Vec3 at = a.contact = core != null ? core : a.origin;
             Color tint = new Color(a.color);
             boolean crest = Math.abs(a.age - BladeLock.BEAT) <= BladeLock.WINDOW;
+            // Grinding blades gutter like an arc welder.
+            if (a.facets == 0 && (a.age % 3 == 0 || crest)) BladeLight.flash(at, 0xFFEBCF, crest ? range(.62f, .88f) : range(.18f, .50f));
             Vec3 fan = a.axis.cross(UP).scale(a.facets == 0 ? .16 : -.16);
             glow(level, at, Vec3.ZERO, Color.WHITE, tint, crest ? .215f : .12f, 3, .68f);
             for (int j = 0; j < (crest ? 5 : 2); j++)
@@ -177,7 +189,7 @@ public final class ForceVisuals {
         if (!(level.getEntity(fallen) instanceof LivingEntity two)) return;
         BladeLock.slow(two, 13, .30f);
         Vec3 at = two.getBoundingBox().getCenter().add(0, .25, 0);
-        glow(level, at, Vec3.ZERO, Color.WHITE, new Color(0xFFE2A6), 1.15f, 5, .8f);
+        BladeLight.flash(at, 0xFFF0D8, 2.1f);
         for (int i = 0; i < 26; i++)
             spark(level, at, randomUnit().scale(range(.08f, .34f)), Color.WHITE, new Color(0xFFB65C), .46f, .026f, 9 + R.nextInt(12), .7f);
         PowerFx.shake(at, .2f, 6, .02f);
@@ -374,11 +386,8 @@ public final class ForceVisuals {
         boolean close = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(at) < 2.25;
         boolean heavy = kind == BladeLock.BREAK || kind == BladeLock.PLUNGE || kind == BladeLock.STAGGER;
         if (kind!=BladeLock.GUARD) PowerFx.shake(at,heavy ? .19f : .075f,heavy ? 5 : 3,heavy ? .012f : .006f);
-        if (!close && kind!=BladeLock.GUARD) {
-            glow(level,at,Vec3.ZERO,Color.WHITE,new Color(0xFFF1BF),heavy ? 1.27f : .91f,2,.62f);
-        }
         if (kind == BladeLock.PLUNGE) Debris.ripple(level, pos.add(0, -1.2, 0), 2.75, .28f);
-        if (!caught) glow(level, at, Vec3.ZERO, Color.WHITE, new Color(0xFFEAB9), close ? .17f : .53f, 4, .88f);
+        BladeLight.flash(at, 0xFFF3DD, kind == BladeLock.GUARD ? .80f : heavy ? 1.6f : 1.15f);
         Vec3 side = axis.cross(UP).normalize();
         for (int i = 0; i < 2; i++) {
             int tint = (int)d[2+i];
@@ -389,9 +398,6 @@ public final class ForceVisuals {
                 strain.age = lockAge;
                 arcs.add(strain);
             }
-            if (heavy || kind == BladeLock.SCISSOR)
-                arcs.add(new Arc(SUNDER, a, b, at, kind == BladeLock.PLUNGE ? UP : axis, tint, i));
-            if (!caught) arcs.add(new Arc(CLASH, a, b, at, axis.add(fan.scale(.48)).normalize(), tint, i));
             for (int j = 0; j < (close ? 2 : heavy ? 9 : 4); j++) {
                 Vec3 vel = fan.add(randomUnit().scale(.88)).scale(range(.09f, .43f));
                 spark(level, at, vel, Color.WHITE, color, .52f, close ? .016f : .034f, 6 + R.nextInt(8), 1.15f);
@@ -580,8 +586,6 @@ public final class ForceVisuals {
                 case STRAIN -> {
                     Vec3 contact = caster instanceof LivingEntity fighter ? lockContact(fighter, partial) : null;
                     Vec3 core = contact != null ? contact : a.contact;
-                    double phase = a.facets * Math.PI + age * .36;
-                    double radius = .13 + .29 * Math.min(1, Math.abs(age - BladeLock.BEAT) / 12);
                     float crest = Math.max(0, 1 - Math.abs(age - BladeLock.BEAT) / 3);
                     if (crest > 0) {
                         Vec3 cut = axis.cross(UP).normalize().add(0, a.facets == 0 ? .23 : -.23, 0);
@@ -591,8 +595,6 @@ public final class ForceVisuals {
                             pen.line(core.add(end.scale(.36)), core.add(end), .011f * crest);
                         }
                     }
-                    pen.ring(core, axis, radius, phase, 2.75, .027f * fade);
-                    pen.ring(core, axis, radius * 1.23, -phase, 1.45, .014f * fade);
                 }
                 case SLIP -> {
                     float width = camera.distanceToSqr(at) < 1 ? .011f : .036f;
@@ -634,11 +636,6 @@ public final class ForceVisuals {
                     pen.ring(at.add(axis.scale(t*scale)),axis,.1+scale*(1-(1-t)*(1-t)),t*3,5.82,.072f*(1-t));
                     if (scale==1) pen.ring(at,axis,.15+t*.55,-t*2,4.41,.039f*(1-t));
                 }
-                case SUNDER -> {
-                    Vec3 normal = axis.add(0, a.facets == 0 ? .68 : -.68, 0).normalize();
-                    pen.ring(at, normal, .16 + 3.7 * (1 - (1-t)*(1-t)),
-                            a.facets * Math.PI - t, 4.3, .078f * (1-t));
-                }
                 case ForceArt.BREACH -> {
                     for (int i = 0; i < 3; i++) {
                         Vec3 center = at.add(axis.scale((a.facets > 0 ? 1 : -1) * (t * 2 - i * .42)));
@@ -649,7 +646,7 @@ public final class ForceVisuals {
                     for (int i = 0; i < 2; i++) pen.ring(at.add(0,.16,0), UP,
                             .12 + (4.9 - i*.72) * (1-(1-t)*(1-t)), i*3.14, 6.23, .097f * fade);
                 }
-                case ForceArt.MIRROR, CLASH -> {
+                case ForceArt.MIRROR -> {
                     double r = .07 + 1.27 * (1 - (1-t)*(1-t));
                     pen.ring(at, axis, r, age*.27 + a.facets*Math.PI, 4.65, .042f * fade);
                 }

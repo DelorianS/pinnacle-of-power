@@ -56,9 +56,9 @@ final class GlowBatch {
         this.camX = camera.x;
         this.camY = camera.y;
         this.camZ = camera.z;
-        var q = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
-        SCRATCH_RIGHT.set(1, 0, 0).rotate(q);
-        SCRATCH_UP.set(0, 1, 0).rotate(q);
+        // Staged cameras turn the view without updating the camera's own rotation, so face the matrix itself.
+        SCRATCH_RIGHT.set(pose.m00(), pose.m10(), pose.m20()).normalize();
+        SCRATCH_UP.set(pose.m01(), pose.m11(), pose.m21()).normalize();
         rx = SCRATCH_RIGHT.x; ry = SCRATCH_RIGHT.y; rz = SCRATCH_RIGHT.z;
         ux = SCRATCH_UP.x; uy = SCRATCH_UP.y; uz = SCRATCH_UP.z;
     }
@@ -112,6 +112,11 @@ final class GlowBatch {
         double sx=(rx*v-ux*h)*scale, sy=(ry*v-uy*h)*scale, sz=(rz*v-uz*h)*scale;
         x-=camX; y-=camY; z-=camZ;
         quad(x-dx,y-dy,z-dz,x+dx,y+dy,z+dz,sx,sy,sz,color,opacity);
+    }
+
+    /** A world direction lying flat against the screen. */
+    Vec3 across(double right, double up) {
+        return new Vec3(rx * right + ux * up, ry * right + uy * up, rz * right + uz * up);
     }
 
     void arc(List<Vec3> points, float width, float alpha, int rgb) {

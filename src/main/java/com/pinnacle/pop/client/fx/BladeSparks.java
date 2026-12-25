@@ -105,59 +105,78 @@ final class BladeSparks {
 
     // Trace only fast moving tips. A scraping cut throws material along the surface normal.
     static boolean scrape(ClientLevel level, LivingEntity wielder, Vec3 from, Vec3 to, int tint) {
-        if (sparks.size() >= 240 || from.distanceToSqr(to) < .001) return false;
+        if (sparks.size() >= 380 || from.distanceToSqr(to) < .001) return false;
         var hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, wielder));
         if (hit.getType() != HitResult.Type.BLOCK || hit.isInside()) return false;
         Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
         Vec3 motion = to.subtract(from);
         Vec3 tangent = motion.subtract(normal.scale(motion.dot(normal))).normalize();
         Vec3 at = hit.getLocation().add(normal.scale(.023));
-        var path = tangent.scale(Mth.clamp(motion.subtract(normal.scale(motion.dot(normal))).length() * .85, .20, .60));
+        var path = tangent.scale(Mth.clamp(motion.subtract(normal.scale(motion.dot(normal))).length() * 1.25, .30, .95));
         if (path.lengthSqr() > .01) {
-            if (scars.size() >= 64) scars.remove(0);
-            scars.add(new Scar(at, path));
+            while (scars.size() > 280) scars.remove(0);
+            scars.add(new Scar(at, path, .15f, 26));
+            // Drops of melted floor stay behind the tip and go out one by one.
+            Vec3 across = tangent.cross(normal);
+            for (int i = 0; i < 9; i++) {
+                Vec3 drop = at.add(path.scale(range(-1, 1))).add(across.scale(range(-.045f, .045f) * (1 + R.nextInt(3))));
+                scars.add(new Scar(drop, null, range(.022f, .062f), 34 + R.nextInt(62)));
+            }
         }
-        for (int i = 0; i < 11; i++) {
+        for (int i = 0; i < 9; i++) {
             Vec3 v = normal.scale(.78).add(tangent.scale(range(.2f,1.2f))).add(randomUnit().scale(.73));
-            sparks.add(new Ember(at,v.scale(range(.06f,.28f)),i % 3 == 0 ? tint : 0xffb34d));
+            sparks.add(new Ember(at,v.scale(range(.06f,.28f)),i % 3 == 0 ? tint : 0xffb34d, false));
         }
+        for (int i = 0; i < 4; i++) sparks.add(new Ember(at, normal.scale(range(.05f,.17f)).add(randomUnit().scale(.05)), GOLD, true));
         return true;
     }
 
-    /** Molten line left where a blade crossed stone. It cools from white through orange to a dull red. */
+    private static final int GOLD = 0xffb545;
+
+    /** Molten line, or a single drop beside it, left where a blade crossed the ground. White cools through orange to dull red. */
     private static final class Scar {
-        static final int LIFE = 90;
         final Vec3 at, half;
+        final float size, phase = range(0, 6.28f);
+        final int life;
         int age;
-        Scar(Vec3 at, Vec3 half) { this.at = at; this.half = half; }
+        Scar(Vec3 at, Vec3 half, float size, int life) { this.at = at; this.half = half; this.size = size; this.life = life; }
     }
     private static final List<Scar> scars = new ArrayList<>();
 
     private static final class Ember {
         Vec3 from, to, velocity;
-        final float width = range(.014f,.026f);
+        final float width;
         final int color, life;
+        // A mote is a slow fleck of burning metal: it hangs, sinks and winks out on the floor.
+        final boolean mote;
         int age;
         boolean bounced;
 
-        Ember(Vec3 at, Vec3 velocity, int color) {
+        Ember(Vec3 at, Vec3 velocity, int color, boolean mote) {
+            this.mote = mote;
+            width = mote ? range(.011f,.021f) : range(.014f,.026f);
             from = at;
             to = at.add(velocity.scale(.46));
             this.velocity = velocity;
             this.color = color;
-            life = 7 + R.nextInt(10);
+            life = mote ? 20 + R.nextInt(30) : 7 + R.nextInt(9);
         }
 
         boolean advance(ClientLevel level) {
             if (++age >= life) return true;
             from = to;
-            velocity = velocity.scale(.90).add(0,-.031,0);
+            velocity = mote ? velocity.scale(.86).add(range(-.006f,.006f),-.0085,range(-.006f,.006f)) : velocity.scale(.90).add(0,-.031,0);
             to = from.add(velocity);
             if (velocity.y < 0 && Mth.floor(from.y) != Mth.floor(to.y)) {
                 var block = BlockPos.containing(to);
                 if (level.getBlockState(block).isCollisionShapeFullBlock(level, block)) {
-                    if (bounced) return true;
+                    if (bounced && !mote) return true;
                     bounced = true;
+                    if (mote) {
+                        velocity = Vec3.ZERO;
+                        to = new Vec3(to.x, block.getY() + 1.012, to.z);
+                        return false;
+                    }
                     velocity = velocity.multiply(.62,-.36,.62);
                     to = new Vec3(to.x, block.getY() + 1.012, to.z);
                 }
@@ -168,18 +187,21 @@ final class BladeSparks {
 
     private static void spray(Contact c, Vec3 at, int count, float energy) {
         Vec3 side = c.axis.cross(UP).normalize();
-        for (int i = 0; i < count && sparks.size() < 256; i++) {
+        for (int i = 0; i < count && sparks.size() < 400; i++) {
             double direction = (i & 1) == 0 ? 1 : -1;
             var velocity = side.scale(direction * range(.42f,1.15f)).add(randomUnit().scale(.82))
                     .add(0, range(-.22f,.87f), 0).scale(energy * range(.09f,.39f));
             int color = i % 3 == 0 ? (direction > 0 ? c.first : c.second) : i % 2 == 0 ? 0xff9c37 : 0xffdb73;
-            sparks.add(new Ember(at, velocity, color));
+            sparks.add(new Ember(at, velocity, color, false));
+            // Some of it is thrown high and drifts down after the blades have parted.
+            if (i % 5 < 2) sparks.add(new Ember(at, new Vec3(range(-1,1), range(.1f,1.5f), range(-1,1)).scale(energy * range(.07f,.19f)),
+                    i % 10 < 7 ? GOLD : 0xffe2a0, true));
         }
     }
 
     static void tick(ClientLevel level) {
         sparks.removeIf(s -> s.advance(level));
-        scars.removeIf(s -> ++s.age >= Scar.LIFE);
+        scars.removeIf(s -> ++s.age >= s.life);
         contacts.removeIf(c -> ++c.age >= c.life || !valid(level,c.a) || !valid(level,c.b));
         for (var c : contacts) {
             if (c.kind == BladeLock.LOCK || c.kind == BladeLock.GUARD && c.age < c.life - 2) {
@@ -207,26 +229,49 @@ final class BladeSparks {
             float size = (.32f + .38f * flash + .20f * strain + .026f * Mth.sin(age * 3.4f))
                     * (camera.distanceToSqr(at) < 2.25 ? .61f : 1);
             Vec3 side = c.axis.cross(UP).scale(size * .25);
-            batch.halo(at.add(side), size, c.first, .72f * fade);
-            batch.halo(at.subtract(side), size, c.second, .72f * fade);
-            batch.halo(at, size * (1.8f + flash), size * .115f, 0xffe1bd, .91f * fade);
+            batch.halo(at.add(side), size, c.first, .60f * fade);
+            batch.halo(at.subtract(side), size, c.second, .60f * fade);
+            // Needle flares at a new angle for every contact, longest on the frame the blades meet.
+            float power = Math.max(flash, .45f * strain);
+            int seed = c.a * 31 + c.b * 17 + Float.floatToIntBits((float)c.hit.x);
+            for (int i = 0; i < 4 && power > .02f; i++) {
+                float angle = (seed & 63) * .1f + i * 2.31f, reach = size * (1.1f + ((seed >> 3 + i * 3) & 7) * .30f) * (.35f + 1.25f * power);
+                Vec3 ray = batch.across(Mth.cos(angle) * reach, Mth.sin(angle) * reach);
+                batch.streak(at.x, at.y, at.z, ray.x, ray.y, ray.z, .035f + .055f * power, i % 2 == 0 ? 0xffe9c4 : i == 1 ? c.first : c.second, power);
+                batch.streak(at.x, at.y, at.z, ray.x * .7, ray.y * .7, ray.z * .7, .018f + .02f * power, 0xffffff, power);
+            }
             batch.halo(at, size * .53f, 0xfff6d9, fade);
             batch.halo(at, size * .29f, 0xffffff, fade);
-            if (flash > 0 || strain > 0) batch.spill(at,0xffc889,.47f * Math.max(flash,strain));
         }
         for (var s : scars) {
-            float t = (s.age + partial) / Scar.LIFE, heat = Math.max(0, 1 - t * 3.2f), fade = (1 - t) * (1 - t * .35f);
+            float t = (s.age + partial) / s.life, heat = Math.max(0, 1 - t * 3.2f), fade = (1 - t) * (1 - t * .35f);
+            if (s.half == null) {
+                // Each drop shimmers as it cools.
+                float shimmer = .80f + .20f * Mth.sin((s.age + partial) * .9f + s.phase);
+                int shell = t < .3f ? 0xffa14a : t < .65f ? 0xff6426 : 0xc93a17, center = t < .3f ? 0xfff6e0 : t < .65f ? 0xffc27a : 0xff7a3a;
+                batch.halo(s.at, s.size * 3.1f, shell, .62f * fade * shimmer);
+                batch.halo(s.at, s.size * 1.35f, center, Math.min(1, 1.5f * fade) * shimmer);
+                continue;
+            }
             int core = t < .12f ? 0xfff1c8 : t < .34f ? 0xffa63c : 0xd9481c;
             batch.streak(s.at.x, s.at.y, s.at.z, s.half.x, s.half.y, s.half.z, .15f + .08f * heat, 0xff5a1e, .6f * fade);
             batch.streak(s.at.x, s.at.y, s.at.z, s.half.x, s.half.y, s.half.z, .055f, core, fade);
         }
         for (var s : sparks) {
             var at = s.from.lerp(s.to,partial);
-            if (at.distanceToSqr(camera) < .14) continue;
-            float fade = Mth.sqrt(Math.max(0,1 - (s.age + partial) / s.life));
+            // Sparks thin out before they can cover the lens.
+            float clear = Mth.clamp((float)Math.sqrt(at.distanceToSqr(camera)) / 1.3f - .45f, 0, 1);
+            if (clear <= 0) continue;
+            float fade = clear * Mth.sqrt(Math.max(0,1 - (s.age + partial) / s.life));
             var tail = s.to.subtract(s.from).scale(.72);
             Vec3 mid = at.subtract(tail.scale(.58));
             float width = s.width * (.45f + fade);
+            if (s.mote) {
+                float wink = .62f + .38f * Mth.sin((s.age + partial) * 1.7f + s.width * 900);
+                batch.halo(at, width * 3.6f, s.color, .75f * fade * wink);
+                batch.halo(at, width * 1.5f, 0xfff3cf, fade * wink);
+                continue;
+            }
             batch.streak(mid.x,mid.y,mid.z,tail.x,tail.y,tail.z,width * 2.1f,s.color,.83f * fade);
             batch.streak(mid.x,mid.y,mid.z,tail.x,tail.y,tail.z,width,0xfff6cc,fade);
             batch.halo(at,width * 3.4f,s.color,fade);

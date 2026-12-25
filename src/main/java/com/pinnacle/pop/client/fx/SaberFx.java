@@ -59,7 +59,6 @@ public final class SaberFx {
 
     static void tick(ClientLevel level) {
         var mc = Minecraft.getInstance();
-        SaberTrails.tick();
         held.clear();
         lastLevel = null;
         nearbyDuelists = List.of();
@@ -135,17 +134,61 @@ public final class SaberFx {
             if (ReturningSaber.away(p.getItemInHand(hand.slot)) || p.isInvisible() || p.isRemoved() || p == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return;
             var style = draw.hum.style;
             float extension = draw.progress(partial);
-            var tips = SaberSockets.sampleScaled(p, hand.slot, draw.design, style.fine().scale(Dial.LENGTH) * extension, partial);
+            var tips = draw.shown;
             if (tips == null || extension < .05f) return;
-            int tint = style.color(draw.design);
-            batch.spill(p.getPosition(partial).add(0,1,0).lerp(tips.front(),.55), tint, .59f * extension);
-            batch.halo(tips.front(), .65f * extension, tint, .42f);
-            if (tips.rear() != null) batch.halo(tips.rear(), .65f * extension, tint, .42f);
+            // Bloom hugs the whole blade.
+            float glow = Math.min(1.4f, style.fine().scale(Dial.HALO)) * extension;
+            bloom(batch, tips.root(), tips.front(), style.color(draw.design), glow);
+            if (tips.rear() != null) bloom(batch, tips.heel(), tips.rear(), style.edge(draw.design), glow);
         });
     }
 
+    private static void bloom(GlowBatch batch, Vec3 root, Vec3 tip, int tint, float glow) {
+        Vec3 mid = root.lerp(tip, .52), half = tip.subtract(root).scale(.68);
+        batch.streak(mid.x, mid.y, mid.z, half.x, half.y, half.z, .62f, tint, .30f * glow);
+        batch.streak(mid.x, mid.y, mid.z, half.x, half.y, half.z, .27f, tint, .38f * glow);
+    }
+
+    /** One lamp per blade, sampled once a frame. The bloom and the swept light reuse the same pose. */
+    static void lamps(List<BladeLight.Lamp> out, float partial) {
+        active.forEach((hand, draw) -> {
+            draw.shown = null;
+            var p = hand.player;
+            if (p.isRemoved() || p.isInvisible() || VoxelSwarms.isPlayerHidden(p.getId()) || ReturningSaber.away(p.getItemInHand(hand.slot))) return;
+            var style = draw.hum.style;
+            float extension = draw.progress(partial);
+            if (extension < .05f) return;
+            var tips = Compat.epicFight() ? SaberSockets.sampleScaled(p, hand.slot, draw.design, style.fine().scale(Dial.LENGTH) * extension, partial) : null;
+            draw.shown = tips;
+            if (tips == null) tips = carried(p, hand.slot, partial);
+            float time = p.tickCount + partial, power = extension * (1.18f + .05f * Mth.sin(time * 2.3f + p.getId()) + .03f * Mth.sin(time * 5.1f));
+            power *= Mth.clamp(style.fine().scale(Dial.HALO), .35f, 1.5f);
+            draw.lamp.set(tips.root(), tips.front(), style.color(draw.design), power, 5.6f);
+            out.add(draw.lamp);
+            if (tips.rear() == null) return;
+            draw.second.set(tips.heel(), tips.rear(), style.edge(draw.design), power, 5.6f);
+            out.add(draw.second);
+        });
+    }
+
+    // Without a rig to read, hold the light where a raised blade would be.
+    private static SaberTrails.Tips carried(LivingEntity p, InteractionHand slot, float partial) {
+        float yaw = Mth.lerp(partial, p.yRotO, p.getYRot()) * Mth.DEG_TO_RAD;
+        Vec3 ahead = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), side = new Vec3(-ahead.z, 0, ahead.x);
+        Vec3 root = p.getPosition(partial).add(0, p.getEyeHeight() * .68, 0).add(ahead.scale(.45))
+                .add(side.scale(slot == InteractionHand.MAIN_HAND ? .36 : -.36));
+        return new SaberTrails.Tips(root.add(ahead.scale(.62)).add(0, 1.05, 0), null, root, null);
+    }
+
+    static void fans(com.mojang.blaze3d.vertex.PoseStack ps, net.minecraft.client.renderer.MultiBufferSource.BufferSource buffers, float partial) {
+        if (!Compat.epicFight() || active.isEmpty()) return;
+        var out = SaberTrails.open(buffers);
+        for (var draw : active.values())
+            if (draw.shown != null && draw.last != null) draw.fan.draw(out, ps.last().pose(), draw.design, draw.hum.style, draw.shown, partial);
+        SaberTrails.close(buffers);
+    }
+
     static void clear() {
-        SaberTrails.clear();
         active.values().forEach(draw -> draw.hum.finish());
         active.clear();
         closing.clear();
@@ -216,7 +259,9 @@ public final class SaberFx {
         int age;
         boolean closing;
         float prevYaw, prevPitch, previousSpeed;
-        SaberTrails.Tips last;
+        SaberTrails.Tips last, shown;
+        final SaberTrails.Fan fan = new SaberTrails.Fan();
+        final BladeLight.Lamp lamp = new BladeLight.Lamp(), second = new BladeLight.Lamp();
         int nextScrape;
 
         Draw(LivingEntity player, Design design, SaberStyle style) {
@@ -263,6 +308,7 @@ public final class SaberFx {
                     || !Compat.epicFight() || player.isInvisible() || VoxelSwarms.isPlayerHidden(player.getId())
                     || (player == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson())) {
                 last = null;
+                fan.clear();
                 float rate = targetSpeed > hum.speed ? 0.45f : 0.18f;
                 hum.speed = Mth.lerp(rate, hum.speed, targetSpeed);
                 return;
@@ -271,6 +317,7 @@ public final class SaberFx {
             var tips = SaberSockets.sampleScaled(player, hand.slot, design, length * progress(1), 1);
             if (tips == null) {
                 last = null;
+                fan.clear();
                 float rate = targetSpeed > hum.speed ? 0.45f : 0.18f;
                 hum.speed = Mth.lerp(rate, hum.speed, targetSpeed);
                 return;
@@ -281,7 +328,9 @@ public final class SaberFx {
             float rate = targetSpeed > hum.speed ? 0.45f : 0.18f;
             hum.speed = Mth.lerp(rate, hum.speed, targetSpeed);
             boolean sweep = speed > .58 && speed < 5.7 && player.distanceToSqr(player.xo, player.yo, player.zo) < 4;
-            if (age < style.fine().get(Dial.IGNITION) + 2 || sweep) {
+            if (speed > 5.7) fan.clear();
+            fan.add(tips, sweep && age > style.fine().get(Dial.IGNITION) ? (float) speed : 0);
+            if (age < style.fine().get(Dial.IGNITION) + 2) {
                 Color color = new Color(style.color(design));
                 glow(level, tips.front(), Vec3.ZERO, color, Color.WHITE, .08f, 4, .62f);
                 spark(level, tips.front(), randomUnit().scale(.08), Color.WHITE, color, .22f, .018f, 6, .25f);
@@ -299,7 +348,6 @@ public final class SaberFx {
                             || prev.rear()!=null && next.rear()!=null
                             && BladeSparks.scrape(level,player,prev.rear(),next.rear(),style.edge(design))))
                         nextScrape = age + 6;
-                    SaberTrails.add(design, style, prev, next, part, 1f / steps);
                     prev = next;
                 }
             }
@@ -383,6 +431,7 @@ public final class SaberFx {
             if (parried) glow(level, contact.add(direction.scale(.38)), direction.scale(.12),
                     color, Color.WHITE, close ? .055f : .11f, 6, .72f);
         }
+        BladeLight.flash(contact, 0xFFF3DD, parried ? 1.1f : .6f);
         if (parried) PowerFx.shake(contact, .17f, 6, .025f);
     }
 
@@ -397,10 +446,7 @@ public final class SaberFx {
         Vec3 across = up.cross(direction).normalize();
         if (across.lengthSqr() < .01) across = new Vec3(1, 0, 0);
         Vec3 axis = across.add(0, design == Design.CINDERWAKE ? 1.8 : .45, 0).normalize();
-        if (mcDistance(at) > 1.1) {
-            glow(level, at, Vec3.ZERO, Color.WHITE, hot, finisher ? .92f : .54f, 5, .88f);
-            glow(level, at, Vec3.ZERO, hot, edge, finisher ? 1.35f : .87f, 9, .31f);
-        }
+        BladeLight.flash(at, finisher ? 0xFFF1DC : style.color(design), finisher ? 1.5f : .7f);
         for (int i = 0; i < (finisher ? 30 : 12); i++) {
             Vec3 fan = axis.scale(i % 2 == 0 ? 1 : -1).add(randomUnit().scale(.72));
             if (design == Design.VESPER && i % 4 < 2) fan = fan.yRot(Mth.PI).add(0, .27, 0);

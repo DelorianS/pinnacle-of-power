@@ -400,7 +400,7 @@ public class TempoTests {
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(design.item.get()));
                 // Match the default emitter lengths sampled by SaberSockets in third person.
                 double length = switch (design) {
-                    case SOLSTICE -> 1.675;
+                    case SOLSTICE, DARKSABER -> 1.675;
                     case CINDERWAKE -> 1.975;
                     case VESPER -> 1.705;
                 };

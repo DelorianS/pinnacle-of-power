@@ -177,7 +177,7 @@ When a player faces another player or a duelist and both have lit sabers, Epic F
 
 Hold **Z** and face an Ash Knight or Tide Duelist to fight on the back foot. The first two cuts slide across opposite sides of your guard. The third drives the saber high across your face with a deeper crack. Each catch costs 5–17 guard strength before the advanced guard discount. Sneak to plant your feet. Release and raise **Z** on the next cut to parry and take the initiative. The attacker has a recovery window after a complete string.
 
-In rear third person, raising your guard slides the camera over your shoulder. FOV Effects controls this movement. Watch the white flash where the blades meet. Sparks pick up both crystal colors, bounce off the floor and fade. A fast blade grazing a wall or the ground throws a smaller spray and leaves a molten line that cools over about four seconds. In a sustained lock, the flare travels with the blades and brightens on the timing beat.
+In rear third person, raising your guard slides the camera over your shoulder. FOV Effects controls this movement. Watch the white flash where the blades meet. For a moment it lights both fighters and the floor around them. Sparks pick up both crystal colors and bounce off the floor, while gold motes hang in the air and drift down. A fast blade grazing a wall or the ground throws a smaller spray and leaves a molten line. Drops of melted stone smoulder beside it for up to five seconds. In a sustained lock, the flare travels with the blades and brightens on the timing beat.
 
 In Epic Fight battle mode, face another saber wielder and time a cut so that both attacks reach their contact windows together. Crossed attacks cancel the exchange and throw sparks in both crystal colors. At reach, each player gains **21 Resonance** as the blades rebound. Paired sabers cut sideways into a second crack of contact. A descending attack drives a heavier shockwave into the ground.
 
@@ -201,7 +201,11 @@ The server checks the combat animations, facing, range and line of sight. The cl
 
 Press **I** to retract or ignite both held blades. Each hilt remembers its state. A retracted saber stops humming and loses its blade bonuses, clashes and projectile deflection. The switch uses your workshop sounds. Rebind it in Controls under Pinnacle of Power.
 
-With Oculus installed, Force Lightning and chain lightning use emissive geometry. Colored halos are visual effects and do not change block light or mob spawning.
+Blades cast their color on nearby blocks, fighters and armor. Two blades close together mix, so red and blue meet in violet. The light shows best at night and in dark rooms, softens in daylight and stops at walls. A fast cut leaves a sheet of light behind it, white against the blade and fading through its crystal color.
+
+The saber's glow setting in the workshop also sets how strong this light is. Turn on **Hide Lightning Flashes** in Minecraft's accessibility settings to dim the clash flashes.
+
+With Oculus installed, Force Lightning and chain lightning use emissive geometry. Colored light and halos are visual effects and do not change block light or mob spawning.
 
 ## Orbital flight
 

@@ -28,6 +28,7 @@ public final class FxRender {
         InstinctFx.tick(mc.level);
         ForceLightningFx.tick(mc.level);
         SaberFx.tick(mc.level);
+        BladeLight.tick();
         ForceVisuals.tick();
         ForceAura.tick(mc.level);
         SlingFx.tick(mc.level);
@@ -37,8 +38,10 @@ public final class FxRender {
     @SubscribeEvent
     public static void render(RenderLevelStageEvent e) {
         var stage = e.getStage();
-        if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS)
+        if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
             ForceVisuals.captureView(e.getPoseStack().last().pose());
+            BladeLight.prepare(Minecraft.getInstance().level, e.getPartialTick(), e.getCamera().getPosition());
+        }
         boolean solid = stage == RenderLevelStageEvent.Stage.AFTER_ENTITIES;
         boolean glow = stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES;
         if (!solid && !glow) return;
@@ -49,13 +52,17 @@ public final class FxRender {
         float partial = e.getPartialTick();
         ps.pushPose();
         if (solid) {
-            boolean needHalos = SaberFx.hasHalos() || ForceLightningFx.hasHalos() || BladeSparks.active();
+            LitBuffers.finish();
+            BladeLight.draw(buffers, ps.last().pose(), cam);
+            BladeLight.done();
+            boolean needHalos = SaberFx.hasHalos() || ForceLightningFx.hasHalos() || BladeSparks.active() || BladeLight.flashing();
             boolean needEmissive = GlowBatch.OCULUS && (Bolts.hasActive() || ForceLightningFx.hasEmissive());
             if (needHalos || needEmissive) {
                 var batch = new GlowBatch(buffers, ps.last().pose(), cam);
                 if (needHalos) {
                     batch.begin(true);
                     if (SaberFx.hasHalos()) SaberFx.halos(batch, partial);
+                    if (BladeLight.flashing()) BladeLight.bursts(batch, partial);
                     if (BladeSparks.active()) BladeSparks.draw(batch, partial);
                     if (ForceLightningFx.hasHalos()) ForceLightningFx.halos(batch, ps, partial);
                     batch.end();
@@ -76,7 +83,7 @@ public final class FxRender {
             ps.translate(-cam.x, -cam.y, -cam.z);
             Decals.render(ps, buffers, partial);
             if (!GlowBatch.OCULUS) Bolts.render(ps, buffers, partial);
-            SaberTrails.render(ps, buffers, partial);
+            SaberFx.fans(ps, buffers, partial);
             ForceVisuals.render(ps, buffers, partial, cam);
             SlingFx.halos(ps, buffers, partial);
             Cataclysm.renderGlow(ps, buffers, partial, cam);
@@ -106,7 +113,7 @@ public final class FxRender {
             ForceAura.clear();
             ForceLightningFx.clear();
             InstinctFx.clear();
-            SaberFx.clear(); ForceVisuals.clear(); SlingFx.clear();
+            SaberFx.clear(); BladeLight.clear(); ForceVisuals.clear(); SlingFx.clear();
             Cataclysm.clear();
         }
     }
@@ -117,7 +124,7 @@ public final class FxRender {
         GlowBatch.clear(); ForceLightningFx.clear(); Bolts.clear(); Decals.clear();
         Cataclysm.clear();
         InstinctFx.clear();
-        SaberFx.clear(); ForceVisuals.clear(); SlingFx.clear();
+        SaberFx.clear(); BladeLight.clear(); ForceVisuals.clear(); SlingFx.clear();
         com.pinnacle.pop.client.ClientState.channelingSent = false;
     }
 
