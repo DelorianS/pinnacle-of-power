@@ -101,6 +101,9 @@ public class RancorTests {
         h.assertTrue(p.startRiding(beast), "Mounted");
         var front = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 2, 9);
         var behind = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 5, 2, 2);
+        var stationary = h.spawn(EntityType.HUSK, 3, 2, 3);
+        stationary.setNoAi(true);
+        stationary.setOnGround(false);
         var pet = h.spawnWithNoFreeWill(EntityType.WOLF, 8, 2, 5);
         pet.tame(p);
         var flying = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, 2, 3, 5);
@@ -123,8 +126,11 @@ public class RancorTests {
             h.assertTrue(beast.riderAttack(p, STOMP), "Ready on tick 24");
         }).thenIdle(13).thenExecute(() -> {
             h.assertTrue(behind.getHealth() == 100, "Stomp windup");
+            h.assertTrue(stationary.getHealth() == stationary.getMaxHealth() && !stationary.onGround(),
+                    "Immobile target standing on the arena floor without a ground flag");
         }).thenIdle(1).thenExecute(() -> {
             h.assertTrue(behind.getHealth() == 85, "Ground damage behind mount on tick 14");
+            h.assertTrue(stationary.getHealth() < stationary.getMaxHealth(), "Stomp reaches an immobile mob standing on a block");
             h.assertTrue(flying.getHealth() == 100 && pet.getHealth() == pet.getMaxHealth()
                     && p.getHealth() == p.getMaxHealth(), "Airborne target, pet and rider spared");
         }).thenIdle(18).thenExecute(() -> {

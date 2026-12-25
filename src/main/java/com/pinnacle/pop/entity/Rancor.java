@@ -83,7 +83,7 @@ public final class Rancor extends TamableAnimal implements GeoEntity {
                 if (distanceSqr > 4.5 * 4.5 || !hasLineOfSight(target)) return;
                 Vec3 delta = target.position().subtract(position());
                 float yaw = (float)(Mth.atan2(delta.z, delta.x) * Mth.RAD_TO_DEG) - 90;
-                begin(distanceSqr < 9 && grounded() && stompTarget(target) ? Attack.STOMP : Attack.REACH, yaw);
+                begin(distanceSqr < 9 && grounded(Rancor.this) && stompTarget(target) ? Attack.STOMP : Attack.REACH, yaw);
             }
         });
         goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, .55) {
@@ -213,18 +213,21 @@ public final class Rancor extends TamableAnimal implements GeoEntity {
     public boolean riderAttack(ServerPlayer player, Attack move) {
         if (player != getControllingPassenger() || !player.isAlive() || player.isSpectator()
                 || !isAlive() || move == Attack.NONE || attack() != Attack.NONE
-                || move == Attack.STOMP && !grounded()) return false;
+                || move == Attack.STOMP && !grounded(this)) return false;
         begin(move, player.getYRot());
         return true;
     }
 
-    private boolean grounded() {
-        // Vehicle movement packets don't carry the rider's ground flag.
-        return onGround() || level().getBlockCollisions(this, getBoundingBox().move(0, -.05, 0)).iterator().hasNext();
+    private static boolean grounded(LivingEntity entity) {
+        // Vehicle packets omit the ground flag, and immobile mobs may never set it.
+        if (entity.onGround()) return true;
+        var box = entity.getBoundingBox();
+        var feet = box.setMaxY(box.minY).expandTowards(0, -.05, 0);
+        return entity.level().getBlockCollisions(entity, feet).iterator().hasNext();
     }
 
     private boolean stompTarget(LivingEntity target) {
-        return target.onGround() && Math.abs(target.getY() - getY()) <= 1.1;
+        return Math.abs(target.getY() - getY()) <= 1.1 && grounded(target);
     }
 
     private void face(float yaw) {
@@ -255,7 +258,7 @@ public final class Rancor extends TamableAnimal implements GeoEntity {
             entityData.set(ACTION, Attack.NONE.ordinal());
         } else {
             entityData.set(ACTION, move.ordinal() << 8 | age);
-            if (age == move.impact && (move != Attack.STOMP || grounded())) strike(server, move);
+            if (age == move.impact && (move != Attack.STOMP || grounded(this))) strike(server, move);
         }
     }
 
