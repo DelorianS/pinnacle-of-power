@@ -1,6 +1,7 @@
 package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.pinnacle.pop.entity.Rancor;
 import com.pinnacle.pop.item.BlasterItem;
 import com.pinnacle.pop.item.SaberItem;
 import com.pinnacle.pop.net.GuardInput;
@@ -54,7 +55,7 @@ public final class WeaponMotion {
     public static void scopeUsed() { useScope = true; }
 
     private static boolean sniperInHand(Player p) {
-        return p.getMainHandItem().getItem() instanceof BlasterItem gun && gun.sniper;
+        return !(p.getVehicle() instanceof Rancor) && p.getMainHandItem().getItem() instanceof BlasterItem gun && gun.sniper;
     }
 
     private static boolean useHeld(Player p) {
@@ -68,7 +69,7 @@ public final class WeaponMotion {
         var mc = Minecraft.getInstance();
         if (p == null || p != mc.player || mc.screen != null || !p.isAlive() || p.isSpectator()) return false;
         if (!mc.options.getCameraType().isFirstPerson()) return false;
-        if (!(p.getMainHandItem().getItem() instanceof BlasterItem gun) || !gun.sniper) return false;
+        if (!sniperInHand(p)) return false;
         return GUARD.isDown() || mc.options.keyShift.isDown() || useHeld(p);
     }
 

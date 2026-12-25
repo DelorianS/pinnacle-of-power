@@ -8,6 +8,17 @@ Only the Overworld uses ordinary natural mob spawns, chunk-generation spawns and
 
 A low howl beyond the ritual approach on Moraband signals an Ash Hound. On Tatooine, [Tusken hunting parties](TATOOINE.md#tusken-camps) move through the dunes after dark. Both encounters use already loaded terrain near exposed Survival or Adventure players. Peaceful difficulty or disabling `doMobSpawning` prevents new hunts.
 
+### Rancors
+
+Listen for a roar in the forests beyond Dathomir’s Veil Tree. Wild rancors hunt players, reaching forward with both arms or stomping when you get close. Feed one **three pieces of raw beef, porkchop or mutton** to tame it. You can mix meats. Hearts mark the bond, and more meat heals an injured mount.
+
+Only the owner can ride. Use an empty hand to mount, steer with the mouse and movement keys, and sneak to dismount. The rancor stays where you leave it. The mounted display shows your key bindings and the time until the next attack.
+
+- **Attack** (left click) reaches up to 5¼ blocks ahead. Aim before you strike. The claws land after half a second.
+- **Use** (right click) stomps the ground after 0.7 seconds, knocking back grounded enemies within four blocks in every direction.
+
+You can also use the Rancor Spawn Egg or `/summon pinnacleofpower:rancor`.
+
 ## Otoh Gunga
 
 Take a boat south from Theed’s Royal Quays. Follow the channel into the open lake and look for two lamps on a floating ring at **X 0, Z 454**. Dive between the chains, face south and swim through the pale blue arch at **0, 38, 458**. The Moonpool is dry inside. The same gate lets you swim back out.

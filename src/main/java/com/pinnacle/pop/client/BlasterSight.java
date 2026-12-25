@@ -2,6 +2,7 @@ package com.pinnacle.pop.client;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.combat.BlasterHandling;
+import com.pinnacle.pop.entity.Rancor;
 import com.pinnacle.pop.item.BlasterItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -103,7 +104,8 @@ public final class BlasterSight {
         if (e.getOverlay().id().equals(VanillaGuiOverlay.CROSSHAIR.id()) && mc.player!=null
                 && mc.screen==null && !mc.player.isSpectator() && mc.getCameraEntity()==mc.player
                 && mc.player.getMainHandItem().getItem() instanceof BlasterItem
-                && !DuelCamera.inDuel(mc) && !(mc.player.getVehicle() instanceof com.pinnacle.pop.racing.Pod))
+                && !DuelCamera.inDuel(mc) && !(mc.player.getVehicle() instanceof Rancor)
+                && !(mc.player.getVehicle() instanceof com.pinnacle.pop.racing.Pod))
             e.setCanceled(true);
     }
 

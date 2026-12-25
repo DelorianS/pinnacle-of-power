@@ -1,6 +1,7 @@
 package com.pinnacle.pop.net;
 
 import com.pinnacle.pop.combat.Momentum;
+import com.pinnacle.pop.entity.Rancor;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;
 
@@ -8,7 +9,8 @@ import java.util.function.Supplier;
 
 public enum Maneuver {
     KICK, RIFT, LOCK, CANCEL_SLING, TOGGLE, GRIP_NEAR, GRIP_FAR, GRIP_THROW, SABER_THROW,
-    HEAVY, VAULT, LUNGE, DIVE, ROLL_LEFT, ROLL_RIGHT, RETREAT, FINISH, STRIKE_KICK, PUSH_KICK, BACKSPIN, VENT, SNIPE;
+    HEAVY, VAULT, LUNGE, DIVE, ROLL_LEFT, ROLL_RIGHT, RETREAT, FINISH, STRIKE_KICK, PUSH_KICK, BACKSPIN, VENT, SNIPE,
+    RANCOR_REACH, RANCOR_STOMP;
 
     static void encode(Maneuver action, FriendlyByteBuf buf) { buf.writeEnum(action); }
     static Maneuver decode(FriendlyByteBuf buf) { return buf.readEnum(Maneuver.class); }
@@ -18,7 +20,11 @@ public enum Maneuver {
         ctx.enqueueWork(() -> {
             var player = ctx.getSender();
             if (player != null && player.isAlive() && !player.isSpectator() && !com.pinnacle.pop.law.Police.detained(player)) {
-                if (action == VENT) com.pinnacle.pop.item.BlasterItem.vent(player);
+                if (action == RANCOR_REACH || action == RANCOR_STOMP) {
+                    if (player.getVehicle() instanceof Rancor rancor)
+                        rancor.riderAttack(player, action == RANCOR_REACH ? Rancor.Attack.REACH : Rancor.Attack.STOMP);
+                }
+                else if (action == VENT) com.pinnacle.pop.item.BlasterItem.vent(player);
                 else if (action == SNIPE) com.pinnacle.pop.item.BlasterItem.snipe(player);
                 else if (action == SABER_THROW) com.pinnacle.pop.entity.ReturningSaber.press(player);
                 else if (action == GRIP_THROW) com.pinnacle.pop.power.Powers.FORCE_CHOKE.fling(player);
