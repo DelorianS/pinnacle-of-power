@@ -57,7 +57,7 @@ public final class FxRender {
             BladeLight.draw(buffers, ps.last().pose(), cam);
             BladeLight.done();
             boolean needHalos = AbilityFx.active() || SaberFx.hasHalos() || ForceLightningFx.hasHalos() || BladeSparks.active() || BladeLight.flashing();
-            boolean needEmissive = AbilityFx.active() || GlowBatch.OCULUS && (Bolts.hasActive() || ForceLightningFx.hasEmissive());
+            boolean needEmissive = AbilityFx.active() || Bolts.hasActive() || GlowBatch.OCULUS && ForceLightningFx.hasEmissive();
             if (needHalos || needEmissive) {
                 var batch = new GlowBatch(buffers, ps.last().pose(), cam);
                 if (needHalos) {
@@ -85,7 +85,6 @@ public final class FxRender {
         } else {
             ps.translate(-cam.x, -cam.y, -cam.z);
             Decals.render(ps, buffers, partial);
-            if (!GlowBatch.OCULUS) Bolts.render(ps, buffers, partial);
             SaberFx.fans(ps, buffers, partial);
             ForceVisuals.render(ps, buffers, partial, cam);
             SlingFx.halos(ps, buffers, partial);

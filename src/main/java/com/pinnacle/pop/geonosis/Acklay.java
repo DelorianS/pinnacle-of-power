@@ -153,9 +153,7 @@ public final class Acklay extends Monster implements GeoEntity {
 
     @Override public void tick() {
         super.tick();
-        if (level().isClientSide) {
-            if (isAlive()) warnings();
-        } else if (isAlive() && !isNoAi()) {
+        if (!level().isClientSide && isAlive() && !isNoAi()) {
             fight((ServerLevel)level());
         }
     }

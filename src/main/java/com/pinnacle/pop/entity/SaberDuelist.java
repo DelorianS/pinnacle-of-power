@@ -1,5 +1,7 @@
 package com.pinnacle.pop.entity;
 
+import net.minecraft.core.particles.DustParticleOptions;
+import org.joml.Vector3f;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.compat.DuelistPatch;
 import com.pinnacle.pop.combat.BladeDuel;
