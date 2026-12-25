@@ -5,6 +5,7 @@ import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.compat.Compat;
 import com.pinnacle.pop.client.fx.VoxelSwarms;
 import com.pinnacle.pop.client.fx.InstinctFx;
+import com.pinnacle.pop.entity.Rancor;
 import com.pinnacle.pop.net.CastPacket;
 import com.pinnacle.pop.net.ChannelPacket;
 import com.pinnacle.pop.net.CyclePacket;
@@ -82,6 +83,7 @@ public class ClientEvents {
             e.registerEntityRenderer(ModEntities.BANE_SPIRIT.get(), BaneRenderer::new);
             e.registerEntityRenderer(ModEntities.MANDALORE_SPIRIT.get(), MandaloreRenderer::new);
             e.registerEntityRenderer(ModEntities.ASH_HOUND.get(), AshHoundRenderer::new);
+            e.registerEntityRenderer(ModEntities.RANCOR.get(), RancorRenderer::new);
             e.registerEntityRenderer(ModEntities.TUSKEN.get(), TuskenRenderer::new);
             e.registerEntityRenderer(ModEntities.WARDEN.get(), PitWardenRenderer::new);
             e.registerEntityRenderer(ModEntities.MINER.get(), WookieeMinerRenderer::new);
@@ -134,7 +136,7 @@ public class ClientEvents {
     @Mod.EventBusSubscriber(modid = PinnacleOfPower.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static class ForgeBus {
         private static int gripTicks(Minecraft mc) {
-            if(mc.player==null || mc.screen!=null || !ClientState.channelingSent ||
+            if(mc.player==null || mc.screen!=null || mc.player.getVehicle() instanceof Rancor || !ClientState.channelingSent ||
                     Powers.get(ClientState.selected)!=Powers.FORCE_CHOKE) return 0;
             return ForceVisuals.gripTicks(mc.player.getId());
         }
@@ -156,9 +158,12 @@ public class ClientEvents {
         }
 
         @SubscribeEvent(priority=EventPriority.HIGHEST)
-        public static void gripKey(TickEvent.ClientTickEvent e) {
+        public static void attackKeys(TickEvent.ClientTickEvent e) {
+            if (e.phase != TickEvent.Phase.START) return;
             var mc=Minecraft.getInstance();
-            if(e.phase==TickEvent.Phase.START && gripTicks(mc)>0 && mc.options.keyAttack.consumeClick())
+            if (mc.player != null && mc.player.getVehicle() instanceof Rancor rancor)
+                RancorControls.tick(mc, rancor);
+            else if (gripTicks(mc)>0 && mc.options.keyAttack.consumeClick())
                 Network.CH.sendToServer(Maneuver.GRIP_THROW);
         }
 
@@ -299,7 +304,8 @@ public class ClientEvents {
         if (mc.player == null || mc.options.hideGui || Powers.count() == 0
                 || mc.screen instanceof FleetScreen || mc.screen instanceof BridgeControls || TransitView.crossing() || DeckView.watchingBattle(mc)
                 || mc.player.getVehicle() instanceof com.pinnacle.pop.racing.Pod) return;
-        CombatHud.draw(mc, g, w, h);
+        if (mc.player.getVehicle() instanceof Rancor rancor) RancorControls.draw(mc, rancor, g, w, h, partial);
+        else CombatHud.draw(mc, g, w, h);
         if (DuelCamera.inDuel(mc) || ClientState.unlocked == 0L) return;
         int grip=ForgeBus.gripTicks(mc);
         if(grip>0) {
