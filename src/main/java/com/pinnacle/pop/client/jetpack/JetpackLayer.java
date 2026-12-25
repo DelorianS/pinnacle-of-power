@@ -1,6 +1,7 @@
 package com.pinnacle.pop.client.jetpack;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.pinnacle.pop.client.fx.WishScene;
 import com.pinnacle.pop.client.compat.FirstPersonCompat;
 import com.pinnacle.pop.item.JetpackItem;
 import net.minecraft.client.model.HumanoidModel;
@@ -23,11 +24,13 @@ public final class JetpackLayer<T extends LivingEntity, M extends HumanoidModel<
                        float limbSwing, float limbSwingAmount, float partialTicks,
                        float ageInTicks, float netHeadYaw, float headPitch) {
         ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
-        if (!(chest.getItem() instanceof JetpackItem)) return;
+        var sabers = WishScene.sabers(entity);
+        if (sabers.isEmpty() && !(chest.getItem() instanceof JetpackItem)) return;
         if (FirstPersonCompat.shouldHideInFirstPerson(entity)) return;
         ps.pushPose();
         getParentModel().body.translateAndRotate(ps);
-        JetpackRenderer.renderOnBack(ps, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0f), entity, chest, partialTicks);
+        if (!sabers.isEmpty()) WishScene.harness(ps,buffers,sabers,entity,partialTicks);
+        else JetpackRenderer.renderOnBack(ps, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0f), entity, chest, partialTicks);
         ps.popPose();
     }
 }

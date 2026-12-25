@@ -1,4 +1,4 @@
-"""Prism Vigil. Run python tools/gen_prism.py to rebuild all six models and the LabPBR atlas."""
+"""Prism Vigil. Run python tools/gen_prism.py to rebuild the wish models and LabPBR atlas."""
 import json
 from pathlib import Path
 import numpy as np
@@ -13,6 +13,9 @@ MATS = {
     'frost': (248,254,255,201,14,184), 'enamel': (207,225,247,205,22,255),
     'engraved': (220,232,250,182,16,108), 'pearl': (254,248,215,201,16,255),
     'core': (36,105,147,211,25,112),
+    'porcelain': (239,231,206,182,28,255), 'beskar': (141,154,166,211,230,255),
+    'carbon': (37,42,54,85,14,255), 'lens': (220,239,255,249,26,203),
+    'plasma': (255,255,255,240,18,252),
 }
 
 
@@ -51,6 +54,26 @@ def atlas():
             shade -= 33*((abs(u)+abs(v))%17<1.75)
             if key=='engraved':
                 shade -= 48*(edge==6) + 36*(abs(u)<2) + 50*(np.hypot(u,v)%9<2)
+        if key in ('porcelain','beskar','carbon'):
+            # Lacquered armor, machined alloy and recessed vent grooves.
+            shade += 14*np.cos(.12*x+.06*y)+rng.normal(0,3,(64,1))
+            shade -= 36*(edge==3) + 16*(edge==5)
+            shade += 17*(edge==4)
+            if key=='beskar':
+                shade += 34*np.cos(.24*x+.03*y)
+                height -= .14*(edge==3)
+            if key=='carbon':
+                shade *= .45
+                shade -= 14*(y%9<2)
+                height -= .09*(y%9<2)
+        if key=='lens':
+            radius=np.hypot(u,v)
+            shade = -np.minimum(radius*4,157)+38*np.cos(.49*radius)
+            shade += 120*np.exp(-((u+10)**2+(v+12)**2)/53)
+            height=np.clip(1-(radius/42)**2,0,1)
+        if key=='plasma':
+            shade=0
+            height=np.ones_like(height)
         shade -= 36*(1-height)
         rgb[area] = np.clip(color+shade[:,:,None],0,255)
         dy,dx = np.gradient(height)
@@ -72,12 +95,14 @@ def part(mat,center,size,tint=-1,angle=0,axis='z',uv=None):
         f['uv']=[round(z+(u if i%2==0 else v),4) for i,z in enumerate(rect)]
         if tint>=0:
             f['tintindex']=tint
-        if mat in ('kyber','aqua','frost','core'):
+        if mat in ('kyber','aqua','frost','core','lens','plasma'):
             f['forge_data']={'block_light':15}
         for face in pair.split():
             faces[face]=f
     result={'from':[round(x-a/2,4) for x,a in zip(center,size)],
             'to':[round(x+a/2,4) for x,a in zip(center,size)],'faces':faces}
+    if mat in ('plasma','lens'):
+        result['shade']=False
     if angle:
         result['rotation']=dict(origin=center,angle=angle,axis=axis)
     return result
@@ -111,69 +136,136 @@ def octant(x,y,z):
     return parts
 
 
-def crown():
+def mask():
+    """A Temple Guard's faceplate. Local +Z is forward and the neck is below the chin."""
     p=[]
-    for side in (-1,1):
-        p += [part('gold',(8,6.4,8+side*5),(7.6,1.15,1.1)),
-              part('gold',(8+side*5,6.4,8),(1.1,1.15,7.6)),
-              part('frost',(8,6.38,8+side*5.57),(7.1,.34,.13),0)]
-        for back in (-1,1):
-            p.append(part('edge',(8+side*4.35,6.4,8+back*4.35),(1.24,1.33,2.42),-1,45*side*back,'y'))
-        for i in range(3):
-            h=3.8-i*.7
-            p += [part('goldleaf',(8+side*5,6.35+h/2,5+i*3),(.8,h,1.35)),
-                  part('engraved',(8+side*5,6.9+h/2,5+i*3),(1,h,1.18),2+i),
-                  part('frost',(8+side*5,7+h,5+i*3),(.84,1.1,.84),0,45)]
-        for i in (1,2):
-            x=8+side*i*1.71
-            p += [part('gold',(x,7.44,13),(1.36,3.1,1.3),-1,side*22.5),
-                  part('enamel',(x-side*.36,8.5,13),(1.11,4.25-i*.82,1.06),5+i,side*22.5),
-                  part('frost',(x,7.85,13.65),(.72,.72,.32),0,45)]
-    p += [part('gold',(8,8.6,13),(1.1,5.4,1.15)),part('edge',(8,8.4,13.45),(3.1,3.1,.85),-1,45),
-          part('enamel',(8,8.4,13.9),(2.57,2.57,.5),1,45),part('frost',(8,8.4,14.2),(1.7,1.7,.42),0,45),
-          part('engraved',(8,11.1,13),(1.6,1.6,1.35),9,45),part('frost',(8,12.2,13),(.76,.76,.7),0,45)]
-    return p
+    def add(m,x,y,z,w,h,d,t=-1,a=0,axis='z'):
+        p.append(part(m,(8+x,y,z),(w,h,d),t,a,axis))
 
-
-def wing(s):
-    p=[]
-    def add(m,x,y,z,w,h,d,t=-1,a=0):
-        p.append(part(m,(8+s*x,y,z),(w,h,d),t,s*a))
-    add('gold',.93,8,8,1.86,1.7,1)
-    add('gold',3,9.45,8,5.5,1.25,1,-1,45)
-    add('edge',5.91,11.7,8,3.21,.85,.92,-1,22.5)
-    for i in range(5):
-        x,y=2.4+i*1.02,5.15+i*1.32
-        length=5.3-i*.54
-        add('goldleaf',x,y+.32,8,1,length+.25,.68,-1,22.5)
-        add('enamel',x+.1,y,8,.76,length,1,2+i,22.5)
-        add('frost',x+.73-i*.12,y-length*.43,8,.55,1.24,1.03,0,22.5)
-        add('engraved',x-.56,y+1.47,8,1,2.28,1.23,8+i,22.5)
-        add('edge',x-.56,y+1.53,8,1.06,.3,1.3,-1,22.5)
-    add('frost',3.16,9.68,8,.48,5.75,1.29,0,-45)
-    add('enamel',6.64,12.31,8,2.7,.88,.75,1,45)
-    add('frost',7.23,12.88,8,1.36,.32,.92,0,45)
-    add('gold',1.35,7.65,8,1.83,1.83,1.42,-1,45)
-    add('frost',1.35,7.65,8,1.23,1.23,1.52,0,45)
-    return p
-
-
-def wisp():
-    # A small floating deep-space ray with a split, swept tail.
-    p=[part('night',(8,8,9),(5.65,3.8,5.6)),part('gold',(8,8,8),(6.15,4.24,1.44)),
-       part('engraved',(8,10,8.94),(4.58,1.35,4.55),1),part('gold',(8,10.6,8.94),(2.1,.64,2.1),-1,45,'y'),
-       part('frost',(8,10.89,8.94),(1.46,.68,1.46),0,45,'y'),part('edge',(8,7,11.7),(1.3,.9,.78),-1,45)]
+    add('carbon',0,8,7.3,13.75,13.15,1.9)
+    add('porcelain',0,12.32,8.1,13.54,4.52,1.78)
+    add('gold',0,14.5,8,13.36,.42,1.65)
+    add('porcelain',0,14.87,8.05,10.78,.56,1.59)
+    add('porcelain',0,5.08,8.08,11.42,6.75,1.82)
+    add('carbon',0,9.33,8.74,12.64,2.94,1.28)
     for s in (-1,1):
-        p += [part('frost',(8+s*1.53,8.36,11.84),(1,1.54,.36),0,-22.5*s),
-              part('gold',(8+s*2.18,10.09,9.9),(1.15,2.33,1.53),-1,-22.5*s),
-              part('enamel',(8+s*2.7,10.96,9.9),(.82,2.44,1.26),3,-22.5*s),
-              part('goldleaf',(8+s*1.66,7.72,4.81),(1.48,.85,5),-1,-22.5*s,'y'),
-              part('frost',(8+s*2.51,7.67,2.67),(1,.93,3.9),0,-22.5*s,'y')]
+        # Side catches wrap the temples. Two bisected plates form the recessed eye slit.
+        add('beskar',s*6.85,9,6.18,.86,5.05,3.52)
+        add('gold',s*7.14,9.3,6.06,.54,2.67,2.67,-1,45,'x')
+        add('enamel',s*7.36,9.3,6.06,.34,1.93,1.93,2,45,'x')
+        add('enamel',s*5.85,11.96,8.81,1.43,4.62,.73,3)
+        add('gold',s*4.94,12.68,9.11,.38,3.64,.34)
+        add('gold',s*3.41,10.72,9.44,6.7,1.69,.62,-1,s*22.5)
+        add('porcelain',s*3.57,11.35,9.56,6.19,1.98,.68,-1,s*22.5)
+        add('carbon',s*3.13,9.01,9.51,5.88,1.41,.61,-1,s*22.5)
+        add('lens',s*3.12,9.02,9.83,4.32,.29,.17,0,s*22.5)
+        add('porcelain',s*3.64,7.78,9.6,6.26,1.27,.68,-1,s*22.5)
+        add('porcelain',s*5.27,5.74,8.69,2.57,6.85,1.47,-1,-s*22.5)
+        add('gold',s*4.46,5.44,9.48,.59,6.89,.51,-1,-s*22.5)
+        add('enamel',s*5.01,5.66,9.44,.62,6.87,.59,4,-s*22.5)
+        add('enamel',s*3.22,4.21,9.03,1.56,5.63,.71,5,-s*22.5)
+        add('porcelain',s*2.19,5.12,9.5,1.68,5.25,.98,-1,-s*22.5)
+        add('gold',s*1.43,10.98,9.97,.47,7.37,.35,-1,-s*22.5)
+        add('enamel',s*.99,11.95,10.04,.71,5.39,.31,6,-s*22.5)
+        add('gold',s*1.24,4.55,10.03,.44,4.6,.69,-1,s*22.5)
+
+    # Central keystone and the five slots of the voice filter.
+    add('gold',0,13.66,9.69,2.42,2.42,1.49,-1,45)
+    add('enamel',0,13.66,10.44,1.77,1.77,.44,1,45)
+    add('plasma',0,13.66,10.69,.8,.8,.27,0,45)
+    add('enamel',0,8.07,9.92,1.33,4.91,.72,7)
+    add('gold',0,6.89,10.16,1.69,1.69,.64,-1,45)
+    add('carbon',0,3.4,9.81,3.21,3.89,.98)
+    for i in range(-2,3):
+        add('beskar',i*.59,3.42,10.34,.25,3.08-.34*abs(i),.24)
+    add('gold',0,1.65,9.71,3.54,.72,1.05)
+    return p
+
+
+def sabers(lit):
+    """Crossed training sabers on a magnetic yoke. The worn version uses real blade effects."""
+    p=[part('carbon',(8,4.43,6.43),(8.71,2.61,.93)),
+       part('beskar',(8,4.43,7.06),(6.46,1.72,.62)),
+       part('gold',(8,4.43,7.36),(2.31,2.31,.94),-1,45),
+       part('enamel',(8,4.43,7.95),(1.82,1.82,.48),1,45),
+       part('plasma',(8,4.43,8.21),(.77,.77,.16),0,45)]
+    for s in (-1,1):
+        # Distance measured along each blade from the intersection (8,8).
+        def add(m,r,w,h,d,t=-1,z=0,x=0):
+            pos=(8+s*(r+x)/2**.5,8+(r-x)/2**.5,8+s*.62+z)
+            p.append(part(m,pos,(w,h,d),t,-s*45))
+        add('beskar',-5.1,1.93,1.36,1.89,-1,-.37-s*.62)
+        add('carbon',-6.05,1.46,5.93,1.52)
+        add('enamel',-8.78,1.94,.73,1.86,2)
+        add('beskar',-9.21,1.61,.32,1.56)
+        add('gold',-8.29,1.78,.24,1.76)
         for i in range(4):
-            x=8+s*(3.1+i*1.02)
-            p += [part('enamel',(x,8+i*.41,7.52-i*.55),(1.18,1.3,6-i*.8),4+i,-22.5*s,'y'),
-                  part('edge',(x,8+i*.41,9.6-i*.93),(1.38,1.46,.75),-1,-22.5*s,'y'),
-                  part('frost',(x,8+i*.41,8.46-i*.86),(1.21,1.36,.56),0,-22.5*s,'y')]
+            add('beskar',-7.89+i*.49,1.58,.21,1.62)
+        add('enamel',-5.37,1.74,1.42,1.74,3 if s>0 else 4)
+        add('carbon',-5.17,.74,.93,.23,-1,.92)
+        add('plasma',-5.04,.37,.42,.13,0,1.09)
+        add('gold',-4.52,1.88,.33,1.89)
+        add('beskar',-3.94,1.42,.94,1.47)
+        add('carbon',-3.7,1.56,.23,1.6)
+        add('enamel',-3.22,2,.69,2,5)
+        add('gold',-2.88,2.09,.23,2.11)
+        add('carbon',-2.64,1.4,.3,1.47)
+        add('plasma',-2.55,1.19,.48,1.19,0)
+        if lit:
+            add('plasma',3.63,1.09,12.27,1.09,15)
+            add('plasma',3.55,.55,12.18,1.12)
+            add('plasma',9.8,.75,.31,.76,0)
+    return p
+
+
+def probe():
+    """A repulsorlift probe with a central photoreceptor and three manipulator arms."""
+    p=[]
+    def add(m,x,y,z,w,h,d,t=-1,a=0,axis='z'):
+        p.append(part(m,(8+x,y,z),(w,h,d),t,a,axis))
+    # Three stepped octagonal hull sections.
+    for m,y,w,h,t in [('carbon',7.33,7.28,1.37,-1),('enamel',8.28,10.75,.81,2),
+                      ('carbon',9.96,10.4,2.67,-1),('beskar',11.5,9.44,.57,-1),
+                      ('enamel',12,7.39,.75,3),('carbon',12.55,4.8,.43,-1)]:
+        add(m,0,y,8,w,h,w*.412,t)
+        add(m,0,y,8,w*.412,h-.02,w,t)
+        for s in (-1,1):
+            add(m,0,y,8,w,h-.04,w*.413,t,s*45,'y')
+    for s in (-1,1):
+        # Offset long-range antenna, armored side vanes, status lamps and pivot collars.
+        h=2.94 if s<0 else 1.77
+        add('carbon',s*2.67,12.42,7.8,.86,.91,.87)
+        add('beskar',s*2.67,12.67+h*.5,7.8,.24,h,.24)
+        add('plasma',s*2.67,12.63+h,7.8,.4,.4,.4,0)
+        add('enamel',s*5.24,9.73,8,.64,2.25,3.43,4)
+        add('beskar',s*5.52,9.78,8,.57,1.79,1.79,-1,45,'x')
+        add('lens',s*5.89,9.78,8,.33,1.22,1.22,0,45,'x')
+        add('beskar',s*3.46,10.08,11.89,2.78,1.94,.49,-1,s*45,'y')
+        for j in (-1,0,1):
+            add('plasma',s*(3.62+.43*j),10,12.09-.43*j,.34,.73,.29,0,s*45,'y')
+        add('carbon',s*3.02,6.77,8,1.57,1.41,1.54)
+        add('enamel',s*3.93,5.56,8,.87,3.38,1.15,5,s*45)
+        add('beskar',s*5.02,4.34,8,1.67,1.68,1.58,-1,45)
+        add('carbon',s*5.13,4.34,8.81,.96,.96,.25)
+        add('carbon',s*4.57,3.02,8,.78,2.75,.91,-1,-s*22.5)
+        add('enamel',s*4.04,1.88,8,.96,1.32,1.09,6,-s*22.5)
+        add('beskar',s*3.55,1.02,8,.5,1.26,.62,-1,-s*45)
+        add('beskar',s*4.41,1.02,8,.43,1.14,.64,-1,s*22.5)
+    add('carbon',0,6.21,8,4.65,1.29,4.34)
+    add('enamel',0,5.48,8,3.56,.56,3.59,7)
+    add('plasma',0,5.15,8,2.86,.38,2.82,0)
+    add('carbon',0,4.18,6.2,1.02,3.92,.96,-1,-22.5,'x')
+    add('beskar',0,2.61,6.83,1.35,1.4,1.42)
+    add('carbon',0,2.36,7.98,.77,.75,2.24)
+    add('plasma',0,2.37,9.15,.51,.52,.32,0)
+    # An octagonal steel bezel and a deep iris with a pinpoint reflection.
+    for mat,w,z,depth,t in [('beskar',3.96,13.1,1.36,-1),('carbon',3.34,13.71,.92,-1),
+                            ('enamel',2.75,14.18,.54,1),('lens',2.17,14.51,.47,15)]:
+        for a in (0,45):
+            add(mat,0,10.08,z,w,w*.416,depth,t,a)
+            add(mat,0,10.08,z,w*.416,w,depth-.02,t,a)
+    add('plasma',0,10.08,14.72,1.18,1.18,.23,0,45)
+    add('plasma',-.32,10.41,14.85,.46,.46,.12)
     return p
 
 
@@ -183,6 +275,8 @@ def write(id,parts,view,scale):
         display['firstperson_'+side+'hand']=dict(rotation=[0,-24,0],translation=[1,2,0],scale=[.61]*3)
         display['thirdperson_'+side+'hand']=dict(rotation=[0,30,0],translation=[0,2,1],scale=[.52]*3)
     data=dict(textures={'skin':'pinnacleofpower:item/prism','particle':'#skin'},display=display,elements=parts)
+    if id not in ('prismatic_holocron','prism_corner'):
+        data['gui_light']='front'
     (ROOT/f'models/item/{id}.json').write_text(json.dumps(data,separators=(',',':'))+'\n')
 
 
@@ -191,7 +285,8 @@ if __name__=='__main__':
     signs=(-1,1)
     write('prismatic_holocron',sum([octant(x,y,z) for x in signs for y in signs for z in signs],[]),[28,38,0],.9)
     write('prism_corner',octant(1,1,1),[28,38,0],1)
-    write('prism_crown',crown(),[24,-20,0],1.07)
-    write('prism_wings',wing(1)+wing(-1),[8,0,0],.97)
-    write('prism_wing',wing(1),[8,0,0],1)
-    write('prism_wisp',wisp(),[25,-25,0],1.06)
+    # Keep the registered item paths so saved stacks and worn rewards upgrade in place.
+    write('prism_crown',mask(),[8,-15,0],.98)
+    write('prism_wings',sabers(True),[0,0,0],1)
+    write('prism_harness',sabers(False),[0,0,0],1)
+    write('prism_wisp',probe(),[12,-20,0],.94)

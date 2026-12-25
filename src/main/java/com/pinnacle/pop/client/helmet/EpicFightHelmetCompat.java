@@ -1,6 +1,7 @@
 package com.pinnacle.pop.client.helmet;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.pinnacle.pop.client.fx.WishScene;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -29,7 +30,8 @@ public final class EpicFightHelmetCompat {
                                    PoseStack ps, MultiBufferSource buffers, int packedLight,
                                    OpenMatrix4f[] poses, float bob, float yRot, float xRot, float partialTicks) {
             ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
-            if (!HelmetRenderer.supports(head) || poses == null || poses.length <= 9) return;
+            var mask = WishScene.mask(entity);
+            if ((mask.isEmpty() && !HelmetRenderer.supports(head)) || poses == null || poses.length <= 9) return;
 
             OpenMatrix4f mat = new OpenMatrix4f()
                     .scale(new Vec3f(-1f, -1f, 1f))
@@ -41,7 +43,8 @@ public final class EpicFightHelmetCompat {
                 ps.translate(0f, -1.2f, 0f);
                 ps.scale(1.6f, 1.6f, 1.6f);
             }
-            HelmetRenderer.renderOnHead(ps, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(entity, 0f), head);
+            if (!mask.isEmpty()) WishScene.mask(ps,buffers,mask,!head.isEmpty());
+            else HelmetRenderer.renderOnHead(ps, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(entity, 0f), head);
             ps.popPose();
         }
     }

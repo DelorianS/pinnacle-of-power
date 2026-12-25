@@ -75,6 +75,41 @@ public class WishTests {
     }
 
     @GameTest(template="arena",batch="wishes")
+    public static void legacyWardrobe(GameTestHelper h) {
+        var p=visitor(h.getLevel());
+        try {
+            // Build the previous version's NBT directly, independent of the current registry helpers.
+            String[] old={"crown","wings","wisp"};
+            Kind[] replacements={Kind.MASK,Kind.SABERS,Kind.DROID};
+            var wardrobe=new CompoundTag();
+            var root=p.getPersistentData();
+            if (!root.contains(Player.PERSISTED_NBT_TAG)) root.put(Player.PERSISTED_NBT_TAG,new CompoundTag());
+            root.getCompound(Player.PERSISTED_NBT_TAG).put("PrismaticWishes",wardrobe);
+            for (int i=0;i<old.length;i++) {
+                var stack=new CompoundTag();
+                stack.putString("id","pinnacleofpower:prism_"+old[i]);
+                stack.putByte("Count",(byte)1);
+                var finish=new CompoundTag();
+                finish.putString("PrismGrade","MYTHIC");
+                finish.putFloat("PrismWear",.056789f);
+                finish.putInt("PrismPattern",790+i);
+                stack.put("tag",finish);
+                wardrobe.put(old[i],stack);
+            }
+            for (int i=0;i<old.length;i++) {
+                var kind=replacements[i];
+                var item=Wishes.worn(p,kind);
+                h.assertTrue(kind.ordinal()==i && item.is(kind.item()),"Stable slot and network order for "+old[i]);
+                h.assertTrue(Finish.of(item).equals(new Finish(Grade.MYTHIC,.056789f,790+i)),"Preserve "+old[i]+" finish");
+                h.assertTrue(item.getHoverName().getString().equals("Dathomir "+kind.title),"Updated display name");
+                h.assertTrue(Wishes.remove(p,kind)==1 && !wardrobe.contains(old[i]),"Remove old "+old[i]);
+                h.assertTrue(ItemStack.matches(p.getInventory().getItem(i),item),"Return exact "+kind.title);
+            }
+        } finally { p.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="wishes")
     public static void specialRewards(GameTestHelper h) {
         var p=visitor(h.getLevel());
         try {
@@ -125,24 +160,24 @@ public class WishTests {
         p.setItemInHand(MAIN_HAND,new ItemStack(JediHolocron.ITEM.get()));
         h.assertTrue(Wishes.invite(p,MAIN_HAND)==0,"Ordinary Holocron stays independent");
         p.setItemInHand(MAIN_HAND,new ItemStack(HOLOCRON.get(),2));
-        var far=new WishWire.Choice(Wishes.invite(p,MAIN_HAND),Kind.CROWN);
+        var far=new WishWire.Choice(Wishes.invite(p,MAIN_HAND),Kind.MASK);
         p.moveTo(192.5,85,34.5);
         Wishes.confirm(p,far);
         h.assertTrue(p.getMainHandItem().getCount()==2,"Walking away cancels without payment");
         p.moveTo(192.5,85,12.5);
-        var swap=new WishWire.Choice(Wishes.invite(p,MAIN_HAND),Kind.WINGS);
+        var swap=new WishWire.Choice(Wishes.invite(p,MAIN_HAND),Kind.SABERS);
         var token=p.getMainHandItem();
         p.setItemInHand(MAIN_HAND,new ItemStack(Items.STICK));
         Wishes.confirm(p,swap);
         p.setItemInHand(MAIN_HAND,token);
         Wishes.confirm(p,swap);
         h.assertTrue(token.getCount()==2,"Swapping items invalidates the invitation");
-        var choice=new WishWire.Choice(Wishes.invite(p,MAIN_HAND),Kind.WISP);
+        var choice=new WishWire.Choice(Wishes.invite(p,MAIN_HAND),Kind.DROID);
         Wishes.confirm(p,choice);
         Wishes.confirm(p,choice);
         other.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(HOLOCRON.get()));
         h.assertTrue(Wishes.invite(other,InteractionHand.OFF_HAND)==0,"Second visitor cannot overlap the ritual");
-        h.assertTrue(token.getCount()==1 && p.getInventory().countItem(Kind.WISP.item())==0,"Single payment, no early reveal");
+        h.assertTrue(token.getCount()==1 && p.getInventory().countItem(Kind.DROID.item())==0,"Single payment, no early reveal");
         for(int i=1;i<36;i++) p.getInventory().setItem(i,new ItemStack(Items.STONE,64));
         var sealed=p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound("PrismaticWishes");
         var original=ItemStack.of(sealed.getCompound("Offering"));
@@ -157,11 +192,11 @@ public class WishTests {
             Wishes.tick(tick);
             Wishes.tick(tick);
             var result=p.getInventory().getItem(4);
-            h.assertTrue(p.getInventory().countItem(Kind.WISP.item())==1 && ItemStack.matches(result,original),"Deliver exact roll once");
+            h.assertTrue(p.getInventory().countItem(Kind.DROID.item())==1 && ItemStack.matches(result,original),"Deliver exact roll once");
             p.getInventory().selected=4;
-            Wishes.equip(p,Kind.WISP,MAIN_HAND);
-            h.assertTrue(ItemStack.matches(Wishes.worn(p,Kind.WISP),original) && p.getMainHandItem().isEmpty(),"Worn in separate slot");
-            h.assertTrue(Wishes.remove(p,Kind.WISP)==1 && Wishes.remove(p,Kind.WISP)==0
+            Wishes.equip(p,Kind.DROID,MAIN_HAND);
+            h.assertTrue(ItemStack.matches(Wishes.worn(p,Kind.DROID),original) && p.getMainHandItem().isEmpty(),"Worn in separate slot");
+            h.assertTrue(Wishes.remove(p,Kind.DROID)==1 && Wishes.remove(p,Kind.DROID)==0
                     && ItemStack.matches(p.getMainHandItem(),original),"Restore same cosmetic exactly once");
             p.discard();
             other.discard();

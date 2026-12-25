@@ -461,7 +461,7 @@ public final class QuestScreen extends DatapadPage {
         if (bottom-top<82 || right-left<185) return;
         int y=(top+bottom)/2, step=Math.min(90,(right-left)/3);
         g.fillGradient(left,y-35,right,y+35,0x70243B53,0x80202C44);
-        g.drawCenteredString(font,"Choose one form per wish",(left+right)/2,y-30,GOLD);
+        g.drawCenteredString(font,"Jedi Temple rewards",(left+right)/2,y-30,GOLD);
         for (var k:Prism.Kind.values()) {
             int x=(left+right)/2+(k.ordinal()-1)*step;
             var sample=wishIcons.computeIfAbsent(k,kind->kind.stack(new Prism.Finish(Prism.Grade.RARE,.03f,333)));
@@ -470,7 +470,12 @@ public final class QuestScreen extends DatapadPage {
             g.pose().scale(2.1f,2.1f,1);
             g.renderItem(sample,-8,-8);
             g.pose().popPose();
-            g.drawCenteredString(font,k.title,x,y+20,CREAM);
+            float scale=Math.min(1f,(step-5f)/font.width(k.title));
+            g.pose().pushPose();
+            g.pose().translate(x,y+20,0);
+            g.pose().scale(scale,scale,1);
+            g.drawCenteredString(font,k.title,0,0,CREAM);
+            g.pose().popPose();
         }
     }
 

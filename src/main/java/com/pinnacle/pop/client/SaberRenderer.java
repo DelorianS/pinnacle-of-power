@@ -99,6 +99,16 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
     // Inventory and workshop previews retain their authored colors independent of world lighting.
     static final int PREVIEW = -1;
 
+    /** A projected blade in emitter-local space. No held weapon, audio or combat state. */
+    public static void projection(PoseStack ps, MultiBufferSource buffers, int hot, int rim, float time, float length) {
+        if (length<=0) return;
+        new Mesh(ps, buffers.getBuffer(Layers.SOLID), 1, Design.SOLSTICE, SaberStyle.DEFAULT, 0, PREVIEW)
+                .blade(0, length, .021f, hot, rim, time, 1, false);
+        var halo=new Mesh(ps, buffers.getBuffer(Layers.GLOW), 1, Design.SOLSTICE, SaberStyle.DEFAULT, 0, PREVIEW);
+        halo.emissive=true;
+        halo.blade(0, length, .021f, hot, rim, time, 1, true);
+    }
+
     static void renderSaber(PoseStack ps, MultiBufferSource buffers, Design design, SaberStyle style, float time,
                             float thickness, float extension, float charge,boolean meridian, int hiltLight) {
         time *= style.fine().scale(Dial.RATE);

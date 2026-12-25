@@ -4,7 +4,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.client.SaberRenderer;
 import com.pinnacle.pop.client.WishScreen;
+import com.pinnacle.pop.client.compat.FirstPersonCompat;
+import com.pinnacle.pop.item.JetpackItem;
 import com.pinnacle.pop.wish.Prism;
 import com.pinnacle.pop.wish.WishWire;
 import com.pinnacle.pop.wish.Wishes;
@@ -14,7 +17,10 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -40,8 +46,10 @@ import static java.lang.Math.*;
 @Mod.EventBusSubscriber(modid=PinnacleOfPower.MODID,value=Dist.CLIENT)
 public final class WishScene {
     private static final ResourceLocation CORNER=ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID,"item/prism_corner");
-    private static final ResourceLocation WING=ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID,"item/prism_wing");
+    private static final ResourceLocation HARNESS=ResourceLocation.fromNamespaceAndPath(PinnacleOfPower.MODID,"item/prism_harness");
     private static final Map<UUID,WishWire.Wardrobe> worn=new HashMap<>();
+    private static final Map<UUID,Integer> equipped=new HashMap<>();
+    private static int clock;
     private static final Vec3 TIP=Vec3.atCenterOf(Wishes.TIP);
     private static final int[] STOPS={0,14,30,76,90,200};
     private static final int[] BAND={0xFF5BEAC7,0xFF6EB7EE,0xFFFFD677,0xFFEC8C5D,0xFFCA5367};
@@ -59,7 +67,7 @@ public final class WishScene {
     public static final class Assets {
         @SubscribeEvent public static void extra(ModelEvent.RegisterAdditional e) {
             e.register(CORNER);
-            e.register(WING);
+            e.register(HARNESS);
         }
         @SubscribeEvent public static void colors(RegisterColorHandlersEvent.Item e) {
             for (var k:Prism.Kind.values()) e.register((s,i)->Prism.Finish.of(s).tint(i),k.item());
@@ -86,16 +94,25 @@ public final class WishScene {
         if (Minecraft.getInstance().level!=null) show=new WishScene(packet);
     }
     @SubscribeEvent public static void advance(TickEvent.ClientTickEvent e) {
-        if (show==null || e.phase!=TickEvent.Phase.END) return;
+        if (e.phase!=TickEvent.Phase.END) return;
         var mc=Minecraft.getInstance();
-        if (mc.level==null || !mc.level.dimension().location().equals(Coruscant.CITY)
-                || !mc.isPaused() && ++show.age>=Wishes.END) show=null;
+        if (!mc.isPaused()) clock++;
+        if (show!=null && (mc.level==null || !mc.level.dimension().location().equals(Coruscant.CITY)
+                || !mc.isPaused() && ++show.age>=Wishes.END)) show=null;
     }
     public static void dress(WishWire.Wardrobe update) {
-        if (update.crown().isEmpty() && update.wings().isEmpty() && update.wisp().isEmpty()) worn.remove(update.owner());
-        else worn.put(update.owner(),update);
+        var id=update.owner();
+        var prev=worn.get(id);
+        if (update.sabers().isEmpty()) equipped.remove(id);
+        else if (prev==null || !ItemStack.matches(prev.sabers(),update.sabers())) equipped.put(id,clock);
+        if (update.mask().isEmpty() && update.sabers().isEmpty() && update.droid().isEmpty()) worn.remove(id);
+        else worn.put(id,update);
     }
-    @SubscribeEvent public static void quit(ClientPlayerNetworkEvent.LoggingOut e) { show=null; worn.clear(); }
+    @SubscribeEvent public static void quit(ClientPlayerNetworkEvent.LoggingOut e) {
+        show=null;
+        worn.clear();
+        equipped.clear();
+    }
 
     private static float ease(double t,double from,double to) {
         float u=(float)Mth.clamp((t-from)/(to-from),0,1);
@@ -115,7 +132,7 @@ public final class WishScene {
             var kit=worn.get(player.getUUID());
             if (kit==null || !player.isAlive() || player.isSpectator() || player.isInvisibleTo(mc.player)
                     || player.distanceToSqr(cam)>48*48 || player==e.getCamera().getEntity() && !e.getCamera().isDetached()) continue;
-            costume(ps,buffers,player,kit,cam,f);
+            probe(ps,buffers,player,kit.droid(),cam,f);
         }
         if (show==null) return;
         float t=show.age+f;
@@ -140,38 +157,77 @@ public final class WishScene {
         ps.mulPose(Axis.YP.rotation(yaw));
     }
 
-    private static void costume(PoseStack ps,MultiBufferSource out,Player p,WishWire.Wardrobe gear,Vec3 cam,float f) {
+    private static WishWire.Wardrobe gear(LivingEntity entity) {
+        if (!(entity instanceof Player p) || worn.isEmpty() || !p.isAlive() || p.isSpectator() || p.isInvisible()
+                || FirstPersonCompat.shouldHideInFirstPerson(p)) return null;
+        return worn.get(p.getUUID());
+    }
+
+    public static ItemStack mask(LivingEntity entity) {
+        var gear=gear(entity);
+        return gear==null ? ItemStack.EMPTY : gear.mask();
+    }
+
+    public static ItemStack sabers(LivingEntity entity) {
+        var gear=gear(entity);
+        if (gear==null || entity.isFallFlying() || entity.isSleeping()) return ItemStack.EMPTY;
+        var chest=entity.getItemBySlot(EquipmentSlot.CHEST);
+        return chest.getItem() instanceof JetpackItem || chest.is(Items.ELYTRA) ? ItemStack.EMPTY : gear.sabers();
+    }
+
+    /** Called inside the head joint, with the origin at the neck and forward along -Z. */
+    public static void mask(PoseStack ps,MultiBufferSource out,ItemStack item,boolean helmet) {
+        ps.pushPose();
+        ps.translate(0,-.25,helmet ? -.38 : -.325);
+        ps.mulPose(Axis.XP.rotationDegrees(180));
+        model(ps,out,item,null,helmet ? .75f : .68f);
+        ps.popPose();
+    }
+
+    /** Torso-local pose shared by the vanilla player and Epic Fight. */
+    public static void harness(PoseStack ps,MultiBufferSource out,ItemStack item,LivingEntity entity,float f) {
+        ps.pushPose();
+        ps.translate(0,.14,entity.getItemBySlot(EquipmentSlot.CHEST).isEmpty() ? .37 : .43);
+        ps.mulPose(Axis.ZP.rotationDegrees(180));
+        float elapsed=clock-equipped.getOrDefault(entity.getUUID(),clock-20)+f;
+        projectedPair(ps,out,item,1.87f,entity.tickCount+f,elapsed);
+        ps.popPose();
+    }
+
+    // The emitter positions and angles match sabers() in tools/gen_prism.py.
+    private static void projectedPair(PoseStack ps,MultiBufferSource out,ItemStack item,float scale,float t,float elapsed) {
+        if (scale<.001f) return;
+        ps.pushPose();
+        ps.scale(scale,scale,scale);
+        model(ps,out,item,HARNESS,1);
+        var g=Prism.Finish.of(item).grade();
+        for (int s=-1;s<=1;s+=2) {
+            ps.pushPose();
+            ps.translate(0,0,s*.62/16);
+            ps.mulPose(Axis.ZP.rotationDegrees(-s*45));
+            ps.translate(0,-2.48/16,0);
+            float delay=s<0 ? 0 : 2;
+            SaberRenderer.projection(ps,out,g.light,g.color,t,.77f*ease(elapsed,delay,delay+6));
+            ps.popPose();
+        }
+        ps.popPose();
+    }
+
+    private static void probe(PoseStack ps,MultiBufferSource out,Player p,ItemStack item,Vec3 cam,float f) {
+        if (item.isEmpty()) return;
         float t=p.tickCount+f;
-        var origin=p.getPosition(f);
         float body=-Mth.rotLerp(f,p.yBodyRotO,p.yBodyRot)*Mth.DEG_TO_RAD;
-        if (!gear.crown().isEmpty()) {
-            float head=-Mth.rotLerp(f,p.yHeadRotO,p.yHeadRot)*Mth.DEG_TO_RAD;
-            at(ps,origin.add(0,p.getBbHeight()+.18+.035*sin(.085*t),0),cam,head);
-            model(ps,out,gear.crown(),null,1.1f);
-            ps.popPose();
-        }
-        if (!gear.wings().isEmpty() && !p.isSwimming() && !p.isFallFlying() && !p.isSleeping()) {
-            at(ps,origin.add(0,p.getBbHeight()*.69,0),cam,body);
-            ps.translate(0,0,p.isCrouching()?-.42:-.32);
-            ps.mulPose(Axis.XP.rotationDegrees(p.isCrouching()?-18:-6));
-            float beat=.31f+.15f*Mth.sin(t*.115f)+.28f*p.walkAnimation.speed(f);
-            for (int side:new int[]{-1,1}) {
-                ps.pushPose();
-                ps.mulPose(Axis.YP.rotation((side<0 ? Mth.PI : 0)+beat*side));
-                ps.mulPose(Axis.ZP.rotation(.12f*Mth.cos(t*.115f-.5f)));
-                model(ps,out,gear.wings(),WING,2.35f);
-                ps.popPose();
-            }
-            ps.popPose();
-        }
-        if (!gear.wisp().isEmpty()) {
-            double a=t*.043+Prism.Finish.of(gear.wisp()).pattern();
-            at(ps,origin.add(.95*cos(a),p.getBbHeight()+.16+.14*sin(t*.14),.95*sin(a)),cam,(float)-a);
-            ps.mulPose(Axis.ZP.rotationDegrees(13));
-            ps.mulPose(Axis.XP.rotationDegrees(8*Mth.sin(t*.14f)));
-            model(ps,out,gear.wisp(),null,.58f);
-            ps.popPose();
-        }
+        double a=t*.046+Prism.Finish.of(item).pattern();
+        // Patrol outside the shoulder line. The optic leads the hull into each sweep.
+        double sweep=sin(a);
+        double x=1.08+.09*cos(2*a);
+        double z=.12+sweep*.53-p.walkAnimation.speed(f)*.4;
+        var origin=p.getPosition(f).add(x*cos(body)+z*sin(body),p.getBbHeight()-.03+.105*sin(a*2.3),z*cos(body)-x*sin(body));
+        at(ps,origin,cam,body+(float)(-.33+.64*cos(a+.37)));
+        ps.mulPose(Axis.ZP.rotationDegrees((float)(5*sin(a+.2))));
+        ps.mulPose(Axis.XP.rotationDegrees((float)(7+8*sin(a*1.6))));
+        model(ps,out,item,null,.55f);
+        ps.popPose();
     }
 
     private Vec3 focus(float t) {
@@ -203,7 +259,9 @@ public final class WishScene {
             float zoom=open+.19f*(1-ease(t,95,103))*open;
             ps.mulPose(Axis.YP.rotation((open-1)*Mth.TWO_PI+.35f*Mth.sin((t-96)*.079f)));
             ps.mulPose(Axis.XP.rotationDegrees(14));
-            model(ps,out,cue.reward(),null,size*2.8f*zoom*(1-ease(t,122,Wishes.END)));
+            float scale=size*2.65f*zoom*(1-ease(t,122,Wishes.END));
+            if (cue.reward().is(Prism.Kind.SABERS.item())) projectedPair(ps,out,cue.reward(),scale,t,t-89);
+            else model(ps,out,cue.reward(),null,scale);
         }
         ps.popPose();
     }

@@ -89,7 +89,7 @@ public final class WishScreen extends Screen {
         }
         label(g,"J E D I   T E M P L E     /     C O R U S C A N T",0,-121,GOLD,.7f);
         label(g,"Make a wish",0,-111,PAPER,1.55f);
-        label(g,"Choose a form. The crystal decides its finish, pattern and wear.",0,-91,MUTED,.86f);
+        label(g,"Choose your gear. The crystal decides its finish, pattern and wear.",0,-91,MUTED,.86f);
         for(var k:Prism.Kind.values()) {
             int i=k.ordinal(),cx=130*(i-1);
             boolean active=i==selected,hot=card(x,y)==i;
@@ -118,7 +118,7 @@ public final class WishScreen extends Screen {
             label(g,rarity.title,cx,47,0xFF000000|rgb,.82f);
             label(g,rarity.chance+"%",cx,57,PAPER,.88f);
         }
-        label(g,"Lower float means less wear. Cosmetics give no combat bonuses.",0,73,MUTED,.8f);
+        label(g,"Lower float means less wear. All three rewards are cosmetic.",0,73,MUTED,.8f);
         g.fill(-113,87,113,111,button(x,y)?0xFFFFE5A9:GOLD);
         label(g,"Wish for "+Prism.Kind.values()[selected].title+"   •   1 Holocron",0,95,0xFF20182A,1);
         label(g,"Esc   Cancel      /      Enter   Confirm",0,116,MUTED,.76f);

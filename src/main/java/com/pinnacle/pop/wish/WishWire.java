@@ -17,7 +17,7 @@ public final class WishWire {
     public record Choice(long ticket,Prism.Kind kind) {}
     public record Open(long ticket) {}
     public record Reveal(UUID owner,long start,Vec3 origin,ItemStack reward) {}
-    public record Wardrobe(UUID owner,ItemStack crown,ItemStack wings,ItemStack wisp) {}
+    public record Wardrobe(UUID owner,ItemStack mask,ItemStack sabers,ItemStack droid) {}
 
     public static void register(SimpleChannel channel,int id) {
         var toClient=Optional.of(NetworkDirection.PLAY_TO_CLIENT);
@@ -41,7 +41,7 @@ public final class WishWire {
                     ctx.setPacketHandled(true);
                 },toClient);
         channel.registerMessage(id,Wardrobe.class,
-                (m,b)->b.writeUUID(m.owner).writeItem(m.crown).writeItem(m.wings).writeItem(m.wisp),
+                (m,b)->b.writeUUID(m.owner).writeItem(m.mask).writeItem(m.sabers).writeItem(m.droid),
                 b->new Wardrobe(b.readUUID(),b.readItem(),b.readItem(),b.readItem()),
                 (m,s)->{
                     var ctx=s.get();

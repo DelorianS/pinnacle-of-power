@@ -30,15 +30,23 @@ public final class Prism extends Item {
     public static final RegistryObject<Item> HOLOCRON = ITEMS.register("prismatic_holocron", Prism::new);
 
     public static void register(IEventBus bus) {
-        for (Kind k : Kind.values()) k.item = ITEMS.register("prism_"+k.id(), () -> new Adornment(k));
+        for (Kind k : Kind.values()) k.item = ITEMS.register("prism_"+k.saveKey, () -> new Adornment(k));
         ITEMS.register(bus);
     }
 
     public enum Kind {
-        CROWN("Crown","A floating diadem"), WINGS("Wings","Twin crystal fans"), WISP("Wisp","A companion in orbit");
+        // Both the registry paths and the worn NBT keys predate this set. The wire uses ordinal order.
+        MASK("crown","Guard Mask","Jedi Temple Guard"),
+        SABERS("wings","Twin Sabers","Crossed back harness"),
+        DROID("wisp","Probe Droid","Hovering recon unit");
+        final String saveKey;
         public final String title, description;
         private RegistryObject<Item> item;
-        Kind(String title,String description) { this.title=title; this.description=description; }
+        Kind(String saveKey,String title,String description) {
+            this.saveKey=saveKey;
+            this.title=title;
+            this.description=description;
+        }
         public String id() { return name().toLowerCase(Locale.ROOT); }
         public Item item() { return item.get(); }
         public ItemStack stack(Finish finish) {
@@ -52,11 +60,11 @@ public final class Prism extends Item {
     }
 
     public enum Grade {
-        RARE("Rare","Glacier",55,0x57ABFF,0x8BFFFF),
-        EPIC("Epic","Nebula",27,0xA882FF,0x68ECFF),
-        EXALTED("Exalted","Orchid",12,0xFF73DD,0xFFE1A1),
-        MYTHIC("Mythic","Blood Moon",5,0xFF555C,0xFFAC5C),
-        CELESTIAL("Celestial","Solstice",1,0xFFCE52,0xFFF8DA);
+        RARE("Rare","Ilum",55,0x57ABFF,0x8BFFFF),
+        EPIC("Epic","Umbara",27,0xA882FF,0x68ECFF),
+        EXALTED("Exalted","Felucia",12,0xFF73DD,0xFFE1A1),
+        MYTHIC("Mythic","Dathomir",5,0xFF555C,0xFFAC5C),
+        CELESTIAL("Celestial","High Republic",1,0xFFCE52,0xFFF8DA);
 
         public final String title, name;
         public final int chance, color, light;
@@ -93,6 +101,7 @@ public final class Prism extends Item {
         /** Seed orders the individual enamel facets. Wear exposes dark metal beneath the finish. */
         public int tint(int index) {
             if (index==0) return grade.light;
+            if (index==15) return grade.color; // Plasma and optics keep their hue through wear.
             if (index==1) return mix(grade.color,0x614F53,wear*.48f);
             int sample = Math.floorMod(pattern*41 + index*137 + (pattern ^ (index*73))*19, 997);
             int glaze = mix(grade.color,grade.light,(sample%11)/13f);
@@ -114,7 +123,7 @@ public final class Prism extends Item {
         return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
     }
     @Override public void appendHoverText(ItemStack stack,Level level,List<Component> lines,TooltipFlag flag) {
-        lines.add(Component.literal("One wish  •  Crown, Wings or Wisp").withStyle(ChatFormatting.AQUA));
+        lines.add(Component.literal("One wish  •  Guard Mask, Twin Sabers or Probe Droid").withStyle(ChatFormatting.AQUA));
         lines.add(Component.literal("Use near the Jedi Temple crystal on Coruscant.").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("South star seal   192, 85, 12").withStyle(ChatFormatting.GOLD));
     }

@@ -127,8 +127,8 @@ public final class Wishes {
     }
 
     static ItemStack worn(ServerPlayer p,Kind k) {
-        if (!data(p).contains(k.id())) return ItemStack.EMPTY;
-        var stack=ItemStack.of(data(p).getCompound(k.id()));
+        if (!data(p).contains(k.saveKey)) return ItemStack.EMPTY;
+        var stack=ItemStack.of(data(p).getCompound(k.saveKey));
         return stack.is(k.item()) ? stack : ItemStack.EMPTY;
     }
 
@@ -136,7 +136,7 @@ public final class Wishes {
         var item=p.getItemInHand(hand);
         if (!item.is(k.item())) return;
         var previous=worn(p,k);
-        data(p).put(k.id(),item.copyWithCount(1).save(new CompoundTag()));
+        data(p).put(k.saveKey,item.copyWithCount(1).save(new CompoundTag()));
         p.setItemInHand(hand,previous);
         sync(p);
         p.sendSystemMessage(Reward.link(Reward.LOOT.line("Equipped",item.getHoverName()).append("  [Remove]"),
@@ -147,17 +147,17 @@ public final class Wishes {
         var slot=p.getInventory().getFreeSlot();
         var item=worn(p,k);
         if (!p.isAlive() || p.isSpectator() || item.isEmpty() || slot<0) {
-            p.displayClientMessage(Component.literal(slot<0 ? "Free an inventory slot first." : "No "+k.id()+" equipped."),true);
+            p.displayClientMessage(Component.literal(slot<0 ? "Free an inventory slot first." : "No "+k.title+" equipped."),true);
             return 0;
         }
-        data(p).remove(k.id());
+        data(p).remove(k.saveKey);
         p.getInventory().setItem(slot,item);
         sync(p);
         return 1;
     }
 
     private static WishWire.Wardrobe view(ServerPlayer p) {
-        return new WishWire.Wardrobe(p.getUUID(),worn(p,Kind.CROWN),worn(p,Kind.WINGS),worn(p,Kind.WISP));
+        return new WishWire.Wardrobe(p.getUUID(),worn(p,Kind.MASK),worn(p,Kind.SABERS),worn(p,Kind.DROID));
     }
     private static void sync(ServerPlayer p) {
         Network.CH.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->p),view(p));
