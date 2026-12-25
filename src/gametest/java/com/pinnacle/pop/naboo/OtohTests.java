@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -25,6 +26,27 @@ public class OtohTests {
         h.assertTrue(column.build(0, 500)[31 - NabooColumn.MIN].isAir(), "Dry council aisle");
         h.assertTrue(column.build(0, 512)[60 - NabooColumn.MIN].getFluidState().is(Fluids.WATER),
                 "Lake water covers the council crown");
+        h.succeed();
+    }
+
+    @GameTest(template = "arena", batch = "naboo")
+    public static void lakeApproach(GameTestHelper h) {
+        var column = new NabooColumn();
+        for (int z = 190; z <= 420; z++) {
+            int x = (int)Math.round(14 * Math.sin((z - 195) * .036));
+            for (int u = -1; u <= 1; u++) {
+                var states = column.build(x + u, z);
+                h.assertTrue(states[NabooColumn.SEA_Y - NabooColumn.MIN].is(Blocks.WATER)
+                        && states[NabooColumn.SEA_Y + 1 - NabooColumn.MIN].isAir(),
+                        "Unobstructed boat route south of the quays at Z " + z);
+            }
+        }
+        var dive = column.build(0, 454);
+        for (int y = 38; y <= NabooColumn.SEA_Y; y++)
+            h.assertTrue(dive[y - NabooColumn.MIN].is(Blocks.WATER), "Vertical swim to the entrance at " + y);
+        for (var lamp : Naboo.lamps())
+            h.assertTrue(column.build(lamp.getX(), lamp.getZ())[lamp.getY() - NabooColumn.MIN]
+                    .is(Blocks.OCHRE_FROGLIGHT), "Missing lamp at " + lamp);
         h.succeed();
     }
 

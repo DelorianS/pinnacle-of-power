@@ -75,6 +75,8 @@ public final class NabooGenerator extends FlatLevelSource {
     public void spawnOriginalMobs(WorldGenRegion region) {
         Ports.staff(region);
         var chunk = region.getCenter();
+        if (Math.abs(chunk.x) <= 6 && Math.abs(chunk.z - (Naboo.LAKE_Z >> 4)) <= 6)
+            OtohGunga.populate(region);
         // A small, fixed population. Each resident belongs to one chunk and spawns only once.
         for (int side : new int[]{-1, 1}) {
             for (int z : new int[]{-41, -55, -73, -84}) {

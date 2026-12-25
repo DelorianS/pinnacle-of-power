@@ -8,6 +8,18 @@ Only the Overworld uses ordinary natural mob spawns, chunk-generation spawns and
 
 A low howl beyond the ritual approach on Moraband signals an Ash Hound. On Tatooine, [Tusken hunting parties](TATOOINE.md#tusken-camps) move through the dunes after dark. Both encounters use already loaded terrain near exposed Survival or Adventure players. Peaceful difficulty or disabling `doMobSpawning` prevents new hunts.
 
+## Otoh Gunga
+
+Take a boat south from Theed’s Royal Quays. Follow the channel into the open lake and look for two lamps on a floating ring at **X 0, Z 454**. Dive between the chains, face south and swim through the pale blue arch at **0, 38, 458**. The Moonpool is dry inside. The same gate lets you swim back out.
+
+The first glass bridge leads to the Pearl Council. From the council floor, head east for the lantern market, west for the kelp gardens or south for the navigators’ school. Right-click a Gungan with an empty hand for directions and stories. The submerged windows beneath your feet look into the flooded lower hulls.
+
+Swim past the coral fans at dusk to see glow squid and schools of fish stir the plankton. Dolphins stay near open water. Fish and squid also visit other Naboo lakes, including previously explored water, while `doMobSpawning` is enabled. Set **Particles** to **All** for ripples of sunlight on the lake bed.
+
+The city, its residents, the channel and the new reefs generate with fresh terrain. Existing chunks stay as you built them. For the whole city, use a save where the lake around **0, 512** is unexplored, or a new world.
+
+Rebuild the city and its light and resident positions with `python tools/gen_otoh.py`. Use `python tools/gen_otoh.py preview` to render the buildings with BuildKit.
+
 ## Galactic HoloNet
 
 Open **HoloNet** on the datapad or use `/holonet`. At ports, Night Line platforms and the Mos Eisley cantina, aim at the floating blue bulletin and sneak-right-click. Scroll or use the arrow keys to change channels. Read **Across the galaxy** before you travel. The local channel lists the next change in local time.
