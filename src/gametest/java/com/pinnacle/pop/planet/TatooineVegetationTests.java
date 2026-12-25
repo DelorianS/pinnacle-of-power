@@ -22,10 +22,16 @@ public class TatooineVegetationTests {
         level.setBlock(base.above(4), Blocks.DEAD_BUSH.defaultBlockState(), 18);
         level.setBlock(base.above(5), Blocks.CACTUS.defaultBlockState(), 18);
         level.setBlock(base.above(6), Blocks.CACTUS.defaultBlockState(), 18);
+        var pebbles = PlanetRegistry.DESERT_PEBBLES.get().defaultBlockState();
+        var shelf = base.getX() % 16 == 0 ? base.east() : base.west();
+        level.setBlock(shelf, Blocks.SANDSTONE.defaultBlockState(), 18);
+        level.setBlock(shelf.above(), pebbles, 18);
+        level.setBlock(base.above(7), pebbles, 18);
         TatooineVegetation.repair(level, level.getChunkAt(base));
+        helper.assertTrue(level.getBlockState(shelf.above()).is(pebbles.getBlock()), "Supported pebbles removed");
         helper.assertTrue(level.getBlockState(base.above()).is(Blocks.DEAD_BUSH), "Supported bush removed");
-        for (int i = 3; i <= 6; i++)
-            helper.assertTrue(level.isEmptyBlock(base.above(i)), "Floating plant left at height " + i);
+        for (int i = 3; i <= 7; i++)
+            helper.assertTrue(level.isEmptyBlock(base.above(i)), "Floating cover left at height " + i);
         helper.succeed();
     }
 }

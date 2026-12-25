@@ -283,6 +283,7 @@ public final class PlanetGround extends Feature<PlanetGround.Config> {
         }
 
         void dust(int dx, int dz, int x, int y, int z) {
+            if (towns && TatooineTowns.airfield(pos.set(x,y,z),0)) return;
             if (!get(x,y,z).isAir()) return;
             var below = get(x,y - 1,z);
             if (below.is(DUNE_SAND.get())) {
