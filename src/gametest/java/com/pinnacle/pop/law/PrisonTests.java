@@ -2,6 +2,7 @@ package com.pinnacle.pop.law;
 
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.city.Coruscant;
+import com.pinnacle.pop.city.NightLine;
 import com.pinnacle.pop.construction.Sanctuaries;
 import com.pinnacle.pop.identity.PlayerIdentity;
 import com.pinnacle.pop.law.Prison.Station;
@@ -239,6 +240,12 @@ public final class PrisonTests {
             var pos=new ChunkPos(center.x+x,center.z+z);
             if (city.setChunkForced(pos.x,pos.z,true)) loaded.add(pos);
         }
+        // The reunion straddles a chunk boundary. Both sides must be visible
+        // to the entity query on the same tick as the escape.
+        for (int side : new int[]{-1,1}) {
+            var pos=new ChunkPos(new BlockPos(NightLine.Stop.CENTRAL.x()+side,NightLine.FLOOR,20));
+            if (city.setChunkForced(pos.x,pos.z,true)) loaded.add(pos);
+        }
         var p=PoliceTests.visitor(city,Coruscant.PORT);
         var other=PoliceTests.visitor(city,Coruscant.PORT.east(2));
         var guest=PoliceTests.visitor(city,Prison.at(0,11,11));
@@ -311,7 +318,7 @@ public final class PrisonTests {
             h.assertTrue(!Police.detained(p) && Police.underworld(p),"Leave while officers are distracted");
             var allies=city.getEntities(p,p.getBoundingBox().inflate(9),PrisonCrew::member);
             h.assertTrue(allies.size()==2 && allies.stream().noneMatch(a->a.shouldBeSaved() || a.isPushable()),
-                    "Both friends emerge at the Night Line");
+                    "Both friends emerge at the Night Line, found "+allies.size()+" at "+p.blockPosition());
             PrisonReunion.meet(p,true,true);
             h.assertTrue(city.getEntities(p,p.getBoundingBox().inflate(9),PrisonCrew::member).size()==2,"Shared reunion");
         }).thenExecuteAfter(100,()->{

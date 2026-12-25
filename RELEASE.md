@@ -7,6 +7,14 @@ Each checkout builds its own files. A successful build in an agent checkout can 
 3. From the main checkout with Java 17 run `.\gradlew.bat -PinstinctTests runGameTestServer`, then `.\tools\Build-Release.ps1`. The script warns about unmerged branches and pending work in linked checkouts, runs the normal Gradle build and checks the versioned JAR for missing power classes and test fixtures.
 4. With Minecraft closed, back up the previous JAR outside the mods folder. Install only the reported file from `build/libs` on both client and server. Check its SHA-256 against the script output. Avoid copies from agent worktrees and temporary test builds.
 
+## 1.6.2
+
+Trade blasters, jetpacks and shuttles on the [Galactic Exchange](FLIGHT.md#galactic-exchange). Collect named weapons and equip [field abilities](QUESTS.md#weapons-and-field-abilities). Explore Otoh Gunga, tame a Dathomir rancor or join an orbital battle in one of six new starfighters.
+
+Elite duelists resist high burst damage. The Starlight campaign tests cover all four endings under those defenses. Lift checks now ride the moving cars through Coruscant and Cloud City. Nix and Pell can regroup on the landing side when the opposite platform is blocked.
+
+[Download the standalone Forge JAR](https://github.com/DelorianS/pinnacle-of-power/releases/download/v1.6.2/pinnacleofpower-1.6.2.jar). Back up worlds before upgrading. Use Minecraft 1.20.1, Forge 47.4.0 and Java 17. Install 1.6.2 on both client and server for protocol 79.
+
 ## 1.5.0
 
 Open [Dockwire](DOCKWIRE.md) on the HoloNet to take port jobs, recruit a shipmate and investigate the missing shift. Explore Coruscant’s expanded underworld and Republic Prison, follow the lantern trail on Ilum, and challenge the spirit of Exar Kun on Yavin 4.

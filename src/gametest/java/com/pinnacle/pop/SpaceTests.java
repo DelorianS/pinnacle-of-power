@@ -185,7 +185,33 @@ public class SpaceTests {
         h.succeed();
     }
 
-    @GameTest(template = "arena", batch = "capital", timeoutTicks = 400)
+    // Board through the pad, wait for the moving car to dock, then check the actual dismount.
+    private static void ride(GameTestHelper h, ServerPlayer player, Runnable cleanup, int... stops) {
+        var level = player.serverLevel();
+        // These synthetic pilots do not send client tracking updates after flight.
+        var shaft = player.chunkPosition();
+        boolean forced = level.setChunkForced(shaft.x, shaft.z, true);
+        var sequence = h.startSequence().thenWaitUntil(() ->
+                h.assertTrue(level.isPositionEntityTicking(shaft.getWorldPosition()), "Load lift shaft " + shaft));
+        for (int expected : stops) {
+            sequence.thenExecute(() -> {
+                var pad = player.blockPosition().below();
+                player.setShiftKeyDown(level.dimension().location().equals(Bespin.WORLD) && expected < player.getBlockY());
+                var hit = new net.minecraft.world.phys.BlockHitResult(pad.getCenter(), net.minecraft.core.Direction.UP, pad, false);
+                level.getBlockState(pad).use(level, player, InteractionHand.MAIN_HAND, hit);
+                player.setShiftKeyDown(false);
+                h.assertTrue(player.getVehicle() instanceof com.pinnacle.pop.city.LiftCar, "Board lift at " + pad);
+            }).thenWaitUntil(() -> h.assertFalse(player.isPassenger(), "Ride to " + expected + " from " + player.blockPosition() + " via " + player.getVehicle()))
+              .thenExecute(() -> h.assertTrue(player.getBlockY() == expected && level.noCollision(player),
+                      "Clear lift stop at " + expected + ", got " + player.blockPosition()));
+        }
+        sequence.thenExecute(() -> {
+            if (forced) level.setChunkForced(shaft.x, shaft.z, false);
+            cleanup.run();
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "arena", batch = "capital", timeoutTicks = 950)
     public static void coruscant(GameTestHelper h) {
         var server = h.getLevel().getServer();
         var level = Galaxy.level(server, Coruscant.CITY);
@@ -255,19 +281,14 @@ public class SpaceTests {
         h.assertTrue(back == player.getVehicle() && level.noCollision(back), "Clear re-entry");
         player.stopRiding();
         player.connection.teleport(96.5,85,26.5,0,0);
-        for (int expected : new int[]{-14,-57,85}) {
-            BlockPos pad = player.blockPosition().below();
-            var hit = new net.minecraft.world.phys.BlockHitResult(pad.getCenter(),net.minecraft.core.Direction.UP,pad,false);
-            level.getBlockState(pad).use(level,player,InteractionHand.MAIN_HAND,hit);
-            h.assertTrue(player.getBlockY()==expected && level.noCollision(player),"Turbolift to "+expected);
-        }
-        player.startRiding(back,true);
-        back.travel(h.getLevel()).discard();
-        player.discard();
-        h.succeed();
+        ride(h, player, () -> {
+            player.startRiding(back,true);
+            back.travel(h.getLevel()).discard();
+            player.discard();
+        }, -14, -57, 85);
     }
 
-    @GameTest(template = "arena", batch = "capital", timeoutTicks = 400)
+    @GameTest(template = "arena", batch = "capital", timeoutTicks = 950)
     public static void coruscantPortal(GameTestHelper h) {
         var server = h.getLevel().getServer();
         var level = Galaxy.level(server, Coruscant.CITY);
@@ -313,19 +334,7 @@ public class SpaceTests {
             h.assertTrue(bayCol.getBlock(y).isAir(), "Recessed hangar bay interior air at Y " + y);
         }
 
-        // 5. South Rim turbolift (96, y, -180) stops at Y=84, -15, -58
-        var player = pilot(h, "portal_lift");
-        player.moveTo(rx + 0.5, 85, rz + 0.5, 0, 0);
-        for (int expected : new int[]{-14, -57, 85}) {
-            BlockPos pad = player.blockPosition().below();
-            var hit = new net.minecraft.world.phys.BlockHitResult(pad.getCenter(), net.minecraft.core.Direction.UP, pad, false);
-            level.getBlockState(pad).use(level, player, InteractionHand.MAIN_HAND, hit);
-            h.assertTrue(player.getBlockY() == expected && level.noCollision(player),
-                    "Portal turbolift to " + expected + " (got " + player.getBlockY() + ")");
-        }
-        player.discard();
-
-        // 6. Distant skyline appears taller (> 265) and matches between live and DH base height
+        // 5. Distant skyline appears taller (> 265) and matches between live and DH base height
         int tallest = 0;
         for (int k = 0; k < 6; k++) {
             int dx = 576 + k * 48, dz = 480;
@@ -336,7 +345,9 @@ public class SpaceTests {
             tallest = Math.max(tallest, top);
         }
         h.assertTrue(tallest > 265, "Distant skyline towers exceed 265 (tallest=" + tallest + ")");
-        h.succeed();
+        var player = pilot(h, "portal_lift");
+        player.teleportTo(level, rx + 0.5, 85, rz + 0.5, 0, 0);
+        ride(h, player, player::discard, -14, -57, 85);
     }
 
     @GameTest(template = "arena", batch = "space")
@@ -404,20 +415,11 @@ public class SpaceTests {
         h.assertTrue(back==player.getVehicle() && level.noCollision(back)
                 && back.blockPosition().atY(Bespin.STREET).equals(Bespin.PORT),"Bespin re-entry");
         player.stopRiding();
-        var lift = new BlockPos(84,Bespin.STREET-1,28);
         player.teleportTo(level,84.5,Bespin.STREET,28.5,0,0);
-        for (int stop : new int[]{12,0}) {
-            player.setShiftKeyDown(stop==0);
-            var state = level.getBlockState(lift);
-            h.assertTrue(state.is(Coruscant.LIFT.get()),"Tower lift");
-            state.use(level,player,InteractionHand.MAIN_HAND,new net.minecraft.world.phys.BlockHitResult(
-                    lift.getCenter(),net.minecraft.core.Direction.UP,lift,false));
-            h.assertTrue(player.getBlockY()==Bespin.STREET+stop,"Tower lift stop "+stop);
-            lift=player.blockPosition().below();
-        }
-        back.discard();
-        player.discard();
-        h.succeed();
+        ride(h, player, () -> {
+            back.discard();
+            player.discard();
+        }, Bespin.STREET + 12, Bespin.STREET);
     }
 
     @GameTest(template = "arena", batch = "capital", timeoutTicks = 400)

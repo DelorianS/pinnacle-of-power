@@ -131,8 +131,9 @@ public class RancorTests {
         }).thenIdle(1).thenExecute(() -> {
             h.assertTrue(behind.getHealth() == 85, "Ground damage behind mount on tick 14");
             h.assertTrue(stationary.getHealth() < stationary.getMaxHealth(), "Stomp reaches an immobile mob standing on a block");
-            h.assertTrue(flying.getHealth() == 100 && pet.getHealth() == pet.getMaxHealth()
-                    && p.getHealth() == p.getMaxHealth(), "Airborne target, pet and rider spared");
+            h.assertTrue(flying.getHealth() == 100, "Airborne target spared " + flying.getHealth());
+            h.assertTrue(pet.getHealth() == pet.getMaxHealth(), "Pet spared " + pet.getHealth() + "/" + pet.getMaxHealth());
+            h.assertTrue(p.getHealth() == p.getMaxHealth(), "Rider spared " + p.getHealth() + "/" + p.getMaxHealth());
         }).thenIdle(18).thenExecute(() -> {
             h.assertTrue(beast.riderAttack(p, REACH), "Ready on tick 32");
             p.stopRiding();

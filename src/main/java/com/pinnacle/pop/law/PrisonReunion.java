@@ -48,29 +48,34 @@ enum PrisonReunion {
         var ally=post.kind.type().create(level);
         if (ally==null) return null;
         // The main lift faces two live tracks. Wait at their far edge, or inside the hall on a backup landing.
-        int z=Math.min(20,p.getBlockZ()-3);
-        for (int offset:new int[]{2,1,3}) {
-            var mark=new BlockPos(p.getBlockX()+side*offset,p.getBlockY(),z);
-            if (!level.getWorldBorder().isWithinBounds(mark)) continue;
-            // A fresh teleport may have loaded only the lift's chunk.
-            level.getChunkAt(mark);
-            if (!level.getBlockState(mark.below()).isFaceSturdy(level,mark.below(),Direction.UP)
-                    || !level.getFluidState(mark).isEmpty()) continue;
-            float yaw=(float)Math.toDegrees(Math.atan2(side*offset,p.getBlockZ()-z));
-            ally.moveTo(mark,yaw,0);
-            if (!level.noCollision(ally) || !level.getEntities(ally,ally.getBoundingBox()).isEmpty()
-                    || !p.hasLineOfSight(ally)) continue;
-            ally.setUUID(id);
-            ally.setYHeadRot(yaw);
-            ally.setYBodyRot(yaw);
-            ally.addTag(PrisonCrew.TAG); // Protected, non-pushing and never saved, like the indoor crew.
-            ally.setInvulnerable(true);
-            ally.removeAllGoals(goal->true);
-            ally.setNoAi(true);
-            ally.setCustomName(Component.literal(name).withStyle(ChatFormatting.GOLD));
-            ally.setCustomNameVisible(true);
-            ally.getPersistentData().putLong(ARRIVED,level.getGameTime());
-            return level.addFreshEntity(ally) ? ally : null;
+        // A passing train can block sight of the opposite platform. Try the
+        // landing side as well, keeping both allies clear of the tracks.
+        int far=Math.min(20,p.getBlockZ()-3);
+        for (int z:new int[]{far, p.getBlockZ(), p.getBlockZ()-1, far-1}) {
+            if (z>=21 && z<=24) continue;
+            for (int offset:new int[]{2,1,3}) {
+                var mark=new BlockPos(p.getBlockX()+side*offset,p.getBlockY(),z);
+                if (!level.getWorldBorder().isWithinBounds(mark)) continue;
+                // A fresh teleport may have loaded only the lift's chunk.
+                level.getChunkAt(mark);
+                if (!level.getBlockState(mark.below()).isFaceSturdy(level,mark.below(),Direction.UP)
+                        || !level.getFluidState(mark).isEmpty()) continue;
+                float yaw=(float)Math.toDegrees(Math.atan2(side*offset,p.getBlockZ()-z));
+                ally.moveTo(mark,yaw,0);
+                if (!level.noCollision(ally) || !level.getEntities(ally,ally.getBoundingBox()).isEmpty()
+                        || !p.hasLineOfSight(ally)) continue;
+                ally.setUUID(id);
+                ally.setYHeadRot(yaw);
+                ally.setYBodyRot(yaw);
+                ally.addTag(PrisonCrew.TAG); // Protected, non-pushing and never saved, like the indoor crew.
+                ally.setInvulnerable(true);
+                ally.removeAllGoals(goal->true);
+                ally.setNoAi(true);
+                ally.setCustomName(Component.literal(name).withStyle(ChatFormatting.GOLD));
+                ally.setCustomNameVisible(true);
+                ally.getPersistentData().putLong(ARRIVED,level.getGameTime());
+                return level.addFreshEntity(ally) ? ally : null;
+            }
         }
         return null;
     }

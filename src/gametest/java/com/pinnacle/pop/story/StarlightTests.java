@@ -82,9 +82,12 @@ public class StarlightTests {
                     h.assertTrue(!mobs.isEmpty(),"Spawned encounter "+b);
                     if (b==FRIENDS) h.assertTrue(mobs.size()==2,"Both friends present");
                     if (b==DESERTER && trusted(p)) mobs.get(0).setHealth(25);
-                    else for (int pass=0;pass<2 && beat(p)==b;pass++) {
+                    else for (int pass=0;pass<16 && beat(p)==b;pass++) {
+                        // This route runs synchronously. Simulate separate swings across the
+                        // vanilla hurt cooldown while retaining armor and elite damage limits.
                         for (var m:mobs) if (!m.isRemoved() && !m.isInvulnerable()) {
-                            m.hurt(p.damageSources().playerAttack(p),1000);
+                            m.invulnerableTime=0;
+                            m.hurt(p.damageSources().playerAttack(p),24);
                         }
                         ticks(p,1,false);
                     }
