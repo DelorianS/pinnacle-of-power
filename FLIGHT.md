@@ -2,13 +2,21 @@
 
 The Tern seats a pilot and four passengers. Find it in Creative under Tools & Utilities or use `/give @s pinnacleofpower:tern_shuttle`. Deploy it on an open pad with space for the nose, fins and engines. Right-click to board. The first player aboard pilots.
 
-In survival, upgrade a Wayfarer at a crafting table. The recipe consumes the Wayfarer.
+In survival, buy the Tern for 4,250 credits at the Galactic Exchange or upgrade a Wayfarer at a crafting table. The recipe consumes the Wayfarer.
 
 | Left | Centre | Right |
 | --- | --- | --- |
 | Cyan concrete | Tinted glass | Cyan concrete |
 | Iron block | Wayfarer Starship | Iron block |
 | Blast furnace | Sea lantern | Blast furnace |
+
+## Galactic Exchange
+
+Use the Trade Datapad, talk to a broker or open the Exchange from a ship. **Galactic** carries blasters, flight gear, cloaks and planetary stock. **Supplies** lists standard Minecraft goods. Night Line vendors keep their specialist menus.
+
+Click a listing to trade one item. Hold Shift to preview and trade the largest affordable stack. The gold readout shows your balance and briefly displays the change after a trade. Brokers pay for unmodified Carbon-Cotton, Plastoid and Acklay Scales. Named items stay in your inventory.
+
+Servers can adjust the extra listings in the common config under `credits.imports` and `credits.salvage`. Empty lists disable the additions. Existing `stock` and `goods` entries take precedence.
 
 ## Star Wars Expansion fighters
 

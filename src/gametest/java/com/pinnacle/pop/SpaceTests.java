@@ -68,6 +68,27 @@ public class SpaceTests {
     }
 
     @GameTest(template = "arena", batch = "space")
+    public static void galacticExchange(GameTestHelper h) {
+        var p = pilot(h, "outfitter");
+        try {
+            var rifle = com.pinnacle.pop.registry.Arsenal.E11_BLASTER;
+            var salvage = com.pinnacle.pop.armor.Armory.PLASTOID;
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SpaceRegistry.DATAPAD.get()));
+            Credits.set(p, 920);
+            h.assertTrue(Exchange.buy(p, rifle.getId(), 1)==0, "Cannot overdraw for imports");
+            p.getInventory().add(new ItemStack(salvage.get(), 2));
+            p.getInventory().add(new ItemStack(salvage.get()).setHoverName(net.minecraft.network.chat.Component.literal("Keep")));
+            h.assertTrue(Exchange.sell(p, salvage.getId(), 64)==2 && Credits.get(p)==956
+                    && p.getInventory().countItem(salvage.get())==1, "Keep named salvage");
+            h.assertTrue(Exchange.buy(p, rifle.getId(), 64)==1 && Credits.get(p)==6
+                    && p.getInventory().countItem(rifle.get())==1, "Deliver the real rifle at the listed price");
+        } finally {
+            p.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "arena", batch = "space")
     public static void creditLedger(GameTestHelper h) {
         var p = pilot(h, "ledger");
         h.assertTrue(Credits.add(p, 250) == 250 && !Credits.spend(p, 251) && Credits.get(p) == 250, "Overspending is refused");

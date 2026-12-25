@@ -98,7 +98,7 @@ final class DatapadScreen extends Screen {
         if (font.width(label) > panel - 8) label = "Level " + level.level();
         center(g, label, mid, bottom - 40, 0xFFB1CCDD);
         LevelMeter.bar(g, left + 10, bottom - 28, panel - 20, ICE);
-        center(g, SpaceClient.credits(SpaceClient.balance()).getString(), mid, bottom - 17, GOLD);
+        CreditDisplay.draw(g, mid - CreditDisplay.width(SpaceClient.balance()) / 2, bottom - 19, SpaceClient.balance());
         g.fill(left, bottom + 4, right, bottom + 5, 0xFF316479);
         if (span>=355) g.drawString(font, "1–"+entries.length+"  Open    ↑ ↓  Select", left+97, bottom + 11, 0xFFA5BDD0);
         super.render(g, mx, my, partial);

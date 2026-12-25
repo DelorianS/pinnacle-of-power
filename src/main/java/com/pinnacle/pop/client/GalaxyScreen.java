@@ -624,7 +624,7 @@ public final class GalaxyScreen extends Screen {
         int x = view(), left = x + 10, right = width - 10, y = 11;
         g.fill(x, 0, width, height, 0xEA08101B);
         g.fill(x, 0, x + 1, height, 0xFF62E6D3);
-        g.drawString(font, SpaceClient.credits(SpaceClient.balance()), left, y, 0xFFFFD58A);
+        CreditDisplay.draw(g, left, y - 1, SpaceClient.balance());
         y += 14;
         g.fill(left, y, right, y + 1, 0x3662E6D3);
         y += 8;

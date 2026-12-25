@@ -19,40 +19,72 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /** Trade desk: sell goods on the left, buy stock on the right. Shift-click trades a stack. */
 public final class ExchangeScreen extends Screen {
-    private static final int ROW = 21, TOP = 46;
-    private final List<Exchange.Offer> goods, stock;
+    private static final int ROW = 22, GOLD = 0xFFFFCE70, CYAN = 0xFF6DE6D4;
+    private final List<Exchange.Offer> offers;
+    private boolean supplies, split;
+    private int top, bottom;
+    private int lastBalance = -1, change;
+    private long changeUntil;
+    private Button galactic, provisions;
+    private List<Exchange.Offer> goods, stock;
     private final int[] scroll = new int[2];
     private Button withdraw;
 
     public ExchangeScreen(List<Exchange.Offer> offers) {
         super(Component.translatable("screen.pinnacleofpower.exchange"));
-        goods = offers.stream().filter(o -> !o.buying()).toList();
-        stock = offers.stream().filter(Exchange.Offer::buying).toList();
+        this.offers = List.copyOf(offers);
     }
 
-    private int columnWidth() { return Math.min(190, (width - 30) / 2); }
+    private static boolean supply(Exchange.Offer offer) {
+        var id = ForgeRegistries.ITEMS.getKey(offer.item());
+        return id != null && id.getNamespace().equals("minecraft");
+    }
+
+    private void page(boolean basic) {
+        supplies = basic;
+        var visible = offers.stream().filter(o -> !split || supply(o)==basic).toList();
+        goods = visible.stream().filter(o -> !o.buying()).toList();
+        stock = visible.stream().filter(Exchange.Offer::buying).toList();
+        scroll[0] = scroll[1] = 0;
+
+    }
+
+    private int columnWidth() { return Math.min(219, (width - 34) / 2); }
     private int columnX(int c) { return c == 0 ? width / 2 - columnWidth() - 5 : width / 2 + 5; }
-    private int rows() { return Math.max(1, (height - TOP - 40) / ROW); }
+    private int rows() { return Math.max(1, (Math.min(360,height) - 112) / ROW); }
     private List<Exchange.Offer> column(int c) { return c == 0 ? goods : stock; }
 
     @Override protected void init() {
-        int end = columnX(1) + columnWidth();
+        top = (height - rows()*ROW - 110)/2;
+        bottom = top+75+rows()*ROW;
+        int start = columnX(0), end = columnX(1) + columnWidth();
+        // Night Line merchants have deliberately small, specialized menus.
+        split = NightLine.shop(minecraft.player)==null && offers.stream().anyMatch(ExchangeScreen::supply)
+                && offers.stream().anyMatch(o -> !supply(o));
+        int half = (end-start-158)/2;
+        galactic = addRenderableWidget(Button.builder(Component.literal("Galactic"), b -> page(false))
+                .bounds(start,top+34,half,18).build(HoloButton::new));
+        provisions = addRenderableWidget(Button.builder(Component.literal("Supplies"), b -> page(true))
+                .bounds(start+half+2,top+34,half,18).build(HoloButton::new));
+        galactic.visible = provisions.visible = split;
+        page(supplies);
         addRenderableWidget(Button.builder(Component.translatable("key.pinnacleofpower.freight"), b -> SpaceClient.freight())
-                .bounds(end-77,8,77,19).build(HoloButton::new));
+                .bounds(end-74,top+34,74,18).build(HoloButton::new));
         int w = columnWidth();
         withdraw = addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.withdraw", Exchange.CHIP),
                         b -> SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.WITHDRAW, Galaxy.HOME, 1)))
-                .bounds(columnX(0), height - 28, w, 20).build(HoloButton::new));
+                .bounds(columnX(0), bottom + 6, w, 20).build(HoloButton::new));
         addRenderableWidget(Button.builder(Component.translatable("screen.pinnacleofpower.apartments"), b -> ApartmentScreen.request())
-                .bounds(end-150, 8, 70, 19).build(HoloButton::new));
+                .bounds(end-151, top+34, 75, 18).build(HoloButton::new));
         boolean aboard = minecraft.player != null && minecraft.player.getVehicle() instanceof Starship;
         addRenderableWidget(Button.builder(Component.translatable(aboard ? "screen.pinnacleofpower.galaxy" : "gui.done"), b -> {
             if (aboard) SpaceClient.send(new ConsoleAction(ConsoleAction.Kind.MAP)); else onClose();
-        }).bounds(columnX(1), height - 28, w, 20).build(HoloButton::new));
+        }).bounds(columnX(1), bottom + 6, w, 20).build(HoloButton::new));
     }
 
     private int held(Item item) {
@@ -67,7 +99,7 @@ public final class ExchangeScreen extends Screen {
     }
 
     private Exchange.Offer at(double mx, double my) {
-        int i = Mth.floor((my - TOP) / ROW);
+        int i = Mth.floor((my - top - 75) / ROW);
         if (i < 0 || i >= rows()) return null;
         for (int c = 0; c < 2; c++) {
             if (mx < columnX(c) || mx >= columnX(c) + columnWidth()) continue;
@@ -83,43 +115,86 @@ public final class ExchangeScreen extends Screen {
         withdraw.active = SpaceClient.balance() >= Exchange.CHIP;
         var port=PortMarkets.port(minecraft.player.level().dimension().location());
         int start = columnX(0), end = columnX(1) + columnWidth();
-        g.fillGradient(start-4,4,end+4,32,0xF0173341,0xEA091621);
-        g.fill(start-4,31,end+4,32,0xFF488881);
-        g.fill(start-4,31,start+28,32,0xFFFFBC66);
+        g.fill(start-7,top-3,end+7,bottom+32,0xF5050F19);
+        g.fillGradient(start-6,top-2,end+6,top+30,0xFF18374B,0xFF0A1929);
+        g.fill(start-6,top-2,end+6,top-1,0xFF467188);
+        g.fill(start-6,top-2,start+34,top-1,CYAN);
+        g.fill(start-6,top+29,end+6,top+30,0xFF28485E);
         var shop = NightLine.shop(minecraft.player);
-        String name = shop!=null ? shop.name : port == null ? title.getString() : port.name();
-        g.drawString(font, font.plainSubstrByWidth("✦ " + name, end - start - 154), start, 9, 0xFFFFD58A);
-        g.drawString(font, SpaceClient.credits(SpaceClient.balance()), start, 20, 0xFF95F3DC);
+        String name = shop!=null ? shop.name : port == null ? "Outer Rim" : port.name();
+        int amount = SpaceClient.balance();
+        long now = net.minecraft.Util.getMillis();
+        if (lastBalance>=0 && lastBalance!=amount) {
+            change=amount-lastBalance;
+            changeUntil=now+1900;
+        }
+        lastBalance=amount;
+        String caption = now<changeUntil ? String.format(Locale.ROOT,"%+,d",change) : "CREDITS";
+        int ledger = end-CreditDisplay.width(amount)-font.width(caption)-13;
+        g.fill(ledger-6,top+3,end+2,top+26,0xFF101C25);
+        g.fill(ledger-6,top+3,ledger-4,top+26,GOLD);
+        int dx = end-3-CreditDisplay.width(amount);
+        CreditDisplay.draw(g,dx,top+9,amount);
+        g.drawString(font,caption,ledger,top+11,now>=changeUntil ? 0xFFDDB881 : change>0 ? CYAN : 0xFFFF986F,false);
+        // Paired chevrons and a cyan transfer line.
+        for (int i=0;i<5;i++) {
+            int off=Math.abs(i-2);
+            g.fill(start+14-off,top+6+i,start+16-off,top+7+i,CYAN);
+            g.fill(start+off,top+14+i,start+off+2,top+15+i,GOLD);
+        }
+        g.fill(start+2,top+8,start+15,top+9,CYAN);
+        g.fill(start+1,top+16,start+14,top+17,GOLD);
+        String headingText = "GALACTIC  /  EXCHANGE";
+        if (font.width(headingText)>ledger-start-34) headingText=title.getString().toUpperCase(Locale.ROOT);
+        g.drawString(font,headingText,start+23,top+5,0xFFE6F6FF,false);
+        g.drawString(font,font.plainSubstrByWidth(name,ledger-start-34),start+23,top+17,0xFF84C9D8,false);
+        if (split) {
+            int x = supplies ? provisions.getX() : galactic.getX();
+            g.fill(x,top+52,x+galactic.getWidth(),top+54,CYAN);
+        } else g.drawString(font,title,start,top+39,CYAN,false);
+        int first = top+75;
         var hovered = at(mx, my);
         for (int c = 0; c < 2; c++) {
             int x = columnX(c), w = columnWidth();
             Component heading = shop==null ? Component.translatable("screen.pinnacleofpower." + (c == 0 ? "sell" : "buy"))
                     : Component.literal(c==0 ? "Sell supplies" : shop==NightLine.Stop.DINER ? "Order food" : "Buy goods");
-            g.drawString(font,heading,x,TOP - 12,0xFF62E6D3);
+            int accent=c==0 ? CYAN : GOLD;
+            g.fill(x,first-17,x+w,first-2,c==0 ? 0xFF0D2E33 : 0xFF2A2521);
+            g.fill(x,first-17,x+2,first-2,accent);
+            g.drawString(font,heading.getString().toUpperCase(Locale.ROOT),x+6,first-13,accent,false);
+            String range=column(c).isEmpty() ? "0" : (scroll[c]+1)+"–"+Math.min(scroll[c]+rows(),column(c).size())+" / "+column(c).size();
+            g.drawString(font,range,x+w-5-font.width(range),first-13,0xFFB3CADA,false);
+            if (column(c).isEmpty()) g.drawCenteredString(font,"No listings",x+w/2,first+10,0xFF889FB0);
             for (int r = 0; r < rows() && r + scroll[c] < column(c).size(); r++) {
                 var offer = column(c).get(r + scroll[c]);
-                int y = TOP + r * ROW, held = c == 0 ? held(offer.item()) : 0;
+                int y = first + r * ROW, held = c == 0 ? held(offer.item()) : 0;
                 boolean can = quantity(offer, held) > 0;
-                g.fill(x, y, x + w, y + ROW - 2, offer == hovered ? 0xD01D3344 : 0xC00D1722);
-                if (offer.item()==SpaceRegistry.NUTRITION_BAR.get()) g.fill(x,y,x+2,y+ROW-2,0xFFFFBC66);
-                g.renderItem(offer.item().getDefaultInstance(), x + 2, y + 1);
-                String price = SpaceClient.credits(offer.price()).getString();
-                String label = font.plainSubstrByWidth((held > 0 ? held + "x " : "") + product(offer).getString(),
-                        w - 30 - font.width(price));
-                g.drawString(font, label, x + 22, y + 6, can ? 0xFFFFFFFF : 0xFF6E7B88);
-                g.drawString(font, price, x + w - 4 - font.width(price), y + 6, can ? 0xFFFFD58A : 0xFF7A6B4E);
+                g.fill(x,y,x+w,y+ROW-1,offer==hovered ? 0xFF244259 : r%2==0 ? 0xFF102130 : 0xFF0C1B29);
+                g.fill(x,y,x+22,y+ROW-1,0xFF193042);
+                if (offer==hovered) g.fill(x,y,x+2,y+ROW-1,accent);
+                g.renderItem(offer.item().getDefaultInstance(), x + 3, y + 2);
+                String price = String.format(Locale.ROOT,"%,d",offer.price());
+                int priceX=x+w-5-font.width(price), room=priceX-x-39;
+                String label=(held>0 ? held+"× " : "")+product(offer).getString();
+                if (font.width(label)>room) label=font.plainSubstrByWidth(label,room-font.width("…"))+"…";
+                g.drawString(font,label,x+26,y+7,can ? 0xFFF4FBFF : 0xFF98B2C4,false);
+                int tint=can ? accent : 0xFF92A4AE;
+                CreditDisplay.mark(g,priceX-9,y+7,tint);
+                g.drawString(font,price,priceX,y+7,tint,false);
             }
             int total = column(c).size(), track = rows() * ROW - 2;
             if (total > rows()) {
-                int bar = track * rows() / total, from = TOP + (track - bar) * scroll[c] / (total - rows());
-                g.fill(x + w + 1, TOP, x + w + 3, TOP + track, 0x60000000);
-                g.fill(x + w + 1, from, x + w + 3, from + bar, 0xFF62E6D3);
+                int bar = track * rows() / total, from = first + (track - bar) * scroll[c] / (total - rows());
+                g.fill(x + w + 1, first, x + w + 3, first + track, 0x60000000);
+                g.fill(x + w + 1, from, x + w + 3, from + bar, accent);
             }
         }
         super.render(g, mx, my, partial);
         if (hovered != null) {
             var lines = new java.util.ArrayList<Component>();
             lines.add(product(hovered));
+            if (hovered.item() instanceof com.pinnacle.pop.item.BlasterItem)
+                lines.add(Component.translatable(hovered.item().getDescriptionId()+".hint").withStyle(ChatFormatting.AQUA));
             if (!product(hovered).equals(hovered.item().getDescription()))
                 lines.add(hovered.item().getDescription().copy().withStyle(ChatFormatting.GRAY));
             var plate = com.pinnacle.pop.armor.Plating.material(hovered.item().getDefaultInstance());
