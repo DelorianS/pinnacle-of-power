@@ -1,4 +1,25 @@
-# Tern shuttle and starship flight
+# Starship flight
+
+## Starfighters
+
+Find all six ships under **Creative → Tools & Utilities**. In survival, buy them from the local exchange on the listed planet. Port reputation can change the price.
+
+| Fighter | Seats | Port market | Base credits | Item ID |
+| --- | ---: | --- | ---: | --- |
+| BTL Y-wing | 1 | Tatooine • Twin Suns Bazaar | 3,400 | `pinnacleofpower:y_wing` |
+| Naboo N-1 | 1 | Naboo • Theed Greenmarket | 4,100 | `pinnacleofpower:n1_starfighter` |
+| Umbaran Starfighter | 1 | Kessel • Shift Market | 4,600 | `pinnacleofpower:umbaran_starfighter` |
+| ARC-170 | 3 | Coruscant • Skyport Exchange | 5,200 | `pinnacleofpower:arc_170` |
+| Delta-7B Jedi Starfighter | 1 | Ilum • Glacier Outpost | 4,800 | `pinnacleofpower:delta_7b` |
+| Clone Z-95 Headhunter | 1 | Geonosis • Arena Salvage | 2,900 | `pinnacleofpower:z95_headhunter` |
+
+For a quick flight, use `/give @s pinnacleofpower:arc_170`. Stand on an open pad, face the launch direction and use the item at the centre. A clear 23 × 23 area with 10 blocks of headroom fits all six at any heading. Right-click the hull to board. The first rider pilots. The ARC-170 has two more seats behind the pilot.
+
+Hold **Space** to lift, then press **W** to accelerate. Switch to the rear view with **F5** to watch the ARC-170 spread its foils. The Y-wing, N-1, ARC-170 and Z-95 retract their landing gear under thrust. The Delta-7B carries its ring throughout flight. Plot a jump with **M** and watch the ring light up from the bottom to the top. The cannons are decorative.
+
+These ships use Pinnacle’s flight controls and **Vault + Hangar**. They work independently of Star Wars Expansion. Install matching Pinnacle builds on the client and server.
+
+## Tern shuttle
 
 The Tern seats a pilot and four passengers. Find it in Creative under Tools & Utilities or use `/give @s pinnacleofpower:tern_shuttle`. Deploy it on an open pad with space for the nose, fins and engines. Right-click to board. The first player aboard pilots.
 
@@ -47,7 +68,7 @@ Use **Dock** within 32 blocks of your own empty, stationary ship. Its name, hull
 
 ## Flying
 
-The Wayfarer, Tern, Fillennium Falcon and compatible Expansion fighters share these controls. Change the keys under Controls → Key Binds → Pinnacle of Power.
+The Wayfarer, Tern, Fillennium Falcon and all fighters in this guide share these controls. Change the keys under Controls → Key Binds → Pinnacle of Power.
 
 | Default | Action |
 | --- | --- |
@@ -115,6 +136,10 @@ DH is optional. When the generating side has DH API 7, it can request the mod’
 Beyond Cloud City’s outer docks, DH gets a single air span per empty column. The same shortcut applies to the mod’s nine empty orbits. A different orbit generator, non-air layers, structures or added decorations disable the orbit shortcut.
 
 ## Development
+
+Run `python tools/fighterkit.py` to rebuild the two material atlases and their LabPBR maps. Regenerate the six shared inventory and flight meshes with `python tools/gen_classic_fighters.py`, `python tools/gen_republic_fighters.py` and `python tools/gen_ring_fighters.py`. Preview each generated item with `tools/modelkit/render_model.py`.
+
+Set `POP_SHIP_PREVIEW=fighters` with `-PinstinctTests runClient` to capture the six cockpit and exterior views, ARC-170 deployment and recovery, and the Delta-7B jump to Coruscant in a fresh world. Look for `screenshots/ship-*.png` and the `SHIP` log messages.
 
 Set `POP_FLIGHT_TEST=1` with `-PinstinctTests runClient` in a disposable client profile to exercise Coruscant, orbit, reentry, Bespin and the return home. Check the `APPROACH` log messages and `screenshots/flight-*.png`. Client and server must use matching builds for the transition packet.
 
