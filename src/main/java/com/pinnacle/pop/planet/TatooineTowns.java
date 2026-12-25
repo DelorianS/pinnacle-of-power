@@ -27,7 +27,7 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
 
     public TatooineTowns() { super(NoneFeatureConfiguration.CODEC); }
 
-    static boolean reserved(BlockPos pos, int margin) {
+    public static boolean reserved(BlockPos pos, int margin) {
         return near(pos, BLEND + margin) || court(pos,margin) || campAt(pos, margin) != null;
     }
 
@@ -44,7 +44,7 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
         return groundAt(level,STRIP_Z);
     }
 
-    static boolean airfield(BlockPos p,int margin) {
+    public static boolean airfield(BlockPos p,int margin) {
         return Math.abs(p.getX()-(EISLEY-8))<=66+STRIP_BLEND+margin
                 && Math.abs(p.getZ()-STRIP_Z)<=81+STRIP_BLEND+margin;
     }

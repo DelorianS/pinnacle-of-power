@@ -85,6 +85,26 @@ Step outside and turn up **Ambient/Environment**. The wind and traffic fade unde
 
 The separate planet music settings still control your soundtrack. Existing saves need no new terrain. To rebuild the original sky and sound assets, run `python tools/gen_satellites.py` and `python tools/gen_surface_audio.py` with NumPy, Pillow and SoundFile installed.
 
+## Giants, storms and traces
+
+Some things on these worlds are far bigger than you. They are local scenery on a shared clock, so everyone on a server sees the same one at the same moment. They cannot be hit or ridden, they never damage terrain, and nothing is written to your save.
+
+| Where | What happens | When |
+| --- | --- | --- |
+| Bespin | Beldon herds drift past the ends of the piers. Light ripples down each bell and the calves answer the bull. | Six herds circle the city. One comes by about every 5 minutes. |
+| Kamino | Three aiwhas burst from the sea, sweep around the platforms at deck height and dive again. | Every 75 seconds |
+| Tatooine | A hump races through the sand, then a krayt dragon leaps over the dunes and buries itself. | At random in open, fairly level sand away from settlements. It stays down during a sandstorm. |
+| Geonosis | The rings shed. Meteors fan out from one point in the sky and larger pieces strike beyond the ridges. | For about 85 seconds every 7 minutes |
+| Mustafar | The volcano on the horizon erupts with lava bombs and lightning in the ash. | For about 45 seconds every 2½ minutes |
+
+Watch for the flash, then listen. Sound from a distant strike or eruption takes a few seconds to reach you.
+
+Walk across sand or snow on any planet and you leave prints. So do residents, creatures and other players. The trail lasts about a minute in a light wind. A storm wipes it away in seconds. On Hoth, Ilum and Glacio you can see people breathe, faster when they sprint.
+
+The **Minimal** particle setting hides dust, spray and breath. **Hide Lightning Flashes** turns off the lightning in the ash cloud. Lodestone's screenshake setting controls the tremors.
+
+Rebuild the skins with `python tools/gen_wild.py textures` and the recordings with `python tools/gen_wild.py audio`.
+
 ## New arrivals
 
 | Resident | Look for | Where to meet one |

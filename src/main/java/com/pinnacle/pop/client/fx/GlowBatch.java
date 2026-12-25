@@ -63,9 +63,33 @@ final class GlowBatch {
         ux = SCRATCH_UP.x; uy = SCRATCH_UP.y; uz = SCRATCH_UP.z;
     }
 
+    private static final net.minecraft.resources.ResourceLocation BILLOW =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("pinnacleofpower", "textures/fx/billow.png");
+    // The shadow shader keeps pixels below 10% opacity, so clouds can thin out without a hard outline.
+    private static final RenderType BILLOW_TYPE = OCULUS ? RenderType.entityTranslucentEmissive(BILLOW) : RenderType.entityShadow(BILLOW);
+
     void begin(boolean glow) {
         type = glow ? GLOW_TYPE : WHITE_TYPE;
         out = null;
+    }
+
+    /** Lumpy clouds for dust, spray and ash. */
+    void beginBillows() {
+        type = BILLOW_TYPE;
+        out = null;
+    }
+
+    /** A screen-facing billow with its own roll, so neighbouring clouds never repeat. */
+    void puff(double x, double y, double z, double radius, double roll, int rgb, float alpha) {
+        x -= camX; y -= camY; z -= camZ;
+        double near = x * x + y * y + z * z;
+        if (alpha < .01f || near < .04) return;
+        // Thin out clouds that would otherwise fill the screen as the camera passes through them.
+        alpha *= (float) Mth.clamp(Math.sqrt(near) / radius - .5, 0, 1);
+        double c = Math.cos(roll) * radius, s = Math.sin(roll) * radius;
+        double ax = rx * c + ux * s, ay = ry * c + uy * s, az = rz * c + uz * s;
+        double bx = ux * c - rx * s, by = uy * c - ry * s, bz = uz * c - rz * s;
+        quad(x - ax, y - ay, z - az, x + ax, y + ay, z + az, bx, by, bz, rgb, Math.min(1, alpha));
     }
 
     void end() {

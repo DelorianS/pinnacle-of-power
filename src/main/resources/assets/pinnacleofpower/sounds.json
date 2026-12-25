@@ -1538,5 +1538,59 @@
       "pinnacleofpower:life/gungan_resident_alarm_0",
       "pinnacleofpower:life/gungan_resident_alarm_1"
     ]
+  },
+  "beldon_song": {
+    "subtitle": "subtitles.pinnacleofpower.beldon_song",
+    "sounds": [
+      "pinnacleofpower:wild/beldon_song"
+    ]
+  },
+  "aiwha_call": {
+    "subtitle": "subtitles.pinnacleofpower.aiwha_call",
+    "sounds": [
+      "pinnacleofpower:wild/aiwha_call"
+    ]
+  },
+  "aiwha_splash": {
+    "subtitle": "subtitles.pinnacleofpower.aiwha_splash",
+    "sounds": [
+      "pinnacleofpower:wild/aiwha_splash"
+    ]
+  },
+  "sand_burst": {
+    "subtitle": "subtitles.pinnacleofpower.sand_burst",
+    "sounds": [
+      "pinnacleofpower:wild/sand_burst"
+    ]
+  },
+  "krayt_burrow": {
+    "subtitle": "subtitles.pinnacleofpower.krayt_burrow",
+    "sounds": [
+      "pinnacleofpower:wild/krayt_burrow"
+    ]
+  },
+  "krayt_roar": {
+    "subtitle": "subtitles.pinnacleofpower.krayt_roar",
+    "sounds": [
+      "pinnacleofpower:wild/krayt_roar"
+    ]
+  },
+  "ring_impact": {
+    "subtitle": "subtitles.pinnacleofpower.ring_impact",
+    "sounds": [
+      "pinnacleofpower:wild/ring_impact"
+    ]
+  },
+  "eruption": {
+    "subtitle": "subtitles.pinnacleofpower.eruption",
+    "sounds": [
+      "pinnacleofpower:wild/eruption"
+    ]
+  },
+  "eruption_rumble": {
+    "subtitle": "subtitles.pinnacleofpower.eruption_rumble",
+    "sounds": [
+      "pinnacleofpower:wild/eruption_rumble"
+    ]
   }
 }
