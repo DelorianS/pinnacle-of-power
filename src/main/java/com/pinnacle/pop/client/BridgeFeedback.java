@@ -23,17 +23,18 @@ import static com.pinnacle.pop.fleet.FleetFrame.*;
 /** Delayed, local hull conduction. Each viewer hears the same contacts on the same side of the deck. */
 @Mod.EventBusSubscriber(modid="pinnacleofpower",value=Dist.CLIENT)
 public final class BridgeFeedback {
-    private record Strike(float at,float side,boolean shield) {}
+    private record Strike(float at,float side,int kind) {}
     private static final ArrayList<Strike> pending=new ArrayList<>();
-    private static float lastHit=-100,lastSalvo=-100,lastBlast=-100,lastDrive=-100;
+    private static float lastHit=-100,lastSalvo=-100,lastBlast=-100,lastBreakup=-100,lastDrive=-100;
     private static float direction,force;
     private static boolean shielded;
-    private static int lastCharge;
+    private static int lastCharge,lastWindup,lastFrame=-1;
 
     static void reset() {
         pending.clear();
-        lastHit=lastSalvo=lastBlast=lastDrive=-100;
-        lastCharge=0;
+        lastHit=lastSalvo=lastBlast=lastBreakup=lastDrive=-100;
+        lastCharge=lastWindup=0;
+        lastFrame=-1;
         force=0;
     }
 
@@ -41,18 +42,29 @@ public final class BridgeFeedback {
         FleetFrame f=view.frame();
         var ship=f.find(0);
         var port=ship.local(1,0,0).subtract(ship.pos());
-        for(var flash:f.flashes()) {
-            if(flash.kind()==IMPACT && pending.size()<16) {
+        // Closing a station freezes the battle clock. Drop contacts that are no longer on screen.
+        if(view.mode()==View.OPEN || f.time()<=lastFrame || f.time()-lastFrame>10) pending.clear();
+        lastFrame=f.time();
+        int windup=f.ordnance().windup();
+        if(windup>lastWindup && windup>=SIEGE_TICKS-2) sound(Arsenal.CHARGE.get(),.55f,.86f,0);
+        lastWindup=windup;
+        for(var flash:f.flashes()) switch(flash.kind()) {
+            case IMPACT,HULL_HIT,BLAST,SHATTER -> {
+                boolean breakup=flash.kind()==SHATTER;
+                if(pending.size()>=(breakup?24:16)) continue;
                 float side=(float)flash.to().subtract(ship.pos()).dot(port);
-                float travel=Mth.clamp((float)flash.from().distanceTo(flash.to())/120,3,11);
-                pending.add(new Strike(now+travel+1,side>=0?1:-1,f.shield()>0));
-            } else if(view.mode()==View.WINDOW) {
-                if((flash.kind()==GUN || flash.kind()==BLUE) && now-lastSalvo>=9) {
+                // Frames interpolate one tick behind the flash. The core erupts after the first ruptures.
+                pending.add(new Strike(now+1+flash.travel()+(breakup?5:0),Math.signum(side),flash.kind()));
+            }
+            case TORPEDO_LAUNCH -> sound(Arsenal.JETPACK_MISSILE.get(),.49f,.98f,0);
+            case TORPEDO_HIT -> sound(Arsenal.JETPACK_EXPLODE.get(),.45f,.89f,
+                    (float)Math.signum(flash.to().subtract(ship.pos()).dot(port)));
+            case SIEGE_BEAM -> sound(Arsenal.LANCE.get(),.63f,.65f,
+                    (float)Math.signum(flash.from().subtract(ship.pos()).dot(port)));
+            case GUN,BLUE -> {
+                if(view.mode()==View.WINDOW && now-lastSalvo>=9) {
                     lastSalvo=now;
                     sound(Arsenal.SALVO.get(),.32f,.74f,(float)Math.signum(flash.from().subtract(ship.pos()).dot(port)));
-                } else if(flash.kind()==SHATTER && now-lastBlast>=14) {
-                    lastBlast=now;
-                    sound(Arsenal.COLLAPSE.get(),.54f,.81f,0);
                 }
             }
         }
@@ -93,10 +105,23 @@ public final class BridgeFeedback {
             var hit=pending.get(i);
             if(hit.at>now) continue;
             pending.remove(i);
-            if(now-hit.at>6 || now-lastHit<4) continue;
+            if(now-hit.at>6) continue;
+            if(hit.kind==SHATTER) {
+                if(now-lastBreakup<14) continue;
+                lastBreakup=now;
+                sound(Arsenal.COLLAPSE.get(),.72f,.91f,hit.side);
+                continue;
+            }
+            if(hit.kind==BLAST) {
+                if(now-lastBlast<5 || now-lastBreakup<8) continue;
+                lastBlast=now;
+                sound(Arsenal.BURST.get(),.32f,.73f,hit.side);
+                continue;
+            }
+            if(now-lastHit<4) continue;
             direction=hit.side;
             lastHit=now;
-            shielded=hit.shield;
+            shielded=hit.kind==IMPACT;
             force=shielded?.67f:1;
             sound(shielded?Arsenal.SHIELD.get():Arsenal.BURST.get(),.65f,.72f,direction);
             sound(SoundEvents.GENERIC_EXPLODE,.38f*force,.52f,direction);

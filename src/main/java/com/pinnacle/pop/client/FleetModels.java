@@ -2,6 +2,7 @@ package com.pinnacle.pop.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.fleet.DockedFighter;
 import net.minecraft.client.renderer.LightTexture;
@@ -158,6 +159,32 @@ public final class FleetModels {
     }
 
     private record Hull(Mesh body, Mesh drive, double exhaustPlane) {}
+    // Keep references to complete parts of the distant hull, without its engine
+    // plumes. Each piece spins about its own centre as it drifts from the blast.
+    private record Fragment(Mesh skin, Vec3 pivot, Vec3 velocity, float pitch, float roll) {}
+    private static final List<Fragment> WRECK=new ArrayList<>();
+    private static void fragment(Mesh body,int first,Vec3 pivot,Vec3 velocity,float pitch,float roll) {
+        var piece=new Mesh(body.scale);
+        piece.faces.addAll(body.faces.subList(first,body.faces.size()));
+        WRECK.add(new Fragment(piece,pivot,velocity,pitch,roll));
+    }
+
+    static void wreckage(PoseStack ps,MultiBufferSource buffers,float age) {
+        var out=buffers.getBuffer(RenderType.entityTranslucentEmissive(ATLAS));
+        int alpha=(int)(255*Mth.clamp((43-age)/24,0,1));
+        for(var part:WRECK) {
+            Vec3 pivot=part.pivot;
+            Vec3 p=pivot.add(part.velocity.scale(age));
+            ps.pushPose();
+            ps.translate(p.x,p.y,p.z);
+            ps.mulPose(Axis.XP.rotationDegrees(age*part.pitch));
+            ps.mulPose(Axis.ZP.rotationDegrees(age*part.roll));
+            ps.translate(-pivot.x,-pivot.y,-pivot.z);
+            part.skin.draw(ps.last().pose(),out,alpha);
+            ps.popPose();
+        }
+    }
+
     private static final Mesh GEAR = new Mesh(6);
     private static final Hull KITE = interceptor(), FORK = cruiser(true), SCARAB = drone(), LANCER = escort(true);
     // A fighter 250 m away has a wingspan of only ~20 pixels at 720p.
@@ -230,6 +257,7 @@ public final class FleetModels {
                 new Frame(0,1,41,17,6));
         b.loft(NAVY,STEEL,SPAR,new Frame(0,-11,-103,22,8),new Frame(0,-15,-54,26,14),
                 new Frame(0,-13,-13,19,12),new Frame(0,-7,27,12,4));
+        int crown=b.faces.size();
         b.loft(COBALT,NAVY,SPAR,new Frame(0,14,-118,12,4),new Frame(0,17,-83,23,9),
                 new Frame(0,16,-39,18,6),new Frame(0,11,4,13,5));
         b.loft(SILVER,COBALT,STRIP,new Frame(0,23,-93,10,4),new Frame(0,24,-76,18,6),
@@ -242,6 +270,7 @@ public final class FleetModels {
                 new Frame(0,34,-70,11,3));
         b.end(RED_EYE,0,34,-69.8,9.3,1.1);
         b.box(VENT,0,40.95,-86,10,1.3,9);
+        if(!detailed) fragment(b,crown,p(0,22,-69),p(.36,3.2,-1.1),2.7f,-3.4f);
         b.box(SPAR,0,20.4,-34,14,3.7,15);
         b.box(STRIP,0,22.5,-34,12,1.86,13);
         b.end(SPAR,0,1,41.1,11,3.4);
@@ -252,6 +281,7 @@ public final class FleetModels {
             b.slab(SILVER,STEEL,44*s,3,-100,2,19,63*s,1,-90,-46,10);
             b.slab(NAVY,DEEP,47*s,6,-95,-60,16,62*s,1,-88,-72,12);
             b.slab(HOT,HOT,65*s,.4,-82,-61,1,65.25*s,0,-82,-61,.65);
+            int fork=b.faces.size();
             b.loft(COBALT,SILVER,TRENCH,new Frame(s*30,2,-39,22,15),new Frame(s*38,1,-6,21,15),
                     new Frame(s*38,0,37,19,14),new Frame(s*31,0,87,14,11),
                     new Frame(s*22,1,123,10,9),new Frame(s*18,1,140,6,5));
@@ -263,6 +293,7 @@ public final class FleetModels {
             b.end(DEEP,s*18,1,140.1,4.9,3);
             b.end(HOT,s*18,1,140.3,4.15,1.42);
             b.end(GOLD,s*18,1,140.5,2.7,.59);
+            if(!detailed) fragment(b,fork,p(s*31,1,40),p(s*3.8,s*1.35,2.25),s*1.18f,s*2.4f);
             // Canted radiator fins, swept back from the armoured shoulders.
             b.slab(NAVY,DEEP,s*46,6,-84,-21,7,s*64,32,-117,-92,2);
             b.slab(SILVER,COBALT,s*46,9,-83,-20,3,s*64,33.5,-117,-92,1.55);
@@ -273,6 +304,7 @@ public final class FleetModels {
             b.face(RED_EYE,1,p(s*18.9,.8,37),p(s*16.9,.8,87),p(s*16.9,-.8,87),p(s*18.9,-.8,37));
             b.face(RED_EYE,1,p(s*16.9,.8,87),p(s*11.9,1.8,123),p(s*11.9,.2,123),p(s*16.9,-.8,87));
             if(detailed) cruiserBanks(b,s);
+            int engines=b.faces.size();
             // Six drives staggered vertically, flanked by their thermal jackets.
             for(int j=0;j<3;j++) {
                 double x=s*(9.8+16*j),y=j==0?2:j==1?-1:-3,r=10.4-1.6*j;
@@ -285,6 +317,7 @@ public final class FleetModels {
                 b.end(GOLD,x,y,end-.32,r*.24,r*.24);
                 jets.plume(BURN,x,y,end-.5,r);
             }
+            if(!detailed) fragment(b,engines,p(s*25,0,-117),p(s*2.1,-2.4,-3.6),4,s*-5.1f);
         }
         return new Hull(b,jets,-140);
     }

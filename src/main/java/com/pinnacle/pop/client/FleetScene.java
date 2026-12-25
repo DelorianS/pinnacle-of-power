@@ -33,7 +33,10 @@ final class FleetScene {
     private static RenderType material(String path) {
         return RenderType.entityTranslucentEmissive(ResourceLocation.fromNamespaceAndPath("pinnacleofpower","textures/"+path+".png"));
     }
-    private record Effect(Flash event,int start) {}
+    private record Effect(Flash event,int start,Contact victim) {
+        float age(float time) {return time-start+1;}
+        boolean destruction() {return event.kind()==BLAST || event.kind()==SHATTER;}
+    }
     record Marker(Contact c,float x,float y,int distance,boolean visible){}
     private final List<Effect> rays=new ArrayList<>();
     final List<Marker> markers=new ArrayList<>();
@@ -43,15 +46,20 @@ final class FleetScene {
     private float time;
 
     void accept(FleetFrame f,float now) {
-        if(frame!=null && (f.time()<frame.time() || f.time()-frame.time()>10)) {
+        if(frame!=null && (f.time()<=frame.time() || f.time()-frame.time()>10 ||
+                frame.phase()==LOST && f.phase()!=LOST)) {
             rays.clear();
             frame=null;
         }
         previous=frame==null?f:frame;
         frame=f;
         received=now;
-        for(var e:f.flashes()) rays.add(new Effect(e,f.time()));
-        rays.removeIf(ray->frame.time()-ray.start>35);
+        for(var e:f.flashes()) {
+            if(e.kind()==LIFT || e.kind()==TORPEDO_LAUNCH) continue;
+            var victim=f.find(e.victim());
+            rays.add(new Effect(e,f.time(),victim==null?previous.find(e.victim()):victim));
+        }
+        rays.removeIf(ray->ray.age(f.time())>(ray.destruction()?75:30));
         if(rays.size()>320) rays.subList(0,rays.size()-320).clear();
     }
     private Contact interpolate(Contact next,float t) {
@@ -71,7 +79,7 @@ final class FleetScene {
         double distance=(cap?535:27)*zoom;
         if(mode==1) {
             eye=cap?ship.local(frame.providence()?0:18,frame.providence()?73:69,-139):ship.local(0,2,4);
-            pitch=ship.pitch()+(cap?7:0);
+            pitch=ship.pitch()-(cap?6:0);
             yaw=ship.yaw();
         } else {
             if(mode==2) {pitch=69;distance=1550*zoom;focus=frame.find(0).pos().add(Vec3.directionFromRotation(0,yaw).scale(290));}
@@ -191,22 +199,57 @@ final class FleetScene {
             var c=interpolate(s,t);
             var p=c.pos().subtract(camera);
             if(window && c.kind()!=FLAGSHIP && p.dot(normal)<-(c.kind()==CRUISER || c.kind()==ESCORT?190:25)) continue;
-            ps.pushPose();
-            ps.translate(p.x,p.y,p.z);
-            ps.mulPose(Axis.YP.rotationDegrees(-c.yaw()));
-            ps.mulPose(Axis.XP.rotationDegrees(c.pitch()));
-            ps.mulPose(Axis.ZP.rotationDegrees(c.bank()));
-            if(c.kind()==FLAGSHIP && frame.providence())
-                ProvidenceHull.render(ps,buffers,time+jump*100,Math.max(jump,Math.abs(c.speed())/3.6f),
-                        c.id()==0?Mth.lerp(t,previous.doors(),frame.doors())/16f:0);
-            else if(c.kind()==FLAGSHIP) VenatorHull.render(ps,buffers,time+jump*100,Math.max(jump,Math.abs(c.speed())/3.6f),
-                    c.id()==0?Mth.lerp(t,previous.doors(),frame.doors())/16f:0);
-            else FleetModels.render(c.kind(),ps,buffers,time,Mth.clamp(Math.abs(c.speed())/7,.25f,1),p.lengthSqr());
-            ps.popPose();
+            hull(ps,buffers,c,p,t,jump,0);
         }
-        var out=buffers.getBuffer(LIGHT);
-        var mat=ps.last().pose();
-        for(Effect effect:rays) fx(out,mat,effect);
+        // Combat is resolved on the server. Keep the last hull on screen until
+        // the killing bolt arrives, then let the capital ship break up in stages.
+        for(var ray:rays) {
+            if(!ray.destruction() || ray.victim==null || ray.victim.id()==0) continue;
+            float age=ray.age(time)-ray.event.travel();
+            if(age<(ray.victim.kind()==CRUISER?52:ray.event.kind()==SHATTER?9:0))
+                hull(ps,buffers,ray.victim,ray.event.to().subtract(camera),t,0,Math.max(0,age));
+        }
+        var fx=new FleetEffects(buffers.getBuffer(LIGHT),ps.last().pose(),right,up);
+        var ord=frame.ordnance();
+        for(var s:frame.ships()) {
+            if(s.kind()!=CRUISER && s.kind()!=ESCORT && s.kind()!=FLAGSHIP) continue;
+            var c=interpolate(s,t);
+            if(c.id()==ord.siege())
+                fx.charge(c.local(0,1,42).subtract(eye),time,1-(ord.windup()+frame.time()-time)/SIEGE_TICKS);
+            if(c.id()==ord.torpedo())
+                fx.volley(ord.origin().subtract(eye),c.local(0,18,-36).subtract(eye),
+                        1-(ord.flight()+frame.time()-time)/FLIGHT_TICKS);
+            if(c.health()>0 && c.health()<(c.kind()==FLAGSHIP?1500:550))
+                fx.burning(c,eye,time);
+        }
+        for(var ray:rays) {
+            var event=ray.event;
+            Vec3 hit=event.to();
+            // Move hit sparks with a surviving contact, including strafing fighters.
+            if(!ray.destruction() && ray.victim!=null) {
+                var current=frame.find(ray.victim.id());
+                if(current!=null) hit=hit.add(interpolate(current,t).pos().subtract(ray.victim.pos()));
+            }
+            fx.draw(event,ray.age(time),event.from().subtract(eye),hit.subtract(eye),ray.victim);
+        }
+        ps.popPose();
+    }
+
+    private void hull(PoseStack ps,MultiBufferSource buffers,Contact c,Vec3 p,float t,float jump,float breakup) {
+        ps.pushPose();
+        ps.translate(p.x,p.y,p.z);
+        ps.mulPose(Axis.YP.rotationDegrees(-c.yaw()));
+        float roll=Math.min(9,breakup);
+        ps.mulPose(Axis.XP.rotationDegrees(c.pitch()+roll*.6f));
+        ps.mulPose(Axis.ZP.rotationDegrees(c.bank()+roll*roll*.17f));
+        if(c.kind()==CRUISER && breakup>=9) {
+            FleetModels.wreckage(ps,buffers,breakup-9);
+        } else if(c.kind()==FLAGSHIP) {
+            float speed=Math.max(jump,Math.abs(c.speed())/3.6f);
+            float doors=c.id()==0?Mth.lerp(t,previous.doors(),frame.doors())/16f:0;
+            if(frame.providence()) ProvidenceHull.render(ps,buffers,time+jump*100,speed,doors);
+            else VenatorHull.render(ps,buffers,time+jump*100,speed,doors);
+        } else FleetModels.render(c.kind(),ps,buffers,time,Mth.clamp(Math.abs(c.speed())/7,.25f,1),p.lengthSqr());
         ps.popPose();
     }
 
@@ -234,76 +277,13 @@ final class FleetScene {
         var p=Vec3.directionFromRotation(180*(v-.5f),360*(u-.5f)).scale(14800);
         vertex(out,mat,p,u,v,0xffffff,255);
     }
-    private void fx(VertexConsumer out,Matrix4f mat,Effect r) {
-        Flash e=r.event;
-        float age=time-r.start+1;
-        if(age<0 || e.kind()==LIFT) return;
-        Vec3 a=e.from().subtract(eye),b=e.to().subtract(eye);
-        if(e.kind()<=BLUE) {
-            int color=e.kind()==RED?0xff4026:e.kind()==BLUE?0x59edff:0x26adff;
-            float life=Mth.clamp((float)a.distanceTo(b)/120,3,11);
-            if(age>life+4) return;
-            if(age<=life) {
-                Vec3 head=a.lerp(b,age/life),tail=a.lerp(b,Math.max(0,(age-2.2)/life));
-                Vec3 side=tail.cross(head).normalize().scale(e.kind()==GUN?10:6.6);
-                Vec3 center=head.add(tail).scale(.5),half=head.subtract(tail).scale(.5);
-                quad(out,mat,center,side.scale(1.9),half,color,89);
-                quad(out,mat,center,side,half,color,173);
-                quad(out,mat,center,side.scale(.65),half,color,255);
-                quad(out,mat,center,side.scale(.34),half,0xfff8e1,248);
-                glint(out,mat,head,side.length()*2.6,color,.97f);
-            } else glint(out,mat,b,14,color,1-(age-life)/4);
-            if(age<3) glint(out,mat,a,13,color,1-age/3);
-        } else if(e.kind()==IMPACT) {
-            // Propagate a curved ripple away from the real contact point after the bolt arrives.
-            float travel=Mth.clamp((float)a.distanceTo(b)/120,3,11);
-            float phase=(age-travel)/12;
-            if(phase<0 || phase>=1) return;
-            Vec3 normal=a.subtract(b).normalize();
-            Vec3 tangent=normal.cross(Math.abs(normal.y)>.95?new Vec3(1,0,0):new Vec3(0,1,0)).normalize();
-            Vec3 across=tangent.cross(normal);
-            boolean shield=frame.shield()>0;
-            float fade=(1-phase)*(1-phase);
-            double radius=(shield?120:48)*Math.sqrt(phase);
-            int tint=shield?0x46cfff:0xff6323;
-            glint(out,mat,b,27*fade,tint,fade);
-            for(int i=0;i<36;i++) {
-                float angle=i*Mth.TWO_PI/36;
-                var radial=tangent.scale(Mth.cos(angle)).add(across.scale(Mth.sin(angle)));
-                var rim=b.add(radial.scale(radius)).subtract(normal.scale(radius*radius/350));
-                quad(out,mat,rim,radial.cross(normal).scale(radius*.39),radial.scale(6*fade),tint,(int)(227*fade));
-                if(i%5==0) glint(out,mat,rim.add(normal.scale(phase*(12+i))),2,tint,fade);
-            }
-        } else {
-            boolean big=e.kind()==SHATTER, shield=e.kind()==BARRIER;
-            float t=age/(big?31:17);
-            if(t>=1) return;
-            int color=shield?0x43dfff:0xff8436;
-            double radius=big?160:shield?290:26;
-            for(int i=0;i<(big?48:24);i++) {
-                double angle=i*2.4;
-                double d=radius*Math.sqrt(t)*(shield?1:.34+.66*(i%7)/6);
-                double y=2*Mth.frac(i*.618034f)-1;
-                double spread=d*Math.sqrt(1-y*y);
-                Vec3 pt=b.add(Math.sin(angle)*spread,y*d*(shield?.42:1),Math.cos(angle)*spread);
-                glint(out,mat,pt,(1-t)*(big?15:shield?9:4),color,1-t);
-            }
-            glint(out,mat,b,(1-t)*radius*.76,color,1-t);
-        }
-    }
-    private void glint(VertexConsumer out,Matrix4f mat,Vec3 p,double size,int rgb,float a) {
-        size*=2.4;
-        quad(out,mat,p,right.scale(size*2.6),up.scale(size*.09),rgb,(int)(a*121));
-        quad(out,mat,p,right.scale(size*.65),up.scale(size*.65),rgb,(int)(a*96));
-        quad(out,mat,p,right.scale(size*.24),up.scale(size*.24),0xfff8d6,(int)(a*255));
-    }
-    private static void quad(VertexConsumer out,Matrix4f mat,Vec3 p,Vec3 x,Vec3 y,int rgb,int alpha) {
+    static void quad(VertexConsumer out,Matrix4f mat,Vec3 p,Vec3 x,Vec3 y,int rgb,int alpha) {
         vertex(out,mat,p.subtract(x).add(y),0,0,rgb,alpha);
         vertex(out,mat,p.subtract(x).subtract(y),0,1,rgb,alpha);
         vertex(out,mat,p.add(x).subtract(y),1,1,rgb,alpha);
         vertex(out,mat,p.add(x).add(y),1,0,rgb,alpha);
     }
-    private static void vertex(VertexConsumer out,Matrix4f mat,Vec3 p,float u,float v,int rgb,int a) {
+    static void vertex(VertexConsumer out,Matrix4f mat,Vec3 p,float u,float v,int rgb,int a) {
         out.vertex(mat,(float)p.x,(float)p.y,(float)p.z).color(rgb>>16&255,rgb>>8&255,rgb&255,a)
                 .uv(u,v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0,1,0).endVertex();
     }
