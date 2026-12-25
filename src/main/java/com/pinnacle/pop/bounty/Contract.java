@@ -59,11 +59,11 @@ public enum Contract {
     YEN("Yen Daro","A raider follows the clan transports home. Stop the next ambush.",Species.DUROS_PILOT,2,true,true,true,
             "Clan approach",Mandalore.WORLD,0,23,EPIC,2310),
 
-    SAI("Sai Venn","A runaway Jedi holds the clan records. Slip behind his saber guard.",Species.DUROS_PILOT,3,true,false,true,
+    SAI("Sai Venn","Sneak behind Sai or break his guard. Take him alive.",Species.DUROS_PILOT,3,true,false,true,
             "Oath road",Mandalore.WORLD,0,26,LEGENDARY,3200),
     GOR("Gor Vesh","The mine warden knows every escape route. Avoid his bursts.",Species.AQUALISH_STEVEDORE,1,true,false,true,
             "Rim gate",Kessel.WORLD,0,57,LEGENDARY,3180),
-    KIVA("Kiva Rell","A fallen Jedi hunts the arena survivors. Bait her parry, then fire.",Species.RODIAN_MECHANIC,3,true,true,true,
+    KIVA("Kiva Rell","Kiva counters with Ember Oath. Finish by saber or long shot.",Species.RODIAN_MECHANIC,3,true,true,true,
             "Arena road",Geonosis.WORLD,0,125,LEGENDARY,3200),
     ODAN("Odan Rusk","A corsair seized the tibanna docks. Break sight between bursts.",Species.AQUALISH_STEVEDORE,5,true,true,true,
             "Tibanna bridge",Bespin.WORLD,0,530,LEGENDARY,3150);
@@ -107,7 +107,7 @@ public enum Contract {
     public boolean jedi() { return this==SAI || this==KIVA; }
     public boolean heavy() { return this==GOR || this==ODAN; }
     public String role() {
-        if (jedi()) return "Jedi duelist";
+        if (jedi()) return kill ? "Fallen Jedi" : "Jedi Knight";
         if (heavy()) return "Heavy gunner";
         if (legendary()) return "Sharpshooter";
         return armed ? "Armed" : "Runner";

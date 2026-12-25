@@ -61,6 +61,17 @@ public class BountyTests {
     private static BountyActor mark(ServerPlayer p,Contract j,int distance) {
         var actor=ModEntities.BOUNTY_ACTOR.get().create(p.level());
         actor.place(j.ordinal(),p.position().add(0,0,-distance),p,0);
+        registerMark(p,j,actor);
+        return actor;
+    }
+
+    private static BountyDuelist duel(ServerPlayer p,Contract j,int distance) {
+        var actor=new BountyDuelist(p,j,p.position().add(0,0,-distance),0);
+        registerMark(p,j,actor);
+        return actor;
+    }
+
+    private static void registerMark(ServerPlayer p,Contract j,net.minecraft.world.entity.Mob actor) {
         actor.setYHeadRot(0);
         p.serverLevel().addFreshEntity(actor);
         var a=new net.minecraft.nbt.CompoundTag();
@@ -69,7 +80,6 @@ public class BountyTests {
         a.putInt("pay",j.price);
         a.putUUID("actor",actor.getUUID());
         ledger(p).put("active",a);
-        return actor;
     }
 
     @GameTest(template="arena",batch="live_hunts")
@@ -209,19 +219,20 @@ public class BountyTests {
                     a.putString("job",j.name());
                     a.putInt("left",101);
                     ledger(p).put("active",a);
-                    BountyActor actor=null;
+                    net.minecraft.world.entity.Mob actor=null;
                     try {
                         tick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END,p));
                         h.assertTrue(a.hasUUID("actor"),"Spawn at "+j.site+" for "+j.name);
-                        actor=(BountyActor)level.getEntity(a.getUUID("actor"));
+                        actor=(net.minecraft.world.entity.Mob)level.getEntity(a.getUUID("actor"));
                         h.assertTrue(actor!=null && matches(p,actor),"Correct target for "+j.name);
+                        h.assertTrue((actor instanceof BountyDuelist)==j.jedi(),"Native duel combat for "+j.name);
                         h.assertTrue(actor.getMainHandItem().isEmpty()!=j.armed,"Correct equipment");
                         var oldId=actor.getUUID();
                         actor.discard();
                         a.putFloat("hp",7);
                         a.putInt("left",91);
                         tick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END,p));
-                        actor=(BountyActor)level.getEntity(a.getUUID("actor"));
+                        actor=(net.minecraft.world.entity.Mob)level.getEntity(a.getUUID("actor"));
                         h.assertTrue(actor!=null && !oldId.equals(actor.getUUID()) && actor.getHealth()==7,"Restore without healing");
                         fail(p,"Retired");
                         h.assertTrue(actor.isRemoved(),"Loaded target removed on failure");
@@ -289,7 +300,7 @@ public class BountyTests {
         var p=hunter(h.getLevel(),h.absolutePos(new BlockPos(5,8,5)));
         // Vanilla ignores damage to a newly spawned player for 60 ticks.
         for (int t=0;t<61;t++) p.tick();
-        var actor=mark(p,KIVA,2);
+        var actor=duel(p,KIVA,2);
         try {
             actor.setYRot(0);
             h.assertTrue(actor.getMaxHealth()==92 && com.pinnacle.pop.item.SaberItem.lit(actor.getMainHandItem()),
@@ -298,37 +309,53 @@ public class BountyTests {
             var source=p.damageSources().thrown(shot,p);
             h.assertFalse(actor.hurt(source,8),"First frontal shot parried");
             h.assertTrue(actor.hurt(source,8) && actor.getHealth()<actor.getMaxHealth(),"Follow-up breaks through");
-            actor.react(p,true,false);
-            h.assertTrue(p.getHealth()<p.getMaxHealth() && p.isOnFire(),"Kiva strikes with Ember Oath");
+            watch(p,actor);
+            h.assertTrue(actor.lord() && actor.getTarget()==p && !actor.isNoAi(),"Kiva enters Sith combat");
+            h.assertTrue(actor.doHurtTarget(p) && p.isOnFire(),"Ember Oath burns on contact");
+            actor.invulnerableTime=0;
+            actor.setHealth(5); // A lord caps each hit even during an opening.
+            com.pinnacle.pop.combat.BladeDuel.expose(actor,p,20);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,BountyGear.reward(SAI));
+            actor.hurt(p.damageSources().playerAttack(p),1000);
+            h.assertTrue(returning(p) && active(p).getBoolean("blade") && active(p).getBoolean("bonus"),
+                    "Saber finish earns contract proof and bonus");
         } finally { actor.discard(); p.discard(); }
         h.succeed();
     }
 
     @GameTest(template="arena",batch="binder_hunts")
-    public static void saiFollowsCleanHits(GameTestHelper h) {
+    public static void saiDuelCapture(GameTestHelper h) {
         var p=hunter(h.getLevel(),h.absolutePos(new BlockPos(5,8,5)));
-        for (int t=0;t<61;t++) p.tick();
-        var actor=mark(p,SAI,2);
+        var other=hunter(h.getLevel(),h.absolutePos(new BlockPos(4,8,5)));
+        var actor=duel(p,SAI,2);
         try {
-            h.assertTrue(actor.getMaxHealth()==92,"Sai gets the saber bounty health pool");
-            var start=p.position();
-            for (boolean disengage:new boolean[]{true,false}) {
-                actor.tickCount+=50;
-                p.setHealth(p.getMaxHealth());
-                p.invulnerableTime=0;
-                actor.react(p,true,false);
-                h.assertTrue(p.getHealth()<p.getMaxHealth(),"Opening cut connects");
-                if (disengage) {
-                    p.setPos(start.add(0,0,4));
-                    actor.react(p,true,false);
-                    p.setPos(start);
-                }
-                p.setHealth(p.getMaxHealth());
-                p.invulnerableTime=0;
-                actor.tickCount+=14;
-                actor.react(p,true,false);
-                h.assertTrue((p.getHealth()==p.getMaxHealth())==disengage,"Only staying close allows the quick second cut");
-            }
+            h.assertTrue(actor.knight() && actor.isNoAi() && !actor.shouldBeSaved(),"Sai begins unaware");
+            h.assertFalse(actor.hurt(other.damageSources().playerAttack(other),10),"Private contract");
+            watch(p,actor);
+            h.assertTrue(actor.getTarget()==p && !actor.canAttack(other),"Only the hunter can duel Sai");
+            bind(p,actor);
+            h.assertTrue(active(p).getInt("bind")==0,"Cannot cuff through a ready saber");
+            com.pinnacle.pop.combat.BladeDuel.expose(actor,p,10);
+            watch(p,actor);
+            actor.tickCount+=15;
+            bind(p,actor);
+            for (int i=0;i<SAI.bindTicks();i++) watch(p,actor);
+            h.assertTrue(returning(p) && actor.isRemoved() && !active(p).getBoolean("bonus"),
+                    "A won duel allows a live capture without a stealth bonus");
+        } finally { actor.discard(); other.discard(); p.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="binder_hunts")
+    public static void saiSilentCapture(GameTestHelper h) {
+        var p=hunter(h.getLevel(),h.absolutePos(new BlockPos(5,8,5)));
+        var actor=duel(p,SAI,2);
+        try {
+            p.setShiftKeyDown(true);
+            actor.setYHeadRot(180);
+            bind(p,actor);
+            for (int i=0;i<SAI.bindTicks();i++) watch(p,actor);
+            h.assertTrue(returning(p) && active(p).getBoolean("bonus"),"Silent capture stays possible");
         } finally { actor.discard(); p.discard(); }
         h.succeed();
     }

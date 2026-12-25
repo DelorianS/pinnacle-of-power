@@ -36,7 +36,7 @@ import net.minecraft.world.level.Level;
 import java.util.EnumSet;
 import java.util.function.Predicate;
 
-public final class SaberDuelist extends Monster {
+public class SaberDuelist extends Monster {
     private static final DustParticleOptions EMBERS = new DustParticleOptions(new Vector3f(1, .16f, .035f), .8f);
     private static final DustParticleOptions SPRAY = new DustParticleOptions(new Vector3f(.12f, .8f, 1), .8f);
     // A mission owns its opponents and removes them on exit. Ordinary roaming duelists have no roster.

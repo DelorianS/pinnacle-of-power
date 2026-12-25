@@ -13,11 +13,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.Mob;
 
 /** A pair of dossiers, one live and one lethal. No pause or remote redemption. */
 public final class BountyScreen extends Screen {
     private final Board board;
-    private final BountyActor[] models=new BountyActor[2];
+    private final Mob[] models=new Mob[2];
     private final ItemStack[] supplies=new ItemStack[2];
     private static final int CYAN=0xFF75E6D3, AMBER=0xFFFFBD69, TEXT=0xFFF6F3DD, MUTED=0xFFA2BDCC;
 
@@ -37,8 +38,13 @@ public final class BountyScreen extends Screen {
         for (int i=0;i<2;i++) {
             var j=i==0 ? board.capture() : board.kill();
             supplies[i]=BountyGear.reward(j);
-            models[i]=ModEntities.BOUNTY_ACTOR.get().create(minecraft.level);
-            if (models[i]!=null) models[i].portrait(j.ordinal());
+            if (j.jedi()) {
+                models[i]=(j.kill ? ModEntities.SITH_LORD : ModEntities.JEDI_KNIGHT).get().create(minecraft.level);
+            } else {
+                var portrait=ModEntities.BOUNTY_ACTOR.get().create(minecraft.level);
+                if (portrait!=null) portrait.portrait(j.ordinal());
+                models[i]=portrait;
+            }
             addRenderableWidget(Button.builder(Component.literal(i==0 ? "Accept capture" : "Accept assassination"),b->{
                 onClose();
                 if (minecraft.getConnection()!=null)
@@ -75,7 +81,7 @@ public final class BountyScreen extends Screen {
             g.drawString(font,j.role(),left+52,y+71,col);
             g.drawString(font,j.planet(),left+52,y+83,TEXT);
             g.drawWordWrap(font,Component.literal(j.brief),left+6,y+100,134,MUTED);
-            String rule=i==0 ? "Unseen past "+j.closeRange()+"m. Bind at 3m, empty hand. No witnesses." :
+            String rule=j==Contract.SAI ? "Bind at 3m, empty hand. Avoid witnesses." : i==0 ? "Unseen past "+j.closeRange()+"m. Bind at 3m, empty hand. No witnesses." :
                     "Make the kill. Death or arrest before payout voids the job.";
             g.drawWordWrap(font,Component.literal(rule),left+6,y+138,134,col);
             g.fill(left+6,y+166,left+140,y+186,0xFF0A1722);
