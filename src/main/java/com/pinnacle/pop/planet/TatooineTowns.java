@@ -27,7 +27,7 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
 
     public TatooineTowns() { super(NoneFeatureConfiguration.CODEC); }
 
-    static boolean reserved(BlockPos pos, int margin) {
+    public static boolean reserved(BlockPos pos, int margin) {
         return near(pos, BLEND + margin) || court(pos,margin) || campAt(pos, margin) != null;
     }
 
@@ -44,7 +44,7 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
         return groundAt(level,STRIP_Z);
     }
 
-    static boolean airfield(BlockPos p,int margin) {
+    public static boolean airfield(BlockPos p,int margin) {
         return Math.abs(p.getX()-(EISLEY-8))<=66+STRIP_BLEND+margin
                 && Math.abs(p.getZ()-STRIP_Z)<=81+STRIP_BLEND+margin;
     }
@@ -189,7 +189,9 @@ public final class TatooineTowns extends Feature<NoneFeatureConfiguration> {
                         : palace ? Math.hypot(Math.max(0,Math.abs(dx)-COURT_X_RADIUS),Math.max(0,Math.abs(dz)-COURT_Z_RADIUS))-5
                         : edgeDistance(town==EISLEY,dx,dz);
                 if (distance >= BLEND) continue;
-                int top = region.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
+                // Earlier features can add outcrops above the terrain snapshot. Grade through
+                // the live surface, keeping the shared street elevation independent of decoration.
+                int top = region.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
                 double t = Math.max(0, distance / BLEND);
                 int ground = (int)Math.round(Mth.lerp(t*t*(3-2*t), street, top));
                 if (distance > 0 && ground == top) continue;

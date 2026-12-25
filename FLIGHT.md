@@ -2,13 +2,21 @@
 
 The Tern seats a pilot and four passengers. Find it in Creative under Tools & Utilities or use `/give @s pinnacleofpower:tern_shuttle`. Deploy it on an open pad with space for the nose, fins and engines. Right-click to board. The first player aboard pilots.
 
-In survival, upgrade a Wayfarer at a crafting table. The recipe consumes the Wayfarer.
+In survival, buy the Tern for 4,250 credits at the Galactic Exchange or upgrade a Wayfarer at a crafting table. The recipe consumes the Wayfarer.
 
 | Left | Centre | Right |
 | --- | --- | --- |
 | Cyan concrete | Tinted glass | Cyan concrete |
 | Iron block | Wayfarer Starship | Iron block |
 | Blast furnace | Sea lantern | Blast furnace |
+
+## Galactic Exchange
+
+Use the Trade Datapad, talk to a broker or open the Exchange from a ship. **Galactic** carries blasters, flight gear, cloaks and planetary stock. **Supplies** lists standard Minecraft goods. Night Line vendors keep their specialist menus.
+
+Click a listing to trade one item. Hold Shift to preview and trade the largest affordable stack. The gold readout shows your balance and briefly displays the change after a trade. Brokers pay for unmodified Carbon-Cotton, Plastoid and Acklay Scales. Named items stay in your inventory.
+
+Servers can adjust the extra listings in the common config under `credits.imports` and `credits.salvage`. Empty lists disable the additions. Existing `stock` and `goods` entries take precedence.
 
 ## Star Wars Expansion fighters
 
@@ -93,9 +101,26 @@ Adjust the following settings in the `[flight]` section of `config/pinnacleofpow
 | `landingRadius` | 3 | The server prepares a 7×7 chunk square at each fixed surface destination. Expedition orbits use at most 5×5. Set to 0 to skip this pass. |
 | `startupBudgetMs` | 2000 | Spend up to about two seconds of startup on pending locations. Background work slows down when ticks run long. Set to 0 for background work only. |
 | `seamlessFlight` | true | Set to false on the client to use Minecraft’s usual screens for starship and story transfers. |
-| `planetLodRadius` | 384 | Minimum Distant Horizons radius in chunks on supported planets and in orbit. Set to 0 to keep your own radius. |
+| `adaptivePlanetLods` | true | Request extra Distant Horizons range only on open surfaces. Set to false for the original fixed minimum on supported planets and in orbit. |
+| `planetLodRadius` | 384 | Limit the extra range requested by the mod. With adaptive range off, this sets the fixed minimum. Use 0 to keep your own DH radius everywhere. |
 
-Distant Horizons is optional. The client uses its version 7 API and respects higher distances and existing API overrides. The extra range applies only to distant terrain. It takes time to populate and can increase CPU, graphics memory and disk use. Vanilla view and simulation distances stay unchanged. On macOS with DH 3.4.1, the mod skips the unsupported distant cloud and beacon pass to keep terrain rendering active.
+### Distant Horizons
+
+The mod requests a stable radius on arrival. It keeps larger DH settings and existing overrides from other mods. On departure it releases its own override. These changes leave the DH settings file and Minecraft’s view and simulation distances alone.
+
+| Location | Default requested radius in chunks |
+| --- | ---: |
+| Kamino | 48 |
+| Coruscant | 64 |
+| Bespin | 80 |
+| Naboo, Geonosis, Kessel, Yavin 4, Ilum, Dathomir, Moraband and Mandalore | 96 |
+| Orbit, small story sites and other mods’ terrain | Your DH setting |
+
+For example, with a personal radius of 32, arriving over Coruscant requests 64. Flying back into orbit restores 32. To keep the boost smaller on all planets, set `planetLodRadius` to 48.
+
+DH is optional. When the generating side has DH API 7, it can request the mod’s procedural terrain directly without loading Minecraft chunks. Nearby cells use full block columns. The outer rings can request one column per 2×2 or 4×4 area. New terrain fills over time and existing DH caches can remain visible until refreshed. Distant previews come from the original terrain. Player changes appear through normal chunk updates. On macOS with DH 3.4.1, the mod skips the unsupported distant cloud and beacon pass to keep terrain rendering active.
+
+Beyond Cloud City’s outer docks, DH gets a single air span per empty column. The same shortcut applies to the mod’s nine empty orbits. A different orbit generator, non-air layers, structures or added decorations disable the orbit shortcut.
 
 ## Development
 

@@ -50,7 +50,7 @@ public final class SaberWorkshop extends Screen {
     private enum Panel {
         SCULPT(Group.BLADE, PROFILE, TAPER, BOW, POINT), COLOR(Group.BLADE, RED, GREEN, BLUE), EDGE(Group.BLADE, EDGE_RED, EDGE_GREEN, EDGE_BLUE),
         CENTER(Group.BLADE, CORE_RED, CORE_GREEN, CORE_BLUE), LIGHT(Group.BLADE, CORE_WIDTH, FLARE, GLOW),
-        SHAPE(Group.BLADE, LENGTH, WIDTH, TIP, HALO), HANDLE(Group.HILT, HILT, BANDS, ACCENT, GUARDS),
+        SHAPE(Group.BLADE, LENGTH, WIDTH, TIP, HALO), CLASSICS(Group.HILT, CROWN, COLLAR, POMMEL), HANDLE(Group.HILT, HILT, BANDS, ACCENT, GUARDS),
         EMITTER(Group.HILT, CROWN, FINS, FIN_LENGTH, SPLAY),
         FITTINGS(Group.HILT, COLLAR, COLLAR_SIZE, POMMEL, RIB),
         ANIMATION(Group.MOTION, IGNITION, RATE, PULSE), TRAILS(Group.MOTION, TRAIL, LINGER),
@@ -203,6 +203,20 @@ public final class SaberWorkshop extends Screen {
         button(163, 34, 114, 17, panel.key(), () -> { menu = true; rebuildWidgets(); })
                 .setTooltip(Tooltip.create(label("list")));
         button(279, 34, 17, 17, "next", () -> cycle(1));
+        if (panel == Panel.CLASSICS) {
+            for (int i=0;i<4;i++) {
+                int set=i;
+                button(144+(i%2)*78,57+(i/2)*23,74,20,"classic."+i,()->{
+                    drafts.put(hand,current().classic(set));
+                    rebuildWidgets();
+                }).setTooltip(Tooltip.create(label("classic.help")));
+            }
+            row(117,"sleeve",()->Math.max(0,current().grip()-3),5,v->{
+                drafts.put(hand,current().withGrip(v==0 ? 0 : v+3));
+                rebuildWidgets();
+            });
+            return;
+        }
         int row = 0;
         for (Dial dial : panel.dials) {
             if (dial == GUARDS && design() != Design.CINDERWAKE) continue;
@@ -277,9 +291,10 @@ public final class SaberWorkshop extends Screen {
         button(178, 178, 36, 20, "reset", () -> {
             stopPreview();
             if (panel != null) {
+                if (panel==Panel.CLASSICS) drafts.put(hand,current().withGrip(0));
                 for (var dial : panel.dials) drafts.put(hand, current().with(dial, dial.initial));
             } else if (page == Page.FORMS) forms.put(hand, SaberForm.NATIVE);
-            else if (page == Page.BLADE) drafts.put(hand, new SaberStyle(0, 0, 0, 0, current().tuning(), current().fine()));
+            else if (page == Page.BLADE) drafts.put(hand, new SaberStyle(0, 0, 0, current().grip(), current().tuning(), current().fine()));
             else for (var option : page.options) drafts.put(hand, current().with(option, 0));
             rebuildWidgets();
         });
@@ -429,9 +444,9 @@ public final class SaberWorkshop extends Screen {
         g.flush();
         var pose = g.pose();
         float time = minecraft.player.tickCount + partial;
-        float size = design() == Design.VESPER ? 38 : design() == Design.SOLSTICE ? 65 : 52;
+        float size = design() == Design.VESPER ? 38 : design().oneHanded() ? 65 : 52;
         size *= (shortView ? .86f : 1f) / Math.max(1, current().fine().scale(LENGTH));
-        if (panel != null && panel.group == Group.HILT) size = design() == Design.SOLSTICE ? 148 : 108;
+        if (panel != null && panel.group == Group.HILT) size = design().oneHanded() ? 148 : 108;
         size *= zoom;
         g.enableScissor(x + 12, y + 35, x + 133, y + (shortView ? 144 : 152));
         pose.pushPose();
@@ -441,7 +456,7 @@ public final class SaberWorkshop extends Screen {
         pose.mulPose(Axis.YP.rotationDegrees(spin + 24 * Mth.sin(time * .06f)));
         pose.translate(0, design() == Design.VESPER || panel != null && panel.group == Group.HILT ? 0 : -.65 * current().fine().scale(LENGTH), 0);
         float t = Mth.clamp((ignitionAge + partial) / current().fine().get(IGNITION), 0, 1);
-        SaberRenderer.renderSaber(pose, g.bufferSource(), design(), current(), time, 1.38f, t*t*(3-2*t), 0,forms.get(hand)==SaberForm.MERIDIAN,SaberRenderer.PREVIEW);
+        SaberRenderer.renderSaber(pose, g.bufferSource(), design(), current(), time, panel!=null && panel.group==Group.HILT ? 1f : 1.38f, panel==Panel.CLASSICS ? 0 : t*t*(3-2*t), 0,forms.get(hand)==SaberForm.MERIDIAN,SaberRenderer.PREVIEW);
         g.flush();
         pose.popPose();
         g.disableScissor();
@@ -449,6 +464,8 @@ public final class SaberWorkshop extends Screen {
     }
 
     private void drawDetails(GuiGraphics g, int x, int y) {
+        if (panel == Panel.CLASSICS)
+            g.drawString(font,label("sleeve"),x+144,y+108,0xFFB6CCE6);
         if (panel == Panel.EMITTER && current().fine().get(CROWN) == 0) {
             g.drawCenteredString(font, label("crown_hint"), x + 220, y + 156, 0xFFAABBD1);
         } else if (panel.group == Group.MIXER) {

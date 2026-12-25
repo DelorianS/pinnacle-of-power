@@ -6,6 +6,10 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.pinnacle.pop.PinnacleOfPower;
 import com.pinnacle.pop.entity.BattleDroid;
 import com.pinnacle.pop.entity.Droideka;
+import com.pinnacle.pop.entity.ExarKun;
+import com.pinnacle.pop.combat.BladeDuel;
+import net.minecraft.util.Mth;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import com.pinnacle.pop.entity.PlasmaBolt;
 import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.fleet.FieldClone;
@@ -95,6 +99,28 @@ public final class GalacticEvents {
         if (Math.abs(mult - 1.0f) > 0.001f) {
             e.setAmount(e.getAmount() * mult);
         }
+    }
+
+    // Apply once after armor, combo bonuses and critical hits. Each contributor
+    // uses their own progression, even when a higher-level player starts the fight.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void eliteDefense(LivingDamageEvent e) {
+        if (e.getAmount() <= 0 || !(e.getSource().getEntity() instanceof ServerPlayer player)
+                || e.getSource().is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)) return;
+        var enemy = e.getEntity();
+        boolean spirit = enemy instanceof ExarKun;
+        if (!spirit && !(enemy instanceof SaberDuelist d && (d.master() || d.lord()))) return;
+
+        int level = GalacticLevel.at(GalacticLevel.total(player)).level();
+        float progress = Mth.clamp((level - 5f) / (spirit ? 35f : 20f), 0, 1);
+        boolean open = BladeDuel.opening(enemy, player) > 0
+                || enemy instanceof ExarKun kun && kun.move() == ExarKun.Move.IDLE;
+        float scale = Mth.lerp(progress, spirit ? .40f : .45f, spirit ? .85f : 1f);
+        // Reward an earned opening even at level five. Keep a ceiling on burst
+        // damage so a single stacked finisher cannot decide the entire fight.
+        if (open) scale = Math.min(1, scale + .2f);
+        float ceiling = spirit ? (open ? 38 : 24) : (open ? 24 : 18);
+        e.setAmount(Math.min(e.getAmount(), ceiling) * scale);
     }
 
     /** Organic reputation earned from galactic combat + Sith Covenant kill mana siphon. */

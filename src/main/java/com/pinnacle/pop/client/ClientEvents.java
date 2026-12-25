@@ -318,7 +318,7 @@ public class ClientEvents {
         String name = mend ? Component.translatable("force.pinnacleofpower.mend_ready").getString()
                 : power.displayName().getString();
         ForceMeter.draw(g, mc.font, w, h, name, mend ? "" : power.discipline().getString(),
-                ClientState.energy, ClientState.maxEnergy, power.cost, power.color,
+                ClientState.energy, ClientState.maxEnergy, power.cost, ClientState.powerColor(power),
                 !mend && !ClientState.isUnlocked(sel), mend ? 0 : cd, mend);
     }
 }

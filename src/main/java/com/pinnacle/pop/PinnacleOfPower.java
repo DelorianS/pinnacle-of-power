@@ -40,6 +40,7 @@ public class PinnacleOfPower {
         com.pinnacle.pop.exile.MorabandBlocks.register(modBus);
         com.pinnacle.pop.exile.BaneRelics.register(modBus);
         com.pinnacle.pop.quest.JediHolocron.register(modBus);
+        com.pinnacle.pop.wish.Prism.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         modBus.addListener(ModEntities::attributes);
         modBus.addListener(ModEntities::placements);
@@ -62,6 +63,7 @@ public class PinnacleOfPower {
                 com.pinnacle.pop.client.helmet.EpicFightHelmetCompat.register();
                 com.pinnacle.pop.client.jetpack.EpicFightJetpackCompat.register();
                 com.pinnacle.pop.client.EpicFightDualBlasterCompat.register();
+                com.pinnacle.pop.client.EpicFightTrainCompat.register();
             }
         }
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);

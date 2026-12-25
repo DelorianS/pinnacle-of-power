@@ -159,7 +159,7 @@ public class ModEntities {
             EntityType.Builder.of(com.pinnacle.pop.city.LiftCar::new, MobCategory.MISC).sized(.98f,.25f)
                     .clientTrackingRange(6).updateInterval(1).noSummon().fireImmune().build("lift_car"));
     public static final RegistryObject<EntityType<NightTrain>> NIGHT_TRAIN = ENTITIES.register("night_train", () ->
-            EntityType.Builder.of(NightTrain::new, MobCategory.MISC).sized(2.1f,2.5f)
+            EntityType.Builder.of(NightTrain::new, MobCategory.MISC).sized(2.84f,3.5f)
                     .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune().build("night_train"));
 
     public static final RegistryObject<EntityType<com.pinnacle.pop.entity.Starship>> STARSHIP = ENTITIES.register("starship", () ->
@@ -191,8 +191,8 @@ public class ModEntities {
         event.put(SCOUT.get(), SaberDuelist.attributes(false, 28, 1).build());
         event.put(ASH.get(), SaberDuelist.attributes(true, 62, 2).build());
         event.put(JEDI_KNIGHT.get(), SaberDuelist.attributes(false, 46, 2).build());
-        event.put(JEDI_MASTER.get(), SaberDuelist.attributes(false, 58, 2).build());
-        event.put(SITH_LORD.get(), SaberDuelist.attributes(true, 64, 2).build());
+        event.put(JEDI_MASTER.get(), SaberDuelist.attributes(false, 100, 4).build());
+        event.put(SITH_LORD.get(), SaberDuelist.attributes(true, 116, 5).build());
         event.put(TIDE.get(), SaberDuelist.attributes(false, 46, 2).build());
         event.put(B2.get(), com.pinnacle.pop.entity.SuperBattleDroid.attributes().build());
         event.put(B1.get(), com.pinnacle.pop.entity.BattleDroid.attributes().build());

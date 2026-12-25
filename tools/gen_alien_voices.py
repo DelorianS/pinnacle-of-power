@@ -62,7 +62,8 @@ def port_voices(sounds, timing):
     for name, pitch, low, hz, sources in [
         ('rodian_mechanic', 5, -4, 2100, ['veyr_navigator','seln_surveyor','ithorian_botanist']),
         ('duros_pilot', -2, 1, 1050, ['seln_surveyor','veyr_navigator','ithorian_botanist']),
-        ('aqualish_stevedore', -5, 4, 310, ['ithorian_botanist','veyr_navigator','seln_surveyor'])
+        ('aqualish_stevedore', -5, 4, 310, ['ithorian_botanist','veyr_navigator','seln_surveyor']),
+        ('gungan_resident', 2, 2, 1250, ['seln_surveyor','ithorian_botanist','veyr_navigator'])
     ]:
         def takes(category, count):
             return [f'{sources[i%3]}_{category}_{i}' for i in range(count)]

@@ -58,14 +58,14 @@ public class MeteorCall extends Power {
         Fx.sound(level, target, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.4f, 0.55f);
         Fx.soundVar(level, p.position(), SoundEvents.EVOKER_PREPARE_ATTACK, 0.7f, 0.6f);
 
-        Scheduler.later(TELEGRAPH - FLIGHT, () -> {
+        SorceryCast.of(p).later(TELEGRAPH - FLIGHT, () -> {
             MeteorEntity meteor = MeteorEntity.create(level, p, start, target, FLIGHT, RADIUS);
             level.addFreshEntity(meteor);
             Scheduler.later(FLIGHT + 3, meteor::impactNow); // no-op if it already landed
             Fx.sound(level, target, SoundEvents.FIRECHARGE_USE, 2.5f, 0.45f);
             Fx.sound(level, target.add(0, 20, 0), SoundEvents.BLAZE_SHOOT, 3f, 0.4f);
         });
-        Scheduler.later(TELEGRAPH - 10, () -> Fx.sound(level, target, SoundEvents.PHANTOM_SWOOP, 3f, 0.5f));
+        SorceryCast.of(p).later(TELEGRAPH - 10, () -> Fx.sound(level, target, SoundEvents.PHANTOM_SWOOP, 3f, 0.5f));
         return true;
     }
 

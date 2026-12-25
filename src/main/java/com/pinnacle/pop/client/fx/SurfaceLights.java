@@ -5,7 +5,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /** A deterministic field of small events. Only sample visible terrain in existing client chunks. */
@@ -68,7 +67,7 @@ final class SurfaceLights {
             int seed=Math.floorMod(i*9719 ^ j*3233 ^ i*j*73,7919);
             if (!level.hasChunk(i,j)) continue;
             int x=16*i+(seed&15), z=16*j+(seed>>4&15);
-            int y=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
+            int y=ClientGround.height(level,x,z);
             if (Math.abs(y-eye.y)>21) continue;
             double d=Math.sqrt(eye.distanceToSqr(x,y,z));
             float fade=exposure*(float)Mth.clamp(Math.min((d-4)/10,(57-d)/16),0,1);

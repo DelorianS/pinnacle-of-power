@@ -67,10 +67,14 @@ public final class CloudCity {
         else put(floor+1,a+b==4 || a==3 || b==2 ? PIPING : RUG);
     }
 
+    public static boolean inBounds(int x, int z) {
+        return x >= -606 && x <= 606 && z >= -606 && z <= 606;
+    }
+
     public BlockState[] build(int x, int z) {
         Arrays.fill(column, AIR_STATE);
         int a = min(abs(x),abs(z)), b = max(abs(x),abs(z));
-        if (b > 606) return column;
+        if (!inBounds(x,z)) return column;
         int r = radius(x,z);
         if (r > 512) {
             dock(a,b);

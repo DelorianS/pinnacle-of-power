@@ -63,6 +63,52 @@ public class ExarKunTests {
         for (int i=0;i<ticks;i++) kun.tick();
     }
 
+    @GameTest(template="arena",batch="elite_balance")
+    public static void eliteProgression(GameTestHelper h) {
+        var world=h.getLevel();
+        var home=Vec3.atCenterOf(h.absolutePos(new BlockPos(2,0,2)).atY(200));
+        try (var p=new Fighter(world,home.add(0,0,2))) {
+            var data=com.pinnacle.pop.power.PowerData.root(p);
+            var source=p.damageSources().playerAttack(p);
+            for (var type:java.util.List.of(ModEntities.JEDI_MASTER.get(),ModEntities.SITH_LORD.get(),
+                    ModEntities.JEDI_KNIGHT.get(),ModEntities.EXAR_KUN.get())) {
+                var enemy=type.create(world);
+                enemy.moveTo(home);
+                if (enemy instanceof ExarKun kun) advance(kun,RISE.ticks+1);
+                else enemy.setNoAi(true);
+                float[] loss=new float[3];
+                for (int i=0;i<3;i++) {
+                    data.putInt("galactic_xp",i==2 ? Integer.MAX_VALUE : 451);
+                    h.assertTrue(GalacticLevel.at(GalacticLevel.total(p)).level()==(i==2?50:5),"Test level");
+                    enemy.invulnerableTime=0;
+                    enemy.setHealth(enemy.getMaxHealth());
+                    if (i==1) BladeDuel.expose(enemy,p,10);
+                    if (i==2) enemy.tickCount+=12;
+                    h.assertTrue(enemy.hurt(source,1000),"Burst lands");
+                    loss[i]=enemy.getMaxHealth()-enemy.getHealth();
+                    if (type==ModEntities.JEDI_KNIGHT.get()) break;
+                }
+                if (type==ModEntities.JEDI_KNIGHT.get()) h.assertTrue(enemy.isDeadOrDying(),"Ordinary knight unchanged");
+                else h.assertTrue(loss[0]>0 && loss[0]<10 && loss[1]>loss[0] && loss[2]>loss[0]*2,
+                        "Level 5, exposed and level 50 damage "+type+" "+java.util.Arrays.toString(loss));
+                if (enemy instanceof ExarKun kun) {
+                    kun.setHealth(phaseFloor(kun));
+                    advance(kun,ASCEND.ticks+1);
+                    advance(kun,STORM.ticks);
+                    h.assertTrue(kun.move()==SWEEP,"Phase two storm chains into close combat");
+                    kun.setHealth(phaseFloor(kun));
+                    advance(kun,ASCEND.ticks+1);
+                    kun.begin(NOVA,p);
+                    p.moveTo(home.add(0,0,6));
+                    advance(kun,NOVA.ticks);
+                    h.assertTrue(kun.move()==RUSH,"Final drain punishes retreat with a marked dash");
+                }
+                enemy.discard();
+            }
+            h.succeed();
+        }
+    }
+
     @GameTest(template="arena",batch="kun")
     public static void templeDuel(GameTestHelper h) {
         var world=h.getLevel();

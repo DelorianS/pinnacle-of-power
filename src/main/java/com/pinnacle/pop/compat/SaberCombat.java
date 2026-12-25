@@ -177,7 +177,7 @@ public final class SaberCombat {
     private static WeaponCapability.Builder forms(WeaponCapability.Builder builder, Design design, Item item) {
         if (!(item instanceof SaberItem saber) || saber.form == SaberForm.NATIVE) return builder;
         boolean heavy = saber.form == SaberForm.DOMINION;
-        var style = design == Design.SOLSTICE ? ONE_HAND : TWO_HAND;
+        var style = design.oneHanded() ? ONE_HAND : TWO_HAND;
         var moves = builder.getComboAnimations().get(style);
         var dash = moves.get(moves.size() - 2);
         var air = moves.get(moves.size() - 1);
@@ -194,7 +194,7 @@ public final class SaberCombat {
         if (Meridian.dominion(saber)) builder.newStyleCombo(style, breaker, backhand, hew, sunder, dash, air);
         else if (heavy) builder.newStyleCombo(style, hammer, scythe, tower, rupture, dash, air);
         else builder.newStyleCombo(style, draw, spiral, reverse, arc, point, dash, air);
-        if (design == Design.SOLSTICE) {
+        if (design.oneHanded()) {
             builder.livingMotionModifier(TWO_HAND, LivingMotions.IDLE, heavy ? fang : halo);
             if (heavy) builder.newStyleCombo(TWO_HAND, cleave, rake, cross, crush,
                     Animations.SWORD_DUAL_DASH, Animations.SWORD_DUAL_AIR_SLASH);
@@ -222,7 +222,7 @@ public final class SaberCombat {
     // Epic Fight reserves the last two entries in each combo for dash and aerial attacks.
     private static WeaponCapability.Builder weapon(Design design, Item item) {
         return switch (design) {
-            case SOLSTICE -> ((WeaponCapability.Builder) WeaponCapabilityPresets.SWORD.apply(item))
+            case SOLSTICE, DARKSABER -> ((WeaponCapability.Builder) WeaponCapabilityPresets.SWORD.apply(item))
                     .collider(new MultiOBBCollider(4, .21, .24, .78, 0, 0, -.89))
                     .reach(.62f)
                     .newStyleCombo(ONE_HAND, sunrise, sunset, draw, arc, zenith, Animations.SWORD_DASH, Animations.SWORD_AIR_SLASH)
@@ -365,7 +365,7 @@ public final class SaberCombat {
         }
         if (animation == powerCut) event.setAmount(event.getAmount() * 1.38f);
         boolean end = finishing || animation == powerCut || animation == cinderEnd || animation == sunder || animation == sundown || animation == zenith || animation == eclipse || animation == rupture || animation == point || animation == crush || animation == needle || switch (saber.design) {
-            case SOLSTICE -> animation == Animations.TACHI_AUTO3 || animation == Animations.SWORD_DUAL_AUTO3;
+            case SOLSTICE, DARKSABER -> animation == Animations.TACHI_AUTO3 || animation == Animations.SWORD_DUAL_AUTO3;
             case CINDERWAKE -> animation == Animations.LONGSWORD_AUTO3;
             case VESPER -> animation == Animations.LONGSWORD_LIECHTENAUER_AUTO3;
         };

@@ -275,7 +275,17 @@ public enum Quest {
     QUIET_MANIFEST(Line.MANIFEST, "The Quiet Manifest", "Decide the fate of the missing shift",
             "With all three recordings, take the Coruscant Night Line to Coil & Coupler. Inside the shop, use Dockwire to splice the recordings.",
             state(1, p -> com.pinnacle.pop.holonet.Dockwire.decision(p)>0?1:0)
-                    .at(Place.at(Coruscant.CITY, "Coruscant", "Coil & Coupler", 0, 14)).holocrons(3));
+                    .at(Place.at(Coruscant.CITY, "Coruscant", "Coil & Coupler", 0, 14)).holocrons(3)),
+
+    QUIET_LIGHT(Line.PRISM, "A Quiet Light", "Kneel on the south star for three seconds",
+            "Inside the Jedi Temple, stand on the gold star south of the crystal. Look up at its lower tip and hold Sneak. Use your prismatic holocron here to wish for a cosmetic.",
+            deed(Deed.PRISM_FOCUS,1).at(PrismVigil.SOUTH)),
+    FOUR_REFLECTIONS(Line.PRISM, "Four Reflections", "Awaken the four stars around the crystal",
+            "Begin east of the crystal. On each star, face the crystal and hold Sneak until the star answers. Continue north, west and south. Navigate to follow the next star.",
+            deed(Deed.PRISM_STAR,4).at(PrismVigil.star(0))),
+    PRISM_SENTINEL(Line.PRISM, "The Crystal Guard", "Defeat twelve B1 or B2 battle droids",
+            "Protect the Temple supply line. Hunt battle droids on Geonosis or in operations on any world. After claiming the series, repeat this patrol for another wish.",
+            deed(Deed.BATTLE_DROID,12));
 
     private static int firstPosting(ServerPlayer p) {
         return switch (Campaign.stage(p)) {

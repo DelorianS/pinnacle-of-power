@@ -19,6 +19,7 @@ public final class PlanetDistance {
     private static boolean enabled=ModList.get().isLoaded("distanthorizons");
     private static int last;
     private static ResourceLocation world;
+    private static int surfaceRadius;
     private static boolean planetary;
 
     static boolean planet(ResourceLocation id) {
@@ -27,15 +28,30 @@ public final class PlanetDistance {
         return path.endsWith("_orbit") && PlanetProfile.find(id.withPath(path.substring(0,path.length()-6)))!=null;
     }
 
+    // Stable per dimension: changing radius during a flight rebuilds the DH quadtree.
+    static int surfaceRadius(ResourceLocation id) {
+        var profile = PlanetProfile.find(id);
+        if (profile == null || !id.getNamespace().equals("pinnacleofpower")) return 0;
+        return switch (profile) {
+            case CORUSCANT -> 64; // dense multi-storey geometry
+            case BESPIN -> 80;    // includes the opposite docks from the edge of Cloud City
+            case KAMINO -> 48;
+            case TYTHON, MUSTAFAR -> 0; // compact story sites
+            default -> 96;
+        };
+    }
+
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
         if (!enabled || event.phase!=TickEvent.Phase.END) return;
         var level=Minecraft.getInstance().level;
         var here=level==null ? null : level.dimension().location();
-        if (here!=world) {
+        if (!java.util.Objects.equals(here,world)) {
             world=here;
             planetary=world!=null && planet(world);
+            surfaceRadius=planetary ? surfaceRadius(world) : 0;
         }
-        update(planetary ? Config.PLANET_DISTANCE.get() : 0);
+        int request=planetary ? Config.PLANET_DISTANCE.get() : 0;
+        update(request>0 && Config.ADAPTIVE_PLANET_LODS.get() ? Math.min(request,surfaceRadius) : request);
     }
 
     @SubscribeEvent public static void login(ClientPlayerNetworkEvent.LoggingIn event) { macTerrain(true); }
@@ -50,7 +66,7 @@ public final class PlanetDistance {
     // In 3.4.1 the Mac backend disables non-terrain objects during the first draw, then
     // tries to bind their missing shader. Skip that pass before it disables all LODs.
     private static void macTerrain(boolean entering) {
-        if (!enabled || !Minecraft.ON_OSX) return;
+        if (!Minecraft.ON_OSX || !ModList.get().isLoaded("distanthorizons")) return;
         try {
             Api.macTerrain(entering);
         } catch (LinkageError | RuntimeException ex) {
@@ -89,14 +105,18 @@ public final class PlanetDistance {
             if (DhApi.getApiMajorVersion()!=7) return true;
             if (DhApi.Delayed.configs==null) return false;
             var distance=DhApi.Delayed.configs.graphics().chunkRenderDistance();
-            if (owned!=null && owned.equals(distance.getApiValue())) {
-                distance.clearValue();
-                LoggerFactory.getLogger("pinnacleofpower").debug("Restored LOD radius to {}",distance.getValue());
+            Integer override=distance.getApiValue();
+            if (override!=null && !override.equals(owned)) {
+                owned=null;
+                return true;
             }
-            owned=null;
-            if (radius==0 || distance.getApiValue()!=null || !distance.getCanBeOverrodeByApi()) return true;
+            if (override==null) owned=null;
             int goal=Math.min(radius,distance.getMaxValue());
-            if (distance.getValue()<goal && distance.setValue(goal,"Pinnacle of Power")) {
+            // Replace our override directly between planets. Clearing first briefly resets the
+            // radius and can make DH rebuild its tree twice during one transition.
+            if (goal<=distance.getTrueValue() || !distance.getCanBeOverrodeByApi()) {
+                if (owned!=null && distance.clearValue()) owned=null;
+            } else if (!Integer.valueOf(goal).equals(owned) && distance.setValue(goal,"Pinnacle of Power")) {
                 owned=goal;
                 LoggerFactory.getLogger("pinnacleofpower").debug("Planetary LOD radius on {} set to {} chunks",world,distance.getValue());
             }

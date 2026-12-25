@@ -72,7 +72,20 @@ public record SaberStyle(int crystal, int finish, int energy, int grip, int tuni
     }
     private static final String TAG = "PinnacleSaber";
     public static final SaberStyle DEFAULT = new SaberStyle(0, 0, 0, 0);
-    public static final int CRYSTALS = 9, FINISHES = 8, ENERGIES = 4, GRIPS = 4;
+    public static final int CRYSTALS = 9, FINISHES = 16, ENERGIES = 4, GRIPS = 8;
+
+    // Grip IDs 0–3 belong to legacy designs. Leave their original geometry untouched.
+    public SaberStyle withGrip(int id) {
+        if (id<0 || id>=GRIPS) throw new IllegalArgumentException("Unknown grip");
+        return new SaberStyle(crystal, finish, energy, id, tuning, fine);
+    }
+
+    public SaberStyle classic(int index) {
+        if (index<0 || index>=4) throw new IllegalArgumentException("Unknown hilt set");
+        int part=6+index;
+        return withGrip(4+index).with(SaberTuning.Dial.CROWN,part)
+                .with(SaberTuning.Dial.COLLAR,part).with(SaberTuning.Dial.POMMEL,part);
+    }
     private static final int[] HOT = {0, 0x65FAFF, 0x448CFF, 0xAE59FF, 0xFF3582, 0xFF283C, 0xFFAC19, 0x45FF88, 0xFAFFFF};
     private static final int[] EDGE = {0, 0x008DFF, 0x4724FF, 0xFF379C, 0x960AFF, 0xFF6D12, 0xFF4610, 0x00ADA2, 0x84A5FF};
 

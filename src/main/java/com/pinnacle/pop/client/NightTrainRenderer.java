@@ -83,16 +83,18 @@ public final class NightTrainRenderer extends EntityRenderer<NightTrain> {
         var run=train.current();
         float time=run.tick()+partial;
         float door=Mth.clamp(Math.min(time,NightTrain.DWELL-time)/11,0,1);
-        float slide=.45f*door*door*(3-2*door)/12;
+        float slide=.63f*door*door*(3-2*door)/12;
+        int platform=train.getZ()<23 ? 2 : 4;
         for (var quad:model.getQuads(null,null,RandomSource.create(0))) {
             int group=quad.getTintIndex();
-            // Door leaves are material groups 2 and 3 in the generated model.
-            if (group>=2) {
+            // Only open doors facing the platform. The opposite track may still be live.
+            boolean moving=slide>0 && (group==platform || group==platform+1);
+            if (moving) {
                 pose.pushPose();
-                pose.translate(group==2 ? -slide : slide,0,0);
+                pose.translate(group==platform ? -slide : slide,0,0);
             }
             out.putBulkData(pose.last(),quad,1,1,1,group==1?LightTexture.FULL_BRIGHT:cabin,OverlayTexture.NO_OVERLAY);
-            if (group>=2) pose.popPose();
+            if (moving) pose.popPose();
         }
         pose.popPose();
         String board=run.boarding() ? "BOARD  •  "+run.next()+"   "+((NightTrain.DWELL-run.tick()+19)/20)+"s" : "NEXT  /  "+run.next();
@@ -100,12 +102,13 @@ public final class NightTrainRenderer extends EntityRenderer<NightTrain> {
             if (Minecraft.getInstance().player.getVehicle()==train) {
                 pose.pushPose();
                 pose.mulPose(Axis.YP.rotationDegrees(side*90));
-                sign(pose,buffers,0,2.24,-1.94,1,.014f,run.next(),0xFFACFBFF,1.54f);
+                for (double x:new double[]{-5.4,-1.8,1.8,5.4})
+                    sign(pose,buffers,0,2.82,x+.12,1,.018f,run.next(),0xFFACFBFF,1.96f);
                 pose.popPose();
             }
-            sign(pose,buffers,0,2.29,side*1.01,side,.017f,board,run.boarding()?0xFFFFDC75:0xFF96F8FF,3.18f);
+            sign(pose,buffers,0,2.86,side*1.37,side,.017f,board,run.boarding()?0xFFFFDC75:0xFF96F8FF,3.1f);
             for (int end:new int[]{-1,1})
-                sign(pose,buffers,7.2*end,2.29,side*1.01,side,.018f,"Night Line   /   0"+(run.to()+1),0xFF9EF6FF,3.1f);
+                sign(pose,buffers,7.2*end,2.86,side*1.37,side,.018f,"Night Line   /   0"+(run.to()+1),0xFF9EF6FF,3.1f);
         }
     }
 

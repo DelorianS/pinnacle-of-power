@@ -101,6 +101,10 @@ public final class Inhabitant extends PathfinderMob {
 
     public int variant() { return Math.floorMod(getUUID().hashCode(),kind.citizen()?6:3); }
 
+    @Override public boolean canBreatheUnderwater() {
+        return kind == Species.GUNGAN_RESIDENT || super.canBreatheUnderwater();
+    }
+
     @Override public boolean canStandOnFluid(net.minecraft.world.level.material.FluidState fluid) {
         return kind == Species.CINDER_NEWT && fluid.is(net.minecraft.tags.FluidTags.LAVA);
     }

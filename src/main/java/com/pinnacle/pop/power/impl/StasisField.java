@@ -2,7 +2,6 @@ package com.pinnacle.pop.power.impl;
 
 import com.pinnacle.pop.power.Power;
 import com.pinnacle.pop.util.Fx;
-import com.pinnacle.pop.util.Scheduler;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +29,11 @@ public class StasisField extends Power {
         Fx.sound(level, c, SoundEvents.BEACON_ACTIVATE, 1f, 0.5f);
         Fx.impact(level, c, 24, 0.3f, 8, -0.08f);
 
-        Scheduler.during(DURATION, t -> {
+        Runnable release = () -> {
+            for (Projectile pr : frozen) if (pr.isAlive()) pr.setNoGravity(false);
+            Fx.sound(level, c, SoundEvents.BEACON_DEACTIVATE, 1f, 0.8f);
+        };
+        SorceryCast.of(p).during(DURATION, t -> {
             if (t % 2 == 0) {
                 Fx.ring(level, ParticleTypes.END_ROD, c, RADIUS, 48, 0.2 + (t % 20) * 0.1);
                 level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y + 1, c.z, 6, RADIUS * 0.5, 1, RADIUS * 0.5, 0.02);
@@ -49,10 +52,7 @@ public class StasisField extends Power {
                 pr.setDeltaMovement(Vec3.ZERO);
                 pr.setNoGravity(true);
             }
-        }, () -> {
-            for (Projectile pr : frozen) if (pr.isAlive()) pr.setNoGravity(false);
-            Fx.sound(level, c, SoundEvents.BEACON_DEACTIVATE, 1f, 0.8f);
-        });
+        }, release, release);
         return true;
     }
 }

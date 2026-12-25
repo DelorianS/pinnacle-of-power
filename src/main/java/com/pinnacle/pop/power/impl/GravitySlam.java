@@ -61,8 +61,13 @@ public class GravitySlam extends Power {
             startHover(p, level);
         }
 
+        var cast = SorceryCast.of(p);
         Scheduler.repeat(() -> {
-            if (!p.isAlive() || p.level() != level || p.hasDisconnected()) { ACTIVE.remove(p.getUUID()); return true; }
+            if (cast.broken() || !p.isAlive() || p.level() != level || p.hasDisconnected()) {
+                if (cast.broken()) PowerData.setNoFallUntil(p, Math.max(PowerData.noFallUntil(p), level.getGameTime() + 60));
+                ACTIVE.remove(p.getUUID());
+                return true;
+            }
             t[0]++; phaseT[0]++;
             p.fallDistance = 0;
             peak[0] = Math.max(peak[0], p.getY());

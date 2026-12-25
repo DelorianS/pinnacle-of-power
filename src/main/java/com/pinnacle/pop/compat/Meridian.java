@@ -182,7 +182,7 @@ public final class Meridian {
 
     /** Distance from the lead hand to the support hand along the hilt. */
     private static float span(SaberItem item) {
-        return switch (item.design) { case SOLSTICE -> dominion(item) ? .19f : .248f; case CINDERWAKE -> .265f; case VESPER -> .227f; };
+        return switch (item.design) { case SOLSTICE, DARKSABER -> dominion(item) ? .19f : .248f; case CINDERWAKE -> .265f; case VESPER -> .227f; };
     }
 
     /** Attack speed that plays a cut at its authored pace. Keeps the five-cut chain as long as it has always been. */

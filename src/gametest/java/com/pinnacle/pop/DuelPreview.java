@@ -1,5 +1,9 @@
 package com.pinnacle.pop;
 
+import com.pinnacle.pop.combat.BladeForm;
+import com.pinnacle.pop.combat.FilmReel;
+import com.pinnacle.pop.net.GuardInput;
+import com.pinnacle.pop.net.Network;
 import com.pinnacle.pop.entity.SaberDuelist;
 import com.pinnacle.pop.registry.ModEntities;
 import com.pinnacle.pop.registry.Sabers;
@@ -26,6 +30,9 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Opt-in saber duel capture in a fresh flat world. Set POP_DUEL_PREVIEW=1 and run the client.
  * Views: two duelists from the side, the player in third person, in first person, then first-person cuts at the air.
+ * POP_DUEL_VIEW=10 is a night on snow for the blade light: a live duel from behind, a flurry, then the player in third and first person.
+ * POP_DUEL_PART starts it at a later part.
+ * POP_DUEL_VIEW=9 compares automatic catches and held guard with two Solstice sabers.
  * POP_DUEL_VIEW=3 starts at that view. POP_DUEL_VIEW=4 is a gallery of single motions, Epic Fight only. POP_DUEL_VIEW=5 guards and ripostes from the side, behind and first person.
  */
 @Mod.EventBusSubscriber(modid="pinnacleofpower",value=Dist.CLIENT)
@@ -34,15 +41,15 @@ public final class DuelPreview {
     private static final String WORLD = "Duel " + System.currentTimeMillis();
     private static final int X = 96, Z = 96, Y = -60, LENGTH = 340;
     private static final int FIRST = Integer.parseInt(System.getenv().getOrDefault("POP_DUEL_VIEW", "0"));
-    private static int stage, age, wait;
+    private static int stage, age, wait, lastTick;
     private static volatile int camera;
     private static volatile SaberDuelist one, two;
 
     @SubscribeEvent public static void sideView(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
         if (ENABLED && camera != 0 && event.getCamera().getEntity() != null
                 && event.getCamera().getEntity().getId() == camera) {
-            event.setYaw(90);
-            event.setPitch(6);
+            event.setYaw(FIRST == 10 ? nightYaw : 90);
+            event.setPitch(FIRST == 10 ? 17 : 6);
         }
     }
 
@@ -116,9 +123,14 @@ public final class DuelPreview {
             });
             return;
         }
+        // Keep step with a slow server, or staged moments are missed on a busy machine.
+        if (FIRST == 10 && wait >= 60 && server.getTickCount() == lastTick) return;
+        lastTick = server.getTickCount();
         if (++wait < 60) return;
         int view = FIRST + (wait-60)/LENGTH, t = (wait-60)%LENGTH;
         if (FIRST == 4) { gallery(mc, server, id, wait - 60); return; }
+        if (FIRST == 10) { night(mc, server, id, wait - 60); return; }
+        if (FIRST == 9) { paired(mc, server, id, wait - 60); return; }
         if (FIRST >= 6) { film(mc, server, id, wait - 60); return; }
         if (FIRST == 5) { riposte(mc, server, id, wait - 60); return; }
         if (view == 4 || view == 3 && t > 120) { mc.setCameraEntity(mc.player); mc.stop(); return; }
@@ -155,6 +167,36 @@ public final class DuelPreview {
         }
         if (t > 24 && (view == 3 || t % 3 == 0))
             Screenshot.grab(mc.gameDirectory, "duel-"+view+"-"+String.format("%03d",t)+".png", mc.getMainRenderTarget(), c -> {});
+    }
+
+    // The same catch and recovery in each view, followed by an actual held guard and release.
+    private static void paired(Minecraft mc, net.minecraft.client.server.IntegratedServer server, java.util.UUID id, int tick) {
+        int view = tick / 130, t = tick % 130;
+        if (view == 3) { mc.stop(); return; }
+        if (com.pinnacle.pop.compat.Compat.epicFight()) Modes.battle(mc);
+        if (tick == 0) server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(id);
+            p.teleportTo(server.overworld(), X+.5, Y, Z+3.5, 0, 4);
+            p.setItemInHand(InteractionHand.OFF_HAND, Sabers.Design.SOLSTICE.item.get().getDefaultInstance());
+        });
+        if (t == 0) {
+            mc.options.hideGui = view != 2;
+            mc.options.setCameraType(view == 0 ? CameraType.THIRD_PERSON_FRONT
+                    : view == 1 ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+        }
+        BladeForm line = switch (t) {
+            case 20 -> BladeForm.RIGHT;
+            case 40 -> BladeForm.LEFT;
+            case 60 -> BladeForm.HIGH;
+            case 80 -> BladeForm.HANG;
+            default -> null;
+        };
+        if (line != null) server.execute(() -> FilmReel.reflex(server.getPlayerList().getPlayer(id), line));
+        if (t >= 100 && t < 114 && t % 4 == 0)
+            Network.CH.sendToServer(new GuardInput(true, false, 0, 0, 0));
+        if (t == 114) Network.CH.sendToServer(GuardInput.DOWN);
+        if (t >= 16 && t % 2 == 0)
+            Screenshot.grab(mc.gameDirectory,"solstice-"+view+"-"+t+".png",mc.getMainRenderTarget(),c->{});
     }
 
     private static void place(SaberDuelist mob, double z, float yaw) {
@@ -257,6 +299,68 @@ public final class DuelPreview {
         }
         if (frame >= 10 && frame % 2 == 0)
             Screenshot.grab(mc.gameDirectory, "duel-"+view+"-"+String.format("%d%02d",step,frame)+".png", mc.getMainRenderTarget(), c -> {});
+    }
+
+    private static volatile float nightYaw;
+    private static final int[] NIGHT = {0, 170, 260, 350, 440};
+    private static final int START = Integer.parseInt(System.getenv().getOrDefault("POP_DUEL_PART", "0"));
+
+    private static void night(Minecraft mc, net.minecraft.client.server.IntegratedServer server, java.util.UUID id, int t) {
+        int part = 0;
+        t += NIGHT[START];
+        while (part < 4 && t >= NIGHT[part + 1]) part++;
+        if (part == 4) { mc.setCameraEntity(mc.player); mc.stop(); return; }
+        final int step = part, frame = t - NIGHT[part];
+        if (frame == 0) {
+            mc.options.hideGui = step < 3;
+            mc.options.setCameraType(step == 2 ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+            mc.setCameraEntity(step < 2 ? mc.level.getEntity(camera) : mc.player);
+            server.execute(() -> {
+                var l = server.overworld();
+                if (step == START) for (int x = -18; x <= 18; x++) for (int z = -18; z <= 18; z++) {
+                    var at = new net.minecraft.core.BlockPos(X + x, Y - 1, Z + z);
+                    l.setBlock(at, net.minecraft.world.level.block.Blocks.SNOW_BLOCK.defaultBlockState(), 2);
+                    if (x == -4 && Math.floorMod(z, 5) == 0) for (int y = 1; y < 5; y++)
+                        l.setBlock(at.above(y), net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                }
+                spawn(l, id, step < 2 ? 0 : 1);
+                l.setDayTime(18000);
+                if (step == 1) {
+                    for (var m : new SaberDuelist[]{one, two}) {
+                        m.goalSelector.removeAllGoals(g -> true);
+                        m.targetSelector.removeAllGoals(g -> true);
+                    }
+                    place(one, 4.7, 180);
+                    place(two, 2.3, 0);
+                }
+            });
+        }
+        if (step > 1 && com.pinnacle.pop.compat.Compat.epicFight()) Modes.battle(mc);
+        if (step == 1 && frame == 12) server.execute(() -> FilmReel.flurry(two, one, 2));
+        if (step != 1) server.execute(() -> {
+            if (one == null) return;
+            one.setTarget(step == 0 ? two : server.getPlayerList().getPlayer(id));
+            if (two != null) two.setTarget(one);
+        });
+        var a = one == null ? null : mc.level.getEntity(one.getId());
+        if (a != null && step < 2 && two != null && mc.level.getEntity(two.getId()) instanceof LivingEntity b
+                && mc.level.getEntity(camera) instanceof LivingEntity stand) {
+            var line = b.position().subtract(a.position()).multiply(1, 0, 1).normalize();
+            // Behind one fighter, a little to the side.
+            var from = line.yRot(step == 0 ? .5f : 1.35f);
+            var at = (step == 0 ? b.position() : a.position().lerp(b.position(), .5)).add(from.scale(step == 0 ? 3.4 : 4.4)).add(0, .75, 0);
+            stand.moveTo(at.x, at.y, at.z, 0, 0);
+            nightYaw = (float)Math.toDegrees(Math.atan2(from.x, -from.z));
+        }
+        if (a != null && step > 1) {
+            var line = a.getEyePosition().subtract(mc.player.getEyePosition());
+            mc.player.setYRot((float)Math.toDegrees(Math.atan2(-line.x, line.z)));
+            mc.player.setXRot((float)-Math.toDegrees(Math.atan2(line.y, line.horizontalDistance())) + 8);
+            if (frame > 20 && frame % 9 == 0) KeyMapping.click(InputConstants.Type.MOUSE.getOrCreate(0));
+        }
+        if (step > 1 && frame >= 40 && frame < 44) com.pinnacle.pop.client.fx.FilmScar.drag(mc, frame - 40);
+        if (frame > 14)
+            Screenshot.grab(mc.gameDirectory, "duel-10-"+String.format("%d%03d",step,frame)+".png", mc.getMainRenderTarget(), c -> {});
     }
 
     private static volatile boolean ready;

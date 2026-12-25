@@ -177,7 +177,7 @@ final class ParryPose extends GuardAnimation {
             // Cross the second blade under the first, opening as the pair pushes away.
             var left = new Vector3f(-x * .7f - .13f, y - .05f, z + .03f);
             GripSolver.arm(patch.getArmature(), pose, -1, left, new Quaternionf().rotateZ(-tilt * .82f).rotateX(1.22f), weight);
-        } else if (!move.open() && move != Move.SPIN && (move == Move.KNEEL || saber.design != Design.SOLSTICE
+        } else if (!move.open() && move != Move.SPIN && (move == Move.KNEEL || !saber.design.oneHanded()
                 || saber.form == SaberForm.MERIDIAN || saber.form == SaberForm.DOMINION || saber.form == SaberForm.STILLWATER)) {
             var support = axis.transform(new Vector3f(0, 0, staff ? -.21f : .19f)).add(hand);
             GripSolver.arm(patch.getArmature(), pose, -1, support, axis, weight);

@@ -2,6 +2,7 @@ package com.pinnacle.pop.quest;
 
 import com.pinnacle.pop.mmo.GalacticLevel;
 import com.pinnacle.pop.util.Reward;
+import com.pinnacle.pop.wish.Prism;
 import com.pinnacle.pop.armor.Vanguard;
 import com.pinnacle.pop.kessel.Phrik;
 import com.pinnacle.pop.kessel.Kessel;
@@ -152,6 +153,7 @@ public final class Quests {
             what=Vanguard.reward(q).title+" ready in Gear"+(done.size()>1 ? "  •  "+what : "");
             break;
         }
+        if (done.stream().anyMatch(q -> q.line==Line.PRISM)) command="/quests wishes";
         var notice = Reward.QUEST.line("Quest complete", Component.literal(what))
                 .append(Component.literal("  [Claim]").withStyle(s -> s.withColor(0x8BFFE2)));
         p.sendSystemMessage(Reward.link(notice, command, "Open the journal to claim your rewards"));
@@ -214,12 +216,23 @@ public final class Quests {
     /** Pays a finished quest once. The client only names the quest. */
     public static boolean claim(ServerPlayer p, Quest q) {
         if (status(p, q) != Status.READY) return false;
+        if (q.line==Line.PRISM) {
+            var token=new ItemStack(Prism.HOLOCRON.get());
+            var inventory=p.getInventory();
+            // Creative inventory.add can report success while discarding an overflow item.
+            if ((inventory.getFreeSlot()<0 && inventory.getSlotWithRemainingSpace(token)<0) || !inventory.add(token)) {
+                p.sendSystemMessage(Component.literal("Free a slot for the Prismatic Jedi Holocron, then claim again."));
+                return false;
+            }
+        }
         child(data(p), CLAIMED).putBoolean(q.name(), true);
         give(p, q.holocrons);
         int credits = Credits.add(p, q.credits);
         GalacticLevel.award(p, q.galacticXp());
         int reputation = q.faction == null ? 0 : GalacticProfile.addReputation(p, q.faction, q.rep, "");
         var receipt = Component.literal("+" + q.holocrons + " Jedi Holocron" + (q.holocrons == 1 ? "" : "s"));
+        if (q.line==Line.PRISM) receipt.append(Component.literal("   +1 Prismatic Jedi Holocron   •   /wish")
+                .withStyle(s->s.withColor(0x7BEFFF)));
         if (q.line==Line.VANGUARD) {
             var gear=Vanguard.reward(q).stack();
             ItemHandlerHelper.giveItemToPlayer(p, gear.copy());
@@ -244,6 +257,11 @@ public final class Quests {
             give(p, q.line.bonus);
             Reward.SERIES.send(p,"Series complete", q.line.title + "   +" + q.line.bonus + " Jedi Holocrons");
         }
+        // Reopen only the patrol once all three initial rewards have been paid.
+        if (q.line==Line.PRISM && paid.getBoolean(q.line.name())) {
+            child(data(p), CLAIMED).remove(Quest.PRISM_SENTINEL.name());
+            progress(p,Quest.PRISM_SENTINEL,0);
+        }
         if (tracked(p) == q || q.line==Line.VANGUARD && tracked(p)==null) {
             Route route = Route.current(Campaign.stage(p));
             int step = route == null ? -1 : route.beats.indexOf(q);
@@ -264,10 +282,10 @@ public final class Quests {
     }
 
     public static QuestPacket.View view(ServerPlayer p, boolean open) {
-        return view(p,open,false);
+        return view(p,open,false,false);
     }
 
-    private static QuestPacket.View view(ServerPlayer p, boolean open, boolean gear) {
+    private static QuestPacket.View view(ServerPlayer p, boolean open, boolean gear, boolean wishes) {
         var all = Quest.values();
         var status = new Status[all.length];
         var progress = new int[all.length];
@@ -275,7 +293,7 @@ public final class Quests {
             status[q.ordinal()] = status(p, q);
             progress[q.ordinal()] = progress(p, q);
         }
-        return new QuestPacket.View(status, progress, tracked(p), open, QuestGuide.read(p), gear);
+        return new QuestPacket.View(status, progress, tracked(p), open, QuestGuide.read(p), gear, wishes);
     }
 
     private static void sync(ServerPlayer p, boolean open) {
@@ -338,7 +356,13 @@ public final class Quests {
                 .then(Commands.literal("gear").executes(ctx -> {
                     var p=ctx.getSource().getPlayerOrException();
                     refresh(p);
-                    Network.CH.send(PacketDistributor.PLAYER.with(() -> p),view(p,true,true));
+                    Network.CH.send(PacketDistributor.PLAYER.with(() -> p),view(p,true,true,false));
+                    return 1;
+                }))
+                .then(Commands.literal("wishes").executes(ctx -> {
+                    var p=ctx.getSource().getPlayerOrException();
+                    refresh(p);
+                    Network.CH.send(PacketDistributor.PLAYER.with(() -> p),view(p,true,false,true));
                     return 1;
                 }))
                 .then(Commands.literal("complete").requires(s -> s.hasPermission(2))

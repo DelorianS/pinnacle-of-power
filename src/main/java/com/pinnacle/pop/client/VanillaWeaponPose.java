@@ -21,6 +21,7 @@ public final class VanillaWeaponPose {
         }
         if (stack.getItem() instanceof BlasterItem gun && (m.aim>0 || m.oldAim>0))
             return gun.twoHanded && hand==InteractionHand.MAIN_HAND && p.getOffhandItem().isEmpty() ? ArmPose.CROSSBOW_HOLD : ArmPose.BOW_AND_ARROW;
+        if (SaberItem.pairedSolstice(p)) return m.held > 0 || m.oldHeld > 0 ? ArmPose.BLOCK : null;
         return SaberItem.lit(stack) && (m.guard>0 || m.oldGuard>0) ? ArmPose.BLOCK : null;
     }
 }

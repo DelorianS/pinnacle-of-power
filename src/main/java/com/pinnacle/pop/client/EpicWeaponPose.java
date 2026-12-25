@@ -194,13 +194,17 @@ public final class EpicWeaponPose {
         float breath=.012f*Mth.sin(age*.13f);
         float weight=m.guard(frame);
         var design=((SaberItem)p.getMainHandItem().getItem()).design;
-        boolean paired=design==Design.SOLSTICE && SaberItem.lit(p.getOffhandItem());
+        boolean paired=design.oneHanded() && SaberItem.lit(p.getOffhandItem());
         boolean staff=design==Design.VESPER;
         // Meet the incoming line, hold the bind for a moment, then come back to guard.
         BladeForm catchForm = m.beat==0 ? null : BladeForm.of(m.beat);
         float since = age-m.braceAt, life = catchForm==BladeForm.HIGH || catchForm==BladeForm.LOW ? 11 : 9;
         float brace = catchForm==null || since<0 || since>=life ? 0
                 : Math.min(ease((since+.7f)/1.5f), 1-ease((since-life+4.5f)/4.5f));
+        // Let a passive deflection return straight to the paired stance, without passing through an X.
+        boolean split = SaberItem.pairedSolstice(p);
+        float held = split ? m.held(frame) : weight;
+        if (split) weight = Math.max(held, brace);
         float give = brace<=0 ? 0 : (1-since/life)*(1-since/life);
         float side = catchForm!=null && catchForm.side<0 ? -1 : 1;
         // Move the shoulders before solving both grips against the hilt.
@@ -239,10 +243,11 @@ public final class EpicWeaponPose {
                 tilt+=.62f*Mth.sin(circle);
                 tip=.92f+.52f*Mth.cos(circle);
             }
-            hand.lerp(view.transform(new Vector3f(bx+(paired?.08f:0),by-.04f*give,catchForm.z+.13f*give)),brace);
-            axis.slerp(new Quaternionf(view).rotateZ(tilt).rotateX(tip),brace);
+            float meet = split ? brace / weight : brace;
+            hand.lerp(view.transform(new Vector3f(bx+(paired?.08f:0),by-.04f*give,catchForm.z+.13f*give)),meet);
+            axis.slerp(new Quaternionf(view).rotateZ(tilt).rotateX(tip),meet);
         }
-        if (design!=Design.SOLSTICE || !paired && p.getOffhandItem().isEmpty()
+        if (!design.oneHanded() || !paired && p.getOffhandItem().isEmpty()
                 && (form==SaberForm.MERIDIAN || form==SaberForm.DOMINION)) {
             // Fit one rigid hilt into both arms' reach. Clamping the wrists independently
             // makes the support hand float off the pommel during heavy stance twists.
@@ -257,9 +262,15 @@ public final class EpicWeaponPose {
             arm(rig,pose,-1,new Vector3f(hand).add(spacing),axis,weight);
         }
         arm(rig,pose,1,hand,axis,weight);
-        if (paired) {
+        // Overhead and hanging catches sweep across the support side. Carry that hilt low and wide.
+        if (split && brace > 0 && (catchForm == BladeForm.HIGH || catchForm == BladeForm.HANG)) {
+            var low = view.transform(new Vector3f(-.47f, -.44f, -.12f));
+            var out = new Quaternionf(view).rotateY(1.08f).rotateX(catchForm == BladeForm.HANG ? -.57f : -.24f);
+            arm(rig, pose, -1, low, out, brace * (1 - held));
+        }
+        if (paired && held > 0) {
             var left = view.transform(new Vector3f(-.32f+x*.22f,-.21f+y*.27f,-.32f+recoil*.16f));
-            arm(rig,pose,-1,left,new Quaternionf(view).rotateZ(angle).rotateX(1.15f-breath),weight);
+            arm(rig,pose,-1,left,new Quaternionf(view).rotateZ(angle).rotateX(1.15f-breath),held);
         }
     }
 }

@@ -45,8 +45,8 @@ public class DuelistForceTests {
         for (var type : ModEntities.duelists()) {
             var mob = type.create(h.getLevel());
             double damage = mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).getBaseValue();
-            float hp = mob.scout() ? 28 : mob.lord() ? 64 : mob.heavy() ? 62 : mob.master() ? 58 : 46;
-            h.assertTrue(mob.getHealth()==hp && damage==(mob.scout()?1:2),"Spawn attributes for "+type);
+            float hp = mob.scout() ? 28 : mob.lord() ? 116 : mob.heavy() ? 62 : mob.master() ? 100 : 46;
+            h.assertTrue(mob.getHealth()==hp && damage==(mob.scout()?1:mob.lord()?5:mob.master()?4:2),"Spawn attributes for "+type);
         }
         h.succeed();
     }

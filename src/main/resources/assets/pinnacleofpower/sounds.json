@@ -274,6 +274,9 @@
       "pinnacleofpower:saber/surge"
     ]
   },
+  "darksaber_swing": {
+    "sounds": [{"name": "pinnacleofpower:solstice_swing", "type": "event", "pitch": 0.85}]
+  },
   "solstice_swing": {
     "subtitle": "subtitles.pinnacleofpower.saber_swing",
     "sounds": [
@@ -1489,6 +1492,105 @@
     "sounds": [
       "pinnacleofpower:life/aqualish_stevedore_alarm_0",
       "pinnacleofpower:life/aqualish_stevedore_alarm_1"
+    ]
+  },
+  "gungan_resident_speech_0": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_speech",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_speech_0"
+    ]
+  },
+  "gungan_resident_speech_1": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_speech",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_speech_1"
+    ]
+  },
+  "gungan_resident_speech_2": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_speech",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_speech_2"
+    ]
+  },
+  "gungan_resident_speech_3": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_speech",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_speech_3"
+    ]
+  },
+  "gungan_resident_speech_4": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_speech",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_speech_4"
+    ]
+  },
+  "gungan_resident_call": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_call",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_call_0",
+      "pinnacleofpower:life/gungan_resident_call_1",
+      "pinnacleofpower:life/gungan_resident_call_2"
+    ]
+  },
+  "gungan_resident_alarm": {
+    "subtitle": "subtitles.pinnacleofpower.gungan_resident_alarm",
+    "sounds": [
+      "pinnacleofpower:life/gungan_resident_alarm_0",
+      "pinnacleofpower:life/gungan_resident_alarm_1"
+    ]
+  },
+  "beldon_song": {
+    "subtitle": "subtitles.pinnacleofpower.beldon_song",
+    "sounds": [
+      "pinnacleofpower:wild/beldon_song"
+    ]
+  },
+  "aiwha_call": {
+    "subtitle": "subtitles.pinnacleofpower.aiwha_call",
+    "sounds": [
+      "pinnacleofpower:wild/aiwha_call"
+    ]
+  },
+  "aiwha_splash": {
+    "subtitle": "subtitles.pinnacleofpower.aiwha_splash",
+    "sounds": [
+      "pinnacleofpower:wild/aiwha_splash"
+    ]
+  },
+  "sand_burst": {
+    "subtitle": "subtitles.pinnacleofpower.sand_burst",
+    "sounds": [
+      "pinnacleofpower:wild/sand_burst"
+    ]
+  },
+  "krayt_burrow": {
+    "subtitle": "subtitles.pinnacleofpower.krayt_burrow",
+    "sounds": [
+      "pinnacleofpower:wild/krayt_burrow"
+    ]
+  },
+  "krayt_roar": {
+    "subtitle": "subtitles.pinnacleofpower.krayt_roar",
+    "sounds": [
+      "pinnacleofpower:wild/krayt_roar"
+    ]
+  },
+  "ring_impact": {
+    "subtitle": "subtitles.pinnacleofpower.ring_impact",
+    "sounds": [
+      "pinnacleofpower:wild/ring_impact"
+    ]
+  },
+  "eruption": {
+    "subtitle": "subtitles.pinnacleofpower.eruption",
+    "sounds": [
+      "pinnacleofpower:wild/eruption"
+    ]
+  },
+  "eruption_rumble": {
+    "subtitle": "subtitles.pinnacleofpower.eruption_rumble",
+    "sounds": [
+      "pinnacleofpower:wild/eruption_rumble"
     ]
   }
 }

@@ -83,7 +83,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             if (reach > 0) {
                 // Keep the grip fixed while the energized blade flares past the crossing.
                 float flare = switch (design) {
-                    case SOLSTICE -> (reach - .245f) / 1.30f;
+                    case SOLSTICE, DARKSABER -> (reach - .245f) / 1.30f;
                     case CINDERWAKE -> (reach - .325f) / 1.52f;
                     case VESPER -> (reach - .445f) / 1.13f;
                 };
@@ -91,12 +91,23 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             }
         }
         float thickness = gui ? (staff ? 2.35f : 1.85f) : 1;
-        renderSaber(ps, buffers, design, style, time, thickness, extension, 0,saber.form==com.pinnacle.pop.item.SaberForm.MERIDIAN, gui ? PREVIEW : light);
+        float motion = design == Design.DARKSABER && !gui ? SaberFx.motion(stack, partial) : 0;
+        renderSaber(ps, buffers, design, style, time, thickness, extension, motion, saber.form==com.pinnacle.pop.item.SaberForm.MERIDIAN, gui ? PREVIEW : light);
         ps.popPose();
     }
 
     // Inventory and workshop previews retain their authored colors independent of world lighting.
     static final int PREVIEW = -1;
+
+    /** A projected blade in emitter-local space. No held weapon, audio or combat state. */
+    public static void projection(PoseStack ps, MultiBufferSource buffers, int hot, int rim, float time, float length) {
+        if (length<=0) return;
+        new Mesh(ps, buffers.getBuffer(Layers.SOLID), 1, Design.SOLSTICE, SaberStyle.DEFAULT, 0, PREVIEW)
+                .blade(0, length, .021f, hot, rim, time, 1, false);
+        var halo=new Mesh(ps, buffers.getBuffer(Layers.GLOW), 1, Design.SOLSTICE, SaberStyle.DEFAULT, 0, PREVIEW);
+        halo.emissive=true;
+        halo.blade(0, length, .021f, hot, rim, time, 1, true);
+    }
 
     static void renderSaber(PoseStack ps, MultiBufferSource buffers, Design design, SaberStyle style, float time,
                             float thickness, float extension, float charge,boolean meridian, int hiltLight) {
@@ -104,8 +115,9 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         var body = new Mesh(ps, buffers.getBuffer(hiltLight == PREVIEW ? Layers.SOLID : Layers.HILT),
                 thickness, design, style, charge, hiltLight);
         switch (design) {
-            case SOLSTICE -> {
-                body.solstice();
+            case SOLSTICE, DARKSABER -> {
+                if (design == Design.DARKSABER) body.darkHilt();
+                else body.solstice();
                 if(meridian) {
                     body.tube(-.445f,-.239f,.062f,.068f,0x12334B);
                     for(int i=0;i<4;i++) body.band(-.42f+i*.038f,.071f,.015f,STEEL);
@@ -154,17 +166,58 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             return n == 0 ? nativeCount : n;
         }
 
+        void darkHilt() {
+            // Flattened black spine, transverse grip ribs and split emitter cheeks.
+            var d = style.fine();
+            float base = d.get(Dial.POMMEL) == 0 ? -.262f : -.216f;
+            if (style.grip() >= 4) sleeve(base, .105f);
+            else {
+                ps.pushPose();
+                ps.scale(1.15f, 1, .79f);
+                band(base, .057f, .12f-base, GRAPHITE);
+                int count = bands(10);
+                for (int i=0; i<count; i++) {
+                    float pitch = (.059f-base)/count;
+                    band(base+.006f+i*pitch, .063f, pitch*.43f*d.scale(Dial.RIB), 0x343943);
+                }
+                band(base, .067f, .018f, STEEL);
+                band(base+.019f, .065f, .007f, 0x537186);
+                band(.066f, .068f, .039f, 0x454957);
+                stud(.086f, .063f, 0, hot);
+                ps.popPose();
+            }
+            band(.101f, .074f, .035f, GRAPHITE);
+            if (d.get(Dial.CROWN) >= 6) return;
+            ps.pushPose();
+            ps.scale(1.27f,1,.74f);
+            tube(.132f,.17f,.064f,.078f,STEEL);
+            band(.17f,.078f,.074f,GRAPHITE);
+            band(.17f,.08f,.009f,0x537186);
+            band(.229f,.081f,.012f,STEEL);
+            if (d.get(Dial.CROWN) == 0) {
+                rails(2,.15f,.261f,.072f,.014f,.041f,0x424957);
+                for (int i=0;i<3;i++) band(.187f+.013f*i,.079f,.005f,0x535C68);
+            }
+            ps.popPose();
+        }
+
         void solstice() {
             // Fluted midnight wrap under split porcelain vanes and brass retaining bands.
-            tube(-.245f, .19f, .060f, .069f, 0x12334B);
-            tube(-.27f, -.22f, .042f, .078f, GOLD);
-            tube(-.22f, -.176f, .078f, .065f, IVORY);
-            for (int i = 0; i < bands(5); i++) band(-.148f + i * .23f / bands(5), .066f, .06f / bands(5) * style.fine().scale(Dial.RIB), 0x537186);
+            if (style.grip()>=4) sleeve(style.fine().get(Dial.POMMEL)==0 ? -.265f : -.216f,.093f);
+            else {
+                tube(-.245f, .19f, .060f, .069f, 0x12334B);
+                tube(-.27f, -.22f, .042f, .078f, GOLD);
+                tube(-.22f, -.176f, .078f, .065f, IVORY);
+                for (int i = 0; i < bands(5); i++) band(-.148f + i * .23f / bands(5), .066f, .06f / bands(5) * style.fine().scale(Dial.RIB), 0x537186);
+            }
             band(.091f, .076f, .023f, GOLD);
-            tube(.114f, .184f, .077f, .092f, IVORY);
-            tube(.184f, .242f, .08f, .057f, 0x36465C);
-            band(.209f, .083f, .012f, hot);
-            band(.238f, .058f, .012f, GOLD);
+            if (style.fine().get(Dial.CROWN)>=6) band(.111f,.075f,.025f,STEEL);
+            else {
+                tube(.114f, .184f, .077f, .092f, IVORY);
+                tube(.184f, .242f, .08f, .057f, 0x36465C);
+                band(.209f, .083f, .012f, hot);
+                band(.238f, .058f, .012f, GOLD);
+            }
             for (int i = 0; i < 3 && style.fine().get(Dial.CROWN) == 0; i++) {
                 ps.pushPose();
                 ps.mulPose(Axis.YP.rotationDegrees(i * 120));
@@ -177,14 +230,20 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         }
 
         void cinderwake() {
-            tube(-.415f, .245f, .062f, .083f, GRAPHITE);
-            tube(-.46f, -.39f, .045f, .085f, STEEL);
-            band(-.411f, .085f, .019f, 0xE16C35);
-            for (int i = 0; i < bands(8); i++) band(-.35f + i * .488f / bands(8), .079f, .248f / bands(8) * style.fine().scale(Dial.RIB), 0x494350);
+            if (style.grip()>=4) sleeve(style.fine().get(Dial.POMMEL)==0 ? -.43f : -.384f,.147f);
+            else {
+                tube(-.415f, .245f, .062f, .083f, GRAPHITE);
+                tube(-.46f, -.39f, .045f, .085f, STEEL);
+                band(-.411f, .085f, .019f, 0xE16C35);
+                for (int i = 0; i < bands(8); i++) band(-.35f + i * .488f / bands(8), .079f, .248f / bands(8) * style.fine().scale(Dial.RIB), 0x494350);
+            }
             band(.145f, .09f, .03f, 0xC86432);
-            tube(.17f, .264f, .093f, .127f, 0x4C5362);
-            tube(.264f, .329f, .125f, .079f, GRAPHITE);
-            band(.303f, .10f, .015f, hot);
+            if (style.fine().get(Dial.CROWN)>=6) band(.17f,.08f,.046f,GRAPHITE);
+            else {
+                tube(.17f, .264f, .093f, .127f, 0x4C5362);
+                tube(.264f, .329f, .125f, .079f, GRAPHITE);
+                band(.303f, .10f, .015f, hot);
+            }
             for (int sign = -1; sign <= 1; sign += 2) {
                 ps.pushPose();
                 ps.translate(0, .216, 0);
@@ -197,17 +256,21 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         }
 
         void vesper(float time) {
-            tube(-.39f, .39f, .053f, .053f, 0x271D40);
+            if (style.grip()<4) tube(-.39f, .39f, .053f, .053f, 0x271D40);
             for (int side = 0; side < 2; side++) {
                 ps.pushPose();
                 ps.mulPose(Axis.XP.rotationDegrees(side * 180));
                 int color = side == 0 ? hot : rim;
-                for (int i = 0; i < bands(4); i++) band(.03f + i * .20f / bands(4), .063f, .088f / bands(4) * style.fine().scale(Dial.RIB), 0x614879);
+                if(style.grip()>=4) sleeve(0,.211f);
+                else for (int i = 0; i < bands(4); i++) band(.03f + i * .20f / bands(4), .063f, .088f / bands(4) * style.fine().scale(Dial.RIB), 0x614879);
                 tube(.205f, .275f, .077f, .064f, 0xD8B1FF);
                 band(.27f, .068f, .024f, GOLD);
-                tube(.298f, .393f, .069f, .10f, 0x483657);
-                band(.372f, .104f, .016f, color);
-                tube(.393f, .451f, .092f, .058f, GOLD);
+                if (style.fine().get(Dial.CROWN)>=6) band(.29f,.068f,.045f,STEEL);
+                else {
+                    tube(.298f, .393f, .069f, .10f, 0x483657);
+                    band(.372f, .104f, .016f, color);
+                    tube(.393f, .451f, .092f, .058f, GOLD);
+                }
                 // Three detached crystal petals orbit each emitter in opposite directions.
                 for (int i = 0; i < 3 && style.fine().get(Dial.CROWN) == 0; i++) {
                     ps.pushPose();
@@ -221,10 +284,175 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             }
         }
 
+        // Raised strips have a flattened octagonal section with two bevels along the crown.
+        private void rails(int count, float from, float to, float radius, float depth, float breadth, int color) {
+            for (int i=0;i<count;i++) {
+                ps.pushPose();
+                ps.mulPose(Axis.YP.rotationDegrees(i*360f/count));
+                ps.translate(radius*width*style.fine().scale(Dial.HILT),0,0);
+                ps.scale(1,1,breadth/depth);
+                tube(from,to,depth,depth,color);
+                ps.popPose();
+            }
+        }
+
+        private void stud(float y,float radius,float angle,int face) {
+            float scale=width*style.fine().scale(Dial.HILT);
+            ps.pushPose();
+            ps.mulPose(Axis.YP.rotationDegrees(angle));
+            ps.translate(0,y,radius*scale);
+            ps.mulPose(Axis.XP.rotationDegrees(90));
+            tube(-.012f*scale,.009f*scale,.022f,.019f,STEEL);
+            band(.009f*scale,.014f,.007f*scale,face);
+            ps.popPose();
+        }
+
+        private void sleeve(float low,float high) {
+            int grip=style.grip();
+            float end=high-.042f;
+            band(low,.061f,high-low,grip==5 ? GRAPHITE : STEEL);
+            if (grip==5) {
+                int count=bands(9);
+                float pitch=(end-low)/count;
+                for(int i=0;i<count;i++) {
+                    float y=low+pitch*i;
+                    float h=pitch*Math.min(.92f,.62f*style.fine().scale(Dial.RIB));
+                    tube(y,y+.28f*h,.063f,.077f,GRAPHITE);
+                    band(y+.28f*h,.077f,h*.47f,GRAPHITE);
+                    tube(y+.75f*h,y+h,.077f,.063f,GRAPHITE);
+                }
+            } else {
+                int count=bands(grip==6 ? 8 : 6);
+                float w=Math.min(.076f/count*3,.021f*style.fine().scale(Dial.RIB));
+                rails(count,low+.008f,end,.063f,.011f,w,grip==6 ? GOLD : GRAPHITE);
+                if (grip==4 || grip==7)
+                    rails(count,low+.018f,end-.01f,.073f,.006f,w*.52f,grip==4 ? GRAPHITE : STEEL);
+            }
+            band(low,.074f,.009f,STEEL);
+            band(end,.076f,.009f,grip==6 ? GOLD : STEEL);
+            band(end+.009f,.068f,.033f,grip==7 ? GRAPHITE : STEEL);
+            stud(end+.025f,.066f,25,grip==6 ? GRAPHITE : hot);
+        }
+
+        private void classicCollar(int type,float y) {
+            float radius=.086f*style.fine().scale(Dial.COLLAR_SIZE);
+            ps.pushPose();
+            ps.translate(0,y,0);
+            band(-.038f,radius,.065f,type==8 ? GOLD : STEEL);
+            band(-.04f,radius+.005f,.008f,GRAPHITE);
+            band(.022f,radius+.005f,.008f,GRAPHITE);
+            switch(type) {
+                case 6 -> {
+                    // Projecting clamp and a row of brass contacts.
+                    ps.pushPose();
+                    ps.translate(0,0,radius*.94f*width*style.fine().scale(Dial.HILT));
+                    ps.scale(1,1,.62f);
+                    band(-.046f,.042f,.086f,GRAPHITE);
+                    for(int i=0;i<6;i++) band(-.04f+i*.013f,.045f,.007f,GOLD);
+                    ps.popPose();
+                }
+                case 7 -> {
+                    for(int i=0;i<4;i++) band(-.029f+i*.012f,radius+.01f-i*.003f,.008f,GOLD);
+                }
+                case 8 -> {
+                    band(-.02f,radius+.003f,.03f,GRAPHITE);
+                    stud(-.005f,radius,0,hot);
+                    stud(-.005f,radius,180,GOLD);
+                }
+                case 9 -> rails(12,-.03f,.02f,radius*.94f,.009f,.012f,GRAPHITE);
+            }
+            ps.popPose();
+        }
+
+        private void classicEmitter(int type) {
+            var d=style.fine();
+            float length=d.scale(Dial.FIN_LENGTH);
+            float flare=(d.get(Dial.SPLAY)-10)*.00048f;
+            int n=d.get(Dial.FINS);
+            band(-.116f,.073f,.024f,STEEL);
+            band(-.096f,.078f,.012f,GRAPHITE);
+            // A recessed inner bore keeps the blade socket at the native attachment point.
+            band(-.085f,.046f,.091f,GRAPHITE);
+            switch(type) {
+                case 6 -> {
+                    float top=.062f*length;
+                    slope=(.052f+flare)*length/(.08f*width*d.scale(Dial.HILT));
+                    tube(-.084f,top,.078f,.079f,STEEL);
+                    band(top,.081f,.008f,IVORY);
+                    band(top+.008f,.065f,.003f,GRAPHITE);
+                    slope=0;
+                    stud(-.047f,.078f,0,0xC32720);
+                    rails(n,-.08f,-.065f,.077f,.006f,.011f,GRAPHITE);
+                }
+                case 7 -> {
+                    band(-.08f,.05f,.058f,GOLD);
+                    band(-.065f,.053f,.01f,GRAPHITE);
+                    tube(-.033f,.002f,.048f,.10f+flare,STEEL);
+                    band(.002f,.102f+flare,.018f*length,STEEL);
+                    band(.002f+.018f*length,.076f,.008f,GRAPHITE);
+                    rails(n,-.029f,-.012f,.058f,.009f,.009f,GOLD);
+                }
+                case 8 -> {
+                    tube(-.084f,-.02f,.079f,.064f,GOLD);
+                    rails(n,-.08f,-.026f,.069f,.008f,.011f,GRAPHITE);
+                    tube(-.02f,.039f*length,.063f,.092f+flare,GOLD);
+                    band(.039f*length,.095f+flare,.01f,STEEL);
+                    band(.039f*length+.01f,.074f,.006f,GRAPHITE);
+                }
+                case 9 -> {
+                    band(-.082f,.078f,.085f,GRAPHITE);
+                    band(-.031f,.082f,.012f,STEEL);
+                    band(.003f,.065f,.016f,GOLD);
+                    rails(2,-.076f,.082f*length,.073f,.018f,.048f+flare,GRAPHITE);
+                    rails(2,-.051f,.07f*length,.09f,.005f,.014f,STEEL);
+                    rails(n,-.079f,-.056f,.075f,.009f,.014f,STEEL);
+                }
+            }
+        }
+
+        private void classicCap(int type,boolean staff) {
+            band(.024f,.079f,.069f,STEEL);
+            band(.032f,.081f,.01f,GRAPHITE);
+            switch(type) {
+                case 6 -> {
+                    band(.093f,.082f,.013f,GRAPHITE);
+                    band(.106f,.063f,.015f,STEEL);
+                    if (!staff) {
+                        // A closed folding bail anchored on both sides of the end plate.
+                        rails(2,.116f,.176f,.037f,.009f,.009f,STEEL);
+                        ps.pushPose();
+                        ps.translate(0,.176f,0);
+                        ps.mulPose(Axis.ZP.rotationDegrees(90));
+                        float span=.04f*width*style.fine().scale(Dial.HILT);
+                        tube(-span,span,.009f,.009f,STEEL);
+                        ps.popPose();
+                    }
+                }
+                case 7 -> {
+                    rails(8,.047f,.106f,.081f,.018f,.022f,STEEL);
+                    band(.093f,.073f,.023f,GRAPHITE);
+                    band(.116f,.051f,.012f,GOLD);
+                }
+                case 8 -> {
+                    tube(.06f,.112f,.081f,.058f,GOLD);
+                    band(.112f,.06f,.01f,GRAPHITE);
+                    tube(.122f,.14f,.055f,.026f,GOLD);
+                }
+                case 9 -> {
+                    band(.045f,.084f,.067f,GRAPHITE);
+                    for(int i=0;i<3;i++) band(.05f+i*.021f,.086f,.007f,STEEL);
+                    band(.112f,.063f,.008f,STEEL);
+                    band(.12f,.045f,.003f,GRAPHITE);
+                    band(.123f,.022f,.003f,hot);
+                }
+            }
+            if(staff) band(.092f,.071f,.08f,STEEL);
+        }
+
         // Build in emitter space so Vesper can mirror both sets of fittings.
         void hardware(Design design) {
             float mouth = switch (design) {
-                case SOLSTICE -> .245f;
+                case SOLSTICE, DARKSABER -> .245f;
                 case CINDERWAKE -> .325f;
                 case VESPER -> .445f;
             };
@@ -235,7 +463,8 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                 ps.pushPose();
                 ps.mulPose(Axis.XP.rotationDegrees(side * 180));
                 ps.translate(0, mouth, 0);
-                if (guard != 0) {
+                if (guard>=6) classicCollar(guard,design==Design.CINDERWAKE ? -.19f : -.139f);
+                else if (guard != 0) {
                     float r = .16f * dials.scale(Dial.COLLAR_SIZE);
                     float y = design == Design.CINDERWAKE ? -.19f : -.13f;
                     tube(y, y+.025f, .085f, r, GRAPHITE);
@@ -264,7 +493,8 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                         }
                     }
                 }
-                if (crown != 0) {
+                if (crown>=6) classicEmitter(crown);
+                else if (crown != 0) {
                     float scale = width * dials.scale(Dial.HILT);
                     int n = dials.get(Dial.FINS);
                     band(-.066f, .108f, .036f, GRAPHITE);
@@ -313,10 +543,11 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             ps.pushPose();
             // The staff has two emitters and no free end. Fit the ornament to its central coupler.
             boolean staff = design == Design.VESPER;
-            ps.translate(0, staff ? .086 : design == Design.SOLSTICE ? -.21 : -.38, 0);
+            ps.translate(0, staff ? .086 : design.oneHanded() ? -.21 : -.38, 0);
             ps.mulPose(Axis.XP.rotationDegrees(180));
             band(0, .088f, .024f, GOLD);
-            if (cap == 4) {
+            if (cap>=6) classicCap(cap,staff);
+            else if (cap == 4) {
                 tube(.024f,.06f,.082f,.115f,STEEL);
                 band(.06f,.115f,.055f,GRAPHITE);
                 band(.08f,.117f,.012f,GOLD);
@@ -374,6 +605,9 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                         case 5 -> inlay?0:2;
                         case 6 -> inlay?1:2;
                         case 7 -> inlay?7:3;
+                        case 8,9,10,11,13,14 -> inlay?7:light?4:3;
+                        case 12 -> inlay?7:light?2:3;
+                        case 15 -> inlay?0:3;
                         default -> color==GOLD?1:color==IVORY?4:color==GRAPHITE?3:0;
                     };
                     if (inlay && style.fine().get(Dial.ACCENT)>=0) material=7;
@@ -388,6 +622,14 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                     case 5 -> inlay?0xCBD6DC:light?0xFFAD77:0x8B4834;
                     case 6 -> inlay?0xFFE18E:light?0xC18A52:0x593F34;
                     case 7 -> inlay?0xD1ECFF:light?0x485774:0x171C29;
+                    case 8 -> inlay?0xFFD499:light?0xE13342:0x421623;
+                    case 9 -> inlay?0xBCDFFF:light?0x3873F8:0x132446;
+                    case 10 -> inlay?0xFFCB79:light?0x35B38A:0x123532;
+                    case 11 -> inlay?0xFFD2F0:light?0xAD75EB:0x311C4C;
+                    case 12 -> inlay?0xFFEAD7:light?0xFFAF98:0x6F3E42;
+                    case 13 -> inlay?0xE1FFFF:light?0x39D5EA:0x164159;
+                    case 14 -> inlay?0x37343A:light?0xFFCB38:0x5A361A;
+                    case 15 -> inlay?0x858E9C:light?0x323641:0x11131B;
                     default -> inlay ? hot : light ? 0x6A577F : 0x241E30;
                 };
             }
@@ -421,7 +663,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             }
             if (normal != null) normal.set(0,-1,0);
             cap(from, r0, shade(color, .62f));
-            if (normal != null) normal.set(0,1,0);
+            if (normal != null) normal.set(-slope,1,0).normalize();
             cap(to, r1, color);
         }
 
@@ -436,16 +678,18 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
 
         // Eight material strips. Keep face coordinates inside the padding at each edge.
         private int surface;
-        private float u,v;
+        private float u,v,slope;
         private void metal(float x,float y,float z,int color,float s,float t) {
             u=.04f+.92f*s;
             v=(surface+.06f+.88f*t)/8;
+            if(slope!=0 && y>-.084f) y+=slope*x;
             point(x,y,z,color,255);
         }
 
         void blades(Design d, float time, float extension, boolean glow) {
             emissive = glow;
             switch (d) {
+                case DARKSABER -> darkBlade(time, extension, glow);
                 case SOLSTICE -> blade(.245f, 1.30f, .038f, hot, rim, time, extension, glow);
                 case CINDERWAKE -> {
                     blade(.325f, 1.52f, .056f, hot, rim, time, extension, glow);
@@ -465,6 +709,167 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                     ps.popPose();
                 }
             }
+        }
+
+        // The blade and its bevel share vertices. Both write depth, so the black
+        // face survives shader packs that disable bloom or flatten vertex colors.
+        private void darkBlade(float time, float extension, boolean glow) {
+            var d = style.fine();
+            float length = 1.30f * extension * d.scale(Dial.LENGTH);
+            float radius = .068f * width * style.widthScale();
+            float bevel = Mth.clamp(.14f / d.scale(Dial.CORE_WIDTH), .08f, .28f);
+            float tip = Math.min(.21f * Math.max(.22f, d.scale(Dial.TIP)), length*.38f);
+            float brightness = d.scale(Dial.GLOW);
+            float halo = d.scale(Dial.HALO);
+            if (glow && (brightness <= 0 || halo <= 0)) return;
+            float surge = Math.max(charge, 4 * extension * Math.max(0, 1 - extension));
+            float pulse = 1;
+            if (glow) {
+                pulse += d.scale(Dial.PULSE) * (.07f*Mth.sin(time*.63f) + .035f*Mth.sin(time*1.57f));
+                halo *= pulse * (1 + .55f*surge) * switch (style.get(SaberStyle.Setting.HALO)) {
+                    case 1 -> .54f;
+                    case 2 -> 1.55f;
+                    case 3 -> 1 + .42f*Mth.sin(time*.31f);
+                    default -> 1;
+                };
+            }
+            ps.pushPose();
+            // One long spine and a curved cutting edge sweeping toward it.
+            ps.translate(0,.243,0);
+            for (int side=-1; side<=1; side+=2) {
+                ps.pushPose();
+                ps.scale(1,1,side);
+                if (glow && width < 1.8f) {
+                    float intensity = brightness * Math.min(1, length/.16f);
+                    darkRifts(time, length-tip, radius, intensity, surge);
+                    darkFlash(radius, intensity, pulse, surge);
+                }
+                float left=-.95f, right=.94f, y=0, z=.29f;
+                for (int i=0;i<7;i++) {
+                    float t=i/6f;
+                    float nextY=length-tip+tip*t;
+                    float l=-.82f+.14f*t*t;
+                    float r=.76f-1.37f*t*t;
+                    float depth=.26f-.21f*t*t;
+                    float b=Math.min(bevel,(right-left)*.26f), nb=Math.min(bevel,(r-l)*.26f);
+                    if (!glow) {
+                        int face=i==6 ? hot : 0x05060B;
+                        panel(left+b,right-b,y,z,l+nb,r-nb,nextY,depth,radius,face,face,255,255);
+                        panel(left,left+b,y,z,l,l+nb,nextY,depth,radius,hot,hot,255,255);
+                        panel(right-b,right,y,z,r-nb,r,nextY,depth,radius,hot,hot,255,255);
+                        // Close the flanks with a dark central strip between two bright lips.
+                        for (int sign=-1;sign<=1;sign+=2) {
+                            float a=radius*(sign<0?left:right), c=radius*(sign<0?l:r);
+                            float h=radius*z, k=radius*depth;
+                            flank(a,y,h,c,nextY,k,.68f,1,hot);
+                            flank(a,y,h,c,nextY,k,0,.68f,face);
+                        }
+                    } else if (side==1) {
+                        float w=.94f*halo*(right-left), nw=.94f*halo*(r-l);
+                        int inner=(int)(brightness*(166 + 58*surge)), outer=(int)(brightness*55);
+                        panel(left-w,left-w*.27f,y,0,l-nw,l-nw*.27f,nextY,0,radius,rim,rim,0,outer);
+                        panel(left-w*.27f,left,y,0,l-nw*.27f,l,nextY,0,radius,rim,hot,outer,inner);
+                        panel(right,right+w*.27f,y,0,r,r+nw*.27f,nextY,0,radius,hot,rim,inner,outer);
+                        panel(right+w*.27f,right+w,y,0,r+nw*.27f,r+nw,nextY,0,radius,rim,rim,outer,0);
+                    }
+                    left=l; right=r; y=nextY; z=depth;
+                }
+                ps.popPose();
+            }
+            if (!glow) {
+                float z=.05f*radius;
+                point(-.68f*radius,length,-z,hot,255);
+                point(-.68f*radius,length,z,hot,255);
+                point(-.61f*radius,length,z,hot,255);
+                point(-.61f*radius,length,-z,hot,255);
+            } else if (width < 1.8f && length > .1f) {
+                darkSparks(time, length-tip, radius, brightness, surge);
+                if (style.energy() != 0)
+                    filaments(0, length-tip, radius*.74f, hot, rim, time, brightness);
+            }
+            ps.popPose();
+        }
+
+        // Short discharges run up alternate bevels. Endpoints track the tapered
+        // face exactly, with a small depth bias to prevent flicker under shaders.
+        private void darkRifts(float time, float span, float radius, float intensity, float surge) {
+            for (int i=0; i<6; i++) {
+                float age = Mth.frac(time*(.031f+.003f*i) + i*.381966f);
+                float life = Mth.sin(age*Mth.PI);
+                if (life < .01f) continue;
+                float sign = (i&1)==0 ? -1 : 1;
+                float start = .025f + .69f*age;
+                float width = (.046f+.022f*surge)*(.65f+.35f*life);
+                float edge = sign<0 ? -.95f : .94f, taper = sign<0 ? .13f : -.18f;
+                float x=edge+taper*start, y=start*span, z=.307f-.03f*start;
+                for (int j=1; j<=7; j++) {
+                    float f=j/7f, t=start+f*.274f;
+                    float wave=Mth.sin(f*Mth.PI);
+                    float noise=Mth.sin(i*23.3f+j*13.91f+time*.54f)
+                            + .64f*Mth.sin(j*3.35f-time*.38f+i);
+                    float next=edge+taper*t-sign*wave*(.28f+noise*(.20f+.12f*surge));
+                    float ny=t*span, nz=.307f-.03f*t;
+                    int alpha=(int)(intensity*life*(213+42*surge));
+                    panel(x-width,x+width,y,z,next-width,next+width,ny,nz,radius,hot,hot,alpha,alpha);
+                    if (j==4) {
+                        float fork=x-sign*(.18f+.19f*life);
+                        panel(x-width,x+width,y,z,fork-.009f,fork+.009f,ny+span*.035f,nz,
+                                radius,rim,hot,alpha*2/3,alpha);
+                    }
+                    x=next; y=ny; z=nz;
+                }
+            }
+        }
+
+        // Narrow transverse star at the blade throat. Keep each half on its
+        // own face so the opaque core masks the far side at oblique angles.
+        private void darkFlash(float radius, float intensity, float pulse, float surge) {
+            float flare = style.fine().scale(Dial.FLARE);
+            if (flare <= 0) return;
+            float ray = radius * flare * pulse * (2.25f+1.35f*surge);
+            float y=.032f, z=.326f*radius;
+            int alpha = (int)(intensity*(228+27*surge));
+            // Elliptical falloff and a fine horizontal streak share a bright center.
+            for (int i=0; i<8; i+=2) {
+                point(0,y,z,hot,alpha);
+                for (int j=i; j<=i+2; j++)
+                    point(X[j]*ray*.69f,y+Z[j]*.029f*flare,z,rim,0);
+            }
+            for (int sign=-1; sign<=1; sign+=2) {
+                float reach=sign*ray;
+                point(0,y-.005f,z+.0005f,hot,alpha);
+                point(0,y+.005f,z+.0005f,hot,alpha);
+                point(reach,y+.001f,z+.0005f,rim,0);
+                point(reach,y-.001f,z+.0005f,rim,0);
+            }
+        }
+
+        private void darkSparks(float time, float span, float radius, float brightness, float surge) {
+            for (int i=0; i<9; i++) {
+                float age=Mth.frac(time*(.049f+.006f*(i%4)) + i*.618034f);
+                float sign=(i&1)==0 ? 1 : -1;
+                float t=(i*7%9)*.077f + age*.35f;
+                float x=radius*sign*(1-.14f*t+age*age*(.74f+.27f*(i%3)+surge));
+                float y=span*t, w=radius*(.051f+.014f*surge);
+                int alpha=(int)(brightness*Mth.sin(age*Mth.PI)*(214+41*surge));
+                point(x-w,y,0,hot,alpha);
+                point(x,y+w*2,0,hot,alpha);
+                point(x+w,y,0,hot,alpha);
+                point(x-sign*w*age*6,y-w*8,0,rim,0);
+            }
+        }
+
+        private void flank(float x,float y,float z,float u,float v,float w,float a,float b,int color) {
+            point(x,y,z*a,color,255); point(x,y,z*b,color,255);
+            point(u,v,w*b,color,255); point(u,v,w*a,color,255);
+        }
+
+        private void panel(float a,float b,float y,float z,float c,float e,float v,float w,
+                           float radius,int inner,int outer,int alpha,int endAlpha) {
+            point(a*radius,y,z*radius,inner,alpha);
+            point(c*radius,v,w*radius,inner,alpha);
+            point(e*radius,v,w*radius,outer,endAlpha);
+            point(b*radius,y,z*radius,outer,endAlpha);
         }
 
         // A shared deformation for solid rings, camera-facing bloom and animated filaments.
@@ -568,7 +973,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
             ps.popPose();
             if (length > .5f && width < 1.8f) {
                 if (style.energy() != 0 || charge > .05f)
-                    filaments(base, end, r, color, edge, time);
+                    filaments(base, end, r, color, edge, time, 1);
                 if (charge > 0 || extension < 1) {
                     float y = Mth.lerp(1 - charge, base, end);
                     corona(y, r * 1.65f, 0xFFFFFF, color, angle, -1, 5.8f, 1);
@@ -592,8 +997,8 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
         }
 
         // Two strands wrap the blade in the local eye frame. Contact briefly overdrives the field.
-        private void filaments(float base, float end, float radius, int color, int edge, float time) {
-            boolean arc = style.energy() == 1 || charge > .05f;
+        private void filaments(float base, float end, float radius, int color, int edge, float time, float intensity) {
+            boolean arc = style.energy() == 1 || style.energy() == 0 && charge > .05f;
             boolean shards = style.energy() == 3;
             for (int strand = 0; strand < 2; strand++) {
                 float lastX = 0, lastY = base, lastZ = 0;
@@ -607,7 +1012,7 @@ public final class SaberRenderer extends BlockEntityWithoutLevelRenderer {
                     float y = Mth.lerp(t, base, end);
                     if (i > 0 && (!shards || i % 4 == 0)) {
                         float w = radius * (shards ? .47f : .14f);
-                        int alpha = (int)(230 * envelope);
+                        int alpha = (int)(230 * envelope * intensity);
                         point(lastX - w, lastY, lastZ, edge, shards ? 0 : alpha);
                         point(lastX + w, lastY, lastZ, color, alpha);
                         point(x + w, y, z, color, alpha);

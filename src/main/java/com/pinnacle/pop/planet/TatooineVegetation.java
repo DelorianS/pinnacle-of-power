@@ -14,7 +14,7 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.ArrayList;
 import java.util.Comparator;
 
-/** Remove plants stranded above terrain cuts, including in previously generated chunks. */
+/** Remove plants and loose pebbles stranded above terrain cuts, including in older chunks. */
 @Mod.EventBusSubscriber(modid = "pinnacleofpower")
 public final class TatooineVegetation {
     @SubscribeEvent public static void onLoad(ChunkEvent.Load event) {
@@ -29,13 +29,13 @@ public final class TatooineVegetation {
     }
 
     static void repair(ServerLevel level, LevelChunk chunk) {
-        var plants = new ArrayList<BlockPos>();
-        // findBlocks skips sections whose palettes contain no plants.
-        chunk.findBlocks(state -> state.getBlock() instanceof BushBlock || state.is(Blocks.CACTUS),
-                (pos, state) -> plants.add(pos.immutable()));
+        var cover = new ArrayList<BlockPos>();
+        chunk.findBlocks(state -> state.getBlock() instanceof BushBlock || state.is(Blocks.CACTUS)
+                        || state.is(PlanetRegistry.DESERT_PEBBLES.get()),
+                (pos, state) -> cover.add(pos.immutable()));
         // Process the base first so a floating cactus or tall plant loses the entire stack.
-        plants.sort(Comparator.comparingInt(BlockPos::getY));
-        for (var pos : plants) {
+        cover.sort(Comparator.comparingInt(BlockPos::getY));
+        for (var pos : cover) {
             if (chunk.getBlockState(pos.below()).isAir())
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }

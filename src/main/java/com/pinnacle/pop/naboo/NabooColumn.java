@@ -7,6 +7,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.SeaPickleBlock;
+import net.minecraft.world.level.block.KelpBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 
@@ -90,6 +92,16 @@ public final class NabooColumn {
             Blocks.AZURE_BLUET.defaultBlockState()
     };
 
+    private static final BlockState[] REEF = {
+            Blocks.TUBE_CORAL_BLOCK.defaultBlockState(), Blocks.BUBBLE_CORAL_BLOCK.defaultBlockState(),
+            Blocks.BRAIN_CORAL_BLOCK.defaultBlockState(), Blocks.HORN_CORAL_BLOCK.defaultBlockState()
+    };
+    private static final BlockState[] FANS = {
+            Blocks.TUBE_CORAL_FAN.defaultBlockState(), Blocks.BUBBLE_CORAL_FAN.defaultBlockState(),
+            Blocks.BRAIN_CORAL_FAN.defaultBlockState(), Blocks.HORN_CORAL_FAN.defaultBlockState()
+    };
+    private static final BlockState KELP_TOP = Blocks.KELP.defaultBlockState().setValue(KelpBlock.AGE, 25);
+
     private final BlockState[] col = new BlockState[HEIGHT];
     private final Theed theed = new Theed(col);
 
@@ -157,6 +169,7 @@ public final class NabooColumn {
 
         // 1. Base terrain: Theed cliff plateau north of cliffZ(x), plunging into Solleu Valley & Lake Country
         int groundY = Theed.basin(x,z,terrainHeight(x, z, distPalace, cliff));
+        groundY = lakeBed(x, z, groundY);
         fillStrata(x, z, groundY, distPalace, cliff);
 
         // Fill Solleu valley / lakes up to SEA_Y
@@ -195,7 +208,63 @@ public final class NabooColumn {
             else spiceStall(Ports.NABOO_BROKER.getX()-x,z-Ports.NABOO_BROKER.getZ());
         }
         RoyalQuarter.apply(col,x,z);
+        if (Naboo.inLake(x, z)) OtohGunga.apply(col, x, z);
+        if (groundY < SEA_Y - 1 && col[SEA_Y - MIN] == WATER) plantLake(x, z, groundY);
         return col;
+    }
+
+    /** A navigable channel from the royal quays opens into a crater with a scalloped reef shelf. */
+    private static int lakeBed(int x, int z, int ground) {
+        int dz = z - Naboo.LAKE_Z;
+        if (Math.abs(x) > 210 || z < 190 || dz > 210) return ground;
+        if (z < 420) {
+            double course = 14 * Math.sin((z - 195) * .036);
+            double shore = Math.abs(x - course) - 12 - 3 * Math.sin(z * .08);
+            double channel = Mth.clamp((14 - shore) / 14, 0, 1) * Math.min(1, (z - 190) / 20.0);
+            ground = (int)Math.round(Mth.lerp(channel * channel * (3 - 2 * channel), ground, Math.min(ground, 54)));
+        }
+        if (dz < -210) return ground;
+        double distance = Math.hypot(x, dz);
+        if (distance > 210) return ground;
+        double d = distance + 15 * smoothNoise(x * .024, z * .024);
+        double t = Mth.clamp((d - 104) / 89, 0, 1);
+        double ridges = smoothNoise(x * .058, z * .058);
+        double floor = -4 + 5 * ridges + 3 * smoothNoise(x * .023, z * .023)
+                + 13 * Math.max(0, ridges) * Mth.clamp((distance - 90) / 22, 0, 1);
+        return (int)Math.round(Mth.lerp(t * t * (3 - 2 * t), floor, ground));
+    }
+
+    /** Kelp forests, patches of swaying grass and luminous coral heads. Only replace open
+     * water above a natural bed, never a quay, waterfall, or the roof of a building. */
+    private void plantLake(int x, int z, int bed) {
+        if (col[bed - MIN] != SAND && col[bed - MIN] != DEEPSLATE) return;
+        // Stop below the first hull or reef. Cutting through a mature kelp stalk
+        // during generation leaves unsupported plants above roofs.
+        int depth = 0;
+        while (bed + depth < SEA_Y && col[bed + depth + 1 - MIN] == WATER) depth++;
+        if (depth < 2) return;
+        int h = hash(x, 37, z);
+        double patch = smoothNoise(x * .084, z * .084);
+        double reef = smoothNoise(x * .14 + 31, z * .14 - 13);
+        if (depth > 6 && reef > .36 && patch > -.35) {
+            int colour = Mth.clamp((int)(2 + 3 * smoothNoise(x * .078 + 70, z * .078)), 0, 3);
+            int height = Math.min(depth - 3, 1 + (int)((reef - .36) * 7) + (h & 1));
+            for (int y = 1; y < height; y++) set(bed + y, Blocks.PRISMARINE.defaultBlockState());
+            set(bed + height, REEF[colour]);
+            set(bed + height + 1, (h & 6) == 0 ? pickles(h) : FANS[colour]);
+        } else if (patch > .34 && depth >= 5 && (h & 3) == 0) {
+            int height = Math.min(2 + ((h >>> 4) & 7) + (int)(patch * depth * .32), depth - 2);
+            for (int y = 1; y < height; y++) set(bed + y, Blocks.KELP_PLANT.defaultBlockState());
+            set(bed + height, KELP_TOP);
+        } else {
+            if (reef < -.48 && (h & 7) == 0) set(bed + 1, pickles(h));
+            else if (patch > -.23 && (h & 3) <= 1) set(bed + 1, Blocks.SEAGRASS.defaultBlockState());
+            else if (bed < 0 && reef < .1) set(bed, Blocks.TUFF.defaultBlockState());
+        }
+    }
+
+    private static BlockState pickles(int h) {
+        return Blocks.SEA_PICKLE.defaultBlockState().setValue(SeaPickleBlock.PICKLES, 2 + Math.floorMod(h >> 6, 3));
     }
 
     private int terrainHeight(int x, int z, double distPalace, double cliff) {

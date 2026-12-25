@@ -113,7 +113,7 @@ public final class SilverInstinct extends Power {
         }
     }
 
-    private void end(ServerPlayer p) {
+    void end(ServerPlayer p) {
         if (forms.remove(p) == null) return;
         p.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(SPEED);
         p.getAttribute(Attributes.ATTACK_SPEED).removeModifier(HASTE);
@@ -265,12 +265,13 @@ public final class SilverInstinct extends Power {
         Fx.send(level, start, 80, FxKind.INSTINCT_RUSH, p.getId(), primary.getId(), start.x, start.y, start.z);
         Fx.sound(level, start, InstinctSounds.RUSH.get(), 1.2f, 1);
         // Finish even if the initiating hit kills the target or the form expires mid-barrage.
+        var cast = SorceryCast.of(p);
         Scheduler.repeat(new java.util.function.BooleanSupplier() {
             int age;
             Vec3 center = start;
 
             public boolean getAsBoolean() {
-                if (!p.isAlive() || p.isSpectator() || p.hasDisconnected() || p.level() != level) return true;
+                if (cast.broken() || !p.isAlive() || p.isSpectator() || p.hasDisconnected() || p.level() != level) return true;
                 if (++age % 2 != 0) return false;
                 if (reachable(p, primary, 14)) {
                     center = primary.getBoundingBox().getCenter();

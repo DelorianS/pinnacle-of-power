@@ -7,7 +7,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public class Network {
     // Both peers need the same power indices, sounds and effect vocabulary.
-    private static final String V = "77";
+    private static final String V = "78";
     public static final SimpleChannel CH = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(PinnacleOfPower.MODID, "main"), Network::protocol, Network::matches, Network::matches);
 
@@ -92,6 +92,7 @@ public class Network {
         com.pinnacle.pop.relic.SpoilsWire.register(CH,id++,id++);
         com.pinnacle.pop.holonet.HoloFeed.register(CH,id++);
         com.pinnacle.pop.relic.RelicWire.register(CH,id++,id++);
-        SurfaceScan.register(CH,id);
+        SurfaceScan.register(CH,id++);
+        com.pinnacle.pop.wish.WishWire.register(CH,id);
     }
 }

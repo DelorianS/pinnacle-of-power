@@ -4,5 +4,5 @@
   "package": "com.pinnacle.pop.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": ["WayfarerMovementMixin", "AxiomAccessMixin", "AxiomBuildMixin"],
-  "client": ["AxiomClientMixin", "FlightMouseMixin", "CombatPoseMixin", "TwinSunsMixin", "SaberHandMixin", "HumanoidChokeMixin", "IllagerChokeMixin", "AlienGeoMixin", "ExpansionLegMixin", "ExpansionBootMixin"]
+  "client": ["AxiomClientMixin", "FlightMouseMixin", "CombatPoseMixin", "TwinSunsMixin", "SaberHandMixin", "HumanoidChokeMixin", "IllagerChokeMixin", "AlienGeoMixin", "ExpansionLegMixin", "ExpansionBootMixin", "BladeLightMixin", "EpicMeshMixin"]
 }

@@ -82,8 +82,9 @@ public class VoxelLegion extends Power {
         Fx.soundVar(level, center, SoundEvents.SHULKER_TELEPORT, 0.7f, 1.3f);
 
         int[] t = {0};
+        var cast = SorceryCast.of(p);
         Scheduler.repeat(() -> {
-            if (!p.isAlive() || p.level() != level || p.hasDisconnected()) {
+            if (cast.broken() || !p.isAlive() || p.level() != level || p.hasDisconnected()) {
                 ACTIVE.remove(p.getUUID());
                 Fx.send(level, p.position(), 96, FxKind.VOXEL_LEGION_END, p.getId());
                 return true;

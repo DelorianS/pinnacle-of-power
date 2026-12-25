@@ -51,6 +51,11 @@ final class SpeechTiming {
                 "004a867bfbcd8009dedadeededdfdefbadfeb7eeddb6003200000",
                 "005effff70210dffc6ddbab99a9700efdbab94008977563340000000",
                 "0000befffed9abddb710edfffffb30269aca9aceda500000");
+            case GUNGAN_RESIDENT -> List.of("0dee5118ffe50bec7403ffe89dee83300",
+                "038cbee822afeee80cdbba9abbcbb7adccdedddfffc60baadbdbcbbdeccdbdedc84320000",
+                "003cfe8cc9c91aefdce8ef908addccb60000000",
+                "0aabccddb04ffcffb87ac874c97640000",
+                "0bfffa2110cdffe306effa854009bbcdc730000000");
             default -> List.of();
         };
     }

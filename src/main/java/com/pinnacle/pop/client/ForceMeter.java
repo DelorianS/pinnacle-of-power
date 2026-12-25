@@ -17,7 +17,7 @@ final class ForceMeter {
         int left = (width - WIDTH) / 2, right = left + WIDTH, y = height - 81;
         float max = Math.max(1, maximum);
         int amount = Math.round(WIDTH * Mth.clamp(energy / max, 0, 1));
-        int accent = locked ? 0xFF8696A9 : mend ? 0xFF76EFBE : color | 0xFF000000;
+        int accent = locked ? 0xFF8696A9 : color | 0xFF000000;
         int shine = FastColor.ARGB32.lerp(.55f, accent, 0xFFFFFFFF);
         int shade = FastColor.ARGB32.lerp(.46f, accent, 0xFF071127);
         boolean shortfall = !mend && energy < cost;

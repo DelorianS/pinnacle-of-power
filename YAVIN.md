@@ -12,14 +12,16 @@ Fight on foot in Survival or Adventure on Easy or higher. Bring allies, armor an
 
 ## Read the duel
 
-Exar Kun has 640 health, 16 armor and 7 toughness. He cannot be damaged as he rises or changes phase. At two-thirds and one-third health, blue wisps gather at the center and draw him back to his binding. Each phase leaves a shorter opening.
+Aim for **Galactic level 40**. Each fighter’s damage scales with their own level from 5 to 40. Strong hits can deal more damage during a guard break or recovery.
+
+Exar Kun has 720 health, 16 armor and 7 toughness. He cannot be damaged as he rises or changes phase. At two-thirds and one-third health, blue wisps gather at the center and draw him back to his binding. Each phase leaves a shorter opening.
 
 | Cue | Response |
 | --- | --- |
 | Twin cuts | Face him with a lit saber and tap **Z** just before contact. A perfect parry interrupts the combo. If you retreat, stay out until both cuts pass. |
 | Phantom lance | Sidestep the arrow lane or parry as his blade reaches you. |
-| Temple storm | Leave the marked circles. The storm grows from one target to three, then five. |
-| Soul drain | Get inside the blue eye or clear the outer ring. A successful hit heals him. |
+| Temple storm | Leave the marked circles. The storm grows from one target to three, then five. From phase two, prepare for a sweep or dash immediately afterward. |
+| Soul drain | Get inside the blue eye or clear the outer ring. Each hit heals him for 14 in phase two and 18 in phase three. In the final phase, expect a melee follow-up. |
 | Guard down | Spend your strongest attacks here. He takes 55% more incoming damage before armor. |
 
 Attack from the flank while he commits his staff, or counter when the bar says **Guard down**. During a storm or soul drain, his blade is open. Dodge the ground effect even if your saber is raised.

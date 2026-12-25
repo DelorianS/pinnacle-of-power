@@ -36,6 +36,16 @@ public final class Exchange {
         var out = new ArrayList<Offer>();
         read(Config.EXCHANGE_GOODS.get(), false, out);
         read(Config.EXCHANGE_STOCK.get(), true, out);
+        // Separate keys give existing worlds the new catalog without replacing custom prices.
+        var additions = new ArrayList<Offer>();
+        read(Config.EXCHANGE_IMPORTS.get(), true, additions);
+        read(Config.EXCHANGE_SALVAGE.get(), false, additions);
+        int next = 0;
+        for (var offer : additions) {
+            if (out.stream().anyMatch(old -> old.item == offer.item && (old.buying == offer.buying
+                    || (offer.buying ? old.price >= offer.price : old.price <= offer.price)))) continue;
+            out.add(next++, offer);
+        }
         return out;
     }
 

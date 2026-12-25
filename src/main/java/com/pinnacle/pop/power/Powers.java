@@ -31,6 +31,9 @@ public class Powers {
 
     public static final OnlyTheForce ONLY_THE_FORCE = new OnlyTheForce();
 
+    public static final ForceCease FORCE_CEASE = new ForceCease();
+    public static final ForceDrain FORCE_DRAIN = new ForceDrain();
+
     static {
         // Selection is saved by index. Append new powers to preserve existing saves.
         // Skill tree: tier column, row, prerequisites. Starters are unlocked for everyone.
@@ -62,6 +65,8 @@ public class Powers {
         add(SHADOW_STEP, Tier.ADEPT, 3, "shadow_cloak");
         add(DEATH_MARK, Tier.ASCENDANT, 2, "venom_dart", "shadow_step");
         add(ONLY_THE_FORCE, Tier.GOD, 0);
+        add(FORCE_CEASE, Tier.ADEPT, 4);
+        add(FORCE_DRAIN, Tier.ASCENDANT, 4);
     }
 
     private static Power add(Power p, Tier tier, int row, String... requires) {

@@ -1,15 +1,24 @@
 # Lightsabers
 
-Find all three in the **Combat** creative tab, or pick up a netherite ingot to unlock the recipes. Equip a saber to ignite it. Switch to Epic Fight's battle mode and use third person to see the full stances and trails. Your selected power stays available. **B** is the alternate cast key.
+Find all four in the **Combat** creative tab, or pick up a netherite ingot to unlock the recipes. Equip a saber to ignite it. Switch to Epic Fight's battle mode and use third person to see the full stances and trails. Your selected power stays available. **B** is the alternate cast key.
 
 | Loadout | Fighting style | Epic Fight innate skill |
 | --- | --- | --- |
 | Solstice | Five quick cuts with a cyan dueling blade | Rushing Tempo |
+| Darksaber | A flat black blade with a luminous cutting edge and the Solstice moveset | Rushing Tempo or Dancing Edge when paired |
 | Solstice in both hands | Five alternating cuts with a spinning finish | Dancing Edge |
 | Cinderwake | Five heavy two-handed swings with a vented crossguard | Steel Whirlwind |
 | Vesper | Six thrusts and sweeps with a violet and pink twinblade | Grasping Spire |
 
 Use Epic Fight's normal attack, sprint attack, aerial attack and innate skill controls. Land the last hit of a ground combo to send rings across the ground and recover 12% of maximum stamina per target. Cinderwake also kicks up a wave of debris.
+
+## Darksaber
+
+Place an echo shard at the top right of a crafting table, an amethyst shard in the center, obsidian to its right, a netherite ingot at bottom left and an iron ingot at bottom center.
+
+The default white rim is part of the blade geometry and stays visible without bloom. Changing the crystal tints the rim and aura while the face stays black. Thin arcs travel along both edges, sparks drift outward and the emitter flares as you ignite or swing the blade.
+
+Under **J → Blade → Blade effect**, choose Original, Lightning, Helix or Embers. Use **Fine tune → FX → Animation** to adjust pulse depth and energy speed. Under **Fine tune → Blade → Light**, adjust the emitter flare or set **Glow intensity** to zero for a plain black blade with its solid rim. Use **J → Blade → Hilt finish** to recolor the grip and emitter separately from the blade.
 
 ## Kick chains and the Obi-Ani backspin
 
@@ -168,7 +177,7 @@ When a player faces another player or a duelist and both have lit sabers, Epic F
 
 Hold **Z** and face an Ash Knight or Tide Duelist to fight on the back foot. The first two cuts slide across opposite sides of your guard. The third drives the saber high across your face with a deeper crack. Each catch costs 5–17 guard strength before the advanced guard discount. Sneak to plant your feet. Release and raise **Z** on the next cut to parry and take the initiative. The attacker has a recovery window after a complete string.
 
-In rear third person, raising your guard slides the camera over your shoulder. FOV Effects controls this movement. Watch the white flash where the blades meet. Sparks pick up both crystal colors, bounce off the floor and fade. A fast blade grazing a wall or the ground throws a smaller spray and leaves a molten line that cools over about four seconds. In a sustained lock, the flare travels with the blades and brightens on the timing beat.
+In rear third person, raising your guard slides the camera over your shoulder. FOV Effects controls this movement. Watch the white flash where the blades meet. For a moment it lights both fighters and the floor around them. Sparks pick up both crystal colors and bounce off the floor, while gold motes hang in the air and drift down. A fast blade grazing a wall or the ground throws a smaller spray and leaves a molten line. Drops of melted stone smoulder beside it for up to five seconds. In a sustained lock, the flare travels with the blades and brightens on the timing beat.
 
 In Epic Fight battle mode, face another saber wielder and time a cut so that both attacks reach their contact windows together. Crossed attacks cancel the exchange and throw sparks in both crystal colors. At reach, each player gains **21 Resonance** as the blades rebound. Paired sabers cut sideways into a second crack of contact. A descending attack drives a heavier shockwave into the ground.
 
@@ -192,7 +201,11 @@ The server checks the combat animations, facing, range and line of sight. The cl
 
 Press **I** to retract or ignite both held blades. Each hilt remembers its state. A retracted saber stops humming and loses its blade bonuses, clashes and projectile deflection. The switch uses your workshop sounds. Rebind it in Controls under Pinnacle of Power.
 
-With Oculus installed, Force Lightning and chain lightning use emissive geometry. Colored halos are visual effects and do not change block light or mob spawning.
+Blades cast their color on nearby blocks, fighters and armor. Two blades close together mix, so red and blue meet in violet. The light shows best at night and in dark rooms, softens in daylight and stops at walls. A fast cut leaves a sheet of light behind it, white against the blade and fading through its crystal color.
+
+The saber's glow setting in the workshop also sets how strong this light is. Turn on **Hide Lightning Flashes** in Minecraft's accessibility settings to dim the clash flashes.
+
+With Oculus installed, Force Lightning and chain lightning use emissive geometry. Colored light and halos are visual effects and do not change block light or mob spawning.
 
 ## Orbital flight
 
@@ -384,8 +397,10 @@ Look for rare solo spawns in dark areas of the Overworld. All six have spawn egg
 - **Tide Duelist** circles with two Solstice blades. A blue ring after a three-hit chain signals a guard that catches one frontal attack and triggers a counter. Landing two frontal saber hits in 1.5 seconds can also provoke that guard once Tide recovers. Flank or wait out the ring. At range, shrinking blue rings signal a rush. Up close, parrying or repeatedly blocking can draw a sidestep into a crossed cut.
 - **Rift Scout** strafes and fires two red bolts. The red ring contracts as the Scout takes aim. Dodge late or use Epic Fight’s Parrying skill to return each shot. A reflected bolt deals 15 damage.
 - **Jedi Knight** carries a blue Solstice. Beyond six blocks, Force Pull draws you into saber range. Closer in, Force Push opens a gap. Keep ledges behind the Knight.
-- **Jedi Master** fights with a green Vesper. Gold rings warn of Force Restrain, which pins your feet for 1.6 seconds. Beyond seven blocks, Emerald Lightning restores three health to the Master on a hit.
-- **Sith Lord** uses a heavy red Cinderwake. A red ring at your feet signals a lifting Force Choke. Beyond six blocks, violet sparks warn of Force Lightning.
+- **Jedi Master** has 100 health and fights with a green Vesper. Gold rings warn of Force Restrain, which pins your feet for 1.6 seconds. Beyond seven blocks, Emerald Lightning restores three health to the Master on a hit.
+- **Sith Lord** has 116 health and uses a heavy red Cinderwake. A red ring at your feet signals a lifting Force Choke. Beyond six blocks, violet sparks warn of Force Lightning.
+
+Aim for **Galactic level 25** before challenging a Master or Lord. Both can catch a follow-up after two fast frontal cuts. Watch for the guard ring, then parry or break their guard to land a stronger counter. Their resistance to your attacks falls as you level from 5 to 25. Each hit has a damage ceiling, with more room for a powerful strike during an opening.
 
 When a ring appears at your feet, step clear of it, break line of sight or hit the caster before release. Even an interrupted cast costs the enemy its cooldown. A Knight needs 6.6 seconds between casts, a Master or Lord 5.4 seconds.
 
@@ -436,8 +451,9 @@ The top **Copy** button copies a design code. Switch hands or open another saber
 - Drag the saber to rotate, scroll to zoom and right-click the preview to reset the view.
 - **Blade** has separate RGB controls for blade, edge and core. Copy or paste six-digit hex colors such as `#00E1FF`. Auto channels follow the selected crystal. **Profile** changes blade length, width, tip and halo. **Light** sets core width, emitter flare and glow intensity.
 - **Blade → Silhouette** changes the mesh. Classic starts straight, Lance narrows into a needle, Leaf widens in the middle, Recurve has a narrow waist, Flamberge has a wavy edge and Cleaver flares out toward the tip. Tune the end width, bend and point length independently. A zero point length uses the profile’s natural tip. The curve rejoins the original tip so the trail stays aligned. Reach and hit timing stay the same.
-- **Hilt finish** includes Phrik Mirror, Dune Copper, Temple Bronze and Midnight Chrome. These cosmetic finishes work with existing crystals and inlay colors. For material reflections, use a shader that reads LabPBR normal and specular maps on entity textures. Without shader support, the facets still catch a highlight as you turn the hilt.
+- **Hilt finish** has 16 choices, including Crimson Enamel, Deep Cobalt, Jade Patina, Amethyst Steel, Rose Gold, Arctic Teal, Solar Yellow and Obsidian. These cosmetic finishes work with existing crystals and inlay colors. For material reflections, use a shader that reads LabPBR normal and specular maps on entity textures. Without shader support, the facets still catch a highlight as you turn the hilt.
 - **Hilt** shows a close-up of the grip. Set its diameter, ring count and inlay hue. Cinderwake also has adjustable side blades.
+- **Hilt → Classic sets** fits a matching grip, emitter, collar and pommel. Choose Flashgun for a slanted hood and black tracks, Hermit for a thin neck and ribbed grip, Regent for gold fluting, or Eclipse for dark rails and paired prongs. Mix the grip with parts from **Emitter** and **Hardware**. Sets keep your blade, finish and sound settings.
 - **Hilt → Emitter** replaces the original crown with Talons, Shroud, Crystal, Split vane or Relay. Adjust the number, length and angle of the fins. Vesper mirrors both emitters.
 - **Hilt → Hardware** adds a disc, bell, double guard, quillons or turbine and adjusts its size. Pick an orb, spike, lantern, counterweight or reactor end cap and fine-tune the width of the grip rings. On the double-ended Vesper the cap becomes a center ornament.
 - Try **Leaf** with a 60% curve and **Talons** with four fins for a swept silhouette. Pair **Cleaver** with a bell guard and a lantern cap for a heavier look. Existing items and 0.12.0 design codes start with the original geometry.

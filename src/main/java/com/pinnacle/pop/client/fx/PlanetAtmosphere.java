@@ -43,7 +43,7 @@ public final class PlanetAtmosphere {
     private static final DustParticleOptions SAND = new DustParticleOptions(new Vector3f(.87f,.74f,.49f),1.1f);
     private static final DustParticleOptions RUST = new DustParticleOptions(new Vector3f(.78f,.42f,.22f),1.2f);
     /** 0 in a cave, 1 under open sky. Eased so doorways and tree cover do not switch the weather off. */
-    private static float exposure;
+    static float exposure;
     private static Wind wind;
     // One hot surface per nearby chunk. Keys wrap beyond the seven-chunk render grid.
     private static final BlockPos[] vents=new BlockPos[64];
@@ -52,13 +52,13 @@ public final class PlanetAtmosphere {
     private static int nextCall = 500;
 
     /** Slow irregular gusts shared by particles, fog and wind volume. Between 0 and 1. */
-    private static float gust(double time) {
+    static float gust(double time) {
         double t = time%240000;
         return (float)Mth.clamp(.42+.34*Math.sin(t*.0131)+.22*Math.sin(t*.0317+1.7)+.14*Math.sin(t*.0733+4),0,1);
     }
 
     // Slower fronts modulate the short gusts. No changes to vanilla weather or other dimensions.
-    private static float front(ClientLevel level, PlanetProfile world) {
+    static float front(ClientLevel level, PlanetProfile world) {
         if (world==PlanetProfile.TATOOINE) {
             int day=Math.floorMod(level.getDayTime(),24000);
             int start=com.pinnacle.pop.holonet.LocalCycle.STORM.start;
@@ -150,7 +150,7 @@ public final class PlanetAtmosphere {
         for (int i=(int)rate+(r.nextFloat() < rate%1 ? 1 : 0); i>0; i--) {
             double x = eye.x+r.nextDouble()*30-15, z = eye.z+r.nextDouble()*30-15;
             if (!level.hasChunkAt(BlockPos.containing(x,eye.y,z))) continue;
-            int floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,Mth.floor(x),Mth.floor(z));
+            int floor = ClientGround.height(level,Mth.floor(x),Mth.floor(z));
             if (Math.abs(floor-eye.y)>14 && world!=PlanetProfile.MUSTAFAR) continue;
             if (world==PlanetProfile.MUSTAFAR && floor>eye.y+10) continue;
             switch (world) {
@@ -212,11 +212,11 @@ public final class PlanetAtmosphere {
             var last=vents[slot];
             if (!level.hasChunk(i,j)) { vents[slot]=null; continue; }
             if (last!=null && last.getX()>>4==i && last.getZ()>>4==j) {
-                if (phase!=0 || (level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,last.getX(),last.getZ())==last.getY()
+                if (phase!=0 || (ClientGround.height(level,last.getX(),last.getZ())==last.getY()
                         && hot(level,last.getX(),last.getY(),last.getZ()))) continue;
             }
             int x=i*16+2+(phase&3)*4, z=j*16+2+(phase>>2)*4;
-            int y=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
+            int y=ClientGround.height(level,x,z);
             vents[slot]=Math.abs(y-eye.y)<50 && hot(level,x,y,z) ? new BlockPos(x,y,z) : null;
         }
     }
@@ -312,7 +312,7 @@ public final class PlanetAtmosphere {
             int id = Math.floorMod(i*7349+j*9151,997);
             double x = i*16+id%16, z = j*16+id/16%16;
             if (!mc.level.hasChunk(i,j)) continue;
-            int floor = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,Mth.floor(x),Mth.floor(z));
+            int floor = ClientGround.height(mc.level,Mth.floor(x),Mth.floor(z));
             if (world!=PlanetProfile.MUSTAFAR && Math.abs(floor-cam.y)>24) continue;
             var bank = new Vec3(x+3*Math.sin(time*.004+id),floor+1.4,z+3*Math.cos(time*.005+id));
             double dist = bank.distanceTo(cam);
@@ -421,8 +421,7 @@ public final class PlanetAtmosphere {
                     y[i]=eye.y+rng.nextDouble()*12-2;
                     z[i]=eye.z+(rng.nextDouble()-.5)*26-dz*8;
                     pos.set(x[i],y[i],z[i]);
-                    if (!level.hasChunkAt(pos) || level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                            pos.getX(),pos.getZ())>y[i]) continue;
+                    if (!level.hasChunkAt(pos) || ClientGround.height(level,pos.getX(),pos.getZ())>y[i]) continue;
                     life[i]=8+rng.nextInt(forest ? 10 : 30);
                     speed[i]=.65f+.6f*rng.nextFloat();
                 }

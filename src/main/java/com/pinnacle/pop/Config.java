@@ -9,12 +9,12 @@ public class Config {
     public static final ForgeConfigSpec.IntValue SKILL_POINTS_PER_LEVEL;
 
     public static final ForgeConfigSpec.DoubleValue BOUNTY_MULT, FARE_MULT, CHART_MULT;
-    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> EXCHANGE_GOODS, EXCHANGE_STOCK;
+    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> EXCHANGE_GOODS, EXCHANGE_STOCK, EXCHANGE_IMPORTS, EXCHANGE_SALVAGE;
 
     public static final ForgeConfigSpec.IntValue HOME_CHEAP, HOME_LUXURY;
 
     public static final ForgeConfigSpec.IntValue LANDING_RADIUS, STARTUP_BUDGET, PLANET_DISTANCE;
-    public static final ForgeConfigSpec.BooleanValue FLIGHT_TRANSITIONS;
+    public static final ForgeConfigSpec.BooleanValue FLIGHT_TRANSITIONS, ADAPTIVE_PLANET_LODS;
 
     static {
         var b = new ForgeConfigSpec.Builder();
@@ -37,7 +37,11 @@ public class Config {
                 .defineInRange("landingRadius", 3, 0, 6);
         STARTUP_BUDGET = b.comment("Milliseconds for landing site generation at startup. Remaining work runs in the background.")
                 .defineInRange("startupBudgetMs", 2000, 0, 10000);
-        PLANET_DISTANCE = b.comment("Minimum Distant Horizons radius in chunks on planets and in orbit. 0 leaves DH alone.")
+        ADAPTIVE_PLANET_LODS = b.comment("Limit the extra DH distance requested by this mod to useful surface views.",
+                        "Uses your normal DH radius in orbit and on third-party terrain. Disable for the fixed minimum.")
+                .define("adaptivePlanetLods", true);
+        PLANET_DISTANCE = b.comment("Upper limit for the mod's DH distance boost, or fixed minimum with adaptivePlanetLods off.",
+                        "0 disables the boost. A larger radius chosen in DH always wins.")
                 .defineInRange("planetLodRadius", 384, 0, 1024);
         FLIGHT_TRANSITIONS = b.comment("Blend the view during starship and story arrivals on planets.")
                 .define("seamlessFlight", true);
@@ -59,6 +63,16 @@ public class Config {
                         "ad_astra:space_helmet=200", "ad_astra:space_suit=300", "ad_astra:space_pants=250",
                         "ad_astra:space_boots=150", "ad_astra:gas_tank=120",
                         "minecraft:golden_apple=120", "minecraft:ender_pearl=25"), o -> o instanceof String);
+        EXCHANGE_IMPORTS = b.comment("Extra Exchange stock. Existing stock prices take priority. Clear to disable imports.")
+                .defineListAllowEmpty(java.util.List.of("imports"), () -> java.util.List.of(
+                        "pinnacleofpower:e11_blaster=950", "pinnacleofpower:dl44_blaster=1250",
+                        "pinnacleofpower:westar34_blaster=1650", "pinnacleofpower:dlt19x_sniper=2900",
+                        "pinnacleofpower:z6_jetpack=4800", "pinnacleofpower:tern_shuttle=4250",
+                        "pinnacleofpower:jedi_cloak=720", "swplanets:kyber_crystal=480"), o -> o instanceof String);
+        EXCHANGE_SALVAGE = b.comment("Additional items brokers buy. Existing goods prices take priority.")
+                .defineListAllowEmpty(java.util.List.of("salvage"), () -> java.util.List.of(
+                        "pinnacleofpower:carbon_cotton=7", "pinnacleofpower:plastoid=18",
+                        "pinnacleofpower:acklay_scales=95"), o -> o instanceof String);
         HOME_CHEAP = b.comment("Price of a Lower Works flat on Coruscant").defineInRange("cheapApartmentPrice", 1500, 0, 999_999_999);
         HOME_LUXURY = b.comment("Price of a Skyline Penthouse on Coruscant").defineInRange("luxuryApartmentPrice", 12000, 0, 999_999_999);
         b.pop();

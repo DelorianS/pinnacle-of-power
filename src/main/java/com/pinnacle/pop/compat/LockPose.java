@@ -39,7 +39,7 @@ final class LockPose extends GuardAnimation {
         if (!(fighter.getMainHandItem().getItem() instanceof SaberItem saber)) return;
         boolean paired = fighter.getOffhandItem().getItem() instanceof SaberItem;
         boolean staff = saber.design == Design.VESPER;
-        boolean solo = saber.design == Design.SOLSTICE && !paired && !Meridian.dominion(saber) && saber.form!=com.pinnacle.pop.item.SaberForm.MERIDIAN;
+        boolean solo = saber.design.oneHanded() && !paired && !Meridian.dominion(saber) && saber.form!=com.pinnacle.pop.item.SaberForm.MERIDIAN;
         float age = t * BladeLock.DURATION;
         float beat = Mth.clamp(1 - Math.abs(age - BladeLock.BEAT) / 5f, 0, 1);
         float strain = victory ? 0 : Mth.sin(Mth.PI * t);

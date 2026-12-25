@@ -96,17 +96,32 @@ public final class Bounties {
         return p.isAlive() && !p.isSpectator() && !Police.detained(p);
     }
 
-    static boolean matches(ServerPlayer p,BountyActor actor) {
+    private static Contract contract(Mob actor) {
+        if (actor instanceof BountyDuelist duel) return duel.job;
+        return actor instanceof BountyActor mark && !mark.broker() ? mark.job() : null;
+    }
+
+    private static boolean owns(ServerPlayer p,Mob actor) {
+        return actor instanceof BountyDuelist duel ? duel.owner.equals(p.getUUID())
+                : actor instanceof BountyActor mark && mark.ownedBy(p);
+    }
+
+    private static void react(Mob actor,ServerPlayer p,boolean hot,boolean binding) {
+        if (actor instanceof BountyDuelist duel) duel.react(p,hot,binding);
+        else ((BountyActor)actor).react(p,hot,binding);
+    }
+
+    static boolean matches(ServerPlayer p,Mob actor) {
         var a=active(p);
-        return actor.ownedBy(p) && !a.getBoolean("proof") && job(a)==actor.job()
+        return owns(p,actor) && !a.getBoolean("proof") && job(a)==contract(actor)
                 && a.hasUUID("actor") && actor.getUUID().equals(a.getUUID("actor"));
     }
 
-    private static BountyActor find(ServerPlayer p,CompoundTag a,Contract j) {
+    private static Mob find(ServerPlayer p,CompoundTag a,Contract j) {
         if (j==null || !a.hasUUID("actor")) return null;
         var level=Galaxy.level(p.server,j.world);
-        if (level!=null && level.getEntity(a.getUUID("actor")) instanceof BountyActor actor
-                && actor.isAlive() && actor.ownedBy(p)) return actor;
+        if (level!=null && level.getEntity(a.getUUID("actor")) instanceof Mob actor
+                && actor.isAlive() && contract(actor)==j && owns(p,actor)) return actor;
         return null;
     }
 
@@ -187,7 +202,7 @@ public final class Bounties {
             var payment = Reward.CONTRACT.line(j.kill ? "Elimination" : "Live capture",
                     Component.empty().append(j.rarity.title()).append(" • "+j.name+"   ").append(Reward.paid(pay))
                             .append("   +").append(BountyGear.description(j)));
-            if (bonus) payment.append(j.kill ? "   §bLong shot  +15% credits, +50% XP" : "   §bSilent capture  +15% credits, +50% XP");
+            if (bonus) payment.append(a.getBoolean("blade") ? "   §bDuel finish  +15% credits, +50% XP" : j.kill ? "   §bLong shot  +15% credits, +50% XP" : "   §bSilent capture  +15% credits, +50% XP");
             p.sendSystemMessage(payment.withStyle(s -> s.withHoverEvent(new net.minecraft.network.chat.HoverEvent(
                     net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal("Contracts cleared  "+l.getInt("wins")
                     +"   •   Reputation bonus grows through ten jobs.")))));
@@ -249,10 +264,10 @@ public final class Bounties {
         if (a.getBoolean("proof")) tell(p,"Return to "+deskName(j.hard)+" and right-click to collect.",ChatFormatting.GOLD);
         else {
             tell(p,j.planet()+" • "+j.site+"  X "+j.x+"  Z "+j.z,ChatFormatting.GOLD);
-            tell(p,j.kill ? "Bonus • Finish with a projectile from 16+ blocks for +15% credits and +50% XP."
+            tell(p,j==Contract.KIVA ? "Bonus • Finish with a lit saber up close or a projectile from 16+ blocks for +15% credits and +50% XP." : j.kill ? "Bonus • Finish with a projectile from 16+ blocks for +15% credits and +50% XP."
                     : "Bonus • Sneak through the bind unseen and without an alert for +15% credits and +50% XP.",ChatFormatting.AQUA);
             if (!j.kill) {
-                tell(p,"Blind side only. Seen beyond "+j.closeRange()+" blocks or target killed = failure.",ChatFormatting.YELLOW);
+                tell(p,j==Contract.SAI ? "Stay unseen or break Sai’s guard to bind him. Keep him alive." : "Blind side only. Seen beyond "+j.closeRange()+" blocks or target killed = failure.",ChatFormatting.YELLOW);
                 tell(p,"Right-click empty-handed within 3 blocks and stay close for "+bindTicks(p,j)/20f+"s.",ChatFormatting.YELLOW);
                 tell(p,"Check for distant witnesses before binding. Walls block sight.",ChatFormatting.YELLOW);
             }
@@ -284,8 +299,15 @@ public final class Bounties {
         a.putBoolean("proof",true);
         a.remove("actor");
         a.remove("bind");
-        if (a.getBoolean("bonus")) tell(p,(j.kill ? "Long shot" : "Silent capture")+" • +15% credits and +50% XP on handover",ChatFormatting.AQUA);
+        if (a.getBoolean("bonus")) tell(p,(a.getBoolean("blade") ? "Duel finish" : j.kill ? "Long shot" : "Silent capture")+" • +15% credits and +50% XP on handover",ChatFormatting.AQUA);
         notice(p,(j.kill ? "Kill verified" : "Prisoner sealed in transport pod")+" • Return to "+deskName(j.hard),true);
+    }
+
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void emberOath(net.minecraftforge.event.entity.living.LivingDamageEvent e) {
+        if (e.getAmount()>0 && e.getSource().getDirectEntity() instanceof BountyDuelist duel
+                && duel.job==Contract.KIVA && e.getEntity() instanceof ServerPlayer p && matches(p,duel))
+            p.setSecondsOnFire(2);
     }
 
     @SubscribeEvent(priority=EventPriority.LOWEST)
@@ -293,16 +315,18 @@ public final class Bounties {
         if (e.getEntity() instanceof ServerPlayer p) {
             var j=job(active(p));
             if (j!=null && j.kill) fail(p,"Hunter killed");
-        } else if (e.getEntity() instanceof BountyActor actor && !actor.broker() && actor.level() instanceof ServerLevel level) {
+        } else if (e.getEntity() instanceof Mob actor && contract(actor)!=null && actor.level() instanceof ServerLevel level) {
             for (var hunter : level.players()) if (matches(hunter,actor)) {
-                if (!actor.job().kill) fail(hunter,"Target died");
+                if (!contract(actor).kill) fail(hunter,"Target died");
                 else if (e.getSource().getEntity()!=hunter) fail(hunter,"Another killer claimed the mark");
                 else {
                     var a=active(hunter);
-                    a.putBoolean("bonus",hunter.distanceToSqr(actor)>=16*16 &&
+                    boolean blade=actor instanceof BountyDuelist duel && duel.bladeFinish(hunter,e.getSource());
+                    a.putBoolean("blade",blade);
+                    a.putBoolean("bonus",blade || hunter.distanceToSqr(actor)>=16*16 &&
                             e.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile);
-                    com.pinnacle.pop.holonet.HoloNet.hit(hunter,actor.job().name,actor.job().site);
-                    proof(hunter,a,actor.job());
+                    com.pinnacle.pop.holonet.HoloNet.hit(hunter,contract(actor).name,contract(actor).site);
+                    proof(hunter,a,contract(actor));
                 }
                 break;
             }
@@ -339,7 +363,7 @@ public final class Bounties {
                                         IntegerArgumentType.getInteger(ctx,"serial"))))))));
     }
 
-    static boolean seen(BountyActor actor,ServerPlayer p,Contract j) {
+    static boolean seen(Mob actor,ServerPlayer p,Contract j) {
         Vec3 toward=p.getEyePosition().subtract(actor.getEyePosition());
         double range=j.sight()*(p.isShiftKeyDown() ? .8 : 1);
         if (toward.lengthSqr()>range*range || p.isInvisible()) return false;
@@ -363,22 +387,27 @@ public final class Bounties {
         return false;
     }
 
-    static void alert(ServerPlayer p,BountyActor actor) {
+    static void alert(ServerPlayer p,Mob actor) {
         if (!matches(p,actor)) return;
         var a=active(p);
         if (!a.getBoolean("hot")) {
             a.putBoolean("hot",true);
             actor.playSound(SoundEvents.NOTE_BLOCK_BIT.value(),1,.55f);
-            tell(p,actor.job().armed ? "Spotted! Your mark is armed." : "Spotted! Your mark is running.",ChatFormatting.RED);
+            String warning=switch (contract(actor)) {
+                case KIVA -> "Kiva draws Ember Oath. Watch for counters!";
+                case SAI -> "Sai spotted you. Break his guard to take him alive.";
+                default -> contract(actor).armed ? "Spotted! Your mark is armed." : "Spotted! Your mark is running.";
+            };
+            tell(p,warning,ChatFormatting.RED);
         }
     }
 
-    static void bind(ServerPlayer p,BountyActor actor) {
+    static void bind(ServerPlayer p,Mob actor) {
         if (!matches(p,actor)) {
             tell(p,"This mark belongs to another hunter.",ChatFormatting.GRAY);
             return;
         }
-        if (actor.job().kill) {
+        if (contract(actor).kill) {
             tell(p,"This contract requires a confirmed kill.",ChatFormatting.GOLD);
             return;
         }
@@ -389,19 +418,26 @@ public final class Bounties {
         }
         var a=active(p);
         if (a.getInt("bind")>0 || clock(p)<a.getLong("reset")) return;
-        a.putBoolean("silent",!a.getBoolean("hot") && p.isShiftKeyDown() && !seen(actor,p,actor.job()));
+        if (actor instanceof BountyDuelist duel && (a.getBoolean("hot") || seen(actor,p,duel.job))
+                && !duel.vulnerable(p)) {
+            alert(p,actor);
+            tell(p,"Break Sai’s guard, then switch to an empty hand.",ChatFormatting.YELLOW);
+            return;
+        }
+        a.putBoolean("silent",!a.getBoolean("hot") && p.isShiftKeyDown() && !seen(actor,p,contract(actor)));
         a.putInt("bind",1);
         actor.playSound(SoundEvents.CHAIN_PLACE,.85f,1.2f);
     }
 
-    static void watch(ServerPlayer p,BountyActor actor) {
+    static void watch(ServerPlayer p,Mob actor) {
         if (!matches(p,actor)) return;
-        var j=actor.job();
+        var j=contract(actor);
         var a=active(p);
         a.putFloat("hp",actor.getHealth());
         a.putLong("pos",actor.blockPosition().asLong());
         if (!available(p)) {
             a.remove("bind");
+            if (actor instanceof BountyDuelist duel) duel.react(p,false,true);
             actor.getNavigation().stop();
             return;
         }
@@ -426,22 +462,22 @@ public final class Bounties {
                 actor.playSound(SoundEvents.IRON_TRAPDOOR_CLOSE,1,.6f);
                 actor.discard();
             } else {
-                actor.react(p,true,true);
+                react(actor,p,true,true);
                 if (binding%4==1) track(p,(a.getBoolean("silent") ? "Silent capture • " : "Restraining ")+j.name+"   "+(binding*100/bindTicks(p,j))+"%",ChatFormatting.AQUA);
                 a.putInt("bind",binding+1);
             }
             return;
         }
         if (!hot && (seen(actor,p,j) || d<3 && !p.isShiftKeyDown() && actor.hasLineOfSight(p))) {
-            if (j.kill || d<=j.closeRange()*j.closeRange()) alert(p,actor);
+            if (j.kill || j.jedi() || d<=j.closeRange()*j.closeRange()) alert(p,actor);
             hot=true;
         }
-        if (hot && !j.kill && d>j.closeRange()*j.closeRange() && actor.hasLineOfSight(p)
+        if (hot && !j.kill && !j.jedi() && d>j.closeRange()*j.closeRange() && actor.hasLineOfSight(p)
                 && d<=j.sight()*j.sight() && !p.isInvisible()) {
             fail(p,"Identified from too far away");
             return;
         }
-        actor.react(p,hot,false);
+        react(actor,p,hot,false);
     }
 
     private static void track(ServerPlayer p,String line,ChatFormatting color) {
@@ -455,7 +491,7 @@ public final class Bounties {
     }
     private static final String[] DIRECTIONS={"N","NE","E","SE","S","SW","W","NW"};
 
-    private static void guide(ServerPlayer p,CompoundTag a,Contract j,BountyActor actor) {
+    private static void guide(ServerPlayer p,CompoundTag a,Contract j,Mob actor) {
         if (a.getInt("bind")>0) return;
         boolean done=a.getBoolean("proof");
         boolean here=p.level().dimension().location().equals(done ? TatooineTowns.WORLD : j.world);
@@ -466,8 +502,10 @@ public final class Bounties {
             var at=actor!=null ? actor.blockPosition() : destination(a,j);
             String state=a.getBoolean("hot") ? "ALERT" : actor!=null && !actor.hasLineOfSight(p) ? "COVER" : "UNSEEN";
             if (!j.kill && actor!=null && p.distanceToSqr(actor)<=9) {
-                state=witness(p,j) ? "Witness watching! Wait" : "Right-click empty hand";
+                state=actor instanceof BountyDuelist duel && a.getBoolean("hot") && !duel.vulnerable(p)
+                        ? "Break guard to capture" : witness(p,j) ? "Witness watching! Wait" : "Right-click empty hand";
             }
+            else if (j==Contract.SAI && a.getBoolean("hot")) state="Duel • Take alive";
             else if (!j.kill) state+=" • blind approach to "+j.closeRange()+"m";
             else if (actor!=null && p.distanceToSqr(actor)>=16*16) state+=" • Long shot +15% cr, +50% XP";
             line=j.name+" • "+bearing(p,at.getX(),at.getZ())+" • "+state;
@@ -536,7 +574,7 @@ public final class Bounties {
     }
 
     /** Prefer public walking planes. In pre-palace saves, station Jabba on open terrain. */
-    static BountyActor spawn(ServerPlayer p,int role,int x,int z,CompoundTag a) {
+    static Mob spawn(ServerPlayer p,int role,int x,int z,CompoundTag a) {
         var level=p.serverLevel();
         boolean desert=TatooineTowns.WORLD.equals(level.dimension().location());
         boolean court=role==BountyActor.JABBA;
@@ -546,7 +584,9 @@ public final class Bounties {
         if (cantina) floor=TatooineTowns.portFloor(level);
         boolean inside=cantina && level.getBlockState(new BlockPos(x,floor,z)).is(Blocks.PACKED_MUD);
         boolean built=court && level.getBlockState(new BlockPos(x,floor+1,z)).is(Blocks.MUD_BRICKS);
-        var type=court ? ModEntities.JABBA.get() : ModEntities.BOUNTY_ACTOR.get();
+        var job=role<0 ? null : Contract.values()[role];
+        var type=job!=null && job.jedi() ? (job.kill ? ModEntities.SITH_LORD.get() : ModEntities.JEDI_KNIGHT.get())
+                : court ? ModEntities.JABBA.get() : ModEntities.BOUNTY_ACTOR.get();
         for (int r=0;r<=(role<0 ? 3 : 7);r++) {
             for (int dx=-r;dx<=r;dx++) for (int dz=-r;dz<=r;dz++) {
                 if (Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
@@ -566,9 +606,14 @@ public final class Bounties {
                 var pos=Vec3.atBottomCenterOf(at);
                 var box=type.getDimensions().makeBoundingBox(pos);
                 if (!level.noCollision(box) || !level.getEntities(null,box).isEmpty()) continue;
-                var actor=type.create(level);
-                if (actor==null) return null;
-                actor.place(role,pos,p,a==null ? 0 : a.getFloat("hp"));
+                float hp=a==null ? 0 : a.getFloat("hp");
+                Mob actor;
+                if (job!=null && job.jedi()) actor=new BountyDuelist(p,job,pos,hp);
+                else {
+                    if (!(type.create(level) instanceof BountyActor mark)) return null;
+                    mark.place(role,pos,p,hp);
+                    actor=mark;
+                }
                 if (level.addFreshEntity(actor)) return actor;
             }
         }

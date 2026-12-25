@@ -76,7 +76,7 @@ public class VoxelSwarm extends Power {
         Fx.send(level, p.position(), 96, FxKind.VOXEL_SWARM_ASSAULT, p.getId(), primary.getId(), 30);
 
         boolean[] resetTriggered = {false};
-        Scheduler.later(4, () -> {
+        SorceryCast.of(p).later(4, () -> {
             if (!p.isAlive() || p.level() != level || p.hasDisconnected()) return;
             Vec3 center = primary.position();
 
@@ -155,10 +155,15 @@ public class VoxelSwarm extends Power {
         final Set<UUID> hitInFlight = new HashSet<>();
         final boolean[] resetTriggered = {false};
 
+        var cast = SorceryCast.of(p);
         Scheduler.repeat(() -> {
-            if (!p.isAlive() || p.level() != level || p.hasDisconnected()) {
+            if (cast.broken() || !p.isAlive() || p.level() != level || p.hasDisconnected()) {
                 ACTIVE.remove(p.getUUID());
                 p.setNoGravity(false);
+                if (cast.broken()) {
+                    p.setDeltaMovement(Vec3.ZERO);
+                    p.hurtMarked = true;
+                }
                 return true;
             }
 
@@ -254,13 +259,13 @@ public class VoxelSwarm extends Power {
 
     private void applyShred(ServerPlayer p, ServerLevel level, LivingEntity target, int durationTicks, boolean[] resetTriggered) {
         Fx.send(level, target.position(), 80, FxKind.VOXEL_SWARM_SHRED, p.getId(), target.getId(), durationTicks);
-        Scheduler.during(durationTicks, tick -> {
+        SorceryCast.of(p).during(durationTicks, tick -> {
             if (tick == 0 || tick % 10 != 0) return;
             if (!p.isAlive() || p.level() != level || !target.isAlive()) return;
             hurtMelee(p, target, 2.0);
             Fx.soundVar(level, target.position(), SoundEvents.AMETHYST_BLOCK_HIT, 0.8f, 1.35f);
             if (!target.isAlive()) triggerKillReset(p, level, resetTriggered);
-        }, () -> {});
+        }, () -> {}, () -> {});
     }
 
     private void triggerKillReset(ServerPlayer p, ServerLevel level, boolean[] resetTriggered) {

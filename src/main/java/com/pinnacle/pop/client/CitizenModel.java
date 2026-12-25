@@ -23,7 +23,7 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
     private static final int SKIN=0, SHADE=1, CLOTH=2, EDGE=3, LEATHER=4, SHINE=5, LINING=6,
             STEEL=7, ACCENT=8, INK=9, BRASS=10, PALE=11, LEAF=12, HAIR=13;
     private static final int IRIS=12; // Role-specific pigment in the new atlases.
-    private final boolean rodian, duros, aqualish;
+    private final boolean rodian, duros, aqualish, gungan;
     private final boolean guide, broker, ithorian, veyr, seln, human;
     private final ModelPart hips, chest, head, mouth, lids, flap, pouch;
     private final float scale, cycleLength;
@@ -67,6 +67,7 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
         rodian = kind==Species.RODIAN_MECHANIC;
         duros = kind==Species.DUROS_PILOT;
         aqualish = kind==Species.AQUALISH_STEVEDORE;
+        gungan = kind==Species.GUNGAN_RESIDENT;
         human = kind==null;
         guide = kind==Species.VELI_GUIDE;
         broker = kind==Species.ORRI_BROKER;
@@ -87,6 +88,12 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
         } else if (guide) {
             jacket.uv(128,96,-8.5f,-20,-5,17,3,10)
                     .piece(BRASS,-1.5f,-17,-5.3f,3,4,1).piece(SHINE,-1,-16,-5.6f,2,2,1);
+        } else if (gungan) {
+            // The neck rises through a braided collar, with a pearl above the sash.
+            jacket.uv(128,96,-9,-20,-5.5f,18,5,11)
+                    .piece(PALE,-3,-24,-3.4f,6,5,2)
+                    .piece(BRASS,-2.5f,-19,-6.5f,5,3,2)
+                    .piece(SHINE,-1.5f,-19.3f,-6.9f,3,3,1);
         } else if (broker) {
             jacket.uv(128,96,-9,-20,-5.5f,18,5,11)
                     .piece(EDGE,-7,-16,-5.3f,3,3,1)
@@ -133,7 +140,7 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
         }
         var torso = jacket.on(pelvis,"chest",0,-2,0);
         var face = new Shape();
-        boolean sculpted = ithorian || veyr || seln || rodian || duros || aqualish;
+        boolean sculpted = ithorian || veyr || seln || rodian || duros || aqualish || gungan;
         if (sculpted) portrait(face);
         else face.uv(0,64,-8,-16,-7,16,16,14);
         if (human) {
@@ -176,10 +183,16 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
                     .on(skull,"knot",0,0,0);
         }
         Shape lips = new Shape();
-        if (rodian) lips.piece(SHADE,-3,-1,-1,6,3,2).piece(INK,-2,0,-1.2f,4,1,1);
+        if (gungan) {
+            // Hinge at the cheeks. Leave a thin seam below the upper bill when closed.
+            hide(lips,2,-5,.4f,-11,10,2,13);
+            lips.piece(INK,-5,-.35f,-11.3f,10,1,6)
+                    .piece(SHADE,-4,-1,-9.8f,8,1,8);
+        } else if (rodian) lips.piece(SHADE,-3,-1,-1,6,3,2).piece(INK,-2,0,-1.2f,4,1,1);
         else if (aqualish) lips.piece(INK,-3,-1,-1,6,2,2);
         else if (!ithorian) lips.piece(broker?SHADE:INK,-2,-.5f,-.7f,4,1,1);
-        lips.on(skull,"mouth",0,broker?-1:-2.9f,rodian?-13:duros?-7.6f:aqualish?-10:human?-6.55f:guide?-7:broker?-8.1f:veyr?-8:-9.9f);
+        if (gungan) lips.on(skull,"mouth",0,-3.1f,-5);
+        else lips.on(skull,"mouth",0,broker?-1:-2.9f,rodian?-13:duros?-7.6f:aqualish?-10:human?-6.55f:guide?-7:broker?-8.1f:veyr?-8:-9.9f);
         var blink = new Shape();
         var coat = new Shape();
         if (veyr) coat.piece(LINING,-7,0,0,14,19,2).piece(BRASS,-7,19,0,14,2,2);
@@ -216,7 +229,30 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
     }
 
     private void portrait(Shape face) {
-        if (rodian) {
+        if (gungan) {
+            hide(face,0,-6.5f,-12,-6,13,10,13);
+            hide(face,2,-5,-4,-6.4f,10,5,11);
+            hide(face,0,-5.5f,-9,-10,11,6,6);
+            hide(face,0,-4.5f,-7.5f,-14,9,4,6);
+            hide(face,2,-5.5f,-6,-16.2f,11,3,8);
+            face.piece(PALE,-4.5f,-5.9f,-17,9,3,2);
+            for (int s : new int[]{-1,1}) {
+                float x=5*s;
+                face.piece(SHADE,x-2.5f,-15,-4.5f,5,6,6)
+                        .piece(SKIN,x-2,-16,-5,4,6,5)
+                        .piece(SKIN,x-3.5f,-20,-6,7,7,7)
+                        .piece(SKIN,x-2.5f,-21,-5.5f,5,2,6)
+                        .piece(SKIN,x-2.5f,-17.5f,.5f,5,6,3)
+                        .piece(SHADE,x-3,-19.5f,-6.4f,6,6,2)
+                        .piece(PALE,x-2.5f,-19,-6.7f,5,5,1)
+                        .piece(IRIS,x-2,-18.5f,-7,4,4,1)
+                        .piece(INK,x-1,-18.1f,-7.25f,2,3,1)
+                        .piece(SHINE,x-1.6f,-18.2f,-7.5f,1,1,1)
+                        .piece(PALE,x-2,-18.6f,-7.6f,1,1,1)
+                        .piece(SHADE,s*3-1,-6.6f,-16,2,1,3)
+                        .piece(INK,s*3-.5f,-6.75f,-15.7f,1,1,2);
+            }
+        } else if (rodian) {
             hide(face,0,-8,-15,-7,16,11,14);
             hide(face,0,-6,-17,-5,12,3,11);
             hide(face,1,-6,-5,-6,12,5,11);
@@ -335,6 +371,18 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
     private void appendages(PartDefinition skull,int s,Shape blink) {
         Shape base = new Shape(), mid = new Shape(), end = new Shape();
         PartDefinition first;
+        if (gungan) {
+            blink.piece(SKIN,5*s-3,0,-7.7f,6,6,2);
+            // Three overlapping fins carry the spotted membrane down past the shoulders.
+            first=base.uv(192,96,-2.5f,-2,-3.5f,5,10,8)
+                    .on(skull,"ear"+s,6*s,-9,4);
+            var fin=mid.uv(192,120,-2,-1,-5,4,13,10)
+                    .on(first,"fall",0,7,0);
+            end.uv(192,148,-1.5f,-1,-4,3,10,8)
+                    .uv(224,148,-1,8,-2,2,5,5)
+                    .on(fin,"tip",0,11,0);
+            return;
+        }
         if (duros) {
             blink.piece(SKIN,4*s-3,0,-8.8f,6,5,2);
             return;
@@ -488,7 +536,11 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
         var lower = new Shape().uv(32,128,-3.5f,-1,-3.5f,7,11,7)
                 .on(leg,"shin",0,11,0);
         Shape boot = new Shape();
-        if (ithorian) {
+        if (gungan) {
+            boot.piece(SKIN,-3.5f,-1,-5,7,4,8).piece(SHADE,-3.5f,1,-8,7,2,4);
+            for (int toe=-1;toe<=1;toe++)
+                boot.piece(PALE,2.5f*toe-1,.5f,-10+Math.abs(toe),2,2,5);
+        } else if (ithorian) {
             boot.piece(SHADE,-3.5f,-1,-4,7,4,8);
             for(int j=-1;j<=1;j++) boot.piece(SKIN,2.5f*j-1,0,-6+Math.abs(j),2,3,4);
         } else boot.uv(96,160,-3.5f,-1,-5.5f,7,4,9);
@@ -507,6 +559,8 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
         var lowerArm=forearm.on(upper,"sleeve",0,9,0);
         var hand = new Shape().piece(guide?LEATHER:SKIN,-2.5f,0,-2.5f,5,5,5)
                 .piece(guide?LEATHER:SKIN,-2*s-1,.4f,-3.2f,2,3,2);
+        if (gungan) for (int finger=-1;finger<=1;finger++)
+            hand.piece(SKIN,-1,4,1.7f*finger-.5f,2,3-Math.abs(finger),1);
         if (broker && s>0) {
             hand.piece(LEATHER,-6,1,-4,9,7,2).piece(INK,-5.5f,1.5f,-4.3f,8,6,1)
                     .piece(SHINE,-5,2,-4.6f,5,1,1).piece(SHINE,-5,4,-4.6f,3,1,1)
@@ -581,17 +635,25 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
         head.xRot=nod*.84f-chest.xRot+.023f*breathe+.032f*swing
                 +.11f*speech*Mth.sin(t*.54f)+.13f*inspection;
         head.zRot=-chest.zRot*.6f+.042f*Mth.sin(t*.079f)+greet*(guide?-.12f:.08f);
-        mouth.y=(broker?-1:-2.9f)+speech*(.38f+.33f*Mth.sin(t*1.33f));
-        mouth.yScale=1+speech*(.45f+.43f*Mth.cos(t*1.33f));
+        if (gungan) mouth.xRot=.21f*speech;
+        else {
+            mouth.y=(broker?-1:-2.9f)+speech*(.38f+.33f*Mth.sin(t*1.33f));
+            mouth.yScale=1+speech*(.45f+.43f*Mth.cos(t*1.33f));
+        }
         float blink=idlePulse(t,83+seed%32,4.5f);
         if (ithorian) {
             head.z= -1.3f;
             head.yRot*=.68f;
             head.xRot*=.56f;
         }
-        lids.visible=blink>.04f && (human || guide || broker || ithorian || veyr || seln || rodian || duros || aqualish);
+        lids.visible=blink>.04f && (human || guide || broker || ithorian || veyr || seln || rodian || duros || aqualish || gungan);
         lids.yScale=blink;
         lids.y=rodian?-12.5f:duros?-11.5f:aqualish?-11:human?-8:ithorian?-18.6f:veyr?-12:seln?-16:-10;
+        if (gungan) {
+            lids.y=-19.5f;
+            head.xRot*=.65f;
+            head.yRot*=.8f;
+        }
         flap.xRot=.19f+motion*.54f+.08f*Mth.sin(t*.12f)+.12f*swing;
         flap.zRot=.09f*gait.sway;
         pouch.zRot=-.14f-.13f*swing;
@@ -678,7 +740,23 @@ final class CitizenModel<T extends LivingEntity> extends EntityModel<T> implemen
             if (p.ear==null) continue;
             float drag=Mth.sin(cycle-.75f+s*.38f)*motion;
             float flick=idlePulse(t+i*23,113,12);
-            if (rodian) {
+            if (gungan) {
+                // The haillu flare on greeting, then the tips catch up a little later.
+                float follow=alien==null ? 0 : alien.greetingEnvelope(age-3);
+                p.ear.xRot=.89f-.7f*head.xRot+.09f*drag;
+                p.ear.zRot=-s*(.34f+.12f*greet+.036f*breathe);
+                p.fall.xRot=-.72f+.13f*motion+.07f*speech;
+                p.fall.zRot=s*(.25f-.09f*flick);
+                p.tip.xRot=-.14f+.19f*Mth.sin(cycle-1.6f+s*.3f)*motion+.09f*Mth.sin(t*.12f+s);
+                p.tip.zRot=s*(.19f+.16f*follow)-head.zRot;
+                if (s<0) {
+                    p.arm.zRot+=.54f*greet;
+                    p.arm.xRot-=.41f*greet;
+                    p.sleeve.xRot-=.54f*follow;
+                    p.sleeve.yRot+=.41f*follow;
+                    p.hand.zRot+=.38f*follow*Mth.sin(t*.64f);
+                }
+            } else if (rodian) {
                 p.ear.zRot=s*(.27f+.09f*breathe+.25f*flick);
                 p.fall.xRot=.21f*drag-.22f*greet-.14f*head.xRot;
                 p.tip.zRot=s*(.12f+.23f*speech);

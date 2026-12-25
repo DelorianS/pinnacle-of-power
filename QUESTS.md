@@ -29,6 +29,36 @@ The Jedi and Sith routes share their opening steps and rewards. The tracker can 
 
 Jedi, Hunter and Sith tabs each have a distinct sound. Opening, selection, pinning, completion and claiming have separate cues. The final claim in a series plays a longer cadence. The files are synthesized by `tools/gen_quest_sounds.py`.
 
+## The Prism Vigil
+
+Open **`/quests wishes`** or choose **World → The Prism Vigil**. All careers can earn a **Prismatic Jedi Holocron** in addition to the usual quest rewards. The first two wishes require no combat.
+
+1. **A Quiet Light** takes you to the Jedi Temple on Coruscant. From the skyport, go east to the hanging crystal. Stand on the southern star at **192, 85, 12**, face the crystal’s lower tip and hold Sneak for three seconds.
+2. **Four Reflections** follows the east, north, west and south stars around the crystal. Pin the quest to find the next one. Look at the tip and hold Sneak for a second and a half at each star.
+3. **The Crystal Guard** asks you to defeat twelve B1 or B2 battle droids. After you claim all three rewards you can repeat this patrol. Each new set of twelve pays another wish. The series bonus pays once.
+
+Claim a reward, then use the prismatic holocron near the crystal. The south star gives a clear view. Choose your reward and hover over the rarities to preview their colors. Click the gold button or press Enter to spend one holocron. Escape closes the menu for free. Nearby players can watch the reveal.
+
+| Reward | Worn appearance | Return to inventory |
+| --- | --- | --- |
+| Guard Mask | The ivory and gold faceplate of a Jedi Temple Guard follows your gaze. | `/wish remove mask` |
+| Twin Sabers | Two projected blades ignite in sequence on a magnetic back harness. A jetpack or elytra hides the harness. | `/wish remove sabers` |
+| Probe Droid | A hovering scout sweeps its photoreceptor from side to side beside your shoulder. | `/wish remove droid` |
+
+| Rarity | Finish | Chance |
+| --- | --- | ---: |
+| Rare | Ilum | 55% |
+| Epic | Umbara | 27% |
+| Exalted | Felucia | 12% |
+| Mythic | Dathomir | 5% |
+| Celestial | High Republic | 1% |
+
+Each cosmetic has a pattern from 000 to 999 and an independent wear float from 0.000000 to 0.999999. The pattern determines which facets catch the light. Higher wear exposes more dark metal. Factory New starts at 0, Minimal Wear at 0.07, Field-Tested at 0.15, Well-Worn at 0.38 and Battle-Scarred at 0.45. Wearing a piece never changes its float.
+
+Right-click a reward to equip it. A second piece of the same kind swaps with the first. You can wear all three together over armor and a cloak. They have no combat or flight effects. Use **`/wish`** to see or remove worn cosmetics. If your inventory fills during a wish, free a slot to receive your item. Disconnecting keeps the original roll.
+
+Existing crowns, wings and wisps become masks, twin sabers and probe droids respectively, including items already equipped. Each keeps its rarity, float and pattern.
+
 ## Dockwire
 
 Open **HoloNet → Dockwire** on foot. The two **Scum and Villainy** contracts track your first dock job and your first freight delivery. **Echoes of the Force** follows three recordings across Ilum, Bespin and Kessel to a final transmission in the Coruscant underworld. See the [Dockwire guide](DOCKWIRE.md) for the crew, prices and clues.

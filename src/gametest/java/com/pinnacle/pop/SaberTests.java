@@ -91,6 +91,18 @@ public class SaberTests {
         h.assertTrue(ItemStack.isSameItemSameTags(restored, right), "Reset preserves durability and other tags");
         var legacy = new SaberStyle(5, 2, 3, 1);
         h.assertTrue(SaberStyle.decode(0x1325).equals(legacy), "Legacy style");
+        for (int i=0;i<4;i++) {
+            var set=legacy.classic(i);
+            h.assertTrue(set.crystal()==legacy.crystal() && set.finish()==legacy.finish()
+                    && set.energy()==legacy.energy() && set.grip()==4+i,"Classic set preserves blade and finish");
+            for(var design:Design.values()) {
+                var stack=new ItemStack(design.item.get());
+                set.apply(stack);
+                var saved=SaberStyle.read(ItemStack.of(stack.save(new CompoundTag())));
+                h.assertTrue(saved.equals(set) && SaberStyle.parseBlueprint(saved.blueprint()).orElseThrow().equals(set),
+                        "Classic hilt save and export "+design+" "+i);
+            }
+        }
         var tuned = legacy;
         for (var option : SaberStyle.Setting.values()) {
             tuned = tuned.with(option, 3);
@@ -126,7 +138,7 @@ public class SaberTests {
             buf.release();
         }
         h.assertTrue(SaberStyle.read(right).equals(SaberStyle.DEFAULT), "Independent audio");
-        for (int bad : new int[]{-1, 0x40000000, 9, 0x80, 0x400, 0x4000, 0xffff})
+        for (int bad : new int[]{-1, 0x40000000, 9, 0x400, 0x8000, 0xffff})
             h.assertFalse(SaberStyle.valid(bad), "Invalid style rejected");
         var classic = legacy.with(SaberStyle.Setting.SWITCH, 4);
         classic.apply(left);
@@ -313,7 +325,7 @@ public class SaberTests {
                     h.assertTrue(stats.get(attribute).stream().anyMatch(m -> m.getName().startsWith("Saber ")), "Active form stats");
                 var weapon = EpicFightCapabilities.getItemStackCapability(stack);
                 for (boolean paired : new boolean[]{false, true}) {
-                    if (paired && design != Design.SOLSTICE) continue;
+                    if (paired && !design.oneHanded()) continue;
                     var patch = new ServerPlayerPatch() {
                         @Override public CapabilityItem getHoldingItemCapability(InteractionHand hand) {
                             return hand == InteractionHand.MAIN_HAND || paired ? weapon : CapabilityItem.EMPTY;

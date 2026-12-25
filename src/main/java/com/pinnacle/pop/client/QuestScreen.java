@@ -3,6 +3,7 @@ package com.pinnacle.pop.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.pinnacle.pop.quest.JediHolocron;
 import com.pinnacle.pop.armor.Vanguard;
+import com.pinnacle.pop.wish.Prism;
 import com.pinnacle.pop.quest.Line;
 import com.pinnacle.pop.quest.Quest;
 import com.pinnacle.pop.kessel.Phrik;
@@ -49,6 +50,7 @@ public final class QuestScreen extends DatapadPage {
 
     private final Map<String, ResourceLocation> illustrations = new HashMap<>();
     private final Map<Vanguard, ItemStack> gearIcons=new java.util.EnumMap<>(Vanguard.class);
+    private final Map<Prism.Kind, ItemStack> wishIcons=new java.util.EnumMap<>(Prism.Kind.class);
     private QuestPacket.View view;
     private final List<Row> rows = new ArrayList<>();
     private Tab tab = Tab.ALL;
@@ -60,6 +62,11 @@ public final class QuestScreen extends DatapadPage {
         super(Component.translatable("screen.pinnacleofpower.quests"));
         this.view = view;
         selected = view.tracked();
+        if (view.wishes()) {
+            tab=Tab.WORLD;
+            selected=nextWish();
+            return;
+        }
         if (view.gear() || selected!=null && selected.line==Line.VANGUARD) {
             tab=Tab.GEAR;
             if (view.gear() || Route.GEAR.beats.stream().anyMatch(q -> view.status(q)==Status.READY)) selected=null;
@@ -70,12 +77,18 @@ public final class QuestScreen extends DatapadPage {
             tab = Tab.valueOf(current.name());
     }
 
+    private Quest nextWish() {
+        var group=Line.PRISM.quests();
+        return group.stream().filter(q->view.status(q)==Status.READY).findFirst()
+                .orElseGet(()->group.stream().filter(q->view.status(q)==Status.ACTIVE).findFirst().orElse(null));
+    }
+
     void update(QuestPacket.View next) {
         boolean claimed = selected != null && view.status(selected) == Status.READY && next.status(selected) == Status.CLAIMED;
         if (!claimed && view.tracked() != next.tracked())
             QuestClient.play(next.tracked() == null ? QuestSounds.UNPIN : QuestSounds.PIN, .54f);
         view = next;
-        if (claimed) selected = null;
+        if (claimed) selected = selected.line==Line.PRISM ? nextWish() : null;
         layout();
         if (claimed) reveal();
     }
@@ -440,7 +453,30 @@ public final class QuestScreen extends DatapadPage {
             offset += 10;
         }
         g.pose().popPose();
+        if (q.line==Line.PRISM) wishPreview(g,x,r,y+(int)(offset*scale),rewardsY);
         rewards(g, q, s, x, r, rewardsY, mx, my);
+    }
+
+    private void wishPreview(GuiGraphics g,int left,int right,int top,int bottom) {
+        if (bottom-top<82 || right-left<185) return;
+        int y=(top+bottom)/2, step=Math.min(90,(right-left)/3);
+        g.fillGradient(left,y-35,right,y+35,0x70243B53,0x80202C44);
+        g.drawCenteredString(font,"Jedi Temple rewards",(left+right)/2,y-30,GOLD);
+        for (var k:Prism.Kind.values()) {
+            int x=(left+right)/2+(k.ordinal()-1)*step;
+            var sample=wishIcons.computeIfAbsent(k,kind->kind.stack(new Prism.Finish(Prism.Grade.RARE,.03f,333)));
+            g.pose().pushPose();
+            g.pose().translate(x,y+2*Math.sin(age*.06+k.ordinal()),0);
+            g.pose().scale(2.1f,2.1f,1);
+            g.renderItem(sample,-8,-8);
+            g.pose().popPose();
+            float scale=Math.min(1f,(step-5f)/font.width(k.title));
+            g.pose().pushPose();
+            g.pose().translate(x,y+20,0);
+            g.pose().scale(scale,scale,1);
+            g.drawCenteredString(font,k.title,0,0,CREAM);
+            g.pose().popPose();
+        }
     }
 
     private void gearDetails(GuiGraphics g,Quest q,Status s,int x,int r,int y,int mx,int my) {
@@ -521,6 +557,10 @@ public final class QuestScreen extends DatapadPage {
             var ingot = new ItemStack(Kessel.PHRIK.get());
             out.add(new Reward(ingot, 0xFFBC94D2, Phrik.REWARD, ingot.getHoverName()));
         }
+        if (q.line==Line.PRISM) {
+            var wish = new ItemStack(Prism.HOLOCRON.get());
+            out.add(new Reward(wish,0xFF50DDEC,1,wish.getHoverName()));
+        }
         var holocron = new ItemStack(JediHolocron.ITEM.get());
         out.add(new Reward(holocron, 0xFFB17A3A, q.holocrons, holocron.getHoverName()));
         if (q.credits > 0) out.add(new Reward(new ItemStack(SpaceRegistry.CHIP.get()), 0xFF47789A, q.credits, Component.literal("Credits")));
@@ -569,7 +609,9 @@ public final class QuestScreen extends DatapadPage {
         boolean open = q.line.quests().stream().noneMatch(o -> view.status(o) == Status.CLOSED)
                 && q.line.quests().stream().anyMatch(o -> view.status(o) != Status.CLAIMED && view.status(o) != Status.UNAVAILABLE);
         if (open && r - at > 60) {
-            var lines = font.split(Component.literal("Finish the series for " + q.line.bonus + " more Jedi Holocrons"), (int) ((r - at - 4) / .8f));
+            var text=q.line==Line.PRISM ? "Wish at the Jedi Temple. First series bonus  +2 Jedi Holocrons"
+                    : "Finish the series for " + q.line.bonus + " more Jedi Holocrons";
+            var lines = font.split(Component.literal(text), (int) ((r - at - 4) / .8f));
             for (int i = 0; i < Math.min(3, lines.size()); i++) {
                 g.pose().pushPose();
                 g.pose().translate(at + 4, y + 19 + i * 8, 0);

@@ -44,6 +44,10 @@ public class PowerManager {
 
         if (!SkillTree.isUnlocked(p, power)) { deny(p, SkillTree.lockReason(p, power)); return; }
         if (PowerData.cooldownLeft(p, power) > 0) { deny(p, "On cooldown"); return; }
+        if ("sorcery".equals(power.disciplineKey()) && Powers.FORCE_CEASE.silenced(p)) {
+            deny(p, "Force Cease is blocking Sorcery");
+            return;
+        }
         if (mana < power.cost) { deny(p, "Not enough Mana"); return; }
 
         if (power.cast(p, (ServerLevel) p.level())) {
@@ -156,7 +160,7 @@ public class PowerManager {
         Network.CH.send(PacketDistributor.PLAYER.with(() -> p),
                 new SyncPacket(PowerData.selected(p), PowerData.mana(p), max, cds,
                         SkillTree.unlockedMask(p, path, sorcery), PowerData.skillPoints(p), SkillTree.ranks(p, path), path, sorcery,
-                        com.pinnacle.pop.mmo.GalacticLevel.total(p), SkillTree.hunter(p)));
+                        com.pinnacle.pop.mmo.GalacticLevel.total(p), SkillTree.hunter(p), LightningPath.current(p)));
     }
 
     public static float grantMana(ServerPlayer p, float amount, int surgeTicks, boolean playFx) {

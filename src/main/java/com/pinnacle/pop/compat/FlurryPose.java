@@ -151,7 +151,7 @@ final class FlurryPose extends GuardAnimation {
             var trail = sample(Math.max(0, t - 2.2f));
             GripSolver.arm(patch.getArmature(), pose, -1, new Vector3f(-Math.abs(trail[X]) - .16f, trail[Y] - .08f, trail[Z] + .06f),
                     new Quaternionf().rotateZ(-trail[TILT] * .7f).rotateX(trail[PITCH] - .1f), weight);
-        } else if (both && (staff || saber.design != Design.SOLSTICE || saber.form != SaberForm.NATIVE)) {
+        } else if (both && (staff || !saber.design.oneHanded() || saber.form != SaberForm.NATIVE)) {
             var support = axis.transform(new Vector3f(0, 0, staff ? -.21f : .19f)).add(hand);
             GripSolver.arm(patch.getArmature(), pose, -1, support, axis, weight);
         } else {

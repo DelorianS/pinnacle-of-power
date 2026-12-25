@@ -1,10 +1,8 @@
 package com.pinnacle.pop.bounty;
 
-import com.pinnacle.pop.entity.DuelFootwork;
 import com.pinnacle.pop.entity.PlasmaBolt;
 import com.pinnacle.pop.life.Species;
 import com.pinnacle.pop.registry.Arsenal;
-import com.pinnacle.pop.registry.Sabers;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -36,10 +34,7 @@ public class BountyActor extends PathfinderMob {
     private static final Contract[] JOBS=Contract.values();
     public static final int GINGAR=-1, JABBA=-2;
     private UUID owner;
-    private int nextFire, nextPath, nextParry, nextRush, burst;
-    private final DuelFootwork feet = new DuelFootwork();
-    private int nextFlank;
-    private boolean followUp;
+    private int nextFire, nextPath, burst;
     private Vec3 sightLine;
     private Vec3 post, lastSeen;
 
@@ -85,11 +80,11 @@ public class BountyActor extends PathfinderMob {
             return;
         }
         owner=hunter.getUUID();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(job().jedi() ? 92 : job().legendary() ? 80 : job().hard ? 44 : 22);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(job().legendary() ? 80 : job().hard ? 44 : 22);
         getAttribute(Attributes.ARMOR).setBaseValue(job().heavy() ? 16 : job().legendary() ? 10 : job().hard ? 6 : 1);
         setHealth(health>0 ? health : getMaxHealth());
         if (job().armed) {
-            var weapon=job().jedi() || job()==Contract.TEL ? BountyGear.reward(job()) :
+            var weapon=job()==Contract.TEL ? BountyGear.reward(job()) :
                     new ItemStack(job().heavy() ? Arsenal.E11_BLASTER.get() :
                             job().legendary() ? Arsenal.DLT19X_SNIPER.get() : Arsenal.DL44_BLASTER.get());
             setItemSlot(EquipmentSlot.MAINHAND,weapon);
@@ -112,17 +107,6 @@ public class BountyActor extends PathfinderMob {
 
     @Override public boolean hurt(DamageSource source,float amount) {
         if (broker() || source.getEntity() instanceof Player other && !ownedBy(other)) return false;
-        if (job().jedi() && !restrained() && tickCount>=nextParry
-                && source.getEntity() instanceof ServerPlayer hunter
-                && source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile
-                && hasLineOfSight(hunter) && getLookAngle().dot(hunter.position().subtract(position()))>0) {
-            nextParry=tickCount+38;
-            Bounties.alert(hunter,this);
-            swing(InteractionHand.MAIN_HAND);
-            playSound(Sabers.RICOCHET.get(),1,1);
-            ((ServerLevel)level()).sendParticles(ParticleTypes.ELECTRIC_SPARK,getX(),getEyeY(),getZ(),12,.3,.3,.3,.1);
-            return false;
-        }
         boolean hit=super.hurt(source,amount);
         if (hit && isAlive() && source.getEntity() instanceof ServerPlayer hunter) {
             Bounties.alert(hunter,this);
@@ -150,10 +134,6 @@ public class BountyActor extends PathfinderMob {
 
     void react(ServerPlayer p,boolean alert,boolean restrained) {
         entityData.set(RESTRAINED,restrained);
-        if (restrained || !alert) {
-            feet.observe(null);
-            followUp=false;
-        }
         if (restrained) {
             sightLine=null;
             burst=0;
@@ -176,10 +156,6 @@ public class BountyActor extends PathfinderMob {
         boolean visible=hasLineOfSight(p);
         setAggressive(fire && visible);
         if (visible) lastSeen=p.position();
-        if (job().jedi()) {
-            duel(p,distance,visible);
-            return;
-        }
         if (fire) {
             getLookControl().setLookAt(lastSeen.x,lastSeen.y+p.getEyeHeight(),lastSeen.z,50,40);
             if (job().legendary()) {
@@ -201,46 +177,6 @@ public class BountyActor extends PathfinderMob {
             if (escape!=null) getNavigation().moveTo(escape.x,escape.y,escape.z,job().hard ? 1.27 : 1.1);
         } else if (!visible || distance>14*14) getNavigation().moveTo(lastSeen.x,lastSeen.y,lastSeen.z,1);
         else getNavigation().stop();
-    }
-
-    private void duel(ServerPlayer hunter,double distance,boolean visible) {
-        feet.observe(visible ? hunter : null);
-        if (!visible || distance>16) followUp=false;
-        getLookControl().setLookAt(lastSeen.x,lastSeen.y+hunter.getEyeHeight(),lastSeen.z,60,40);
-        if (tickCount>=nextPath) {
-            nextPath=tickCount+7;
-            Vec3 goal=distanceToSqr(post)>32*32 ? post : lastSeen;
-            getNavigation().moveTo(goal.x,goal.y,goal.z,1.38);
-        }
-        if (!visible) return;
-        if (distance>16 && distance<12*12 && onGround() && tickCount>=nextRush) {
-            Vec3 step=feet.aim(hunter.position(),6).subtract(position()).multiply(1,0,1).normalize();
-            nextRush=tickCount+8;
-            if (!DuelFootwork.clearRun(this,step,5)) return;
-            nextRush=tickCount+55;
-            push(step.x*.86,.24,step.z*.86);
-            playSound(Sabers.SURGE.get(),.75f,1);
-        }
-        // A clean opener lets the second cut start seven ticks early until contact breaks.
-        boolean second=followUp && tickCount<nextFire;
-        if (distance<=3*3 && tickCount>=nextFire-(second ? 7 : 0)) {
-            if (hunter.isBlocking() && tickCount>=nextFlank && feet.flank(this,hunter)) {
-                nextFlank=tickCount+50;
-                followUp=false;
-                nextPath=nextFire=tickCount+5;
-                playSound(Sabers.SURGE.get(),.65f,1.3f);
-                return;
-            }
-            followUp=false;
-            nextFire=tickCount+(second ? 25 : 21);
-            swing(InteractionHand.MAIN_HAND);
-            playSound(Sabers.CLASH.get(),.7f,1);
-            if (hunter.hurt(damageSources().mobAttack(this),10)) {
-                followUp=!second;
-                if (job()==Contract.KIVA) hunter.setSecondsOnFire(2);
-                else hunter.knockback(.65,getX()-hunter.getX(),getZ()-hunter.getZ());
-            }
-        }
     }
 
     // Sharpshooters lock onto a position before firing. Sidestep the tracer or break sight.

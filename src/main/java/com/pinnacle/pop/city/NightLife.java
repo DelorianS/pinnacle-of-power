@@ -24,7 +24,7 @@ public final class NightLife {
             Species.AQUALISH_STEVEDORE,Species.RODIAN_MECHANIC,Species.SELN_SURVEYOR,
             Species.VEYR_NAVIGATOR,Species.ITHORIAN_BOTANIST};
     // Leave the centre doors, lift and service counter clear. Mirror pitches across each hall.
-    private static final int[][] PITCHES={{3,12},{3,26},{6,20},{4,19},{6,26},{2,15},{4,26}};
+    private static final int[][] PITCHES={{3,12},{3,26},{6,19},{4,19},{6,26},{2,15},{4,26}};
     private static final Species[] RIDERS={Species.RODIAN_MECHANIC,Species.SELN_SURVEYOR,
             Species.KESH_COURIER,Species.AQUALISH_STEVEDORE,Species.DUROS_PILOT};
 
@@ -82,7 +82,7 @@ public final class NightLife {
             var kind=RIDERS[(i+train.getId())%RIDERS.length];
             var local=kind.type().create(level);
             if (local==null) continue;
-            local.moveTo(train.getX()+NightTrain.place(i),train.getY()+.4,train.getZ(),i%4<2 ? 0 : 180,0);
+            local.moveTo(train.getX()+NightTrain.place(i),train.getY()+NightTrain.DECK,train.getZ()+NightTrain.wall(i),NightTrain.wall(i)<0 ? 0 : 180,0);
             if (level.addFreshEntity(local) && !board(train,local)) local.discard();
         }
     }
@@ -112,7 +112,7 @@ public final class NightLife {
             local.getNavigation().moveTo(train.getX()+Math.signum(local.getX()-train.getX()),-57,train.getZ()<23 ? 15.5 : 29.5,1.04);
         }
         if (phase!=28 && phase!=52 && phase!=61) return;
-        double z=train.getZ()<23 ? 20 : 26;
+        double z=train.getZ()<23 ? 19 : 26;
         for (int side:new int[]{1,-1}) {
             if (phase==52 && side<0 || phase==61 && side>0) continue;
             var door=new Vec3(train.getX()+3.6*side,-57,z+.5);
@@ -139,7 +139,7 @@ public final class NightLife {
         boolean outside=local.getZ()>18;
         if (origin.getZ()>=19 && local.getRandom().nextInt(5)!=0) {
             // Mill along the waiting strip instead of all crossing the tracks together.
-            return Vec3.atBottomCenterOf(new BlockPos(x+side*(3+local.getRandom().nextInt(4)),-57,20));
+            return Vec3.atBottomCenterOf(new BlockPos(x+side*(3+local.getRandom().nextInt(4)),-57,19));
         }
         if (local.getRandom().nextBoolean()) return Vec3.atBottomCenterOf(new BlockPos(x+side, -57, outside ? 13 : 19));
         return Vec3.atBottomCenterOf(new BlockPos(x+side*(2+local.getRandom().nextInt(3)),-57,outside ? 15 : 12));

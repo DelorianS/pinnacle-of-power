@@ -84,6 +84,7 @@ public record QuestGuide(Campaign.Stage stage, int venators, JediTrials.Stage le
 
     /** Only replace the destination of an active objective, never the historical record. */
     public Place destination(Quest q, int progress) {
+        if (q==Quest.FOUR_REFLECTIONS) return PrismVigil.star(progress);
         if (q==Quest.FIRST_POSTING) {
             Quest target=switch(stage) {
                 case INITIATE -> lesson==JediTrials.Stage.FORGE ? Quest.BLADE_OF_YOUR_OWN : Quest.CALL_OF_KYBER;
@@ -146,6 +147,7 @@ public record QuestGuide(Campaign.Stage stage, int venators, JediTrials.Stage le
     public String objective(Quest q) { return objective(q,0); }
 
     public String objective(Quest q, int progress) {
+        if (q==Quest.FOUR_REFLECTIONS) return PrismVigil.star(progress).site()+" • Face the crystal and kneel";
         if (q==Quest.FIRST_POSTING) return switch(stage) {
             case HUNTER -> contract==null ? "Meet Gingar in Mos Eisley" : objective(Quest.FIRST_FEE);
             case SMUGGLER -> objective(Quest.OFF_THE_BOOKS);

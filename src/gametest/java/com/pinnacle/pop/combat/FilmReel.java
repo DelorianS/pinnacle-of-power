@@ -6,8 +6,9 @@ import com.pinnacle.pop.entity.SaberDuelist;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
-/** Set pieces on cue for {@code DuelPreview} views 6 to 8. */
+/** Set pieces on cue for {@code DuelPreview} views 6 to 9. */
 public final class FilmReel {
+    public static void reflex(ServerPlayer p, BladeForm form) { BladeGuard.reflex(p, form); }
     public static void flurry(LivingEntity a, LivingEntity b, int style) { BladeFlurry.begin(a, b, style); }
     public static void lock(LivingEntity a, LivingEntity b) { BladeBind.lock(a, b); }
 

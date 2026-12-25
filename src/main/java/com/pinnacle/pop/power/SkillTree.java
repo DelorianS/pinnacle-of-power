@@ -38,6 +38,10 @@ public final class SkillTree {
     private static boolean isUnlocked(Player p, Power power, ForcePath path, boolean sorcery) {
         if (power.isAssassin())
             return hunter(p) && (!enabled() || power.starter || PowerData.hasUnlocked(p, power));
+        if (power == Powers.FORCE_CEASE || power == Powers.FORCE_DRAIN)
+            return path == ForcePath.TEST || path.grants(power)
+                    && com.pinnacle.pop.mmo.GalacticLevel.at(com.pinnacle.pop.mmo.GalacticLevel.total(p)).level()
+                    >= (power == Powers.FORCE_CEASE ? 35 : 40);
         if (power == Powers.ONLY_THE_FORCE)
             return path == ForcePath.TEST || (path.grants(power) || path == ForcePath.LEGACY && PowerManager.isJedi(p))
                     && com.pinnacle.pop.mmo.GalacticLevel.at(com.pinnacle.pop.mmo.GalacticLevel.total(p)).level() >= 50;

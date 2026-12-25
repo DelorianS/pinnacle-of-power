@@ -43,7 +43,8 @@ public final class TrialGenerator extends FlatLevelSource {
         return ILUM.equals(level.dimension().location()) || KAMINO.equals(level.dimension().location());
     }
 
-    BlockState[] fill(BlockState[] states, int x, int z) {
+    /** Shared with distant terrain workers. The caller owns the scratch array. */
+    public BlockState[] fill(BlockState[] states, int x, int z) {
         return column(states, x, z, ocean);
     }
 

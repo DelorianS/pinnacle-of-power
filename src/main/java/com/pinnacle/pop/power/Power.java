@@ -97,6 +97,15 @@ public abstract class Power {
         return target instanceof com.pinnacle.pop.campaigns.FrontTrooper || target instanceof Enemy || target instanceof Mob mob && mob.getTarget() == p;
     }
 
+    /** First threat under the reticle, stopping at solid cover. */
+    protected static LivingEntity aimedThreat(ServerPlayer p, ServerLevel level, int reach) {
+        Vec3 eye = p.getEyePosition(), end = p.pick(reach, 1, false).getLocation();
+        return level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, end).inflate(1),
+                e -> isForceThreat(p, e) && p.hasLineOfSight(e) && p.distanceToSqr(e) <= reach * reach
+                        && e.getBoundingBox().inflate(.25).clip(eye, end).isPresent())
+                .stream().min(java.util.Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
+    }
+
     /** Valid targets whose centre lies within {@code radius} of {@code c} (vertical reach {@code height}). */
     public static List<LivingEntity> targetsAround(ServerPlayer p, ServerLevel level, Vec3 c, double radius, double height) {
         AABB box = new AABB(c, c).inflate(radius, height, radius);
